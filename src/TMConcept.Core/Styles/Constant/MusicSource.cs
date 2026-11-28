@@ -2,8 +2,8 @@ namespace TMConcept.Core.Styles;
 
 /// <summary>
 /// Where a template's background music comes from (0.1.44, C3; <see cref="VideoMusic.Source"/>). Stored as a number. Only
-/// <see cref="Off"/>, <see cref="OwnFile"/>, (0.1.45) <see cref="Library"/> and (0.1.46, C5) generated music; the editor shows them in
-/// <see cref="MusicSources.Available"/>'s order.
+/// <see cref="Off"/>, <see cref="OwnFile"/>, (0.1.45) <see cref="Library"/> and (0.1.46, C5) generated music. Each value has its own handler
+/// (S2, 28 Nov 2026: <see cref="Music.IMusicSourceHandler"/>, in DI); nothing branches on the value itself. A new value goes at the end.
 /// </summary>
 public enum MusicSource
 {

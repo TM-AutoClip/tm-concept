@@ -125,6 +125,17 @@ public static class DesktopServices
         services.AddSingleton<Core.Music.MyMusicStore>();
         services.AddSingleton<Core.Music.IMyMusic>(s => s.GetRequiredService<Core.Music.MyMusicStore>());
         services.AddSingleton<Core.Music.IMusicPieceRunner, Core.Music.MusicPieceRunner>();
+        services.AddSingleton<Core.Music.IMusicProducer, Core.Music.MusicProducer>();
+        services.AddSingleton<Core.Music.IMusicFileCopier, Core.Music.MusicFileCopier>();
+
+        // S2 (28 Nov 2026): one handler per music source; the form, the checks, the estimate and the music step ask the catalog for the one of a source.
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OffMusicSource>();
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.MyMusicSource>();
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.LibraryMusicSource>();
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.LocalGeneratedMusicSource>();
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OnlineGeneratedMusicSource>();
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OwnFileMusicSource>();
+        services.AddSingleton<Core.Music.IMusicSourceCatalog, Core.Music.MusicSourceCatalog>();
         services.AddSingleton<Core.Music.IMusicMaker, Core.Music.MusicMaker>();
         services.AddSingleton<Core.Videos.VideoMusicStep>();
         // 0.1.48 (F5, S3): the subtitles' word times heard by whisper.cpp (program and model are components, installed only after a yes);

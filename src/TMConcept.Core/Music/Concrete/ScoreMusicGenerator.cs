@@ -10,7 +10,7 @@ namespace TMConcept.Core.Music;
 /// synthesizer on the processor (<see cref="IMidiRenderer"/>). Free, offline, any computer: it never takes the graphics card's lock (its catalog
 /// entry names no card). The MIDI file stays next to the piece in the work folder.
 /// </summary>
-public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer renderer, ILogger<ScoreMusicGenerator> logger) : IMusicGenerator
+public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer renderer, ILogger<ScoreMusicGenerator> logger) : MusicGeneratorBase
 {
     /// <summary>The MIDI file's name in the piece's folder.</summary>
     public const string MidiName = "score.mid";
@@ -19,17 +19,17 @@ public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer rende
     public const string WavName = "score.wav";
 
     /// <inheritdoc />
-    public bool Handles(CatalogModel model)
+    public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Provider == ModelProviders.Local && model.Id == ScoreRules.ModelId;
     }
 
     /// <inheritdoc />
-    public bool Ready(CatalogModel model) => Handles(model) && renderer.Ready;
+    public override bool Ready(CatalogModel model) => Handles(model) && renderer.Ready;
 
     /// <inheritdoc />
-    public async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
+    public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!renderer.Ready)

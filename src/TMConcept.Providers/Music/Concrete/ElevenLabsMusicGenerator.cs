@@ -13,7 +13,7 @@ namespace TMConcept.Providers.Music;
 /// 24 Nov 2026). The answer is the audio file itself. $0.15 a minute (elevenlabs.io/pricing/api); how the provider rounds a part of a minute
 /// is not stated, so the cost is marked as estimated. Not verified against the live service (no request was sent while this was written).
 /// </summary>
-public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, ProviderHttp http) : IMusicGenerator
+public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, ProviderHttp http) : MusicGeneratorBase
 {
     /// <summary>The audio format asked for.</summary>
     public const string OutputFormat = "mp3_44100_128";
@@ -25,14 +25,14 @@ public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, Provid
     public const int MaxMs = 600_000;
 
     /// <inheritdoc />
-    public bool Handles(CatalogModel model)
+    public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Provider == provider.Code && model.Capabilities.HasFlag(ModelCapability.Music);
     }
 
     /// <inheritdoc />
-    public bool Ready(CatalogModel model) => Handles(model);
+    public override bool Ready(CatalogModel model) => Handles(model);
 
     /// <summary>The request body.</summary>
     public static string Body(string model, string prompt, int seconds, bool instrumental) => new JsonObject
@@ -51,7 +51,7 @@ public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, Provid
     }
 
     /// <inheritdoc />
-    public async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
+    public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var model = request.Model.Model;
@@ -75,6 +75,6 @@ public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, Provid
         var file = Path.Combine(request.OutputFolder, "elevenlabs.mp3");
         await File.WriteAllBytesAsync(file, reply.Body, cancellationToken).ConfigureAwait(false);
         var seconds = Math.Clamp(request.Seconds * 1000, MinMs, MaxMs) / 1000;
-        return new GeneratedMusic(file, MusicPricing.Usd(model, seconds), MusicPricing.Exact(model));
+        return Made(file, model, seconds);
     }
 }

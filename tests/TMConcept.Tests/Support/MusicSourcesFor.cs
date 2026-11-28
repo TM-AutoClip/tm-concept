@@ -1,0 +1,66 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using TMConcept.Core.Media;
+using TMConcept.Core.Models;
+using TMConcept.Core.Music;
+using TMConcept.Tests.Engines;
+
+namespace TMConcept.Tests;
+
+/// <summary>
+/// The app's music source handlers (S2, 28 Nov 2026) over the services a test gives: the same six classes and order as the app's DI. Without a
+/// service the handlers get one that has nothing (no music model, no library); without media tools a file is never copied (the checks and the
+/// estimate never copy).
+/// </summary>
+internal static class MusicSourcesFor
+{
+    /// <summary>The catalog of the sources over these services.</summary>
+    public static IMusicSourceCatalog Of(IMusicGenerators? generators = null, IMusicLibrary? library = null, IMediaTools? media = null,
+        IMusicPieceRunner? pieces = null)
+    {
+        var models = generators ?? new NoGenerators();
+        var producer = Producer(models, pieces);
+        var copier = new MusicFileCopier(media!, NullLogger<MusicFileCopier>.Instance);
+        return new MusicSourceCatalog(
+        [
+            new OffMusicSource(),
+            new MyMusicSource(copier, NullLogger<MyMusicSource>.Instance),
+            new LibraryMusicSource(library ?? new NoLibrary(), copier, NullLogger<LibraryMusicSource>.Instance),
+            new LocalGeneratedMusicSource(models, producer, NullLogger<LocalGeneratedMusicSource>.Instance),
+            new OnlineGeneratedMusicSource(models, producer, NullLogger<OnlineGeneratedMusicSource>.Instance),
+            new OwnFileMusicSource(copier),
+        ]);
+    }
+
+    /// <summary>The producer over these services (the real piece runner unless one is given).</summary>
+    public static IMusicProducer Producer(IMusicGenerators generators, IMusicPieceRunner? pieces = null) =>
+        new MusicProducer(generators, pieces ?? new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance));
+
+    /// <summary>No music model.</summary>
+    private sealed class NoGenerators : IMusicGenerators
+    {
+        public IReadOnlyList<CatalogModel> Models => [];
+
+        public CatalogModel? Find(string generator) => null;
+
+        public bool Ready(CatalogModel model) => false;
+
+        public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("No music model in these tests.");
+
+        public IMusicGenerator? For(CatalogModel model) => null;
+    }
+
+    /// <summary>No library installed.</summary>
+    private sealed class NoLibrary : IMusicLibrary
+    {
+        public IReadOnlyList<MusicTrack> Tracks => [];
+
+        public string Folder => string.Empty;
+
+        public string PickedFolder => string.Empty;
+
+        public bool Ready => false;
+
+        public string? FileOf(MusicTrack track) => null;
+    }
+}

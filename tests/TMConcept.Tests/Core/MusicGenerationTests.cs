@@ -72,26 +72,27 @@ public sealed class MusicGenerationTests : IDisposable
     [Fact]
     public void APieceCostsItsPriceAndAShortPieceIsNeverMadeTwice()
     {
-        MusicPricing.Seconds(Clip, 95).ShouldBe(30, "Lyria 3 Clip always makes 30 s; the bed loops it");
-        MusicPricing.Usd(Clip, 30).ShouldBe(0.04m);
-        MusicPricing.Exact(Clip).ShouldBeTrue();
-        MusicPricing.Usd(Song, MusicPricing.Seconds(Song, 300)).ShouldBe(0.08m, "one song whatever the video's length");
+        var price = new PriceOnly();
+        price.Estimate(Clip, 95).Seconds.ShouldBe(30, "Lyria 3 Clip always makes 30 s; the bed loops it");
+        price.Estimate(Clip, 30).Usd.ShouldBe(0.04m);
+        price.Estimate(Clip, 30).Exact.ShouldBeTrue();
+        price.Estimate(Song, 300).Usd.ShouldBe(0.08m, "one song whatever the video's length");
 
-        MusicPricing.Seconds(Eleven, 44.2).ShouldBe(45);
-        MusicPricing.Usd(Eleven, 45).ShouldBe(0.1125m);
-        MusicPricing.Exact(Eleven).ShouldBeFalse("a price per minute is worked out from the length");
-        MusicPricing.Seconds(Eleven, 600).ShouldBe(MusicGenerationRules.MaxSeconds, "a long video loops the longest piece");
-        MusicPricing.Usd(Eleven, MusicGenerationRules.MaxSeconds).ShouldBe(0.3m);
-        MusicPricing.Seconds(Eleven, 2).ShouldBe(MusicGenerationRules.MinSeconds);
+        price.Estimate(Eleven, 44.2).Seconds.ShouldBe(45);
+        price.Estimate(Eleven, 45).Usd.ShouldBe(0.1125m);
+        price.Estimate(Eleven, 45).Exact.ShouldBeFalse("a price per minute is worked out from the length");
+        price.Estimate(Eleven, 600).Seconds.ShouldBe(MusicGenerationRules.MaxSeconds, "a long video loops the longest piece");
+        price.Estimate(Eleven, MusicGenerationRules.MaxSeconds).Usd.ShouldBe(0.3m);
+        price.Estimate(Eleven, 2).Seconds.ShouldBe(MusicGenerationRules.MinSeconds);
 
-        MusicPricing.Usd(Local, 60).ShouldBe(0, "the local model costs nothing");
+        price.Estimate(Local, 60).Usd.ShouldBe(0, "the local model costs nothing");
     }
 
     [Fact]
     public void TheEstimateCountsOnePieceOfTheTemplatesMusicModel()
     {
         var catalog = new EmbeddedModelCatalog();
-        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, catalog);
+        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, MusicSourcesFor.Of(new CatalogGenerators(catalog)));
         var profile = new Profile { Name = "P" };
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "The story of the siege of 672 in a few words.", Language = "en" };
         VideoSettings Style(MusicSource source, string generator) => Styled.Of(new VideoStyle { Name = "S" }, music: new VideoMusic { Source = source, Generator = generator });
@@ -107,7 +108,7 @@ public sealed class MusicGenerationTests : IDisposable
         eleven.MinUsd.ShouldBe(0.025m, "the shortest piece, 10 s at $0.15 a minute");
         local.MaxUsd.ShouldBe(0);
         new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt).Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.GenerateOnline,
-            "google/lyria-3-clip-preview")).MinUsd.ShouldBe(0, "without the catalog the music is not counted");
+            "google/lyria-3-clip-preview")).MinUsd.ShouldBe(0, "without the music sources the music is not counted");
     }
 
     [Fact]
@@ -304,7 +305,7 @@ public sealed class MusicGenerationTests : IDisposable
         var version = Path.Combine(_paths.DataDirectory, "library", "v1");
         Directory.CreateDirectory(Path.Combine(version, VideoFolders.Music));
         await File.WriteAllBytesAsync(Path.Combine(version, VideoFolders.Music, "lyria.mp3"), [1, 2, 3], TestContext.Current.CancellationToken);
-        var kept = VideoMusicStep.GeneratedEntry(Clip);
+        var kept = MusicAssetEntries.Generated(Clip);
         kept.File = "lyria.mp3";
         await AssetLedger.WriteAsync(version, [kept], CancellationToken.None);
         var work = Work();
@@ -321,9 +322,14 @@ public sealed class MusicGenerationTests : IDisposable
         settled.Entry.License.ShouldBe(kept.License, "the licence record goes with the piece");
     }
 
-    private VideoMusicStep Step(FakeGenerator generator, IGpuCoordinator? gpu = null) =>
-        new(new MinuteMedia(), new EmptyLibrary(), new UnreadableAudio(), NullLogger<VideoMusicStep>.Instance, new FakeGenerators(generator),
-            new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance), Styled.Resolver);
+    private static VideoMusicStep Step(FakeGenerator generator, IGpuCoordinator? gpu = null)
+    {
+        var generators = new FakeGenerators(generator);
+        var pieces = new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance);
+        return new(new EmptyLibrary(), new UnreadableAudio(), NullLogger<VideoMusicStep>.Instance,
+            MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), MusicSourcesFor.Producer(generators, pieces),
+            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance));
+    }
 
     private string Work()
     {
@@ -356,8 +362,36 @@ public sealed class MusicGenerationTests : IDisposable
         public IMusicGenerator? For(CatalogModel model) => generator.Handles(model) ? generator : null;
     }
 
+    /// <summary>Only the shared length and price rules (no piece is made).</summary>
+    private sealed class PriceOnly : MusicGeneratorBase
+    {
+        public override bool Handles(CatalogModel model) => true;
+
+        public override bool Ready(CatalogModel model) => true;
+
+        public override Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("No piece is made in these tests.");
+    }
+
+    /// <summary>The catalog's music models, each priced by the shared rules (the app registers a generator for every one).</summary>
+    private sealed class CatalogGenerators(IModelCatalog catalog) : IMusicGenerators
+    {
+        private readonly PriceOnly _price = new();
+
+        public IReadOnlyList<CatalogModel> Models => catalog.All.Where(m => m.Capabilities.HasFlag(ModelCapability.Music)).ToList();
+
+        public CatalogModel? Find(string key) => Models.FirstOrDefault(m => ModelBase.KeyOf(m) == key);
+
+        public bool Ready(CatalogModel model) => true;
+
+        public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("No key in these tests.");
+
+        public IMusicGenerator? For(CatalogModel model) => _price;
+    }
+
     /// <summary>Writes a small file as the piece (no model, no network); counts the requests; fails when told to.</summary>
-    private sealed class FakeGenerator(CatalogModel model) : IMusicGenerator
+    private sealed class FakeGenerator(CatalogModel model) : MusicGeneratorBase
     {
         public CatalogModel Model => model;
 
@@ -373,11 +407,11 @@ public sealed class MusicGenerationTests : IDisposable
 
         public List<int> HeldDuring { get; } = [];
 
-        public bool Handles(CatalogModel other) => ModelBase.KeyOf(other) == ModelBase.KeyOf(model);
+        public override bool Handles(CatalogModel other) => ModelBase.KeyOf(other) == ModelBase.KeyOf(model);
 
-        public bool Ready(CatalogModel other) => Handles(other) && Installed;
+        public override bool Ready(CatalogModel other) => Handles(other) && Installed;
 
-        public async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
+        public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
             if (Fail || FailFirst-- > 0)
@@ -388,7 +422,7 @@ public sealed class MusicGenerationTests : IDisposable
             HeldDuring.Add(Gpu?.Held ?? 0);
             var file = Path.Combine(request.OutputFolder, model.Provider == ModelProviders.Local ? "piece.wav" : "lyria.mp3");
             await File.WriteAllBytesAsync(file, [1, 2, 3, 4], cancellationToken);
-            return new GeneratedMusic(file, MusicPricing.Usd(model, request.Seconds), MusicPricing.Exact(model));
+            return Made(file, model, request.Seconds);
         }
     }
 

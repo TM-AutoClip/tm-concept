@@ -132,7 +132,7 @@ public sealed class PlanReviewTests
     {
         var catalog = new EmbeddedModelCatalog();
         var code = catalog.Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
-        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, catalog);
+        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, Styled.MusicSources);
         var profile = new Profile { Name = "P" };
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "[on screen: a map]\nIn 672 the city was under siege.", Language = "en" };
         var engine = new VideoPageTests.FakeEngine();
@@ -237,10 +237,10 @@ public sealed class PlanReviewTests
         var music = Facts(ownMusic: true, exists: false);
         var skipped = new HashSet<string> { ProductionGaps.MusicMissing };
         var snapshot = Styled.Of(new VideoStyle(), music: new VideoMusic { Source = MusicSource.OwnFile, File = "x.mp3" });
-        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), new HashSet<string>()).ShouldBeFalse();
+        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), new HashSet<string>(), Styled.MusicSources).ShouldBeFalse();
         snapshot.Music.Source.ShouldBe(MusicSource.OwnFile);
-        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(Facts()), skipped).ShouldBeFalse("the file is back: the music stays");
-        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), skipped).ShouldBeTrue();
+        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(Facts()), skipped, Styled.MusicSources).ShouldBeFalse("the file is back: the music stays");
+        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), skipped, Styled.MusicSources).ShouldBeTrue();
         snapshot.Music.Source.ShouldBe(MusicSource.Off);
     }
 

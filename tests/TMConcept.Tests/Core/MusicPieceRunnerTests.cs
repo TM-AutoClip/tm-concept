@@ -52,12 +52,12 @@ public sealed class MusicPieceRunnerTests
         seen.ShouldHaveSingleItem().ShouldBe(MusicProgress.Unknown, "an online model counts nothing: an indeterminate bar with the time so far");
     }
 
-    private sealed class Throwing(Exception error) : IMusicGenerator
+    private sealed class Throwing(Exception error) : MusicGeneratorBase
     {
-        public bool Handles(CatalogModel model) => true;
+        public override bool Handles(CatalogModel model) => true;
 
-        public bool Ready(CatalogModel model) => true;
+        public override bool Ready(CatalogModel model) => true;
 
-        public Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken) => Task.FromException<GeneratedMusic>(error);
+        public override Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken) => Task.FromException<GeneratedMusic>(error);
     }
 }

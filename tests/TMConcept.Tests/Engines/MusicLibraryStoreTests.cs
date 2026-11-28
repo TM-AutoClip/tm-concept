@@ -114,8 +114,7 @@ public sealed class MusicLibraryStoreTests : IDisposable
         var store = Store(new FakeDownloader());
         await store.InstallAsync(null, CancellationToken.None);
         var audio = new ClickAudio(120, 0.25, 60);
-        var step = new VideoMusicStep(new LengthOnlyMedia(), store, audio, NullLogger<VideoMusicStep>.Instance, new NoMusicModels(),
-            new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance), Styled.Resolver);
+        var step = Step(store, audio);
         var style = Styled.Of(new VideoStyle { Name = "M", Production = { Tempo = NarrationTempo.Natural } }, music: new VideoMusic { Source = MusicSource.Library, Track = store.Tracks[0] });
         var work = Work();
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
@@ -149,8 +148,12 @@ public sealed class MusicLibraryStoreTests : IDisposable
         return work;
     }
 
-    private static VideoMusicStep Step(MusicLibraryStore store) => new(new LengthOnlyMedia(), store, new SilentAudio(), NullLogger<VideoMusicStep>.Instance,
-        new NoMusicModels(), new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance), Styled.Resolver);
+    private static VideoMusicStep Step(MusicLibraryStore store, IMusicAudio? audio = null)
+    {
+        var models = new NoMusicModels();
+        return new(store, audio ?? new SilentAudio(), NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
+            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance));
+    }
 
     /// <summary>Writes a file of the pinned size (no network).</summary>
     /// <summary>No music model at all: these tests use the library's tracks only.</summary>

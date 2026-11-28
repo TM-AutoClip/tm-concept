@@ -617,7 +617,7 @@ public sealed class QualityModeTests : IDisposable
             Content = "[on screen: a map]\nIn 672 the city was under siege.\n[on screen: ships]\nA strange fire burned on the water.",
             Language = "en",
         };
-        return (new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, catalog), concept, profile, new VideoPageTests.FakeEngine(),
+        return (new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, Styled.MusicSources), concept, profile, new VideoPageTests.FakeEngine(),
             catalog.Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull(), catalog.Find("fal", "fal-ai/flux-2/flash").ShouldNotBeNull());
     }
 

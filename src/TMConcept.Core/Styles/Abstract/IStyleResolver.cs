@@ -47,7 +47,4 @@ public interface IStyleResolver
 
     /// <summary>The app draws a progress bar on this video (never for a video without settings).</summary>
     bool ProgressBarOn(Videos.VideoOptions options);
-
-    /// <summary>The video has background music (0.1.44): its settings chose a source other than off.</summary>
-    bool MusicOn(IMusicSettings? style);
 }

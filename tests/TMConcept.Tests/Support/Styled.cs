@@ -38,8 +38,11 @@ internal static class Styled
     public static IChoiceProblems<VideoStyle> TemplateChecks { get; } =
         new ChoiceProblems<VideoStyle>([new TemplateNameCheck(), new TemplatePaletteCheck(), new TemplateFontCheck(), new TemplateValuesCheck()]);
 
+    /// <summary>The music sources (S2) with no music model and no library.</summary>
+    public static TMConcept.Core.Music.IMusicSourceCatalog MusicSources { get; } = MusicSourcesFor.Of();
+
     /// <summary>The music checks.</summary>
-    public static IChoiceProblems<VideoMedia> MediaChecks { get; } = new ChoiceProblems<VideoMedia>([new MusicChoiceCheck()]);
+    public static IChoiceProblems<VideoMedia> MediaChecks { get; } = new ChoiceProblems<VideoMedia>([new MusicChoiceCheck(MusicSources)]);
 
     /// <summary>A video's frozen settings of <paramref name="template"/> with a look, music and reference, and the model's own style choice.</summary>
     public static VideoSettings Of(VideoStyle? template = null, DrawStyle draw = DrawStyle.Auto, MotionIntensity motion = MotionIntensity.Normal,

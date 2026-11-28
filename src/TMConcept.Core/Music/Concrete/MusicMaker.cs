@@ -10,13 +10,13 @@ namespace TMConcept.Core.Music;
 
 /// <inheritdoc cref="IMusicMaker" />
 /// <remarks>
-/// The piece itself is made by the shared <see cref="IMusicPieceRunner"/> (the graphics card's lock, every failure as a
-/// <see cref="MusicGenerationException"/>), the same as a video's music. A piece of an online model is a run of its own
+/// The piece itself is made by the shared <see cref="IMusicProducer"/> (S2: the model checked, its key resolved, run under the graphics
+/// card's lock, every failure as a <see cref="MusicGenerationException"/>), the same as a video's music. A piece of an online model is a run of its own
 /// (<see cref="RunKind.Music"/>), so the month's spending counts it with its exact or estimated price. The piece's work folder is removed when
 /// it ends however it ends (<see cref="IWorkFolderRemover"/>: a stopped script's process has exited by then, the remover still tries a few
 /// times); a folder a closed app left is removed by the start-up sweep (<see cref="ActiveFolders"/> are never swept).
 /// </remarks>
-public sealed class MusicMaker(IMusicGenerators generators, IMusicPieceRunner pieces, IMusicAudio audio, IMyMusic collection, IRunStore runs, IAppPaths paths,
+public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMusic collection, IRunStore runs, IAppPaths paths,
     IWorkFolderRemover remover, TimeProvider clock, ILogger<MusicMaker> logger) : IMusicMaker
 {
     private readonly ConcurrentDictionary<string, byte> _active = new(StringComparer.OrdinalIgnoreCase);
@@ -28,8 +28,8 @@ public sealed class MusicMaker(IMusicGenerators generators, IMusicPieceRunner pi
     public (decimal Usd, int Seconds) Estimate(CatalogModel model, int seconds)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var asked = MusicPricing.Seconds(model, seconds);
-        return (MusicPricing.Usd(model, asked), asked);
+        var estimate = producer.Estimate(model, seconds);
+        return (estimate.Usd, estimate.Seconds);
     }
 
     /// <summary>The prompt sent to the model: the user's words, the measured tempo and, without words, the instrumental note.</summary>
@@ -77,19 +77,7 @@ public sealed class MusicMaker(IMusicGenerators generators, IMusicPieceRunner pi
             throw new MusicGenerationException("Write what the music should be like.") { Code = MusicFailure.Prompt };
         }
 
-        var generator = generators.For(request.Model) is { } found && generators.Ready(request.Model)
-            ? found
-            : throw new MusicGenerationException("The music model is not installed: " + request.Model.Name) { Code = MusicFailure.Missing };
-        ResolvedModel resolved;
-        try
-        {
-            resolved = await generators.ResolveAsync(request.Model, cancellationToken).ConfigureAwait(false);
-        }
-        catch (ModelNotReadyException ex)
-        {
-            throw new MusicGenerationException(ex.Message, ex) { Code = MusicFailure.Key };
-        }
-
+        var resolved = await producer.ReadyAsync(request.Model, cancellationToken).ConfigureAwait(false);
         var folder = Path.Combine(paths.WorkDirectory, MusicGenerationRules.MakeWorkFolder, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         _active[folder] = 0;
@@ -115,7 +103,7 @@ public sealed class MusicMaker(IMusicGenerators generators, IMusicPieceRunner pi
             progress?.Report("generate");
             var lyrics = Lyrics(request);
             var asked = new MusicGenerationRequest(resolved, prompt, seconds, bpm, request.Instrumental, output, seed, lyrics) { Progress = piece };
-            var made = await GenerateAsync(generator, asked, request.Prompt.Trim(), usd, cancellationToken).ConfigureAwait(false);
+            var made = await GenerateAsync(asked, request.Prompt.Trim(), usd, cancellationToken).ConfigureAwait(false);
             progress?.Report("save");
             var title = request.Title.Trim().Length > 0 ? request.Title.Trim() : TitleOf(request.Prompt);
             return await collection.AddGeneratedAsync(new GeneratedPiece(made.File, title, ModelBase.KeyOf(request.Model), request.Prompt.Trim(), referenceName,
@@ -130,13 +118,12 @@ public sealed class MusicMaker(IMusicGenerators generators, IMusicPieceRunner pi
     }
 
     /// <summary>Makes the piece; an online model's piece is kept as a run (succeeded with its price, failed, or canceled with its estimate).</summary>
-    private async Task<GeneratedMusic> GenerateAsync(IMusicGenerator generator, MusicGenerationRequest piece, string prompt, decimal estimate,
-        CancellationToken cancellationToken)
+    private async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest piece, string prompt, decimal estimate, CancellationToken cancellationToken)
     {
         var model = piece.Model.Model;
         if (model.Provider == ModelProviders.Local)
         {
-            return await pieces.RunAsync(generator, piece, cancellationToken).ConfigureAwait(false);
+            return await producer.ProduceAsync(piece, cancellationToken).ConfigureAwait(false);
         }
 
         var run = new Run
@@ -154,7 +141,7 @@ public sealed class MusicMaker(IMusicGenerators generators, IMusicPieceRunner pi
         await runs.AddAsync(run, CancellationToken.None).ConfigureAwait(false);
         try
         {
-            var made = await pieces.RunAsync(generator, piece, cancellationToken).ConfigureAwait(false);
+            var made = await producer.ProduceAsync(piece, cancellationToken).ConfigureAwait(false);
             run.Accepted = 1;
             run.ActualUsd = made.Usd;
             run.CostExact = made.Exact;

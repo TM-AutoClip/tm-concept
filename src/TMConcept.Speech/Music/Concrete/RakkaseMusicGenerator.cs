@@ -20,20 +20,20 @@ namespace TMConcept.Speech.Music;
 /// the time so far, like an online model.
 /// </summary>
 public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLayout layout, IProcessRunner runner, ILogger<RakkaseMusicGenerator> logger)
-    : IMusicGenerator
+    : MusicGeneratorBase
 {
     /// <summary>The catalog id of the model.</summary>
     public const string ModelId = "ace-step-1.5";
 
     /// <inheritdoc />
-    public bool Handles(CatalogModel model)
+    public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Provider == ModelProviders.Local && model.Id == ModelId;
     }
 
     /// <inheritdoc />
-    public bool Ready(CatalogModel model) => Handles(model) && installer.EnvironmentReady && installer.WeightsReady;
+    public override bool Ready(CatalogModel model) => Handles(model) && installer.EnvironmentReady && installer.WeightsReady;
 
     /// <summary>
     /// The plan of one piece (rakkase's plan file). Every field rakkase's check requires is written: a request without a tempo (the music page
@@ -84,7 +84,7 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
         ["-X", "utf8", script, "uret", "--plan", plan, "--cikti", output, "--ad", RakkasePins.RunName, "--panel-yok"];
 
     /// <inheritdoc />
-    public async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
+    public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!installer.EnvironmentReady || !installer.WeightsReady)

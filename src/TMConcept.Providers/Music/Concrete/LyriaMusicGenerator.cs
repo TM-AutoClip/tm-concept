@@ -17,20 +17,20 @@ namespace TMConcept.Providers.Music;
 /// (<see cref="MusicPromptBuilder"/>). Not verified against the live service (no request was sent while this was written): the header value
 /// and the answer shape are the page's.
 /// </summary>
-public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp http) : IMusicGenerator
+public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp http) : MusicGeneratorBase
 {
     /// <summary>The API revision the page's examples send.</summary>
     public const string ApiRevision = "2026-05-20";
 
     /// <inheritdoc />
-    public bool Handles(CatalogModel model)
+    public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Provider == provider.Code && model.Capabilities.HasFlag(ModelCapability.Music);
     }
 
     /// <inheritdoc />
-    public bool Ready(CatalogModel model) => Handles(model);
+    public override bool Ready(CatalogModel model) => Handles(model);
 
     /// <summary>The request body: the model and the prompt as plain text.</summary>
     public static string Body(string model, string prompt) => new JsonObject { ["model"] = model, ["input"] = prompt }.ToJsonString();
@@ -82,7 +82,7 @@ public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp ht
     }
 
     /// <inheritdoc />
-    public async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
+    public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var model = request.Model.Model;
@@ -107,6 +107,6 @@ public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp ht
         Directory.CreateDirectory(request.OutputFolder);
         var file = Path.Combine(request.OutputFolder, "lyria.mp3");
         await File.WriteAllBytesAsync(file, audio, cancellationToken).ConfigureAwait(false);
-        return new GeneratedMusic(file, MusicPricing.Usd(model, request.Seconds), MusicPricing.Exact(model));
+        return Made(file, model, request.Seconds);
     }
 }

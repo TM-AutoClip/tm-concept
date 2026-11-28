@@ -228,7 +228,7 @@ public sealed class MusicLibraryTests
     public void ALibraryTrackAsksForCreditAndACc0TrackDoesNot()
     {
         var track = MusicCatalog.Shipped.Tracks[0];
-        var entry = VideoMusicStep.TrackEntry(track, "x.mp3");
+        var entry = MusicAssetEntries.Track(track, "x.mp3");
 
         entry.License.ShouldBe("CC BY 4.0");
         entry.Artist.ShouldBe("Kevin MacLeod");
@@ -236,9 +236,9 @@ public sealed class MusicLibraryTests
         AssetLedger.NeedsAttribution(entry).ShouldBeTrue();
         AssetLedger.AttributionText([entry]).ShouldContain(track.Title);
 
-        var shared = VideoMusicStep.TrackEntry(new MusicTrack { Title = "S", License = "CC BY-SA 4.0", Attribution = "\"S\" by A" }, "s.mp3");
+        var shared = MusicAssetEntries.Track(new MusicTrack { Title = "S", License = "CC BY-SA 4.0", Attribution = "\"S\" by A" }, "s.mp3");
         AssetLedger.NeedsAttribution(shared).ShouldBeTrue();
-        var free = VideoMusicStep.TrackEntry(new MusicTrack { Title = "F", License = "CC0 1.0" }, "f.mp3");
+        var free = MusicAssetEntries.Track(new MusicTrack { Title = "F", License = "CC0 1.0" }, "f.mp3");
         AssetLedger.NeedsAttribution(free).ShouldBeFalse();
         MusicLicenses.AsksCredit("CC0 1.0").ShouldBeFalse();
     }
@@ -270,7 +270,7 @@ public sealed class MusicLibraryTests
     [Fact]
     public void ALibrarySourceIsOfferedAndAPickedOpenverseTrackNeedsItsFile()
     {
-        MusicSources.Available.ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
+        Styled.MusicSources.All.Select(h => h.Source).ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
         var media = new VideoMedia { Music = new VideoMusic { Source = MusicSource.Library } };
         Styled.MediaChecks.Problems(media).ShouldBeEmpty("chosen by the concept");
 

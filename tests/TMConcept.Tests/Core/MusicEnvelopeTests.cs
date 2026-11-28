@@ -145,8 +145,8 @@ public sealed class MusicEnvelopeTests : IDisposable
     {
         var none = JsonSerializer.Deserialize("{}", CoreJsonContext.Default.VideoMedia)!;
         none.Music.Source.ShouldBe(MusicSource.Off);
-        Styled.Resolver.MusicOn(Styled.Of()).ShouldBeFalse();
-        Styled.Resolver.MusicOn(null).ShouldBeFalse();
+        Styled.MusicSources.Plays(Styled.Of()).ShouldBeFalse();
+        Styled.MusicSources.Plays(null).ShouldBeFalse();
 
         var music = new VideoMusic { Source = MusicSource.OwnFile, File = "C:/m/a.mp3", Attribution = "x", LevelDb = -9 };
         var settings = Styled.Of(new VideoStyle { Name = "Müzikli" }, music: music);
@@ -154,7 +154,7 @@ public sealed class MusicEnvelopeTests : IDisposable
         settings.Music.Source.ShouldBe(MusicSource.OwnFile);
         settings.Music.File.ShouldBe("C:/m/a.mp3", "the settings hold a copy");
         settings.Music.LevelDb.ShouldBe(-9);
-        Styled.Resolver.MusicOn(settings).ShouldBeTrue();
+        Styled.MusicSources.Plays(settings).ShouldBeTrue();
         Styled.MediaChecks.Problems(settings.Media).ShouldBeEmpty();
     }
 
@@ -170,7 +170,7 @@ public sealed class MusicEnvelopeTests : IDisposable
 
     [Fact]
     public void OffTheLibraryGeneratedMusicAndOwnFileAreOfferedNow() =>
-        MusicSources.Available.ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
+        Styled.MusicSources.All.Select(h => h.Source).ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
 
     [Fact]
     public void TheSpokenPartsOfAClipAreItsLoudRuns()

@@ -63,7 +63,4 @@ public sealed class StyleResolver : IStyleResolver
         ArgumentNullException.ThrowIfNull(options);
         return options.Settings?.ProgressBar ?? false;
     }
-
-    /// <inheritdoc />
-    public bool MusicOn(IMusicSettings? style) => style?.Music is { Source: not MusicSource.Off };
 }

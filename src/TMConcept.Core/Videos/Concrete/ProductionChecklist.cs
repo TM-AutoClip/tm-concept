@@ -76,13 +76,15 @@ public static class ProductionChecklist
 
     /// <summary>
     /// A music gap of <paramref name="gaps"/> that was skipped: the video is made without its template's music (this video's snapshot only; the
-    /// template keeps its file). True when the snapshot was changed.
+    /// template keeps its file). True when the snapshot was changed. Only a source whose music is the user's own file has such a gap (S2:
+    /// <see cref="Music.IMusicSourceHandler.UserFile"/>).
     /// </summary>
-    public static bool WithoutMusic(Styles.IMusicSettings? snapshot, IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped)
+    public static bool WithoutMusic(Styles.IMusicSettings? snapshot, IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped, Music.IMusicSourceCatalog sources)
     {
         ArgumentNullException.ThrowIfNull(gaps);
         ArgumentNullException.ThrowIfNull(skipped);
-        if (snapshot?.Music is not { Source: Styles.MusicSource.OwnFile } music
+        ArgumentNullException.ThrowIfNull(sources);
+        if (snapshot?.Music is not { } music || sources.Find(music.Source) is not { UserFile: true }
             || !gaps.Any(g => g.Code is ProductionGaps.MusicMissing or ProductionGaps.MusicUnreadable && skipped.Contains(Key(g))))
         {
             return false;

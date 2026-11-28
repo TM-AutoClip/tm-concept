@@ -22,7 +22,7 @@ namespace TMConcept.Speech.Music;
 /// (<see cref="IMusicPieceRunner"/>). Never tried on a real card by the app's tests (no GPU work in tests).
 /// </summary>
 public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python,
-    PythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : IMusicGenerator
+    PythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : MusicGeneratorBase
 {
     /// <summary>The family.</summary>
     public LocalMusicFamily Family { get; } = family;
@@ -31,14 +31,14 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     protected LocalMusicLayout Layout { get; } = layout;
 
     /// <inheritdoc />
-    public bool Handles(CatalogModel model)
+    public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Provider == ModelProviders.Local && Variant(model.Id) is not null;
     }
 
     /// <inheritdoc />
-    public bool Ready(CatalogModel model)
+    public override bool Ready(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return Variant(model.Id) is { } variant && model.Provider == ModelProviders.Local && python.EnvironmentReady(Family.Environment)
@@ -93,7 +93,7 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     };
 
     /// <inheritdoc />
-    public async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
+    public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (Variant(request.Model.Model.Id) is not { } variant || !Ready(request.Model.Model))

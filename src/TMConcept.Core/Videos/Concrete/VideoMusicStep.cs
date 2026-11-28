@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Logging;
-using TMConcept.Core.Media;
 using TMConcept.Core.Models;
 using TMConcept.Core.Music;
-using TMConcept.Core.Paths;
 using TMConcept.Core.Render;
 using TMConcept.Core.Speech;
 using TMConcept.Core.Styles;
@@ -23,9 +21,11 @@ namespace TMConcept.Core.Videos;
 /// as the video's "music" cost line. A piece shorter than the video is looped (F8); no second piece is made. A failure stops the video with
 /// <c>music</c> (the queue's night mode then goes on with the next video). A new version uses the piece kept with the version: the music is
 /// never made again for another voice or engine (rule 12).
+/// S2 (28 Nov 2026): what a source needs before the start is its handler's (<see cref="IMusicSourceHandler.PrepareAsync"/>, one class per
+/// <see cref="MusicSource"/>, nothing here branches on the source); the piece is made by the <see cref="IMusicProducer"/> the music page uses too.
 /// </summary>
-public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMusicAudio audio, ILogger<VideoMusicStep> logger,
-    IMusicGenerators generators, IMusicPieceRunner pieces, IStyleResolver styles)
+public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
+    IMusicProducer producer, IMusicFileCopier copier)
 {
     /// <summary>The laid-out track's name in the work folder's music folder.</summary>
     public const string BedName = "bed.flac";
@@ -38,13 +38,13 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
     public async Task<PreparedMusic?> PrepareAsync(IMusicSettings? style, string? keptVersion, string work, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(work);
-        if (!styles.MusicOn(style))
+        if (!sources.Plays(style))
         {
             return null;
         }
 
         var music = style!.Music;
-        if (music.Source is not (MusicSource.OwnFile or MusicSource.Library or MusicSource.GenerateLocal or MusicSource.GenerateOnline or MusicSource.MyMusic))
+        if (sources.Find(music.Source) is not { } handler)
         {
             logger.LogError(Activity.LogEvents.OnScreen, "The template's music source {Source} cannot be made by this version; the video is stopped", music.Source);
             throw new VideoException($"The music source {music.Source} is not available in this version.") { Code = "music" };
@@ -53,52 +53,10 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
         if ((keptVersion is null ? null : VideoAssembler.KeptMusic(keptVersion)) is { } kept)
         {
             var keptEntry = (await AssetLedger.ReadAsync(keptVersion!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
-            return await CopyAsync(kept, keptEntry ?? OwnEntry(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
+            return await copier.CopyAsync(kept, keptEntry ?? MusicAssetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
         }
 
-        if (music.Source == MusicSource.OwnFile)
-        {
-            return await CopyAsync(music.File, OwnEntry(music, music.File), "the template's file", work, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (music.Source is MusicSource.GenerateLocal or MusicSource.GenerateOnline)
-        {
-            return await GeneratorAsync(music, cancellationToken).ConfigureAwait(false);
-        }
-
-        // 0.1.54: a piece of the user's own collection ("Müziklerim": made on the music page or added there).
-        if (music.Source == MusicSource.MyMusic)
-        {
-            if (music.Track is not { } mine)
-            {
-                logger.LogError(Activity.LogEvents.OnScreen, "No piece of My music is chosen; the video is stopped");
-                throw new VideoException("No piece of My music is chosen.") { Code = "music" };
-            }
-
-            return await CopyAsync(mine.File, TrackEntry(mine, mine.File), "my music", work, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (music.Track is { } picked)
-        {
-            var file = picked.Id.StartsWith(MusicLibraryRules.OpenversePrefix, StringComparison.Ordinal) ? picked.File : library.FileOf(picked);
-            if (file is null)
-            {
-                logger.LogError(Activity.LogEvents.OnScreen, "The template's library track {Track} is not on this computer (the music library is not installed); the video is stopped",
-                    picked.Title);
-                throw new VideoException("The music library is not installed: " + picked.Title) { Code = "music" };
-            }
-
-            return await CopyAsync(file, TrackEntry(picked, file), "the template's track", work, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (!library.Ready)
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The template's music comes from the library, which is not installed; the video is stopped");
-            throw new VideoException("The music library is not installed.") { Code = "music" };
-        }
-
-        logger.LogInformation("Background music: a library track chosen by the concept");
-        return new PreparedMusic(string.Empty, 0, new AssetEntry { Kind = AssetKinds.Music }) { Automatic = true };
+        return await handler.PrepareAsync(music, work, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -182,57 +140,13 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
     }
 
     /// <summary>
-    /// The generated music's model, checked before anything is paid for: in the catalog, of the template's source, installed (the local model's
-    /// components; never installed here, rule 18) and with a key (an online model). Anything missing stops the video with <c>music</c>.
-    /// </summary>
-    private async Task<PreparedMusic> GeneratorAsync(VideoMusic music, CancellationToken cancellationToken)
-    {
-        if (generators.Find(music.Generator) is not { } model)
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The template's music model {Model} is not known; the video is stopped",
-                music.Generator.Length > 0 ? music.Generator : "(none)");
-            throw new VideoException("No music model is chosen for the generated music.") { Code = "music" };
-        }
-
-        if ((model.Provider == ModelProviders.Local) != (music.Source == MusicSource.GenerateLocal))
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The template's music model {Model} does not fit its source {Source}; the video is stopped",
-                ModelBase.KeyOf(model), music.Source);
-            throw new VideoException("The music model does not fit the music source: " + model.Name) { Code = "music" };
-        }
-
-        if (generators.For(model) is null || !generators.Ready(model))
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The music model {Model} is not installed; the video is stopped", model.Name);
-            throw new VideoException("The music model is not installed: " + model.Name) { Code = "music" };
-        }
-
-        ResolvedModel resolved;
-        try
-        {
-            resolved = await generators.ResolveAsync(model, cancellationToken).ConfigureAwait(false);
-        }
-        catch (ModelNotReadyException ex)
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The music model {Model} is not ready (no {Missing}); the video is stopped", model.Name, ex.Missing);
-            throw new VideoException(ex.Message, ex) { Code = "music" };
-        }
-
-        logger.LogInformation("Background music: made by {Model} after the narration", ModelBase.KeyOf(model));
-        return new PreparedMusic(string.Empty, 0, new AssetEntry { Kind = AssetKinds.Music }) { Automatic = true, Generate = resolved };
-    }
-
-    /// <summary>
     /// Makes the piece with the hints in its prompt (the local model under the graphics card lock), spends its price and copies it into the
     /// work folder like any other track. Any failure stops the video with <c>music</c>.
     /// </summary>
     private async Task<PreparedMusic> GenerateAsync(ResolvedModel model, VideoMusic settings, IReadOnlyList<MusicHint?> hints, NarrationTempo tempo,
         double videoSeconds, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
     {
-        var generator = generators.For(model.Model) is { } found
-            ? found
-            : throw new VideoException("The music model is not installed: " + model.Model.Name) { Code = "music" };
-        var seconds = MusicPricing.Seconds(model.Model, videoSeconds);
+        var seconds = producer.Estimate(model.Model, videoSeconds).Seconds;
         var (_, _, pace) = MusicPromptBuilder.Choose(hints, tempo);
         var prompt = MusicPromptBuilder.Build(hints, tempo, settings.Instrumental, seconds);
         var folder = Path.Combine(work, MusicGenerationRules.WorkFolder);
@@ -244,8 +158,8 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
         GeneratedMusic made;
         try
         {
-            // The shared runner: the graphics card's lock for a local model (the narration's worker has ended, an image model is unloaded first).
-            made = await pieces.RunAsync(generator, request, cancellationToken).ConfigureAwait(false);
+            // The shared producer: the graphics card's lock for a local model (the narration's worker has ended, an image model is unloaded first).
+            made = await producer.ProduceAsync(request, cancellationToken).ConfigureAwait(false);
         }
         catch (MusicGenerationException ex)
         {
@@ -260,7 +174,7 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
         }
 
         logger.LogInformation("Music made by {Model} ({Usd} USD{Exact})", model.Model.Name, made.Usd, made.Exact ? string.Empty : ", estimated");
-        return await CopyAsync(made.File, GeneratedEntry(model.Model), "made for this video", work, cancellationToken).ConfigureAwait(false);
+        return await copier.CopyAsync(made.File, MusicAssetEntries.Generated(model.Model), "made for this video", work, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The spending of generated music as the video's <see cref="Pipeline.PipelineSteps.Music"/> cost line (0.1.46).</summary>
@@ -268,23 +182,6 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
     {
         ArgumentNullException.ThrowIfNull(steps);
         return (usd, exact) => steps.Spend(new VideoCost { VideoId = videoId, Step = Pipeline.PipelineSteps.Music, Usd = usd, Exact = exact });
-    }
-
-    /// <summary>The asset record line of generated music (F15): "generated: &lt;model&gt;, &lt;licence&gt;".</summary>
-    public static AssetEntry GeneratedEntry(CatalogModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        var license = model.Provider == ModelProviders.Local
-            ? (model.License.Length > 0 ? model.License.ToUpperInvariant() : "unknown")
-            : model.Provider + " terms of use";
-        return new AssetEntry
-        {
-            Kind = AssetKinds.Music,
-            Name = "Generated music",
-            Artist = model.Name,
-            License = AssetLicenses.GeneratedPrefix + " " + model.Name + ", " + license,
-            SourceUrl = model.LicenseUrl,
-        };
     }
 
     /// <summary>The library track for the hints (only installed tracks); stops the video when there is none.</summary>
@@ -300,7 +197,7 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
         logger.LogInformation("Library music chosen by the concept: {Title} (score {Score}{Nearest}; hints {Hints})", choice.Track.Title, choice.Score,
             choice.Nearest ? ", nearest style" : string.Empty, hints.Count(h => h is not null));
         var file = library.FileOf(choice.Track)!;
-        return await CopyAsync(file, TrackEntry(choice.Track, file), "chosen by the concept", work, cancellationToken).ConfigureAwait(false);
+        return await copier.CopyAsync(file, MusicAssetEntries.Track(choice.Track, file), "chosen by the concept", work, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Moves the scene changes inside the music onto its beats; returns how many moved.</summary>
@@ -380,70 +277,5 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
             logger.LogWarning(ex, "The music could not be read for its beats");
             return null;
         }
-    }
-
-    /// <summary>Copies a track into the work folder and reads its length (a missing, unreadable or silent file stops the video).</summary>
-    private async Task<PreparedMusic> CopyAsync(string? from, AssetEntry entry, string origin, string work, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(from) || !File.Exists(from))
-        {
-            // The file name only: the folder is the user's.
-            logger.LogError(Activity.LogEvents.OnScreen, "The music file {File} was not found; the video is stopped", Path.GetFileName(from ?? string.Empty));
-            throw new VideoException("The music file was not found: " + Path.GetFileName(from ?? string.Empty)) { Code = "music" };
-        }
-
-        var folder = Path.Combine(work, VideoFolders.Music);
-        Directory.CreateDirectory(folder);
-        var name = LibraryPaths.SafeName(Path.GetFileNameWithoutExtension(from), "music") + Path.GetExtension(from).ToLowerInvariant();
-        var copy = Path.Combine(folder, name);
-        try
-        {
-            await LibraryPaths.CopyAsync(from, copy, FileMode.Create, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, ex, "The music file {File} could not be read; the video is stopped", Path.GetFileName(from));
-            throw new VideoException("The music file could not be read: " + Path.GetFileName(from), ex) { Code = "music" };
-        }
-
-        var duration = await media.AudioDurationAsync(copy, cancellationToken).ConfigureAwait(false);
-        if (duration is not > 0)
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The music file {File} is damaged or has no sound; the video is stopped", Path.GetFileName(from));
-            throw new VideoException("The music file is damaged or has no sound: " + Path.GetFileName(from)) { Code = "music" };
-        }
-
-        logger.LogInformation("Background music: {File} ({Seconds:0.0} s, {Origin})", name, duration.Value / 1000.0, origin);
-        entry.File = name;
-        return new PreparedMusic(copy, duration.Value, entry);
-    }
-
-    /// <summary>The asset record line of the user's own file (its licence is the user's).</summary>
-    private static AssetEntry OwnEntry(VideoMusic music, string? file)
-    {
-        var attribution = music.Attribution.Trim();
-        return new AssetEntry
-        {
-            Kind = AssetKinds.Music,
-            Name = Path.GetFileNameWithoutExtension(file ?? string.Empty),
-            License = AssetLicenses.OwnFile,
-            Attribution = attribution.Length > MusicMixDefaults.AttributionMax ? attribution[..MusicMixDefaults.AttributionMax] : attribution,
-        };
-    }
-
-    /// <summary>The asset record line of a library or Openverse track: its source, creator, licence and attribution (F15).</summary>
-    public static AssetEntry TrackEntry(MusicTrack track, string file)
-    {
-        ArgumentNullException.ThrowIfNull(track);
-        var attribution = track.Attribution.Trim();
-        return new AssetEntry
-        {
-            Kind = AssetKinds.Music,
-            Name = track.Title.Trim().Length > 0 ? track.Title.Trim() : Path.GetFileNameWithoutExtension(file),
-            Artist = track.Artist.Trim(),
-            SourceUrl = track.PageUrl.Trim(),
-            License = track.License.Trim(),
-            Attribution = attribution.Length > MusicMixDefaults.AttributionMax ? attribution[..MusicMixDefaults.AttributionMax] : attribution,
-        };
     }
 }

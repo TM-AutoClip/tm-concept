@@ -73,6 +73,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly Core.Pronunciation.IPronunciationStore _pronunciations;
     private readonly IReadOnlyList<IVideoChoiceSection> _sections;
     private readonly IVideoSettingsProvider _settings;
+    private readonly Core.Music.IMusicSourceCatalog _musicSources;
     private readonly Components.IModelStartGate _gate;
     private Task _saves = Task.CompletedTask;
     private int _check;
@@ -89,7 +90,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
         Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
         Core.Pronunciation.IPronunciationStore pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
-        Components.IModelStartGate gate, ILogger<VideoViewModel> logger)
+        Components.IModelStartGate gate, Core.Music.IMusicSourceCatalog musicSources, ILogger<VideoViewModel> logger)
     {
         _session = session;
         _concepts = concepts;
@@ -118,6 +119,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         _pronunciations = pronunciations;
         _sections = sections.OrderBy(s => s.Order).ToList();
         _settings = settings;
+        _musicSources = musicSources;
         BarSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Bar).ToList();
         ModelSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Models).ToList();
         _gate = gate;
@@ -660,7 +662,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             var chosen = new[] { PipelineSteps.VideoCode, PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.QualityCheck, PipelineSteps.Speech }
                 .Select(s => Picker.Model(s)).OfType<CatalogModel>().ToList();
             var withoutKey = await _resolver.ProvidersWithoutKeyAsync(chosen, CancellationToken.None).ConfigureAwait(true);
-            var ownMusic = style?.Music is { Source: MusicSource.OwnFile };
+            var ownMusic = style?.Music is { } chosenMusic && _musicSources.Find(chosenMusic.Source) is { UserFile: true };
             var file = style?.Music.File ?? string.Empty;
             var exists = ownMusic && file.Length > 0 && await Task.Run(() => File.Exists(file)).ConfigureAwait(true);
             bool? readable = null;
@@ -978,7 +980,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             }
 
             var options = new VideoOptions { Settings = settings, Subtitles = settings.Subtitles };
-            if (ProductionChecklist.WithoutMusic(settings, Checklist.Gaps, Checklist.Skipped))
+            if (ProductionChecklist.WithoutMusic(settings, Checklist.Gaps, Checklist.Skipped, _musicSources))
             {
                 _logger.LogInformation("The template's music file was skipped on purpose; this video is made without music");
             }
