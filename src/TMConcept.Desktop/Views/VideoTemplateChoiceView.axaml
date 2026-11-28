@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TMConcept.Desktop.ViewModels"
+             xmlns:views="using:TMConcept.Desktop.Views"
+             xmlns:styles="using:TMConcept.Core.Styles"
+             x:Class="TMConcept.Desktop.Views.VideoTemplateChoiceView"
+             x:DataType="vm:VideoTemplateChoiceViewModel">
+  <!-- The template (Settings → Templates), per profile since S1: empty for a profile that never chose one; nothing is produced until one is. -->
+  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+    <TextBlock Text="{DynamicResource video.style}" VerticalAlignment="Center" />
+    <ComboBox Name="StylePicker" ItemsSource="{Binding Styles}" SelectedItem="{Binding SelectedStyle}" MinWidth="180" MaxWidth="260" MinHeight="0"
+              PlaceholderText="{DynamicResource video.style.placeholder}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="styles:VideoStyle">
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <views:HelpTip Name="StyleHelp" Text="{DynamicResource video.style.tip}" Margin="0" />
+    <TextBlock Name="NoStylesHint" Text="{DynamicResource video.style.empty}" Classes="small warning" VerticalAlignment="Center"
+               IsVisible="{Binding NoStyles}" />
+  </StackPanel>
+</UserControl>

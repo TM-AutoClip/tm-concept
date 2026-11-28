@@ -4,7 +4,6 @@
              xmlns:views="using:TMConcept.Desktop.Views"
              xmlns:c="using:TMConcept.Desktop.Converters"
              xmlns:controls="using:TMConcept.Desktop.Controls"
-             xmlns:styles="using:TMConcept.Core.Styles"
              x:Class="TMConcept.Desktop.Views.VideoView"
              x:DataType="vm:VideoViewModel">
   <!-- 0.1.13 layout, made for 1280×720 and wider (down to 1024×600): one bar line (the models folded, the template); the approved concepts over
@@ -17,21 +16,14 @@
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
         <views:ModelSummaryBar Name="ModelsBar" Picker="{Binding Picker}" IsOpen="{Binding ModelsOpen}" />
         <views:HelpTip Grid.Column="1" Text="{DynamicResource video.models.tip}" VerticalAlignment="Center" />
-        <!-- The template (Settings → Templates): empty on a new install; nothing is produced until one is chosen. -->
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <TextBlock Text="{DynamicResource video.style}" VerticalAlignment="Center" />
-          <ComboBox Name="StylePicker" ItemsSource="{Binding Styles}" SelectedItem="{Binding SelectedStyle}" MinWidth="180" MaxWidth="260" MinHeight="0"
-                    PlaceholderText="{DynamicResource video.style.placeholder}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="styles:VideoStyle">
-                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <views:HelpTip Name="StyleHelp" Text="{DynamicResource video.style.tip}" Margin="0" />
-          <TextBlock Name="NoStylesHint" Text="{DynamicResource video.style.empty}" Classes="small warning" VerticalAlignment="Center"
-                     IsVisible="{Binding NoStyles}" />
-        </StackPanel>
+        <!-- S1: the video choices of the bar (the template, per profile), sections from DI shown by the view locator. -->
+        <ItemsControl Name="BarChoices" Grid.Column="2" ItemsSource="{Binding BarSections}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="12" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
       </Grid>
     </Border>
 
@@ -262,18 +254,15 @@
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">
             <views:StepPickerView Name="ModelPickers" DataContext="{Binding Picker}" />
-            <!-- 28 Nov 2026: the profile's look (drawing style, motion, finishing layer), next to the video code model; it left the template. -->
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <TextBlock Text="{DynamicResource look.title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <views:HelpTip Text="{DynamicResource look.tip}" />
-            </StackPanel>
-            <views:VideoLookView Name="LookChoice" DataContext="{Binding Look}" />
-            <!-- 0.1.54: the profile's reference video and background music (they left the template). -->
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <TextBlock Text="{DynamicResource media.title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <views:HelpTip Text="{DynamicResource media.tip}" />
-            </StackPanel>
-            <views:VideoMediaView Name="MediaChoice" DataContext="{Binding Media}" />
+            <!-- S1: the video choices under the models (the look next to the video code model, then the reference video and the music; they
+                 left the template), sections from DI shown by the view locator, each with its own title. -->
+            <ItemsControl Name="ModelChoices" ItemsSource="{Binding ModelSections}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
           </StackPanel>
         </ScrollViewer>
       </DockPanel>

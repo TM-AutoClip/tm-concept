@@ -1,6 +1,6 @@
 namespace TMConcept.Core.Styles;
 
-/// <summary>Why a template cannot be saved (<see cref="VideoStyleRules.Problems"/>; the interface shows its own text for each).</summary>
+/// <summary>Why a template cannot be saved (<see cref="IChoiceProblems{T}"/>; the interface shows its own text for each).</summary>
 public enum VideoStyleProblem
 {
     /// <summary>The name is empty.</summary>

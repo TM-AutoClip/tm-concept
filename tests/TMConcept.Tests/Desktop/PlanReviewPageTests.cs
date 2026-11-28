@@ -88,7 +88,7 @@ public sealed class PlanReviewPageTests
             Provider = "anthropic",
             Model = "claude-sonnet-5-5",
         }, CancellationToken.None);
-        var style = new VideoStyle { Name = "Drawn", Drawer = SceneDrawer.App };
+        var style = new VideoStyle { Name = "Drawn", Production = { Drawer = SceneDrawer.App } };
         template(style);
         await h.Get<IVideoStyleStore>().SaveAsync(style, CancellationToken.None);
         var page = h.Get<VideoViewModel>();
@@ -103,7 +103,7 @@ public sealed class PlanReviewPageTests
 
         if (chooseStyle)
         {
-            page.SelectedStyle = page.Styles.Single(s => s.Id == style.Id);
+            h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single(s => s.Id == style.Id);
         }
 
         await page.EnqueueAsync(page.Approved.Single());
@@ -149,7 +149,7 @@ public sealed class PlanReviewPageTests
         var sheet = new FakeSheet();
         var chat = new FakeChat().Answer(_ => Prompts()).Answer(_ => Plan());
         using var h = Harness(chat, engine, images, sheet);
-        var (page, concept) = await OpenAsync(h, s => s.PlanReview = true, images: true);
+        var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true, images: true);
 
         var run = page.ProduceAllAsync();
         await Until(() => page.Review.Waiting);
@@ -179,7 +179,7 @@ public sealed class PlanReviewPageTests
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Plan()).Answer(_ => Plan());
         using var h = Harness(chat, engine);
-        var (page, _) = await OpenAsync(h, s => s.PlanReview = true);
+        var (page, _) = await OpenAsync(h, s => s.Production.PlanReview = true);
 
         var run = page.ProduceAllAsync();
         await Until(() => page.Review.Waiting);
@@ -204,7 +204,7 @@ public sealed class PlanReviewPageTests
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Plan());
         using var h = Harness(chat, engine);
-        var (page, concept) = await OpenAsync(h, s => s.PlanReview = true);
+        var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true);
         page.NightMode = true;
 
         await page.ProduceAllAsync();
@@ -219,7 +219,7 @@ public sealed class PlanReviewPageTests
     {
         var engine = new FakeEngine();
         using var h = Harness(new FakeChat().Answer(_ => Plan()), engine);
-        var (page, concept) = await OpenAsync(h, s => s.PlanReview = true);
+        var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true);
 
         var run = page.ProduceAllAsync();
         await Until(() => page.Review.Waiting);
@@ -236,7 +236,7 @@ public sealed class PlanReviewPageTests
         var images = new FakeImages();
         using var h = Harness(new FakeChat().Answer(_ => Prompts()).Answer(_ => Plan()), engine, images);
         var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
-        var (page, concept) = await OpenAsync(h, s => s.PlanReview = true, images: true);
+        var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true, images: true);
 
         var run = page.ProduceAllAsync();
         await Until(() => page.Review.Waiting);
@@ -257,8 +257,8 @@ public sealed class PlanReviewPageTests
         using var h = Harness(new FakeChat().Answer(_ => Prompts()).Answer(_ => Plan()), engine, images);
         var (page, concept) = await OpenAsync(h, s =>
         {
-            s.PlanReview = true;
-            s.FirstSceneReview = true;
+            s.Production.PlanReview = true;
+            s.Production.FirstSceneReview = true;
         }, images: true);
 
         var run = page.ProduceAllAsync();
@@ -289,7 +289,7 @@ public sealed class PlanReviewPageTests
         page.Checklist.Rows.Where(r => r.Required).Select(r => r.Gap.Code).ShouldBe([ProductionGaps.Template]);
         page.Checklist.Rows.Single(r => r.Gap.Code == ProductionGaps.Template).CanSkip.ShouldBeFalse();
 
-        page.SelectedStyle = page.Styles.Single();
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single();
         await page.CheckAsync();
         page.CanProduce.ShouldBeTrue();
         page.Checklist.Rows.ShouldNotContain(r => r.Required);

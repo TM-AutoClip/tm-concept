@@ -25,7 +25,7 @@ namespace TMConcept.Core.Videos;
 /// never made again for another voice or engine (rule 12).
 /// </summary>
 public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMusicAudio audio, ILogger<VideoMusicStep> logger,
-    IMusicGenerators generators, IMusicPieceRunner pieces)
+    IMusicGenerators generators, IMusicPieceRunner pieces, IStyleResolver styles)
 {
     /// <summary>The laid-out track's name in the work folder's music folder.</summary>
     public const string BedName = "bed.flac";
@@ -35,10 +35,10 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
     /// <paramref name="keptVersion"/>'s <see cref="VideoFolders.Music"/> folder with its asset record line, so it sounds the same even when the
     /// original was moved or the library removed.
     /// </summary>
-    public async Task<PreparedMusic?> PrepareAsync(VideoStyle? style, string? keptVersion, string work, CancellationToken cancellationToken)
+    public async Task<PreparedMusic?> PrepareAsync(IMusicSettings? style, string? keptVersion, string work, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(work);
-        if (!VideoStyleRules.MusicOn(style))
+        if (!styles.MusicOn(style))
         {
             return null;
         }
@@ -107,7 +107,7 @@ public sealed class VideoMusicStep(IMediaTools media, IMusicLibrary library, IMu
     /// </summary>
     /// <param name="spend">Gets what generated music cost (its USD and whether that is exact) as soon as it is made (0.1.46).</param>
     /// <param name="progress">Gets how far the music model is while it makes the piece (0.1.61; the video's step row shows it).</param>
-    public async Task<PreparedMusic?> SettleAsync(PreparedMusic? music, VideoStyle? style, RenderInput input, IReadOnlyList<SpeechClip?> clips, string work,
+    public async Task<PreparedMusic?> SettleAsync(PreparedMusic? music, IVideoSettings? style, RenderInput input, IReadOnlyList<SpeechClip?> clips, string work,
         bool align, CancellationToken cancellationToken, Action<decimal, bool>? spend = null, IProgress<MusicProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(input);

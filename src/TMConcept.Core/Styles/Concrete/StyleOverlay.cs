@@ -9,32 +9,27 @@ namespace TMConcept.Core.Styles;
 /// the copied font folder): the subtitles in the template's font and colours (when on), a thin progress bar along the top edge (only when the
 /// template has it on; it grows with the video's time, whatever the engine) and the closing card (a dimmed backdrop, the channel name, the
 /// closing sentence and a button in the accent colour) over the last <see cref="StyleLayout.EndCardSeconds"/> seconds: the silent hold the
-/// timing added to the last scene for it (<see cref="VideoStyleRules.EndHoldMs"/>), so it covers no narration; a subtitle still on screen then
+/// timing added to the last scene for it (<see cref="IStyleResolver.EndHoldMs"/>), so it covers no narration; a subtitle still on screen then
 /// ends where the card starts. The round channel
 /// photo is not text: ffmpeg lays it over the card at <see cref="EndCardLayout"/>. Drawn by the app, so the model's code never draws any of
-/// it and every engine (and kept code) gets the same result.
+/// it and every engine (and kept code) gets the same result. A DI service (S1, 28 Nov 2026: palette, font and closing come through
+/// <see cref="IStyleResolver"/>); its layout sums are pure helpers and stay static.
 /// </summary>
-public static class StyleOverlay
+public sealed class StyleOverlay(IStyleResolver resolver) : IStyleOverlay
 {
     /// <summary>Circle drawing: control point distance of a quarter circle (bezier), as a share of the radius.</summary>
     private const double Kappa = 0.5523;
 
-    /// <summary>
-    /// The overlay of a video: <paramref name="cues"/> are its subtitles (drawn only when the template has them on), <paramref name="closing"/>
-    /// its closing in its language (<see cref="VideoStyleRules.Closing"/>; the card only when <see cref="ClosingText.Screen"/>),
-    /// <paramref name="channel"/> the channel's name on the card, <paramref name="photo"/> whether the channel photo is laid over it.
-    /// <paramref name="needs"/> (0.1.25, readable text only): what each subtitle needs over the video behind it (<see cref="TextBackdrop"/>),
-    /// by cue; a stronger edge or a subtle backdrop where the contrast is low. Missing = the normal readable edge.
-    /// </summary>
-    public static StyleOverlayResult Build(int width, int height, double durationSeconds, IReadOnlyList<SubtitleCue> cues, VideoStyle style, string language,
-        ClosingText? closing, string channel, bool photo, IReadOnlyList<TextBackdropNeed>? needs = null)
+    /// <inheritdoc />
+    public StyleOverlayResult Build(int width, int height, double durationSeconds, IReadOnlyList<SubtitleCue> cues,
+        IVideoSettings style, string language, ClosingText? closing, string channel, bool photo, IReadOnlyList<TextBackdropNeed>? needs = null)
     {
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(style);
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 2);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 2);
-        var palette = VideoStyleRules.Palette(style);
-        var font = VideoStyleRules.Font(style, language);
+        var palette = resolver.Palette(style);
+        var font = resolver.Font(style, language);
         var subtitles = style.Subtitles && cues.Count > 0;
         var card = closing is { Screen: true } ? Card(width, height, durationSeconds, photo) : null;
         if (!subtitles && !style.ProgressBar && card is null)
@@ -119,11 +114,11 @@ public static class StyleOverlay
     }
 
     /// <summary>
-    /// The edge of the subtitles. Readable text (<see cref="VideoStyle.ReadableText"/>, the default): a thicker outline in the colour opposite
+    /// The edge of the subtitles. Readable text (<see cref="IIdentitySettings.ReadableText"/>, the default): a thicker outline in the colour opposite
     /// to the text (black under light text, white under dark text) and a soft shadow of it, so a subtitle reads over an image of its own
     /// colour. Off: the look before 0.1.24 (a thin outline in the background colour, no shadow).
     /// </summary>
-    public static SubtitleEdge Edge(VideoStyle style, VideoPalette palette, int size)
+    public static SubtitleEdge Edge(IIdentitySettings style, VideoPalette palette, int size)
     {
         ArgumentNullException.ThrowIfNull(style);
         ArgumentNullException.ThrowIfNull(palette);

@@ -78,7 +78,7 @@ public static class ProductionChecklist
     /// A music gap of <paramref name="gaps"/> that was skipped: the video is made without its template's music (this video's snapshot only; the
     /// template keeps its file). True when the snapshot was changed.
     /// </summary>
-    public static bool WithoutMusic(Styles.VideoStyle? snapshot, IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped)
+    public static bool WithoutMusic(Styles.IMusicSettings? snapshot, IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped)
     {
         ArgumentNullException.ThrowIfNull(gaps);
         ArgumentNullException.ThrowIfNull(skipped);

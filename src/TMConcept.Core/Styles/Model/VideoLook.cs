@@ -3,8 +3,8 @@ namespace TMConcept.Core.Styles;
 /// <summary>
 /// A profile's (a series') look of the video (28 Nov 2026, the developer: "şablondan kaldıralım dedim … bu video üretim seçimi gibi bir şey
 /// bunu video kodu ile ayarlamalı"): the drawing style, how much things move and the style's finishing layer. Chosen on the video page next to
-/// the video code model, kept per profile (<see cref="IVideoLookStore"/>) and put into each starting video's template copy
-/// (<see cref="VideoStyleRules.Snapshot"/>), so a change in the middle of the queue reaches only the next video. Templates no longer hold
+/// the video code model, kept per profile (<see cref="Profiles.IProfileChoiceStore{T}"/>, own table since S1) and frozen into each starting
+/// video's settings (<see cref="IVideoSettingsProvider"/>), so a change in the middle of the queue reaches only the next video. Templates no longer hold
 /// them; a storytelling style adapts the scenes while the video is made (<see cref="DrawStyleDefinition.SceneGuidance"/>), and concepts are
 /// written for no style.
 /// </summary>

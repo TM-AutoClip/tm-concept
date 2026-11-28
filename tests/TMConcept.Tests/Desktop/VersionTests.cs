@@ -192,7 +192,7 @@ public sealed class VersionTests
         var second = await remaker.RevoiceAsync(new RevoiceJob(remaker.Load(first), profile, ["The walls held for months.", "A strange fire burned."], setup),
             null, CancellationToken.None);
         hyper.Input!.Scenes.ShouldAllBe(s => s.Caption.Length == 0);
-        VideoRemaker.Options(second).Subtitles.ShouldBeFalse();
+        Styled.OptionsOf(second).Subtitles.ShouldBeFalse();
         remaker.Load(second).Input.Scenes[0].Caption.ShouldBe("The walls held for months.");
         File.ReadAllText(Path.Combine(Folder(h, second), VideoFolders.SubtitlesFile)).ShouldContain("The walls held for months.");
 
@@ -202,7 +202,7 @@ public sealed class VersionTests
         chat.Requests[1].System.ShouldContain("There are NO subtitles");
         chat.Requests[1].User.ShouldNotContain("walls", Case.Insensitive);
         remotion.Input!.Scenes.ShouldAllBe(s => s.Caption.Length == 0);
-        VideoRemaker.Options(third).Subtitles.ShouldBeFalse();
+        Styled.OptionsOf(third).Subtitles.ShouldBeFalse();
         remaker.Load(third).Input.Scenes[0].Caption.ShouldBe("The walls held for months.");
         media.Ass.ShouldBe([null, null, null], "no version burns subtitles in");
     }
@@ -225,7 +225,7 @@ public sealed class VersionTests
         voice.Requests.ShouldBeEmpty("the clips are used again");
         second.Engine.ShouldBe("Fake Remotion");
         second.TotalUsd.ShouldBeGreaterThan(0);
-        VideoRemaker.Options(second).Engine.ShouldBe(EngineKind.Remotion);
+        Styled.OptionsOf(second).Engine.ShouldBe(EngineKind.Remotion);
         var v2 = Folder(h, second);
         File.ReadAllText(Path.Combine(v2, VideoFolders.Source, remotion.CodeFile)).Trim().ShouldBe(RemotionCode);
         Directory.GetFiles(Path.Combine(v2, VideoFolders.Audio)).Select(Path.GetFileName).ShouldBe(["1.wav", "2.wav"], ignoreOrder: true);

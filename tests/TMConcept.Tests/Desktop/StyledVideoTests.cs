@@ -32,18 +32,11 @@ public sealed class StyledVideoTests
 
     private static ChatResponse Code(string code) => new("```js\n" + code + "\n```", new ChatUsage(500, 0, 0, 800), null, "end_turn", "r");
 
-    private static VideoStyle Template() => new()
+    private static VideoSettings Template(ClosingPlacement closing = ClosingPlacement.Both) => Styled.Of(new VideoStyle
     {
         Name = "Kırmızı",
-        Subtitles = true,
-        ProgressBar = true,
-        FontId = "poppins",
-        PaletteId = "crimson",
-        DrawStyle = DrawStyle.LineArt,
-        Closing = ClosingPlacement.Both,
-        ClosingPhrase = ClosingPhrase.Short,
-        ClosingPlatform = ClosingPlatform.Instagram,
-    };
+        Identity = { Subtitles = true, ProgressBar = true, FontId = "poppins", PaletteId = "crimson", Closing = closing, ClosingPhrase = ClosingPhrase.Short, ClosingPlatform = ClosingPlatform.Instagram },
+    }, DrawStyle.LineArt);
 
     private static DesktopHarness Harness(FakeChat chat, FakeVoice voice, FakeEngine engine) => new(s =>
     {
@@ -57,7 +50,7 @@ public sealed class StyledVideoTests
     });
 
     /// <summary>A profile (with a channel photo when asked), a concept and its first video made with <paramref name="style"/>.</summary>
-    private static async Task<(Profile Profile, VideoRecord Video)> MakeAsync(DesktopHarness h, VideoStyle? style, bool photo = true, bool speech = true)
+    private static async Task<(Profile Profile, VideoRecord Video)> MakeAsync(DesktopHarness h, VideoSettings? style, bool photo = true, bool speech = true)
     {
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
@@ -81,8 +74,8 @@ public sealed class StyledVideoTests
         var options = new VideoOptions { Speech = speech };
         if (style is not null)
         {
-            // The snapshot as a starting video holds it (the profile's music, reference and look already in it).
-            options.Style = VideoStyleRules.Copy(style);
+            // The frozen settings as a starting video holds them (the profile's music, reference and look already in them).
+            options.Settings = style;
             options.Subtitles = style.Subtitles;
         }
 
@@ -148,8 +141,8 @@ public sealed class StyledVideoTests
         text.ShouldContain("siege");
 
         // The video keeps its snapshot.
-        var options = VideoRemaker.Options(video);
-        options.Style.ShouldNotBeNull().PaletteId.ShouldBe("crimson");
+        var options = Styled.OptionsOf(video);
+        options.Settings.ShouldNotBeNull().PaletteId.ShouldBe("crimson");
         options.Subtitles.ShouldBeTrue();
     }
 
@@ -266,8 +259,7 @@ public sealed class StyledVideoTests
         var engine = new FakeEngine();
         var voice = new FakeVoice();
         using var h = Harness(new FakeChat().Answer(_ => Code(engine.SampleCode)), voice, engine);
-        var template = Template();
-        template.Closing = ClosingPlacement.Voice;
+        var template = Template(ClosingPlacement.Voice);
 
         var (_, video) = await MakeAsync(h, template, speech: false);
 
@@ -276,7 +268,7 @@ public sealed class StyledVideoTests
         var (_, ass, _) = ((FakeMedia)h.Get<IMediaTools>()).Overlays.Single();
         ass.ShouldNotBeNull().ShouldContain("Don't forget to follow!", customMessage: "on the card instead");
         engine.Input!.Style.ShouldNotBeNull().EndCardSeconds.ShouldBe(StyleLayout.EndCardSeconds);
-        VideoRemaker.Options(video).Style.ShouldNotBeNull().Closing.ShouldBe(ClosingPlacement.Screen, "the video's snapshot says what it shows");
+        Styled.OptionsOf(video).Settings.ShouldNotBeNull().Closing.ShouldBe(ClosingPlacement.Screen, "the video's snapshot says what it shows");
         template.Closing.ShouldBe(ClosingPlacement.Voice);
     }
 

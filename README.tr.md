@@ -467,7 +467,7 @@ Sonra modelleri onları kullanan sayfalarda seç (yukarıya bak). Ücretli hiçb
    değiştirir; `[duraklama 1 sn]`, `[yumuşak geçiş]` gibi yer tutucular imlecin olduğu yere eklenir, program videoda kendisi uygular.
 3. **Konseptten video:** onaylı konseptlerde **Sıraya ekle**'ye bas, üstteki modellere bak, **Sırayla üret**'e bas.
    Önce modellerin yanından bir **şablon** seç (Ayarlar → Şablonlar'da oluşturursun). Altyazısı kapalı bir şablonda ne altyazı ne de ekranda
-   anlatım yazısı olur (video koduna çizebileceği anlatım verilmez). Seçim bu bilgisayarda saklanır ve sıradaki her video başlarken okunur:
+   anlatım yazısı olur (video koduna çizebileceği anlatım verilmez). Seçim profil başına saklanır ve sıradaki her video başlarken okunur:
    değişiklik bir sonraki videoya uygulanır, yapılmakta olana değil.
 4. **Üretilen Videolar:** program içinde izle (Linux'ta ses PulseAudio ya da PipeWire ile), klasörü aç. Her video, konseptin klasöründe bir sürüm klasörüdür (`v1/`): `video.mp4`, `subtitles.srt`, `narration.txt` (her zaman yazılır) ve `thumbnail.jpg`; ayrıca sonraki bir yeniden render için `source/` (render edildiği hâliyle motor projesi: modelin kodu, `input.json`, sahne görselleri) ve `audio/` (her sahnenin seslendirme klibi).
 

@@ -60,7 +60,7 @@ public sealed class VideoPageTests
         if (media is not null)
         {
             // 0.1.54: the music and the reference video are the profile's (the video page's model choice).
-            await h.Get<IVideoMediaStore>().SaveAsync(profile.Id, media, CancellationToken.None);
+            await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, media, CancellationToken.None);
         }
 
         var style = new VideoStyle { Name = "Default" };
@@ -70,7 +70,7 @@ public sealed class VideoPageTests
         await page.ActivateAsync();
         if (chooseStyle)
         {
-            page.SelectedStyle = page.Styles.Single(s => s.Id == style.Id);
+            h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single(s => s.Id == style.Id);
         }
 
         return (page, concept);
@@ -103,7 +103,7 @@ public sealed class VideoPageTests
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => new ChatResponse(PlanAnswer, new ChatUsage(900, 0, 0, 700), null, "end_turn", "r"));
         using var h = Harness(chat, engine);
-        var (page, concept) = await OpenAsync(h, template: s => s.Drawer = SceneDrawer.App);
+        var (page, concept) = await OpenAsync(h, template: s => s.Production.Drawer = SceneDrawer.App);
         await page.EnqueueAsync(page.Approved.Single());
 
         await page.ProduceAllAsync();
@@ -293,21 +293,22 @@ public sealed class VideoPageTests
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
         var (page, concept) = await PrepareAsync(h);
-        page.SelectedStyle!.Subtitles.ShouldBeTrue("a new template has subtitles on");
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle!.Identity.Subtitles.ShouldBeTrue("a new template has subtitles on");
 
-        // Another template chosen after the item was queued: the choice of the moment the item starts applies, and it is kept on this computer.
-        var silent = new VideoStyle { Name = "No subtitles", Subtitles = false, ProgressBar = true, PaletteId = "ocean" };
+        // Another template chosen after the item was queued: the choice of the moment the item starts applies, and it is kept for the profile.
+        var silent = new VideoStyle { Name = "No subtitles", Identity = { Subtitles = false, ProgressBar = true, PaletteId = "ocean" } };
         await h.Get<IVideoStyleStore>().SaveAsync(silent, CancellationToken.None);
         await page.ActivateAsync();
-        page.SelectedStyle = page.Styles.Single(s => s.Id == silent.Id);
-        h.Get<TMConcept.Desktop.Paths.UiPreferencesFile>().Read().VideoStyleId.ShouldBe(silent.Id);
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single(s => s.Id == silent.Id);
         await page.ProduceAllAsync();
+        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId
+            .ShouldBe(silent.Id, "kept for the profile");
 
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
-        var options = VideoRemaker.Options(video);
+        var options = Styled.OptionsOf(video);
         options.Subtitles.ShouldBeFalse("the video records its choice; its versions follow it");
-        var snapshot = options.Style.ShouldNotBeNull("the video keeps a copy of its template");
-        (snapshot.Id, snapshot.Name, snapshot.Subtitles, snapshot.ProgressBar, snapshot.PaletteId).ShouldBe((silent.Id, "No subtitles", false, true, "ocean"));
+        var snapshot = options.Settings.ShouldNotBeNull("the video keeps a copy of its template");
+        (snapshot.TemplateId, snapshot.Template.Name, snapshot.Subtitles, snapshot.ProgressBar, snapshot.PaletteId).ShouldBe((silent.Id, "No subtitles", false, true, "ocean"));
         var request = chat.Requests.Single();
         request.System.ShouldContain("There are NO subtitles");
         request.System.ShouldContain("NEVER draw the caption (narration) text");
@@ -353,18 +354,11 @@ public sealed class VideoPageTests
         var style = new VideoStyle
         {
             Name = "Ocean",
-            Subtitles = true,
-            ProgressBar = true,
-            FontId = "poppins",
-            PaletteId = "ocean",
-            TitleStyle = TitleStyle.Boxed,
-            TitlePosition = TitlePosition.MiddleCenter,
-            Closing = ClosingPlacement.Screen,
-            ClosingPlatform = ClosingPlatform.YouTube,
+            Identity = { Subtitles = true, ProgressBar = true, FontId = "poppins", PaletteId = "ocean", TitleStyle = TitleStyle.Boxed, TitlePosition = TitlePosition.MiddleCenter, Closing = ClosingPlacement.Screen, ClosingPlatform = ClosingPlatform.YouTube },
         };
         await h.Get<IVideoStyleStore>().SaveAsync(style, CancellationToken.None);
         await page.ActivateAsync();
-        page.SelectedStyle = page.Styles.Single(s => s.Id == style.Id);
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single(s => s.Id == style.Id);
         await page.EnqueueAsync(page.Approved.Single());
         await page.ProduceAllAsync();
 
@@ -393,21 +387,22 @@ public sealed class VideoPageTests
     }
 
     [AvaloniaFact]
-    public async Task TheTemplateChoiceIsKeptAcrossRestartsAndEachVideoKeepsTheCopyItStartedWith()
+    public async Task TheTemplateChoiceIsKeptPerProfileAndEachVideoKeepsTheCopyItStartedWith()
     {
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
 
-        // As after a restart: the kept choice is what the page shows when it opens.
+        // As after a restart: the profile's kept choice is what the page shows when it opens (S1: per profile, no longer the computer's).
         var (page, concept) = await OpenAsync(h, chooseStyle: false);
-        page.SelectedStyle.ShouldBeNull();
-        var kept = new VideoStyle { Name = "Kept", Subtitles = true, FontId = "poppins" };
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull();
+        var kept = new VideoStyle { Name = "Kept", Identity = { Subtitles = true, FontId = "poppins" } };
         await h.Get<IVideoStyleStore>().SaveAsync(kept, CancellationToken.None);
-        h.Get<TMConcept.Desktop.Paths.UiPreferencesFile>().Change(p => p.VideoStyleId = kept.Id);
+        await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().SaveAsync(concept.ProfileId, new TemplateChoice { TemplateId = kept.Id },
+            CancellationToken.None);
         await page.ActivateAsync();
-        page.Styles.Select(s => s.Name).ShouldBe(["Default", "Kept"]);
-        page.SelectedStyle.ShouldNotBeNull().Id.ShouldBe(kept.Id);
+        h.Get<VideoTemplateChoiceViewModel>().Styles.Select(s => s.Name).ShouldBe(["Default", "Kept"]);
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldNotBeNull().Id.ShouldBe(kept.Id);
         await page.EnqueueAsync(page.Approved.Single());
 
         await page.ProduceAllAsync();
@@ -418,13 +413,94 @@ public sealed class VideoPageTests
         ((FakeMedia)h.Get<IMediaTools>()).Ass.ShouldBe(["subtitles.ass"]);
 
         // The template changes in Settings after the video was made: the video keeps the copy it started with.
-        kept.Subtitles = false;
-        kept.FontId = "anton";
+        kept.Identity.Subtitles = false;
+        kept.Identity.FontId = "anton";
         await h.Get<IVideoStyleStore>().SaveAsync(kept, CancellationToken.None);
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
-        var snapshot = VideoRemaker.Options(video).Style.ShouldNotBeNull();
+        var snapshot = Styled.OptionsOf(video).Settings.ShouldNotBeNull();
         (snapshot.Subtitles, snapshot.FontId).ShouldBe((true, "poppins"));
-        VideoRemaker.Options(video).Subtitles.ShouldBeTrue();
+        Styled.OptionsOf(video).Subtitles.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task TheRunThePreviewAndANewVersionReadTheSameFrozenSettingsFromTheOneProvider()
+    {
+        // S1 (28 Nov 2026): every video choice comes through IVideoSettingsProvider; the page merges nothing by hand. What the page shows
+        // (the preview: estimate, checklist), what a starting video reads (the stored choices) and what a new version of it uses are the same.
+        var engine = new FakeEngine();
+        var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
+        using var h = Harness(chat, engine);
+        var (page, concept) = await OpenAsync(h, template: s =>
+        {
+            s.Identity.PaletteId = "ocean";
+            s.Production.Tempo = TMConcept.Core.Speech.NarrationTempo.Relaxed;
+        }, media: new VideoMedia { Music = new VideoMusic { Source = MusicSource.Off, LevelDb = -21 } });
+        var look = h.Get<VideoLookViewModel>();
+        look.DrawStyle = look.DrawStyles.Single(c => c.Value == (int)DrawStyle.Blueprint);
+        look.Motion = look.Motions.Single(c => c.Value == (int)MotionIntensity.Calm);
+        await page.EnqueueAsync(page.Approved.Single());
+        var provider = h.Get<IVideoSettingsProvider>();
+
+        var preview = provider.Preview().Settings.ShouldNotBeNull();
+        await page.ProduceAllAsync();
+        var run = (await provider.ForRunAsync(concept.ProfileId, CancellationToken.None)).Settings.ShouldNotBeNull();
+        var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
+        var version = provider.ForVersion(video).Settings.ShouldNotBeNull();
+
+        string Json(VideoSettings s) => System.Text.Json.JsonSerializer.Serialize(new VideoOptions { Settings = s }, TMConcept.Core.Render.CoreJsonContext.Default.VideoOptions);
+        Json(run).ShouldBe(Json(preview), "the preview is what a starting video reads once the choices are saved");
+        Json(version).ShouldBe(Json(run), "a new version is made with the settings its video started with");
+        (version.PaletteId, version.DrawStyle, version.Motion, version.Music.LevelDb).ShouldBe(("ocean", DrawStyle.Blueprint, MotionIntensity.Calm, -21));
+        chat.Requests.Single().System.ShouldContain("Motion: calm");
+
+        // A later change of the template or of the profile's look reaches the next video only: the version keeps what it started with.
+        var template = (await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).Single();
+        template.Identity.PaletteId = "paper";
+        await h.Get<IVideoStyleStore>().SaveAsync(template, CancellationToken.None);
+        look.DrawStyle = look.DrawStyles.Single(c => c.Value == (int)DrawStyle.Neon);
+        provider.Preview().Settings.ShouldNotBeNull().DrawStyle.ShouldBe(DrawStyle.Neon);
+        provider.ForVersion(video).Settings.ShouldNotBeNull().PaletteId.ShouldBe("ocean");
+        provider.ForVersion(video).Settings!.DrawStyle.ShouldBe(DrawStyle.Blueprint);
+    }
+
+    [AvaloniaFact]
+    public async Task TheTemplateIsChosenPerProfile()
+    {
+        // S1 (28 Nov 2026, the developer): the template is remembered per profile, like the look and the music; before, one choice served
+        // every profile on this computer.
+        var engine = new FakeEngine();
+        using var h = Harness(new FakeChat().Answer(_ => Code(engine.SampleCode)), engine);
+        var (page, concept) = await OpenAsync(h);
+        var templates = h.Get<VideoTemplateChoiceViewModel>();
+        var first = templates.SelectedStyle.ShouldNotBeNull();
+        var other = new Profile { Name = "Ottoman", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
+        await h.Get<IProfileStore>().SaveAsync(other, CancellationToken.None);
+        var provider = h.Get<IVideoSettingsProvider>();
+
+        await h.Get<AppSession>().SelectProfileAsync(other, CancellationToken.None);
+        await page.ProfileChangedAsync();
+        templates.SelectedStyle.ShouldBeNull("another profile has chosen none");
+        (await provider.ForRunAsync(other.Id, CancellationToken.None)).Problem.ShouldBe(VideoSettingsProblem.NoTemplate);
+        var second = new VideoStyle { Name = "Second" };
+        await h.Get<IVideoStyleStore>().SaveAsync(second, CancellationToken.None);
+        await templates.RefreshAsync(CancellationToken.None);
+        templates.SelectedStyle = templates.Styles.Single(s => s.Id == second.Id);
+        await Until(async () => (await provider.ForRunAsync(other.Id, CancellationToken.None)).Settings?.TemplateId == second.Id);
+
+        await h.Get<AppSession>().SelectProfileAsync((await h.Get<IProfileStore>().GetAsync(concept.ProfileId, CancellationToken.None))!, CancellationToken.None);
+        await page.ProfileChangedAsync();
+        templates.SelectedStyle.ShouldNotBeNull().Id.ShouldBe(first.Id, "the first profile keeps its own");
+        (await provider.ForRunAsync(concept.ProfileId, CancellationToken.None)).Settings.ShouldNotBeNull().TemplateId.ShouldBe(first.Id);
+    }
+
+    private static async Task Until(Func<Task<bool>> condition)
+    {
+        for (var i = 0; i < 150 && !await condition(); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        (await condition()).ShouldBeTrue();
     }
 
     [AvaloniaFact]
@@ -436,16 +512,11 @@ public sealed class VideoPageTests
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
-        var (page, concept) = await OpenAsync(h, template: s =>
-        {
-            s.DrawStyle = DrawStyle.Neon;
-            s.Motion = MotionIntensity.Calm;
-            s.Finish = true;
-        });
-        page.Look.DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto, "a profile without a choice: the AI chooses");
-        page.EffectiveStyle.ShouldNotBeNull().DrawStyle.ShouldBe(DrawStyle.Auto, "the template's own old style is not used");
+        var (page, concept) = await OpenAsync(h);
+        h.Get<VideoLookViewModel>().DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto, "a profile without a choice: the AI chooses");
+        h.Get<IVideoSettingsProvider>().Preview().Settings.ShouldNotBeNull().DrawStyle.ShouldBe(DrawStyle.Auto, "no template holds a look any more");
         await page.EnqueueAsync(page.Approved.Single());
-        await h.Get<IVideoLookStore>().SaveAsync(concept.ProfileId,
+        await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoLook>>().SaveAsync(concept.ProfileId,
             new VideoLook { DrawStyle = DrawStyle.StickFigure, Motion = MotionIntensity.Lively, Finish = false }, CancellationToken.None);
 
         await page.ProduceAllAsync();
@@ -454,7 +525,7 @@ public sealed class VideoPageTests
         (request.System + request.User).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
         (request.System + request.User).ShouldContain("Motion: lively");
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
-        var snapshot = VideoRemaker.Options(video).Style.ShouldNotBeNull();
+        var snapshot = Styled.OptionsOf(video).Settings.ShouldNotBeNull();
         (snapshot.DrawStyle, snapshot.Motion, snapshot.Finish).ShouldBe((DrawStyle.StickFigure, MotionIntensity.Lively, false), "the chosen look is kept with the video");
     }
 
@@ -466,8 +537,8 @@ public sealed class VideoPageTests
         using var h = Harness(chat, engine);
         var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
         var (page, concept) = await OpenAsync(h, chooseStyle: false);
-        page.SelectedStyle.ShouldBeNull("a new install has no template chosen");
-        h.Get<TMConcept.Desktop.Paths.UiPreferencesFile>().Read().VideoStyleId.ShouldBeNull();
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull("a new profile has no template chosen");
+        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId.ShouldBeNull();
         await page.EnqueueAsync(page.Approved.Single());
 
         await page.ProduceAllAsync();
@@ -495,7 +566,7 @@ public sealed class VideoPageTests
         using var h = Harness(chat, engine);
         var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
         var (page, concept) = await PrepareAsync(h);
-        var chosen = page.SelectedStyle.ShouldNotBeNull();
+        var chosen = h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldNotBeNull();
 
         // Deleted in Settings while this page still shows it: the item fails before anything is paid.
         await h.Get<IVideoStyleStore>().DeleteAsync(chosen.Id, CancellationToken.None);
@@ -506,10 +577,11 @@ public sealed class VideoPageTests
 
         // Shown again: nothing is chosen and the kept choice is forgotten.
         await page.ActivateAsync();
-        page.SelectedStyle.ShouldBeNull();
-        page.Styles.ShouldBeEmpty();
-        page.NoStyles.ShouldBeTrue();
-        h.Get<TMConcept.Desktop.Paths.UiPreferencesFile>().Read().VideoStyleId.ShouldBeNull();
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull();
+        h.Get<VideoTemplateChoiceViewModel>().Styles.ShouldBeEmpty();
+        h.Get<VideoTemplateChoiceViewModel>().NoStyles.ShouldBeTrue();
+        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId
+            .ShouldBeNull("the profile's choice is forgotten");
     }
 
     [AvaloniaFact]

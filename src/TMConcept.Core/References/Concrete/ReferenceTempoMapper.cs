@@ -62,7 +62,7 @@ public static class ReferenceTempoMapper
     /// The plan's targets of a template's reference (null without one): the reference's numbers at the template's own tempo (the user may
     /// have changed the tempo after the reference was applied; the eases follow the tempo, the numbers follow the reference).
     /// </summary>
-    public static TempoTarget? Target(VideoStyle? style) =>
+    public static TempoTarget? Target(ITempoSettings? style) =>
         style?.Reference is { } reference ? Target(reference, style.Tempo) : null;
 
     /// <summary>The GSAP ease of a camera move of <paramref name="shape"/> at <paramref name="tempo"/> (one of <see cref="Plans.PlanEases.All"/>).</summary>
@@ -136,7 +136,7 @@ public static class ReferenceTempoMapper
     }
 
     /// <summary>The one line of the plan request about the reference (empty without one): its targets and its emphasis moments.</summary>
-    public static string PlanText(VideoStyle? style, IReadOnlyList<double> sceneSeconds)
+    public static string PlanText(ITempoSettings? style, IReadOnlyList<double> sceneSeconds)
     {
         ArgumentNullException.ThrowIfNull(sceneSeconds);
         if (style?.Reference is not { } reference)

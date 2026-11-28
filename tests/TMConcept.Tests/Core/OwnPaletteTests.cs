@@ -73,14 +73,14 @@ public sealed class OwnPaletteTests
     public void ATemplateRendersWithItsOwnColours()
     {
         var own = PaletteDesigner.FromBase("#2E86DE", light: false);
-        var style = new VideoStyle { Name = "t", PaletteId = VideoPalettes.CustomId, CustomPalette = own, Subtitles = true };
+        var style = new VideoStyle { Name = "t", Identity = { PaletteId = VideoPalettes.CustomId, CustomPalette = own, Subtitles = true } };
 
-        VideoStyleRules.Problems(style).ShouldBeEmpty();
-        VideoStyleRules.Palette(style).ShouldBe(own);
-        RenderStyleBuilder.Tokens(style, ContentLanguages.English).Colors.Background.ShouldBe(own.Background);
-        StyleOverlay.Build(1080, 1920, 5, [new SubtitleCue(0, 1000, ["x"])], style, ContentLanguages.English, null, "c", false).Ass!
+        Styled.TemplateChecks.Problems(style).ShouldBeEmpty();
+        Styled.Resolver.Palette(style.Identity).ShouldBe(own);
+        Styled.Render.Tokens(Styled.Of(style), ContentLanguages.English).Colors.Background.ShouldBe(own.Background);
+        Styled.Overlay.Build(1080, 1920, 5, [new SubtitleCue(0, 1000, ["x"])], Styled.Of(style), ContentLanguages.English, null, "c", false).Ass!
             .ShouldContain("Style: Default,Fira Sans,59," + SubtitleBuilder.AssColour(own.Text) + ",");
-        VideoStyleCheck.Check("el.style.color = '#123456';", style, ContentLanguages.English).Fixes.ShouldHaveSingleItem()
+        Styled.StyleCheck.Check("el.style.color = '#123456';", style.Identity, ContentLanguages.English).Fixes.ShouldHaveSingleItem()
             .ShouldEndWith("(" + PaletteColors.Nearest(own, Color("#123456")) + ")", Case.Sensitive, "a stray colour goes to the nearest own colour");
     }
 
@@ -89,15 +89,15 @@ public sealed class OwnPaletteTests
     {
         var unreadable = new VideoStyle
         {
-            Name = "t", PaletteId = VideoPalettes.CustomId,
-            CustomPalette = PaletteDesigner.Own("#777777", "#7A7A7A", "#7B7B7B", "#FFFFFF", "#888888", "#808080"),
+            Name = "t",
+            Identity = { PaletteId = VideoPalettes.CustomId, CustomPalette = PaletteDesigner.Own("#777777", "#7A7A7A", "#7B7B7B", "#FFFFFF", "#888888", "#808080") },
         };
-        var missing = new VideoStyle { Name = "t", PaletteId = VideoPalettes.CustomId };
+        var missing = new VideoStyle { Name = "t", Identity = { PaletteId = VideoPalettes.CustomId } };
 
-        VideoStyleRules.Problems(unreadable).ShouldBe([VideoStyleProblem.PaletteContrast]);
-        VideoStyleRules.Problems(missing).ShouldBe([VideoStyleProblem.UnknownPalette]);
-        VideoStyleRules.Palette(unreadable).ShouldBe(VideoPalettes.All[0]);
-        VideoStyleRules.Palette(missing).ShouldBe(VideoPalettes.All[0]);
+        Styled.TemplateChecks.Problems(unreadable).ShouldBe([VideoStyleProblem.PaletteContrast]);
+        Styled.TemplateChecks.Problems(missing).ShouldBe([VideoStyleProblem.UnknownPalette]);
+        Styled.Resolver.Palette(unreadable.Identity).ShouldBe(VideoPalettes.All[0]);
+        Styled.Resolver.Palette(missing.Identity).ShouldBe(VideoPalettes.All[0]);
     }
 
     private static ColorValue Color(string hex) => PaletteColors.TryParse(hex, out var c) ? c : throw new ArgumentException(hex);

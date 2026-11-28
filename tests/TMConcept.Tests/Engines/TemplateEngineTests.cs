@@ -37,7 +37,7 @@ public sealed class TemplateEngineTests
     {
         var input = SampleRender.Input();
         input.Language = language;
-        RenderStyleBuilder.Apply(input, new VideoStyle { Name = "t", FontId = font, PaletteId = "forest", TitlePosition = TitlePosition.BottomRight });
+        TMConcept.Tests.Styled.Render.Apply(input, TMConcept.Tests.Styled.Of(new VideoStyle { Name = "t", Identity = { FontId = font, PaletteId = "forest", TitlePosition = TitlePosition.BottomRight } }));
         return input;
     }
 
@@ -136,7 +136,7 @@ public sealed class TemplateEngineTests
 
         var old = SampleRender.Input();
         var json = RenderInputBuilder.ToJson(old);
-        RenderStyleBuilder.Apply(old, null);
+        TMConcept.Tests.Styled.Render.Apply(old, null);
         RenderInputBuilder.ToJson(old).ShouldBe(json);
         json.ShouldNotContain("\"style\"");
     }

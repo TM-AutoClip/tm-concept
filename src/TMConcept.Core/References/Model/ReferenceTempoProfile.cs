@@ -2,9 +2,8 @@ namespace TMConcept.Core.References;
 
 /// <summary>
 /// What a reference video measured ("bu videonun temposunda yap", S1, 0.1.52): only abstract numbers. No picture, frame or sound of the
-/// reference is kept; besides the numbers only its name (a file's name, never its folder) or its web address. Part of a template
-/// (<see cref="Styles.VideoStyle.Reference"/>, stored in its JSON; a template saved before has none). <see cref="ReferenceTempoMapper"/> turns
-/// it into the template's tempo and the plan's targets.
+/// reference is kept; besides the numbers only its name (a file's name, never its folder) or its web address. The profile's choice on the video page
+/// (<see cref="Styles.VideoMedia.Reference"/>). <see cref="ReferenceTempoMapper"/> turns it into the video's tempo and the plan's targets.
 /// </summary>
 public sealed class ReferenceTempoProfile
 {

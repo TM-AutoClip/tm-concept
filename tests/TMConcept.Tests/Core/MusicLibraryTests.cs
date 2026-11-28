@@ -271,13 +271,13 @@ public sealed class MusicLibraryTests
     public void ALibrarySourceIsOfferedAndAPickedOpenverseTrackNeedsItsFile()
     {
         MusicSources.Available.ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
-        var style = new VideoStyle { Name = "Müzik", Music = new VideoMusic { Source = MusicSource.Library } };
-        VideoStyleRules.Problems(style).ShouldBeEmpty("chosen by the concept");
+        var media = new VideoMedia { Music = new VideoMusic { Source = MusicSource.Library } };
+        Styled.MediaChecks.Problems(media).ShouldBeEmpty("chosen by the concept");
 
-        style.Music.Track = new MusicTrack { Id = MusicLibraryRules.OpenversePrefix + "x", Title = "x" };
-        VideoStyleRules.Problems(style).ShouldBe([VideoStyleProblem.MusicFileMissing]);
-        style.Music.Track.File = "C:/music/x.mp3";
-        VideoStyleRules.Problems(style).ShouldBeEmpty();
-        VideoStyleRules.Copy(style).Music.Track!.File.ShouldBe("C:/music/x.mp3", "the pick is kept in the template's JSON");
+        media.Music.Track = new MusicTrack { Id = MusicLibraryRules.OpenversePrefix + "x", Title = "x" };
+        Styled.MediaChecks.Problems(media).ShouldBe([VideoStyleProblem.MusicFileMissing]);
+        media.Music.Track.File = "C:/music/x.mp3";
+        Styled.MediaChecks.Problems(media).ShouldBeEmpty();
+        Styled.Of(music: media.Music).Music.Track!.File.ShouldBe("C:/music/x.mp3", "the pick is kept in the video's settings");
     }
 }

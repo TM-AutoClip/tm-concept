@@ -56,7 +56,7 @@ public sealed class DrawStyleCatalogTests
     [Fact]
     public void ANewTemplateLetsTheModelChooseAndTheValuesStayAsTheyWereStored()
     {
-        new VideoStyle().DrawStyle.ShouldBe(DrawStyle.Auto);
+        new VideoLook().DrawStyle.ShouldBe(DrawStyle.Auto);
         ((int)DrawStyle.Flat).ShouldBe(0);
         ((int)DrawStyle.Neon).ShouldBe(5, "stored as numbers: older values never move");
         ((int)DrawStyle.Auto).ShouldBe(13);
@@ -66,14 +66,14 @@ public sealed class DrawStyleCatalogTests
     [Fact]
     public void TheCodePromptGetsTheStylesDrawingCraftAndTexture()
     {
-        var look = VideoStylePrompt.Look(new VideoStyle { DrawStyle = DrawStyle.Blueprint });
+        var look = VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.Blueprint));
         look.ShouldContain("white technical line drawings");
         look.ShouldContain("Craft: Lines draw on");
         look.ShouldContain("faint grid texture");
 
-        VideoStylePrompt.Look(new VideoStyle { DrawStyle = DrawStyle.Flat }).ShouldNotContain("texture", Case.Insensitive);
-        VideoStylePrompt.Look(new VideoStyle { DrawStyle = DrawStyle.Auto }).ShouldContain("choose ONE drawing style");
-        VideoStylePrompt.Look(new VideoStyle { DrawStyle = DrawStyle.Auto, ChosenStyle = "woodcut print, black ink" })
+        VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.Flat)).ShouldNotContain("texture", Case.Insensitive);
+        VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.Auto)).ShouldContain("choose ONE drawing style");
+        VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.Auto, chosen: "woodcut print, black ink"))
             .ShouldContain("«woodcut print, black ink»");
     }
 
@@ -99,7 +99,7 @@ public sealed class DrawStyleCatalogTests
     public void TheTextureIsTheAppsOwnLayerOnTheHyperFramesPage()
     {
         var input = RenderInputBuilder.Build("t", "en", [new("v", "c", "", 1000)], 1080, 1920, 30);
-        RenderStyleBuilder.Apply(input, new VideoStyle { Name = "x", DrawStyle = DrawStyle.Terminal });
+        Styled.Render.Apply(input, Styled.Of(new VideoStyle { Name = "x" }, draw: DrawStyle.Terminal));
         input.Style!.Texture.ShouldBe("scanlines");
         input.Style.DrawStyle.ShouldBe("terminal");
         var page = HyperFramesEngine.IndexHtml(input);
@@ -117,16 +117,16 @@ public sealed class DrawStyleCatalogTests
         // 28 Nov 2026: the concept is written for no style; the scene plan and the video code adapt the scenes to the chosen look.
         DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance.ShouldContain("stick-figure narrator");
         DrawStyles.All.Where(d => d.Style != DrawStyle.StickFigure).ShouldAllBe(d => d.SceneGuidance.Length == 0, "only the storytelling look adapts the scenes");
-        var narrator = new VideoStyle { Name = "t", DrawStyle = DrawStyle.StickFigure };
+        var narrator = Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.StickFigure);
         var scenes = new[] { new PlanScene(1, 6, "a map of the route", ["The army marched."], string.Empty) };
 
         PlanPromptBuilder.User("Siege", "en", narrator, scenes).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
         VideoCodePrompt.User(Input("stick-figure")).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
-        VideoStylePrompt.Block(TMConcept.Core.Engines.EngineKind.HyperFrames, narrator, "en").ShouldNotContain("Adapt the scenes",
+        Styled.StylePrompt.Block(TMConcept.Core.Engines.EngineKind.HyperFrames, narrator, "en").ShouldNotContain("Adapt the scenes",
             customMessage: "the block stays small for local models; the guidance goes with the scenes");
         foreach (var plain in new[] { DrawStyle.Auto, DrawStyle.Blueprint })
         {
-            var style = new VideoStyle { Name = "t", DrawStyle = plain };
+            var style = Styled.Of(new VideoStyle { Name = "t" }, draw: plain);
             PlanPromptBuilder.User("Siege", "en", style, scenes).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
             VideoCodePrompt.User(Input(DrawStyles.Of(plain).Key)).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
         }
@@ -134,7 +134,7 @@ public sealed class DrawStyleCatalogTests
         DrawStyles.SceneGuidance(null).ShouldBeEmpty("no snapshot, no look");
         DrawStyles.SceneGuidanceOfKey("stick-figure").ShouldBe(DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance, "the same guidance by the render key");
         DrawStyles.SceneGuidanceOfKey(null).ShouldBeEmpty();
-        DrawStyles.SceneGuidance(new VideoStyle { DrawStyle = DrawStyle.Auto, ChosenStyle = "ink wash" }).ShouldBeEmpty("the model's own words have no guidance");
+        DrawStyles.SceneGuidance(Styled.Of(new VideoStyle(), draw: DrawStyle.Auto, chosen: "ink wash")).ShouldBeEmpty("the model's own words have no guidance");
     }
 
     private static RenderInput Input(string style)

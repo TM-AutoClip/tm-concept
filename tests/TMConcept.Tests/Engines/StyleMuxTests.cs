@@ -71,11 +71,11 @@ public sealed class StyleMuxTests
                 "color=c=0x00FF00:size=360x640:rate=30:duration=5", "-c:v", "libx264", "-pix_fmt", "yuv420p", "silent.mp4"]);
             await RunAsync(ffmpeg, folder, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=red:size=120x90", "-frames:v", "1",
                 "channel-photo.png"]);
-            var style = new VideoStyle { Name = "t", Subtitles = false, ProgressBar = true, Closing = ClosingPlacement.Screen };
-            var closing = VideoStyleRules.Closing(style, ContentLanguages.English);
-            var drawn = StyleOverlay.Build(width, height, seconds, [], style, ContentLanguages.English, closing, "Channel", photo: true);
+            var style = Styled.Of(new VideoStyle { Name = "t", Identity = { Subtitles = false, ProgressBar = true, Closing = ClosingPlacement.Screen } });
+            var closing = Styled.Resolver.Closing(style, ContentLanguages.English);
+            var drawn = Styled.Overlay.Build(width, height, seconds, [], style, ContentLanguages.English, closing, "Channel", photo: true);
             await File.WriteAllTextAsync(Path.Combine(folder, "subtitles.ass"), drawn.Ass!, TestContext.Current.CancellationToken);
-            VideoFontFiles.CopyTo(VideoStyleRules.Font(style, ContentLanguages.English), Path.Combine(folder, "fonts"));
+            VideoFontFiles.CopyTo(Styled.Resolver.Font(style, ContentLanguages.English), Path.Combine(folder, "fonts"));
             var card = drawn.Card!;
             var overlay = new MuxOverlay("subtitles.ass", "fonts",
                 new MuxPhoto("channel-photo.png", card.PhotoX, card.PhotoY, card.PhotoSize, card.StartSeconds, card.EndSeconds, 0.2, 30));

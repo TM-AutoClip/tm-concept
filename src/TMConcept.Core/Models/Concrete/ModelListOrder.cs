@@ -1,5 +1,3 @@
-using TMConcept.Core.Endpoints;
-
 namespace TMConcept.Core.Models;
 
 /// <inheritdoc cref="IModelListOrder" />
@@ -16,7 +14,7 @@ public sealed class ModelListOrder : IModelListOrder
 
         // A model of this computer: one the app installs (local), the app's own Ollama copy, a user-added server (it may be on another
         // computer of the user, but it is the user's own server, not a paid API: it belongs with the local ones, as in the step pickers before).
-        return model.Provider == ModelProviders.Local || model.Provider == ModelProviders.AppOllama || EndpointCodes.IsEndpoint(model.Provider)
+        return ModelLocality.RunsHere(model)
             ? ModelListGroup.Runs
             : ModelListGroup.Online;
     }

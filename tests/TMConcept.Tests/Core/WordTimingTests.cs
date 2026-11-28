@@ -31,10 +31,10 @@ public sealed class WordTimingTests
         SubtitleBuilder.LineLength(1080, 1920, WordHighlight.Grow).ShouldBe(23, "the width is divided by 1.12");
         SubtitleBuilder.LineLength(1920, 1080, WordHighlight.Grow).ShouldBe(SubtitleBuilder.LineMax, "a wide picture still fits the most characters");
 
-        WordHighlight.GrowPercent(new VideoStyle { WordHighlight = true, DrawStyle = DrawStyle.Cartoon }).ShouldBe(112);
-        WordHighlight.GrowPercent(new VideoStyle { WordHighlight = true, DrawStyle = DrawStyle.Neon }).ShouldBe(100, "neon glows, it does not grow");
-        WordHighlight.GrowPercent(new VideoStyle { WordHighlight = false, DrawStyle = DrawStyle.Cartoon }).ShouldBe(100);
-        WordHighlight.GrowPercent(new VideoStyle { WordHighlight = true, Subtitles = false, DrawStyle = DrawStyle.Cartoon }).ShouldBe(100);
+        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Cartoon)).ShouldBe(112);
+        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Neon)).ShouldBe(100, "neon glows, it does not grow");
+        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = false } }, draw: DrawStyle.Cartoon)).ShouldBe(100);
+        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true, Subtitles = false } }, draw: DrawStyle.Cartoon)).ShouldBe(100);
         WordHighlight.GrowPercent(null).ShouldBe(100);
     }
 

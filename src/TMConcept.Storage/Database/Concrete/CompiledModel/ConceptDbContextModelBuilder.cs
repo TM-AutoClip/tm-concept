@@ -11,7 +11,7 @@ namespace TMConcept.Storage.Database
     public partial class ConceptDbContextModel
     {
         private ConceptDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("174ac70b-9492-4ac5-8fa8-5b8f5104f10f"), entityTypeCount: 22)
+            : base(skipDetectChanges: false, modelId: new Guid("38c5a7cc-a9e1-460b-9f3e-8e8cc0c52c61"), entityTypeCount: 23)
         {
         }
 
@@ -35,6 +35,7 @@ namespace TMConcept.Storage.Database
             var videoCost = VideoCostEntityType.Create(this);
             var videoRating = VideoRatingEntityType.Create(this);
             var videoRecord = VideoRecordEntityType.Create(this);
+            var profileChoiceRow = ProfileChoiceRowEntityType.Create(this);
             var schemaObjectRow = SchemaObjectRowEntityType.Create(this);
             var secureDeleteRow = SecureDeleteRowEntityType.Create(this);
             var settingRow = SettingRowEntityType.Create(this);
@@ -56,6 +57,7 @@ namespace TMConcept.Storage.Database
             VideoRatingEntityType.CreateForeignKey2(videoRating, profile);
             VideoRecordEntityType.CreateForeignKey1(videoRecord, concept);
             VideoRecordEntityType.CreateForeignKey2(videoRecord, profile);
+            ProfileChoiceRowEntityType.CreateForeignKey1(profileChoiceRow, profile);
 
             ConceptEntityType.CreateAnnotations(concept);
             ConceptWishEntityType.CreateAnnotations(conceptWish);
@@ -75,6 +77,7 @@ namespace TMConcept.Storage.Database
             VideoCostEntityType.CreateAnnotations(videoCost);
             VideoRatingEntityType.CreateAnnotations(videoRating);
             VideoRecordEntityType.CreateAnnotations(videoRecord);
+            ProfileChoiceRowEntityType.CreateAnnotations(profileChoiceRow);
             SchemaObjectRowEntityType.CreateAnnotations(schemaObjectRow);
             SecureDeleteRowEntityType.CreateAnnotations(secureDeleteRow);
             SettingRowEntityType.CreateAnnotations(settingRow);

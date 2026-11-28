@@ -22,7 +22,7 @@ namespace TMConcept.Core.Videos;
 /// made on this computer reviewed by a local model are made again in rounds (the TODO item of 16 Nov 2026). Nothing here ever stops a video: a
 /// review that cannot run is logged and skipped. The findings go into the version's report and the activity panel.
 /// </summary>
-public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, ILogger<QualityStep> logger)
+public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IStyleResolver styles, ILogger<QualityStep> logger)
 {
     /// <summary>
     /// Reviews the rendered video of <paramref name="job"/> (and repairs it in the careful mode). Returns the render to save: a repaired video
@@ -32,7 +32,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IL
     {
         ArgumentNullException.ThrowIfNull(job);
         var options = job.Options;
-        var style = options.Style;
+        var style = options.Settings;
         if (!QualityRules.Reviews(style) || job.Reviewer is not { } model)
         {
             if (QualityRules.Reviews(style))
@@ -48,7 +48,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IL
         var report = job.Report;
         var outcome = job.Render;
         var input = outcome.Input;
-        var subtitles = VideoStyleRules.SubtitlesOn(options);
+        var subtitles = styles.SubtitlesOn(options);
         var call = new QualityCall(model, steps, job.VideoId);
         var drawn = PlanDrawer.Draws(job.Engine.Kind, style);
         var careful = QualityRules.Repairs(style);

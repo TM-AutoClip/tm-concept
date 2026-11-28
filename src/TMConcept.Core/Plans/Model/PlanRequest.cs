@@ -12,6 +12,6 @@ namespace TMConcept.Core.Plans;
 /// the template's library music is chosen by the concept). F10 (0.1.49): the user's notes on a previewed plan and that plan's answer; with
 /// notes the call plans again from them (one call for all the notes, <see cref="PlanPromptBuilder.Revise"/>).
 /// </summary>
-public sealed record PlanRequest(ResolvedModel CodeModel, ResolvedModel? PointsModel, RenderInput Input, Styles.VideoStyle? Style,
+public sealed record PlanRequest(ResolvedModel CodeModel, ResolvedModel? PointsModel, RenderInput Input, Styles.IVideoSettings? Style,
     IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, string ProjectFolder, Guid VideoId, bool Subtitles = true,
     bool MusicHints = false, IReadOnlyList<Videos.SceneNote>? Notes = null, string Previous = "");

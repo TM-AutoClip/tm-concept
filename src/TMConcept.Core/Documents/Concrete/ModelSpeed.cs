@@ -19,7 +19,7 @@ public static class ModelSpeed
     public static ModelSpeedRates For(CatalogModel model, long cardBytes)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (!IsLocal(model))
+        if (!ModelLocality.RunsHere(model))
         {
             return new ModelSpeedRates(2, 4_000, 70, false, false);
         }
@@ -32,13 +32,6 @@ public static class ModelSpeed
         }
 
         return new ModelSpeedRates(2, Math.Clamp(400 / gigabytes, 20, 500), Math.Clamp(40 / gigabytes, 1, 30), true, false);
-    }
-
-    /// <summary>Whether <paramref name="model"/> runs on this computer or a server of the user (free; its speed is this computer's).</summary>
-    public static bool IsLocal(CatalogModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        return model.Provider is ModelProviders.Local or ModelProviders.AppOllama or ModelProviders.Endpoint;
     }
 
     /// <summary>The estimate of <paramref name="calls"/> calls of <paramref name="model"/> with the tokens of <paramref name="cost"/>.</summary>

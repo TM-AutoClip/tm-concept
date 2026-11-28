@@ -29,7 +29,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, VideoRemaker remaker, SpeechService speech, StepModelResolver resolver,
     VideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
-    IActivityLog activity, Localizer text, ProductionProgressViewModel progress, ILogger<VersionEditorViewModel> logger) : ObservableObject
+    IActivityLog activity, Localizer text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
+    Core.Styles.IStyleResolver styles, ILogger<VersionEditorViewModel> logger) : ObservableObject
 {
     private static readonly IReadOnlyList<string> Steps = [PipelineSteps.VideoCode, PipelineSteps.Speech];
 
@@ -182,7 +183,8 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, V
             return;
         }
 
-        var estimate = estimator.Code(source.Input, profile.ContentLanguage, engine, code, VideoRemaker.Options(source.Record).Subtitles);
+        var version = settings.ForVersion(source.Record);
+        var estimate = estimator.Code(source.Input, profile.ContentLanguage, engine, code, styles.SubtitlesOn(version), version.Settings);
         var answer = await confirm.AskAsync(text["version.recode.title"], text.Format("version.recode.confirm", engine.Name, code.Name, text.Usd(estimate.MinUsd),
             text.Usd(estimate.MaxUsd)), text["version.recode"], danger: false).ConfigureAwait(true);
         if (!answer.Confirmed)
@@ -324,7 +326,8 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, V
             return;
         }
 
-        var estimate = estimator.Code(source.Input, profile.ContentLanguage, engine, code, VideoRemaker.Options(source.Record).Subtitles);
+        var version = settings.ForVersion(source.Record);
+        var estimate = estimator.Code(source.Input, profile.ContentLanguage, engine, code, styles.SubtitlesOn(version), version.Settings);
         RecodeEstimate = text.Format("version.recode.estimate", engine.Name, code.Name, text.Usd(estimate.MinUsd), text.Usd(estimate.MaxUsd))
             + (engine.Kind == source.Engine.Kind ? " " + text["version.recode.same"] : string.Empty);
     }

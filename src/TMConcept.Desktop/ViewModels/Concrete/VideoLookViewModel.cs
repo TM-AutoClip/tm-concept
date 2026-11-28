@@ -1,5 +1,8 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
+using TMConcept.Core.Models;
+using TMConcept.Core.Profiles;
 using TMConcept.Core.Styles;
 using TMConcept.Desktop.Localization;
 
@@ -9,20 +12,31 @@ namespace TMConcept.Desktop.ViewModels;
 /// The profile's (the series') look on the video page, next to the video code model (28 Nov 2026, the developer: "şablondan kaldıralım dedim
 /// … bu video üretim seçimi gibi bir şey bunu video kodu ile ayarlamalı"): the drawing style ("Yapay zekâ seçsin" by default, each with its
 /// description), how much things move and the style's finishing layer. They left the template; every change is saved for the profile
-/// (<see cref="Changed"/>; the page writes it) and each video takes the look when it starts (<see cref="ToLook"/>). With the chosen template
-/// (<see cref="ShowTemplate"/>) it says which palette the style suggests and that the finishing layer needs the app's drawer.
+/// (<see cref="Changed"/>; the page asks <see cref="SaveAsync"/>) and each video takes the look as it is stored when it starts
+/// (<see cref="ReadAsync"/>; S1: a section of the page from DI, <see cref="IVideoChoiceSection"/>). With the page's template
+/// (<see cref="Follow"/>) it says which palette the style suggests and that the finishing layer needs the app's drawer.
 /// </summary>
-public sealed partial class VideoLookViewModel : ObservableObject
+public sealed partial class VideoLookViewModel : ObservableObject, IVideoChoiceSection
 {
     private readonly Localizer _text;
-    private VideoStyle? _template;
+    private readonly IProfileChoiceStore<VideoLook> _store;
+    private readonly ILogger<VideoLookViewModel> _logger;
+    private readonly IStyleResolver _styles;
+    // The template's parts the notes read (S1: through the narrow interfaces; the section never knows where they came from).
+    private IIdentitySettings? _identity;
+    private IProductionSettings? _production;
     private bool _filling;
 
     /// <summary>Creates the form on the default look (<see cref="Load"/> fills it).</summary>
-    public VideoLookViewModel(Localizer text)
+    public VideoLookViewModel(Localizer text, IProfileChoiceStore<VideoLook> store, IStyleResolver styles, ILogger<VideoLookViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(styles);
         _text = text;
+        _store = store;
+        _styles = styles;
+        _logger = logger;
 
         // In the catalog's order (the AI choice first), each with its description under the list.
         DrawStyles = Core.Styles.DrawStyles.All.Select(d => new NumberChoice((int)d.Style, Label("style.draw." + Key(d.Style), d.Key))).ToList();
@@ -39,6 +53,15 @@ public sealed partial class VideoLookViewModel : ObservableObject
 
     /// <summary>A change worth saving (not while the form is filled).</summary>
     public event EventHandler? Changed;
+
+    /// <inheritdoc />
+    public int Order => 20;
+
+    /// <inheritdoc />
+    public VideoChoicePlacement Placement => VideoChoicePlacement.Models;
+
+    /// <inheritdoc />
+    public IReadOnlyList<CatalogModel> RequiredModels => [];
 
     /// <summary>The drawing styles (scenes without images; also the style of generated images), the AI choice first.</summary>
     public IReadOnlyList<NumberChoice> DrawStyles { get; }
@@ -89,10 +112,40 @@ public sealed partial class VideoLookViewModel : ObservableObject
         Describe();
     }
 
-    /// <summary>The chosen template (null = none): its palette and its drawer decide the notes; nothing is saved.</summary>
-    public void ShowTemplate(VideoStyle? template)
+    /// <inheritdoc />
+    public async Task LoadAsync(Guid? profileId, CancellationToken cancellationToken) =>
+        Load(profileId is { } id ? await _store.GetAsync(id, cancellationToken).ConfigureAwait(true) : new VideoLook());
+
+    /// <inheritdoc />
+    public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task SaveAsync(Guid profileId, CancellationToken cancellationToken)
     {
-        _template = template;
+        var look = ToLook();
+        await _store.SaveAsync(profileId, look, cancellationToken).ConfigureAwait(true);
+        _logger.LogInformation("Profile look saved: style {Style}, motion {Motion}, finishing {Finish}", look.DrawStyle, look.Motion, look.Finish ? "on" : "off");
+    }
+
+    /// <inheritdoc />
+    public async Task ReadAsync(Guid profileId, VideoSettingsBuilder builder, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Look = await _store.GetAsync(profileId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public void ApplyCurrent(VideoSettingsBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Look = ToLook();
+    }
+
+    /// <summary>The page's template (none without one): its palette and its drawer decide the notes; nothing is saved.</summary>
+    public void Follow(IVideoSettings? preview)
+    {
+        _identity = preview;
+        _production = preview;
         Describe();
     }
 
@@ -142,19 +195,19 @@ public sealed partial class VideoLookViewModel : ObservableObject
         DrawStyleNote = definition.PrefersImages && note.Length > 0 ? note + " " + _text["styles.draw.prefers_images"] : note;
 
         // The palette is the template's (colours are the channel's identity): the suggestion is only information here.
-        var palette = VideoStyleRules.Palette(_template);
-        SuggestedPaletteText = _template is null || definition.PaletteId.Length == 0 || VideoStyleRules.FindPalette(definition.PaletteId) is null
-            || (_template.PaletteId != VideoPalettes.CustomId && palette.Id == definition.PaletteId)
+        var palette = _styles.Palette(_identity);
+        SuggestedPaletteText = _identity is null || definition.PaletteId.Length == 0 || VideoStyleRules.FindPalette(definition.PaletteId) is null
+            || (_identity.PaletteId != VideoPalettes.CustomId && palette.Id == definition.PaletteId)
             ? string.Empty
-            : _text.Format("look.palette", PaletteName(definition.PaletteId), TemplatePaletteName(_template));
-        FinishNote = Finish && _template is { Drawer: not SceneDrawer.App } ? _text["look.finish.drawer_note"] : string.Empty;
+            : _text.Format("look.palette", PaletteName(definition.PaletteId), TemplatePaletteName(_identity));
+        FinishNote = Finish && _production is { Drawer: not SceneDrawer.App } ? _text["look.finish.drawer_note"] : string.Empty;
     }
 
     private string PaletteName(string id) => Label("style.palette." + id, id);
 
-    private string TemplatePaletteName(VideoStyle template) => template.PaletteId == VideoPalettes.CustomId
+    private string TemplatePaletteName(IIdentitySettings template) => template.PaletteId == VideoPalettes.CustomId
         ? template.CustomPaletteName.Length > 0 ? template.CustomPaletteName : _text["styles.own"]
-        : PaletteName(VideoStyleRules.Palette(template).Id);
+        : PaletteName(_styles.Palette(template).Id);
 
     private string Label(string key, string fallback) => _text.Has(key) ? _text[key] : fallback;
 

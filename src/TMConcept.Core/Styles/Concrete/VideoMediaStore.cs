@@ -1,20 +1,18 @@
 using System.Text.Json.Serialization.Metadata;
-using TMConcept.Core.Models;
+using Microsoft.Extensions.Logging;
+using TMConcept.Core.Profiles;
 using TMConcept.Core.Render;
 
 namespace TMConcept.Core.Styles;
 
 /// <summary>
-/// <see cref="IVideoMediaStore"/> over the profile's saved step choices (<see cref="ProfileChoiceStoreBase{T}"/>): the step
-/// <see cref="Pipeline.PipelineSteps.VideoMedia"/> holds the <see cref="VideoMedia"/>. A damaged value reads as an empty choice.
+/// The profile's background music and reference video (<see cref="VideoMedia"/>, kind <see cref="ProfileChoiceKind.Media"/>). A damaged
+/// value, or an unknown music source, is logged and reads as an empty choice (no music, no reference).
 /// </summary>
-public sealed class VideoMediaStore(IStepModelStore steps) : ProfileChoiceStoreBase<VideoMedia>(steps), IVideoMediaStore
+public sealed class VideoMediaStore(IProfileChoiceRows rows, ILogger<VideoMediaStore> logger) : ProfileChoiceStoreBase<VideoMedia>(rows, logger)
 {
     /// <inheritdoc />
-    protected override string Step => Pipeline.PipelineSteps.VideoMedia;
-
-    /// <inheritdoc />
-    protected override string Model => "media";
+    protected override ProfileChoiceKind Kind => ProfileChoiceKind.Media;
 
     /// <inheritdoc />
     protected override JsonTypeInfo<VideoMedia> Json => CoreJsonContext.Default.VideoMedia;
@@ -23,7 +21,14 @@ public sealed class VideoMediaStore(IStepModelStore steps) : ProfileChoiceStoreB
     protected override VideoMedia Empty() => new();
 
     /// <inheritdoc />
-    protected override VideoMedia Normalize(VideoMedia value)
+    protected override bool Valid(VideoMedia value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return value.Music is null || Enum.IsDefined(value.Music.Source);
+    }
+
+    /// <inheritdoc />
+    protected override VideoMedia Complete(VideoMedia value)
     {
         ArgumentNullException.ThrowIfNull(value);
         value.Music ??= new VideoMusic();

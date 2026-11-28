@@ -14,20 +14,14 @@ public sealed class StyleOverlayTests
 {
     private static readonly IReadOnlyList<SubtitleCue> Cues = [new(0, 2000, ["In 672 the city was under siege."])];
 
-    private static VideoStyle Style(bool subtitles = false, bool progressBar = false, ClosingPlacement closing = ClosingPlacement.Off) => new()
+    private static VideoSettings Style(bool subtitles = false, bool progressBar = false, ClosingPlacement closing = ClosingPlacement.Off) => Styled.Of(new VideoStyle
     {
         Name = "t",
-        Subtitles = subtitles,
-        ProgressBar = progressBar,
-        FontId = "poppins",
-        PaletteId = "ocean",
-        Closing = closing,
-        ClosingPhrase = ClosingPhrase.MoreVideos,
-        ClosingPlatform = ClosingPlatform.YouTube,
-    };
+        Identity = { Subtitles = subtitles, ProgressBar = progressBar, FontId = "poppins", PaletteId = "ocean", Closing = closing, ClosingPhrase = ClosingPhrase.MoreVideos, ClosingPlatform = ClosingPlatform.YouTube },
+    });
 
-    private static StyleOverlayResult Build(VideoStyle style, string language = ContentLanguages.English, bool photo = false, string channel = "Byzantium") =>
-        StyleOverlay.Build(1080, 1920, 20, Cues, style, language, VideoStyleRules.Closing(style, language), channel, photo);
+    private static StyleOverlayResult Build(VideoSettings style, string language = ContentLanguages.English, bool photo = false, string channel = "Byzantium") =>
+        Styled.Overlay.Build(1080, 1920, 20, Cues, style, language, Styled.Resolver.Closing(style, language), channel, photo);
 
     [Fact]
     public void NothingToDrawMeansNoOverlay()
@@ -84,8 +78,8 @@ public sealed class StyleOverlayTests
     {
         IReadOnlyList<SubtitleCue> cues = [new(0, 2000, ["In 672 the city was under siege."]), new(15000, 17500, ["Late line."]), new(17000, 19000, ["Under the card."])];
 
-        var ass = StyleOverlay.Build(1080, 1920, 20, cues, Style(subtitles: true, closing: ClosingPlacement.Screen), ContentLanguages.English,
-            VideoStyleRules.Closing(Style(closing: ClosingPlacement.Screen), ContentLanguages.English), "c", photo: false).Ass!;
+        var ass = Styled.Overlay.Build(1080, 1920, 20, cues, Style(subtitles: true, closing: ClosingPlacement.Screen), ContentLanguages.English,
+            Styled.Resolver.Closing(Style(closing: ClosingPlacement.Screen), ContentLanguages.English), "c", photo: false).Ass!;
 
         ass.ShouldContain("Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,In 672 the city was under siege.");
         ass.ShouldContain("Dialogue: 0,0:00:15.00,0:00:16.50,Default,,0,0,0,,Late line.", customMessage: "cut where the card starts");
@@ -99,13 +93,13 @@ public sealed class StyleOverlayTests
         var plain = TMConcept.Core.Render.RenderInputBuilder.Build("t", "en", scenes, 1080, 1920, 30);
         var screen = Style(closing: ClosingPlacement.Screen);
         var held = TMConcept.Core.Render.RenderInputBuilder.Build("t", "en", scenes, 1080, 1920, 30,
-            endHoldMs: VideoStyleRules.EndHoldMs(screen, ContentLanguages.English));
+            endHoldMs: Styled.Resolver.EndHoldMs(screen, ContentLanguages.English));
 
-        VideoStyleRules.EndHoldMs(screen, ContentLanguages.English).ShouldBe(3500);
-        VideoStyleRules.EndHoldMs(Style(closing: ClosingPlacement.Both), ContentLanguages.English).ShouldBe(3500);
-        VideoStyleRules.EndHoldMs(Style(closing: ClosingPlacement.Voice), ContentLanguages.English).ShouldBe(0);
-        VideoStyleRules.EndHoldMs(screen, "xx").ShouldBe(0, "no sentences, no card, no hold");
-        VideoStyleRules.EndHoldMs(null, ContentLanguages.English).ShouldBe(0);
+        Styled.Resolver.EndHoldMs(screen, ContentLanguages.English).ShouldBe(3500);
+        Styled.Resolver.EndHoldMs(Style(closing: ClosingPlacement.Both), ContentLanguages.English).ShouldBe(3500);
+        Styled.Resolver.EndHoldMs(Style(closing: ClosingPlacement.Voice), ContentLanguages.English).ShouldBe(0);
+        Styled.Resolver.EndHoldMs(screen, "xx").ShouldBe(0, "no sentences, no card, no hold");
+        Styled.Resolver.EndHoldMs(null, ContentLanguages.English).ShouldBe(0);
         held.Scenes[0].FrameCount.ShouldBe(plain.Scenes[0].FrameCount);
         held.Scenes[1].FrameCount.ShouldBe(plain.Scenes[1].FrameCount + 105, "3.5 s at 30 fps");
         var card = StyleOverlay.Card(1080, 1920, held.DurationSeconds, photo: false);
@@ -117,12 +111,11 @@ public sealed class StyleOverlayTests
     {
         var both = Style(closing: ClosingPlacement.Both);
 
-        VideoStyleRules.WithoutVoice(both).ShouldNotBeNull().Closing.ShouldBe(ClosingPlacement.Screen);
-        both.Closing.ShouldBe(ClosingPlacement.Both, "the template itself is not changed");
-        VideoStyleRules.WithoutVoice(Style(closing: ClosingPlacement.Voice))!.Closing.ShouldBe(ClosingPlacement.Screen);
+        both.WithoutVoice().Closing.ShouldBe(ClosingPlacement.Screen);
+        both.Closing.ShouldBe(ClosingPlacement.Both, "the settings themselves are not changed");
+        Style(closing: ClosingPlacement.Voice).WithoutVoice().Closing.ShouldBe(ClosingPlacement.Screen);
         var off = Style();
-        VideoStyleRules.WithoutVoice(off).ShouldBeSameAs(off);
-        VideoStyleRules.WithoutVoice(null).ShouldBeNull();
+        off.WithoutVoice().ShouldBeSameAs(off);
     }
 
     [Fact]
@@ -140,7 +133,7 @@ public sealed class StyleOverlayTests
     public void AVoiceOnlyClosingDrawsNoCard()
     {
         Build(Style(closing: ClosingPlacement.Voice)).Card.ShouldBeNull();
-        StyleOverlay.Build(1080, 1920, 20, Cues, Style(closing: ClosingPlacement.Screen), "xx", null, "c", photo: true).Ass
+        Styled.Overlay.Build(1080, 1920, 20, Cues, Style(closing: ClosingPlacement.Screen), "xx", null, "c", photo: true).Ass
             .ShouldBeNull("a language without sentences gets no closing");
     }
 
@@ -148,8 +141,8 @@ public sealed class StyleOverlayTests
     public void TheSpokenClosingEndsTheLastSceneOnceInTheVideosLanguage()
     {
         IReadOnlyList<Scene> scenes = [new(1, "a map", "In 672 the city was under siege."), new(2, "ships", "A strange fire") { Script = "A strange fire [pause 1 s]" }];
-        var turkish = VideoStyleRules.Closing(Style(closing: ClosingPlacement.Voice), ContentLanguages.Turkish)!;
-        var english = VideoStyleRules.Closing(Style(closing: ClosingPlacement.Both), ContentLanguages.English)!;
+        var turkish = Styled.Resolver.Closing(Style(closing: ClosingPlacement.Voice), ContentLanguages.Turkish)!;
+        var english = Styled.Resolver.Closing(Style(closing: ClosingPlacement.Both), ContentLanguages.English)!;
 
         var tr = ClosingNarration.Append(scenes, turkish.Sentence);
         var en = ClosingNarration.Append(scenes, english.Sentence);
@@ -162,6 +155,6 @@ public sealed class StyleOverlayTests
         en[1].Narration.ShouldBe("A strange fire. Don't forget to subscribe for more videos!");
         ClosingNarration.Append(en, english.Sentence).ShouldBeSameAs(en, "never added twice");
         ClosingNarration.Append(scenes, string.Empty).ShouldBeSameAs(scenes);
-        VideoStyleRules.Closing(Style(closing: ClosingPlacement.Screen), ContentLanguages.English)!.Voice.ShouldBeFalse();
+        Styled.Resolver.Closing(Style(closing: ClosingPlacement.Screen), ContentLanguages.English)!.Voice.ShouldBeFalse();
     }
 }

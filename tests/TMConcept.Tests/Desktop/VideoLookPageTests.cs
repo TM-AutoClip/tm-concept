@@ -53,14 +53,14 @@ public sealed class VideoLookPageTests
         look.SuggestedPaletteText.ShouldBeEmpty("no template chosen yet");
 
         // The palette is the template's (the channel's colours): the suggestion is only information, with the template's palette beside it.
-        look.ShowTemplate(new VideoStyle { Name = "t", PaletteId = "paper", Drawer = SceneDrawer.App });
+        look.Follow(Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "paper" }, Production = { Drawer = SceneDrawer.App } }));
         look.SuggestedPaletteText.ShouldBe(text.Format("look.palette", text["style.palette.blueprint"], text["style.palette.paper"]));
         look.FinishNote.ShouldBeEmpty();
-        look.ShowTemplate(new VideoStyle { Name = "t", PaletteId = "blueprint", Drawer = SceneDrawer.App });
+        look.Follow(Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "blueprint" }, Production = { Drawer = SceneDrawer.App } }));
         look.SuggestedPaletteText.ShouldBeEmpty("the template already has it");
 
         // The finishing layer works only when the app draws.
-        look.ShowTemplate(new VideoStyle { Name = "t", Drawer = SceneDrawer.FreeCode });
+        look.Follow(Styled.Of(new VideoStyle { Name = "t", Production = { Drawer = SceneDrawer.FreeCode } }));
         look.FinishNote.ShouldBe(text["look.finish.drawer_note"]);
         look.Finish = false;
         look.FinishNote.ShouldBeEmpty();
@@ -76,26 +76,26 @@ public sealed class VideoLookPageTests
         await h.Get<IProfileStore>().SaveAsync(one, None);
         await h.Get<IProfileStore>().SaveAsync(two, None);
         await h.Get<AppSession>().SelectProfileAsync(one, None);
-        var store = h.Get<IVideoLookStore>();
+        var store = h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoLook>>();
         var page = h.Get<VideoViewModel>();
         await page.ActivateAsync();
-        page.Look.DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto, "a profile without a choice: the AI chooses");
+        h.Get<VideoLookViewModel>().DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto, "a profile without a choice: the AI chooses");
 
-        page.Look.DrawStyle = page.Look.DrawStyles.Single(c => c.Value == (int)DrawStyle.StickFigure);
-        page.Look.Motion = page.Look.Motions.Single(c => c.Value == (int)MotionIntensity.Lively);
-        page.Look.Finish = false;
+        h.Get<VideoLookViewModel>().DrawStyle = h.Get<VideoLookViewModel>().DrawStyles.Single(c => c.Value == (int)DrawStyle.StickFigure);
+        h.Get<VideoLookViewModel>().Motion = h.Get<VideoLookViewModel>().Motions.Single(c => c.Value == (int)MotionIntensity.Lively);
+        h.Get<VideoLookViewModel>().Finish = false;
         await Until(async () => (await store.GetAsync(one.Id, None)) is { DrawStyle: DrawStyle.StickFigure, Motion: MotionIntensity.Lively, Finish: false });
         (await store.GetAsync(two.Id, None)).DrawStyle.ShouldBe(DrawStyle.Auto, "another profile has its own (default) look");
 
         await h.Get<AppSession>().SelectProfileAsync(two, None);
         await page.ProfileChangedAsync();
-        page.Look.DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto);
-        page.Look.Finish.ShouldBeTrue();
+        h.Get<VideoLookViewModel>().DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto);
+        h.Get<VideoLookViewModel>().Finish.ShouldBeTrue();
         (await store.GetAsync(one.Id, None)).DrawStyle.ShouldBe(DrawStyle.StickFigure, "loading another profile saves nothing");
 
         await h.Get<AppSession>().SelectProfileAsync(one, None);
         await page.ProfileChangedAsync();
-        (page.Look.DrawStyle!.Value, page.Look.Motion!.Value, page.Look.Finish).ShouldBe(((int)DrawStyle.StickFigure, (int)MotionIntensity.Lively, false));
+        (h.Get<VideoLookViewModel>().DrawStyle!.Value, h.Get<VideoLookViewModel>().Motion!.Value, h.Get<VideoLookViewModel>().Finish).ShouldBe(((int)DrawStyle.StickFigure, (int)MotionIntensity.Lively, false));
     }
 
     private static async Task Until(Func<Task<bool>> condition)

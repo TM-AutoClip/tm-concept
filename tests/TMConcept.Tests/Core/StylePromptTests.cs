@@ -17,25 +17,18 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed class StylePromptTests
 {
-    private static VideoStyle Style(bool subtitles = true, bool progressBar = false, ClosingPlacement closing = ClosingPlacement.Off) => new()
+    private static VideoSettings Style(bool subtitles = true, bool progressBar = false, ClosingPlacement closing = ClosingPlacement.Off) => Styled.Of(new VideoStyle
     {
         Name = "t",
-        Subtitles = subtitles,
-        ProgressBar = progressBar,
-        FontId = "anton",
-        TitleStyle = TitleStyle.Band,
-        TitlePosition = TitlePosition.MiddleLeft,
-        DrawStyle = DrawStyle.StickFigure,
-        Motion = MotionIntensity.Calm,
-        Closing = closing,
-    };
+        Identity = { Subtitles = subtitles, ProgressBar = progressBar, FontId = "anton", TitleStyle = TitleStyle.Band, TitlePosition = TitlePosition.MiddleLeft, Closing = closing },
+    }, DrawStyle.StickFigure, MotionIntensity.Calm);
 
     [Fact]
     public void TheSystemTextOfATemplateHasTheBlockAndForbidsTheAppsChrome()
     {
         var engine = new VideoPageTests.FakeEngine();
 
-        var text = VideoCodePrompt.System(engine, subtitles: true, Style(progressBar: true, closing: ClosingPlacement.Screen), ContentLanguages.English);
+        var text = Styled.CodePrompt.System(engine, subtitles: true, Style(progressBar: true, closing: ClosingPlacement.Screen), ContentLanguages.English);
 
         VideoCodePrompt.Version.ShouldBe("13", "9: the template block; 10: the checklist for local models; 11: the images in the repair; 12: motion that tells, style look lines; 13: scene guidance");
         text.ShouldContain("Template (the user's choice");
@@ -54,8 +47,8 @@ public sealed class StylePromptTests
     {
         var engine = new VideoPageTests.FakeEngine();
 
-        var off = VideoCodePrompt.System(engine, subtitles: true, Style(subtitles: false), ContentLanguages.English);
-        var on = VideoCodePrompt.System(engine, subtitles: false, Style(subtitles: true), ContentLanguages.English);
+        var off = Styled.CodePrompt.System(engine, subtitles: true, Style(subtitles: false), ContentLanguages.English);
+        var on = Styled.CodePrompt.System(engine, subtitles: false, Style(subtitles: true), ContentLanguages.English);
 
         off.ShouldNotContain("22 %", customMessage: "the template decides, not the old checkbox");
         off.ShouldContain("There are NO subtitles");
@@ -69,7 +62,7 @@ public sealed class StylePromptTests
     {
         var engine = new VideoPageTests.FakeEngine();
 
-        var old = VideoCodePrompt.System(engine, subtitles: true, null, ContentLanguages.English);
+        var old = Styled.CodePrompt.System(engine, subtitles: true, null, ContentLanguages.English);
 
         old.ShouldBe(VideoCodePrompt.System(engine, subtitles: true));
         old.ShouldNotContain("Template (");
@@ -86,17 +79,17 @@ public sealed class StylePromptTests
         var biggest = new[]
         {
             Style(), Style(subtitles: false, progressBar: true, closing: ClosingPlacement.Both),
-        }.Max(s => costs.Tokens(VideoStylePrompt.Block(kind, s, ContentLanguages.English), ContentLanguages.English));
+        }.Max(s => costs.Tokens(Styled.StylePrompt.Block(kind, s, ContentLanguages.English), ContentLanguages.English));
 
         // About 300-450 tokens: a local model has 8 192 tokens of context and 4 096 of output by default.
         biggest.ShouldBeLessThan(500);
-        VideoStylePrompt.Block(kind, Style(), ContentLanguages.English).ShouldContain(kind == EngineKind.HyperFrames ? "window.TM" : "from './tm'");
+        Styled.StylePrompt.Block(kind, Style(), ContentLanguages.English).ShouldContain(kind == EngineKind.HyperFrames ? "window.TM" : "from './tm'");
     }
 
     [Fact]
     public void TheEstimateCountsTheBlock()
     {
-        var estimator = new VideoCostEstimator(new CostCalculator());
+        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt);
         var input = RenderInputBuilder.Build("Greek fire", "en", [new RenderSceneSource("a map", "In 672 the city was under siege.", string.Empty, 2000)], 1080, 1920, 30);
         var model = new CatalogModel { Provider = "anthropic", Id = "m", Name = "m", InputUsd = 3, OutputUsd = 15, MaxOutputTokens = 64_000 };
         var engine = new VideoPageTests.FakeEngine();

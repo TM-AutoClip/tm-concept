@@ -149,7 +149,7 @@ internal sealed partial class SchemaUpgrader(ISchemaSteps steps, ILogger logger,
             logger.LogInformation("Database schema step {Step} starts (the file is at {From})", Name(step), Shown(state.Last));
             try
             {
-                await steps.ApplyAsync(db, step, cancellationToken).ConfigureAwait(false);
+                await steps.ApplyAsync(db, step, logger, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException and not DatabaseVersionException)
             {

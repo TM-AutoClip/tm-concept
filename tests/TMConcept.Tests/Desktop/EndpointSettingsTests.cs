@@ -315,7 +315,7 @@ public sealed class EndpointSettingsTests
         await h.Get<TMConcept.Core.Styles.IVideoStyleStore>().SaveAsync(style, None);
         var page = h.Get<VideoViewModel>();
         await page.ActivateAsync();
-        page.SelectedStyle = page.Styles.Single();
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single();
         await page.EnqueueAsync(page.Approved.Single());
         var row = page.Queue.Single();
 

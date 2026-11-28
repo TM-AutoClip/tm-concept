@@ -9,7 +9,7 @@ namespace TMConcept.Tests.Core;
 
 /// <summary>
 /// Templates (0.1.19): the shared tables (palettes, fonts, closing sentences), what a template resolves to, what can be saved, and the
-/// snapshot a video takes when it starts (videos made before templates keep their old behaviour).
+/// frozen settings a video takes when it starts (S1; videos made before templates keep their old behaviour).
 /// </summary>
 public sealed class VideoStyleTests
 {
@@ -17,7 +17,7 @@ public sealed class VideoStyleTests
     public void TheDefaultPaletteIsTheLookBeforeTemplatesAndEveryPaletteIsComplete()
     {
         var old = new RenderTheme();
-        var palette = VideoStyleRules.Palette(null);
+        var palette = Styled.Resolver.Palette(null);
         palette.Id.ShouldBe(VideoPalettes.DefaultId);
         VideoStyleRules.Theme(palette).ShouldBeEquivalentTo(old);
         VideoPalettes.All.Select(p => p.Id).ShouldBeUnique();
@@ -38,11 +38,11 @@ public sealed class VideoStyleTests
         VideoFonts.All.ShouldAllBe(f => f.Licence == "OFL-1.1" && f.RegularFile.EndsWith(".ttf") && !f.RegularFile.Contains('['));
         VideoStyleRules.FindFont(VideoFonts.CyrillicFallbackId)!.Cyrillic.ShouldBeTrue();
 
-        var poppins = new VideoStyle { FontId = "poppins" };
-        VideoStyleRules.Font(poppins, ContentLanguages.Turkish).Id.ShouldBe("poppins");
-        VideoStyleRules.Font(poppins, ContentLanguages.Russian).Id.ShouldBe(VideoFonts.CyrillicFallbackId);
-        VideoStyleRules.Font(new VideoStyle { FontId = "gone" }, ContentLanguages.English).Id.ShouldBe(VideoFonts.DefaultId);
-        VideoStyleRules.Palette(new VideoStyle { PaletteId = "gone" }).Id.ShouldBe(VideoPalettes.DefaultId);
+        var poppins = new VideoStyle { Identity = { FontId = "poppins" } };
+        Styled.Resolver.Font(poppins.Identity, ContentLanguages.Turkish).Id.ShouldBe("poppins");
+        Styled.Resolver.Font(poppins.Identity, ContentLanguages.Russian).Id.ShouldBe(VideoFonts.CyrillicFallbackId);
+        Styled.Resolver.Font(new VideoStyle { Identity = { FontId = "gone" } }.Identity, ContentLanguages.English).Id.ShouldBe(VideoFonts.DefaultId);
+        Styled.Resolver.Palette(new VideoStyle { Identity = { PaletteId = "gone" } }.Identity).Id.ShouldBe(VideoPalettes.DefaultId);
     }
 
     [Fact]
@@ -63,117 +63,139 @@ public sealed class VideoStyleTests
     [Fact]
     public void TheClosingFollowsThePlatformWordingAndThePlacement()
     {
-        var style = new VideoStyle { Closing = ClosingPlacement.Voice, ClosingPhrase = ClosingPhrase.WhatsNext, ClosingPlatform = ClosingPlatform.YouTube };
-        var youtube = VideoStyleRules.Closing(style, ContentLanguages.Turkish).ShouldNotBeNull();
+        var style = new VideoStyle { Identity = { Closing = ClosingPlacement.Voice, ClosingPhrase = ClosingPhrase.WhatsNext, ClosingPlatform = ClosingPlatform.YouTube } };
+        var youtube = Styled.Resolver.Closing(style.Identity, ContentLanguages.Turkish).ShouldNotBeNull();
         youtube.ShouldBe(new ClosingText("Devamı için abone olmayı unutma!", "Abone ol", Voice: true, Screen: false));
 
-        style.ClosingPlatform = ClosingPlatform.Instagram;
-        style.ClosingPhrase = ClosingPhrase.MoreVideos;
-        style.Closing = ClosingPlacement.Both;
-        VideoStyleRules.Closing(style, ContentLanguages.Turkish)
+        style.Identity.ClosingPlatform = ClosingPlatform.Instagram;
+        style.Identity.ClosingPhrase = ClosingPhrase.MoreVideos;
+        style.Identity.Closing = ClosingPlacement.Both;
+        Styled.Resolver.Closing(style.Identity, ContentLanguages.Turkish)
             .ShouldBe(new ClosingText("Diğer videolar için takip etmeyi unutma!", "Takip et", Voice: true, Screen: true));
 
-        style.ClosingPlatform = ClosingPlatform.TikTok;
-        style.Closing = ClosingPlacement.Screen;
-        style.ClosingPhrase = ClosingPhrase.Short;
-        VideoStyleRules.Closing(style, ContentLanguages.English).ShouldBe(new ClosingText("Don't forget to follow!", "Follow", Voice: false, Screen: true));
+        style.Identity.ClosingPlatform = ClosingPlatform.TikTok;
+        style.Identity.Closing = ClosingPlacement.Screen;
+        style.Identity.ClosingPhrase = ClosingPhrase.Short;
+        Styled.Resolver.Closing(style.Identity, ContentLanguages.English).ShouldBe(new ClosingText("Don't forget to follow!", "Follow", Voice: false, Screen: true));
     }
 
     [Fact]
     public void NoClosingWhenOffOrWithoutATemplateAndAMissingLanguageIsToldApart()
     {
-        VideoStyleRules.Closing(null, ContentLanguages.Turkish).ShouldBeNull();
-        VideoStyleRules.Closing(new VideoStyle(), ContentLanguages.Turkish).ShouldBeNull();
-        VideoStyleRules.ClosingMissing(new VideoStyle(), "ja").ShouldBeFalse();
+        Styled.Resolver.Closing(null, ContentLanguages.Turkish).ShouldBeNull();
+        Styled.Resolver.Closing(new VideoStyle().Identity, ContentLanguages.Turkish).ShouldBeNull();
+        Styled.Resolver.ClosingMissing(new VideoStyle().Identity, "ja").ShouldBeFalse();
 
-        var on = new VideoStyle { Closing = ClosingPlacement.Both };
-        VideoStyleRules.Closing(on, "ja").ShouldBeNull();
-        VideoStyleRules.ClosingMissing(on, "ja").ShouldBeTrue();
-        VideoStyleRules.ClosingMissing(on, ContentLanguages.English).ShouldBeFalse();
+        var on = new VideoStyle { Identity = { Closing = ClosingPlacement.Both } };
+        Styled.Resolver.Closing(on.Identity, "ja").ShouldBeNull();
+        Styled.Resolver.ClosingMissing(on.Identity, "ja").ShouldBeTrue();
+        Styled.Resolver.ClosingMissing(on.Identity, ContentLanguages.English).ShouldBeFalse();
     }
 
     [Fact]
     public void ANewTemplateHasTheDecidedDefaults()
     {
         var style = new VideoStyle();
-        style.ProgressBar.ShouldBeFalse();
-        style.Subtitles.ShouldBeTrue();
-        style.Closing.ShouldBe(ClosingPlacement.Off);
-        style.PaletteId.ShouldBe(VideoPalettes.DefaultId);
-        style.FontId.ShouldBe(VideoFonts.DefaultId);
+        style.Identity.ProgressBar.ShouldBeFalse();
+        style.Identity.Subtitles.ShouldBeTrue();
+        style.Identity.Closing.ShouldBe(ClosingPlacement.Off);
+        style.Identity.PaletteId.ShouldBe(VideoPalettes.DefaultId);
+        style.Identity.FontId.ShouldBe(VideoFonts.DefaultId);
         VideoStyleLimits.Max.ShouldBe(20);
     }
 
     [Fact]
     public void ProblemsNameEverythingThatCannotBeSaved()
     {
-        VideoStyleRules.Problems(new VideoStyle { Name = "Tarih" }).ShouldBeEmpty();
-        VideoStyleRules.Problems(new VideoStyle { Name = "  " }).ShouldBe([VideoStyleProblem.NameMissing]);
-        VideoStyleRules.Problems(new VideoStyle { Name = new string('a', VideoStyleLimits.NameMax + 1) }).ShouldBe([VideoStyleProblem.NameTooLong]);
-        VideoStyleRules.Problems(new VideoStyle { Name = "x", PaletteId = "gone", FontId = "gone", TitlePosition = (TitlePosition)9 })
+        Styled.TemplateChecks.Problems(new VideoStyle { Name = "Tarih" }).ShouldBeEmpty();
+        Styled.TemplateChecks.Problems(new VideoStyle { Name = "  " }).ShouldBe([VideoStyleProblem.NameMissing]);
+        Styled.TemplateChecks.Problems(new VideoStyle { Name = new string('a', VideoStyleLimits.NameMax + 1) }).ShouldBe([VideoStyleProblem.NameTooLong]);
+        Styled.TemplateChecks.Problems(new VideoStyle { Name = "x", Identity = { PaletteId = "gone", FontId = "gone", TitlePosition = (TitlePosition)9 } })
             .ShouldBe([VideoStyleProblem.UnknownPalette, VideoStyleProblem.UnknownFont, VideoStyleProblem.UnknownValue]);
     }
 
     [Fact]
-    public void ASnapshotIsACopyAndSetsTheOldSubtitlesField()
+    public void FrozenSettingsAreACopyAndSetTheOldSubtitlesField()
     {
-        var style = new VideoStyle { Name = "Tarih", Subtitles = false, ProgressBar = true, PaletteId = "paper", Closing = ClosingPlacement.Both };
-        var options = new VideoOptions { Subtitles = true };
-
-        VideoStyleRules.Snapshot(options, style, null, null);
+        var style = new VideoStyle { Name = "Tarih", Identity = { Subtitles = false, ProgressBar = true, PaletteId = "paper", Closing = ClosingPlacement.Both } };
+        var builder = new VideoSettingsBuilder();
+        builder.UseTemplate(style, VideoSettingsProblem.NoTemplate);
+        var settings = builder.Build().Settings.ShouldNotBeNull();
+        var options = new VideoOptions { Settings = settings, Subtitles = settings.Subtitles };
         style.Name = "Changed after start";
-        style.Subtitles = true;
+        style.Identity.Subtitles = true;
 
-        options.Style.ShouldNotBeNull().Name.ShouldBe("Tarih");
-        options.Style.ShouldNotBeSameAs(style);
+        settings.Template.Name.ShouldBe("Tarih");
+        settings.Template.ShouldNotBeSameAs(style);
         options.Subtitles.ShouldBeFalse();
-        VideoStyleRules.SubtitlesOn(options).ShouldBeFalse();
-        VideoStyleRules.ProgressBarOn(options).ShouldBeTrue();
+        Styled.Resolver.SubtitlesOn(options).ShouldBeFalse();
+        Styled.Resolver.ProgressBarOn(options).ShouldBeTrue();
     }
 
     [Fact]
-    public void AVideoWithoutASnapshotBehavesAsBefore()
+    public void AVideoWithoutSettingsBehavesAsBefore()
     {
         var old = JsonSerializer.Deserialize("""{"engine":0,"codeProvider":"p","codeModel":"m","images":"none","speech":true,"subtitles":false}""",
             CoreJsonContext.Default.VideoOptions).ShouldNotBeNull();
-        old.Style.ShouldBeNull();
-        VideoStyleRules.SubtitlesOn(old).ShouldBeFalse();
-        VideoStyleRules.ProgressBarOn(old).ShouldBeFalse();
-        VideoStyleRules.SubtitlesOn(new VideoOptions()).ShouldBeTrue();
+        old.Settings.ShouldBeNull();
+        Styled.Resolver.SubtitlesOn(old).ShouldBeFalse();
+        Styled.Resolver.ProgressBarOn(old).ShouldBeFalse();
+        Styled.Resolver.SubtitlesOn(new VideoOptions()).ShouldBeTrue();
+
+        // S1: the settings of 0.1.62 and before were stored in another shape ("style") and are not read.
+        var before = JsonSerializer.Deserialize("""{"subtitles":true,"style":{"subtitles":false,"drawStyle":3}}""", CoreJsonContext.Default.VideoOptions)
+            .ShouldNotBeNull();
+        before.Settings.ShouldBeNull();
     }
 
     [Fact]
-    public void TheSnapshotSurvivesTheStoredJson()
+    public void TheSettingsSurviveTheStoredJson()
     {
-        var options = new VideoOptions();
-        VideoStyleRules.Snapshot(options, new VideoStyle
+        var options = new VideoOptions
         {
-            Name = "Neon", FontId = "anton", TitleStyle = TitleStyle.Boxed, TitlePosition = TitlePosition.BottomRight,
-            Closing = ClosingPlacement.Screen, ClosingPhrase = ClosingPhrase.Thanks, ClosingPlatform = ClosingPlatform.TikTok,
-        }, null, new VideoLook { DrawStyle = DrawStyle.Neon, Motion = MotionIntensity.Lively });
+            Settings = Styled.Of(new VideoStyle
+            {
+                Name = "Neon",
+                Identity = { FontId = "anton", TitleStyle = TitleStyle.Boxed, TitlePosition = TitlePosition.BottomRight, Closing = ClosingPlacement.Screen, ClosingPhrase = ClosingPhrase.Thanks, ClosingPlatform = ClosingPlatform.TikTok },
+            }, DrawStyle.Neon, MotionIntensity.Lively).WithRun(new RunLook { Words = "neon ink" }),
+        };
 
         var json = JsonSerializer.Serialize(options, CoreJsonContext.Default.VideoOptions);
         var back = JsonSerializer.Deserialize(json, CoreJsonContext.Default.VideoOptions).ShouldNotBeNull();
         JsonSerializer.Serialize(back, CoreJsonContext.Default.VideoOptions).ShouldBe(json);
-        back.Style.ShouldNotBeNull().TitlePosition.ShouldBe(TitlePosition.BottomRight);
-        (back.Style.DrawStyle, back.Style.Motion).ShouldBe((DrawStyle.Neon, MotionIntensity.Lively), "the chosen look is kept with the video");
+        using (var document = JsonDocument.Parse(json))
+        {
+            document.RootElement.GetProperty("settings").EnumerateObject().Select(p => p.Name).ShouldBe(["template", "look", "media", "run"],
+                "the flat members are views of the parts, not stored twice");
+        }
+
+        back.Settings.ShouldNotBeNull().TitlePosition.ShouldBe(TitlePosition.BottomRight);
+        (back.Settings.DrawStyle, back.Settings.Motion, back.Settings.ChosenStyle).ShouldBe((DrawStyle.Neon, MotionIntensity.Lively, "neon ink"),
+            "the chosen look and the run's own style are kept with the video");
     }
 
     [Fact]
-    public void TheSnapshotTakesTheProfilesLookAndNeverTheTemplatesOwn()
+    public void TheModelsChoiceIsTheRunsOwnAndNeverChangesTheProfilesLook()
     {
-        // 28 Nov 2026: the drawing style, motion and finishing layer are the profile's look on the video page; a template's old values
-        // (a template saved before) are replaced, also by the default look when none was chosen.
-        var old = new VideoStyle { Name = "Old", DrawStyle = DrawStyle.Blueprint, Motion = MotionIntensity.Calm, Finish = true, ChosenStyle = "ink" };
-        var options = new VideoOptions();
+        var settings = Styled.Of(new VideoStyle { Name = "T" });
+        var chosen = settings.WithRun(new RunLook { Preset = DrawStyle.StickFigure });
 
-        VideoStyleRules.Snapshot(options, old, null, new VideoLook { DrawStyle = DrawStyle.StickFigure, Motion = MotionIntensity.Lively, Finish = false });
-        var taken = options.Style.ShouldNotBeNull();
-        (taken.DrawStyle, taken.Motion, taken.Finish, taken.ChosenStyle).ShouldBe((DrawStyle.StickFigure, MotionIntensity.Lively, false, string.Empty));
+        chosen.DrawStyle.ShouldBe(DrawStyle.StickFigure);
+        chosen.Look.DrawStyle.ShouldBe(DrawStyle.Auto, "the profile's choice stays the AI's");
+        settings.DrawStyle.ShouldBe(DrawStyle.Auto, "the frozen settings are not changed");
+        settings.WithRun(new RunLook { Words = "chalk on slate" }).ChosenStyle.ShouldBe("chalk on slate");
+    }
 
-        var plain = VideoStyleRules.WithChoices(old, null, null);
-        (plain.DrawStyle, plain.Motion, plain.Finish).ShouldBe((DrawStyle.Auto, MotionIntensity.Normal, true), "no choice = the default look: the AI chooses");
-        (old.DrawStyle, old.Motion).ShouldBe((DrawStyle.Blueprint, MotionIntensity.Calm), "the stored template is not changed");
+    [Fact]
+    public void AReferenceSetsTheTempoItSuggestsWithoutChangingTheTemplate()
+    {
+        var reference = new TMConcept.Core.References.ReferenceTempoProfile { CutsPer10Seconds = 9 };
+        var template = new VideoStyle { Name = "T", Production = { Tempo = TMConcept.Core.Speech.NarrationTempo.Relaxed } };
+        var settings = Styled.Of(template, reference: reference);
+
+        settings.Tempo.ShouldBe(TMConcept.Core.References.ReferenceTempoMapper.Suggest(reference).Tempo);
+        settings.Template.Production.Tempo.ShouldBe(TMConcept.Core.Speech.NarrationTempo.Relaxed);
+        Styled.Of(template).Tempo.ShouldBe(TMConcept.Core.Speech.NarrationTempo.Relaxed, "without a reference the template's tempo");
     }
 
     [Fact]

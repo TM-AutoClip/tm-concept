@@ -47,7 +47,7 @@ public sealed class VideoFontChoiceTests : IDisposable
 
         tinos.Family.ShouldBe("Tinos");
         VideoFontFiles.Files(tinos).ShouldBe(["Tinos-Regular.ttf", "Tinos-Bold.ttf", "Tinos-Italic.ttf", "Tinos-BoldItalic.ttf"]);
-        VideoStyleRules.Font(new VideoStyle { FontId = "tinos" }, ContentLanguages.Russian).Id.ShouldBe("tinos", "Tinos draws Cyrillic itself");
+        Styled.Resolver.Font(new VideoStyle { Identity = { FontId = "tinos" } }.Identity, ContentLanguages.Russian).Id.ShouldBe("tinos", "Tinos draws Cyrillic itself");
         foreach (var file in VideoFontFiles.Files(tinos))
         {
             using var stream = VideoFontFiles.Open(file);
@@ -133,19 +133,19 @@ public sealed class VideoFontChoiceTests : IDisposable
         (font.BoldFile, font.ItalicFile, font.BoldItalicFile).ShouldNotBe((null, null, null));
         font.ItalicFile.ShouldNotBeNull();
         font.BoldItalicFile.ShouldNotBeNull();
-        VideoStyleRules.Problems(new VideoStyle { Name = "t", FontId = font.Id }).ShouldBeEmpty();
+        Styled.TemplateChecks.Problems(new VideoStyle { Name = "t", Identity = { FontId = font.Id } }).ShouldBeEmpty();
     }
 
     [Fact]
     public void AMissingInstalledFontFallsBackAndCannotBeSaved()
     {
-        var style = new VideoStyle { Name = "t", FontId = "system:No Such Family 12345" };
+        var style = new VideoStyle { Name = "t", Identity = { FontId = "system:No Such Family 12345" } };
 
-        VideoStyleRules.FontMissing(style).ShouldBeTrue();
-        VideoStyleRules.Font(style, ContentLanguages.English).Id.ShouldBe(VideoFonts.DefaultId);
-        VideoStyleRules.Problems(style).ShouldContain(VideoStyleProblem.UnknownFont);
-        VideoStyleRules.FontMissing(new VideoStyle { FontId = "tinos" }).ShouldBeFalse();
-        VideoStyleRules.FontMissing(new VideoStyle { FontId = "gone" }).ShouldBeFalse("an unknown shipped id is the old fallback, not an installed font");
+        Styled.Resolver.FontMissing(style.Identity).ShouldBeTrue();
+        Styled.Resolver.Font(style.Identity, ContentLanguages.English).Id.ShouldBe(VideoFonts.DefaultId);
+        Styled.TemplateChecks.Problems(style).ShouldContain(VideoStyleProblem.UnknownFont);
+        Styled.Resolver.FontMissing(new VideoStyle { Identity = { FontId = "tinos" } }.Identity).ShouldBeFalse();
+        Styled.Resolver.FontMissing(new VideoStyle { Identity = { FontId = "gone" } }.Identity).ShouldBeFalse("an unknown shipped id is the old fallback, not an installed font");
     }
 
     [Theory]
@@ -156,11 +156,11 @@ public sealed class VideoFontChoiceTests : IDisposable
     [InlineData(FontEmphasis.BoldItalic, 700, 700, "italic", "1,1,0,0")]
     public void TheEmphasisReachesTheTokensAndTheSubtitles(FontEmphasis emphasis, int text, int title, string slant, string assFlags)
     {
-        var style = new VideoStyle { Name = "t", FontId = "tinos", FontEmphasis = emphasis, Subtitles = true };
+        var style = Styled.Of(new VideoStyle { Name = "t", Identity = { FontId = "tinos", FontEmphasis = emphasis, Subtitles = true } });
 
-        var tokens = RenderStyleBuilder.Tokens(style, ContentLanguages.English);
+        var tokens = Styled.Render.Tokens(style, ContentLanguages.English);
         (tokens.TextWeight, tokens.TitleWeight, tokens.TextStyle).ShouldBe((text, title, slant));
-        var ass = StyleOverlay.Build(1080, 1920, 5, Cues, style, ContentLanguages.English, null, "c", false).Ass!;
+        var ass = Styled.Overlay.Build(1080, 1920, 5, Cues, style, ContentLanguages.English, null, "c", false).Ass!;
         ass.ShouldContain(",&H66000000," + assFlags + ",100,100,");
     }
 
@@ -168,7 +168,7 @@ public sealed class VideoFontChoiceTests : IDisposable
     public void ThePageLoadsEveryFaceAndUsesTheChosenWeightAndSlant()
     {
         var input = SampleRender.Input();
-        RenderStyleBuilder.Apply(input, new VideoStyle { Name = "t", FontId = "tinos", FontEmphasis = FontEmphasis.BoldItalic });
+        Styled.Render.Apply(input, Styled.Of(new VideoStyle { Name = "t", Identity = { FontId = "tinos", FontEmphasis = FontEmphasis.BoldItalic } }));
 
         input.Style!.Faces.Select(f => (f.File, f.Weight, f.Style)).ShouldBe(
         [
@@ -180,7 +180,7 @@ public sealed class VideoFontChoiceTests : IDisposable
         page.ShouldContain("font-weight: 700; font-style: italic; }");
         page.ShouldContain(".tm-title { font-family: var(--tm-font); font-weight: 700; font-style: italic;");
         RevideoEngine.FontLoader(input).ShouldContain("['fonts/Tinos-Italic.ttf', '400', 'italic', 'truetype']");
-        VideoStylePrompt.Block(EngineKind.HyperFrames, new VideoStyle { Name = "t", FontId = "tinos", FontEmphasis = FontEmphasis.Italic },
+        Styled.StylePrompt.Block(EngineKind.HyperFrames, Styled.Of(new VideoStyle { Name = "t", Identity = { FontId = "tinos", FontEmphasis = FontEmphasis.Italic } }),
             ContentLanguages.English).ShouldContain("- Font: ONLY input.style.font (\"Tinos\"), weight 400 (titles 400), italic;");
     }
 

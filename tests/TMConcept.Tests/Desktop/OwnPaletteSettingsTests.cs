@@ -92,8 +92,8 @@ public sealed class OwnPaletteSettingsTests
         editor.Palette.Label.ShouldBe("Brick");
         await section.SaveAsync();
         var stored = (await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).ShouldHaveSingleItem();
-        (stored.PaletteId, stored.CustomPalette, stored.CustomPaletteName).ShouldBe((VideoPalettes.CustomId, made, "Brick"));
-        (stored.FontId, stored.FontEmphasis, stored.ReadableText).ShouldBe(("tinos", FontEmphasis.BoldItalic, true));
+        (stored.Identity.PaletteId, stored.Identity.CustomPalette, stored.Identity.CustomPaletteName).ShouldBe((VideoPalettes.CustomId, made, "Brick"));
+        (stored.Identity.FontId, stored.Identity.FontEmphasis, stored.Identity.ReadableText).ShouldBe(("tinos", FontEmphasis.BoldItalic, true));
 
         // Opened again: the saved palette is chosen; deleting it keeps the template's copy.
         section.Revert();
@@ -106,6 +106,6 @@ public sealed class OwnPaletteSettingsTests
         (await h.Get<IVideoPaletteStore>().ListAsync(CancellationToken.None)).ShouldBeEmpty();
         again.Palette.Own.ShouldBeTrue("the colours stay as the template's own");
         again.EditBackground.ShouldBe(made.Background);
-        VideoStyleRules.Palette((await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).Single()).ShouldBe(made);
+        Styled.Resolver.Palette(((await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).Single()).Identity).ShouldBe(made);
     }
 }

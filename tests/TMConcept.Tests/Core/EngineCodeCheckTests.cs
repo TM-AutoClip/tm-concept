@@ -116,8 +116,8 @@ public sealed class EngineCodeCheckTests
         using var paths = new TempPaths();
         var engine = HyperFrames(paths);
 
-        VideoCodePrompt.System(engine, true, null, "en", local: false).ShouldNotContain("Checklist");
-        var local = VideoCodePrompt.System(engine, true, null, "en", local: true);
+        Styled.CodePrompt.System(engine, true, null, "en", local: false).ShouldNotContain("Checklist");
+        var local = Styled.CodePrompt.System(engine, true, null, "en", local: true);
         local.ShouldContain("Checklist before you answer");
         local.ShouldContain("One statement per line");
         local.ShouldContain(EngineCodeCheck.RequiredExport(EngineKind.HyperFrames).Description);
@@ -141,8 +141,8 @@ public sealed class EngineCodeCheckTests
         var engine = HyperFrames(paths);
 
         EngineCodeCheck.Check(EngineKind.HyperFrames, engine.FallbackCode).ShouldBeEmpty();
-        var style = new TMConcept.Core.Styles.VideoStyle { Name = "t", Subtitles = subtitles };
-        var result = TMConcept.Core.Styles.VideoStyleCheck.Check(engine.FallbackCode, style, "en");
+        var style = new TMConcept.Core.Styles.VideoStyle { Name = "t", Identity = { Subtitles = subtitles } };
+        var result = Styled.StyleCheck.Check(engine.FallbackCode, style.Identity, "en");
         result.Findings.ShouldBeEmpty();
         result.Fixes.ShouldBeEmpty("no colour of its own: the template's or the theme's");
         engine.FallbackCode.ShouldNotBe(engine.SampleCode);

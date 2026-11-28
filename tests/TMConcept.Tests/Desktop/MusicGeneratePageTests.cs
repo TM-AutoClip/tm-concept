@@ -172,7 +172,7 @@ public sealed class MusicGeneratePageTests
 
         editor.ToMedia().Music.Generator.ShouldBe("elevenlabs/music_v1");
         editor.GeneratedModel.ShouldNotBeNull().Id.ShouldBe("music_v1", "its key is asked before the video starts");
-        VideoStyleRules.MediaProblems(editor.ToMedia()).ShouldNotContain(VideoStyleProblem.MusicModelMissing);
+        Styled.MediaChecks.Problems(editor.ToMedia()).ShouldNotContain(VideoStyleProblem.MusicModelMissing);
     }
 
     [AvaloniaFact]

@@ -61,8 +61,8 @@ public sealed class NarrationTempoTests
         natural.SentenceGapMs.ShouldBeLessThan(relaxed.SentenceGapMs);
         tight.SceneGapMs.ShouldBeLessThan(natural.SceneGapMs);
         natural.SceneGapMs.ShouldBeLessThan(relaxed.SceneGapMs);
-        new VideoStyle().Tempo.ShouldBe(NarrationTempo.Natural);
-        VideoStyleRules.Pacing(null).ShouldBe(natural);
+        new VideoStyle().Production.Tempo.ShouldBe(NarrationTempo.Natural);
+        Styled.Resolver.Pacing(null).ShouldBe(natural);
         NarrationTempos.Of((NarrationTempo)99).ShouldBe(natural);
     }
 
@@ -89,10 +89,10 @@ public sealed class NarrationTempoTests
             .Replace("\"tempo\":1,", string.Empty, StringComparison.Ordinal).Replace(",\"tempo\":1", string.Empty, StringComparison.Ordinal)
             .Replace("\"Tempo\":1,", string.Empty, StringComparison.Ordinal).Replace(",\"Tempo\":1", string.Empty, StringComparison.Ordinal);
         json.ShouldNotContain("empo");
-        System.Text.Json.JsonSerializer.Deserialize(json, global::TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!.Tempo.ShouldBe(NarrationTempo.Natural);
+        System.Text.Json.JsonSerializer.Deserialize(json, global::TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!.Production.Tempo.ShouldBe(NarrationTempo.Natural);
     }
 
     [Fact]
     public void AnUnknownTempoCannotBeSaved() =>
-        VideoStyleRules.Problems(new VideoStyle { Name = "x", Tempo = (NarrationTempo)9 }).ShouldContain(VideoStyleProblem.UnknownValue);
+        Styled.TemplateChecks.Problems(new VideoStyle { Name = "x", Production = { Tempo = (NarrationTempo)9 } }).ShouldContain(VideoStyleProblem.UnknownValue);
 }

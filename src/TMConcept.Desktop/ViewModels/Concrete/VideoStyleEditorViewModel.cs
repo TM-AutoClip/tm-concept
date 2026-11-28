@@ -19,6 +19,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class VideoStyleEditorViewModel : ObservableObject
 {
+    private readonly IStyleResolver _styles;
     private readonly VideoStyle _source;
     private readonly Localizer _text;
     private bool _filling;
@@ -27,18 +28,15 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
     /// Fills the form from <paramref name="source"/> (a copy is edited; the source is not changed); <paramref name="saved"/> are the user's
     /// saved palettes, listed after the shipped ones and before the template's own colours. 0.1.54: the music and the reference video are no
     /// longer the template's (the video page's model choice holds them per profile); 28 Nov 2026: nor are the drawing style, the motion and the
-    /// finishing layer (the video page's look, per profile). A template saved before keeps nothing of them.
+    /// finishing layer (the video page's look, per profile). Since S1 a template has no such fields at all (<see cref="VideoStyle"/>).
     /// </summary>
-    public VideoStyleEditorViewModel(VideoStyle source, bool isNew, Localizer text, IReadOnlyList<SavedPalette>? saved = null)
+    public VideoStyleEditorViewModel(VideoStyle source, bool isNew, Localizer text, IStyleResolver styles, IReadOnlyList<SavedPalette>? saved = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(styles);
         _source = VideoStyleRules.Copy(source);
-
-        // A template saved before 0.1.54 may still hold music and a reference: they are not the template's any more (no unsaved change).
-        _source.Music = new VideoMusic();
-        _source.Reference = null;
-        Neutral(_source);
+        _styles = styles;
         _text = text;
         IsNew = isNew;
         Palettes = new ObservableCollection<PaletteOption>(VideoPalettes.All.Select(p => Option(p, Label("style.palette." + p.Id, p.Id))));
@@ -47,7 +45,7 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
             Palettes.Add(Option(palette.Colors, palette.Name, palette.Id));
         }
 
-        var own = _source.CustomPalette ?? VideoStyleRules.Palette(_source) with { Id = VideoPalettes.CustomId };
+        var own = _source.Identity.CustomPalette ?? styles.Palette(_source.Identity) with { Id = VideoPalettes.CustomId };
         Palettes.Add(Option(own, text["styles.own"], own: true));
         Fonts = VideoFonts.All.Concat(SystemFonts.Installed).Select(f => new FontOption(f, VideoFontPreview.For(f))).ToList();
         Emphases = Choices<FontEmphasis>("style.emphasis.");
@@ -66,29 +64,29 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
 
         _filling = true;
         Name = _source.Name;
-        Subtitles = _source.Subtitles;
-        WordHighlight = _source.WordHighlight;
-        PlanReview = _source.PlanReview;
-        FirstSceneReview = _source.FirstSceneReview;
-        ProgressBar = _source.ProgressBar;
-        ReadableText = _source.ReadableText;
-        Font = Fonts.FirstOrDefault(f => f.Font.Id == _source.FontId) ?? Fonts[0];
-        Emphasis = Pick(Emphases, (int)_source.FontEmphasis);
-        Palette = _source.PaletteId == VideoPalettes.CustomId
-            ? Palettes.FirstOrDefault(p => p.SavedId is not null && p.Label == _source.CustomPaletteName && p.Palette == _source.CustomPalette)
+        Subtitles = _source.Identity.Subtitles;
+        WordHighlight = _source.Identity.WordHighlight;
+        PlanReview = _source.Production.PlanReview;
+        FirstSceneReview = _source.Production.FirstSceneReview;
+        ProgressBar = _source.Identity.ProgressBar;
+        ReadableText = _source.Identity.ReadableText;
+        Font = Fonts.FirstOrDefault(f => f.Font.Id == _source.Identity.FontId) ?? Fonts[0];
+        Emphasis = Pick(Emphases, (int)_source.Identity.FontEmphasis);
+        Palette = _source.Identity.PaletteId == VideoPalettes.CustomId
+            ? Palettes.FirstOrDefault(p => p.SavedId is not null && p.Label == _source.Identity.CustomPaletteName && p.Palette == _source.Identity.CustomPalette)
                 ?? Palettes[^1]
-            : Palettes.FirstOrDefault(p => !p.Editable && p.Palette.Id == _source.PaletteId) ?? Palettes[0];
+            : Palettes.FirstOrDefault(p => !p.Editable && p.Palette.Id == _source.Identity.PaletteId) ?? Palettes[0];
         Fill(Palette.Palette);
         PaletteName = Palette.SavedId is not null ? Palette.Label : string.Empty;
-        TitleStyle = Pick(TitleStyles, (int)_source.TitleStyle);
-        Tempo = Pick(Tempos, (int)_source.Tempo);
-        Drawer = Pick(Drawers, (int)_source.Drawer);
-        Quality = Pick(Qualities, (int)_source.Quality);
-        Closing = Pick(Placements, (int)_source.Closing);
-        Platform = Pick(Platforms, (int)_source.ClosingPlatform);
+        TitleStyle = Pick(TitleStyles, (int)_source.Identity.TitleStyle);
+        Tempo = Pick(Tempos, (int)_source.Production.Tempo);
+        Drawer = Pick(Drawers, (int)_source.Production.Drawer);
+        Quality = Pick(Qualities, (int)_source.Production.Quality);
+        Closing = Pick(Placements, (int)_source.Identity.Closing);
+        Platform = Pick(Platforms, (int)_source.Identity.ClosingPlatform);
         Phrases = PhraseChoices((ClosingPlatform)Platform.Value);
-        Phrase = Pick(Phrases, (int)_source.ClosingPhrase);
-        Position = _source.TitlePosition;
+        Phrase = Pick(Phrases, (int)_source.Identity.ClosingPhrase);
+        Position = _source.Identity.TitlePosition;
         _filling = false;
         Refresh();
     }
@@ -336,41 +334,37 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
     {
         var style = VideoStyleRules.Copy(_source);
         style.Name = Name.Trim();
-        style.Subtitles = Subtitles;
-        style.ProgressBar = ProgressBar;
-        style.ReadableText = ReadableText;
-        style.FontId = Font.Font.Id;
-        style.FontEmphasis = (FontEmphasis)Emphasis.Value;
+        style.Identity.Subtitles = Subtitles;
+        style.Identity.ProgressBar = ProgressBar;
+        style.Identity.ReadableText = ReadableText;
+        style.Identity.FontId = Font.Font.Id;
+        style.Identity.FontEmphasis = (FontEmphasis)Emphasis.Value;
         if (Palette.Editable)
         {
-            style.PaletteId = VideoPalettes.CustomId;
-            style.CustomPalette = OwnPalette() ?? new VideoPalette(VideoPalettes.CustomId, EditBackground, EditSurface, EditAccent, EditAccent2, EditText,
+            style.Identity.PaletteId = VideoPalettes.CustomId;
+            style.Identity.CustomPalette = OwnPalette() ?? new VideoPalette(VideoPalettes.CustomId, EditBackground, EditSurface, EditAccent, EditAccent2, EditText,
                 EditMuted, Light: false);
-            style.CustomPaletteName = Palette.SavedId is not null ? Palette.Label : string.Empty;
+            style.Identity.CustomPaletteName = Palette.SavedId is not null ? Palette.Label : string.Empty;
         }
         else
         {
-            style.PaletteId = Palette.Palette.Id;
-            style.CustomPalette = null;
-            style.CustomPaletteName = string.Empty;
+            style.Identity.PaletteId = Palette.Palette.Id;
+            style.Identity.CustomPalette = null;
+            style.Identity.CustomPaletteName = string.Empty;
         }
 
-        style.TitleStyle = (TitleStyle)TitleStyle.Value;
-        style.TitlePosition = Position;
-        style.Tempo = (NarrationTempo)Tempo.Value;
-        style.Drawer = (SceneDrawer)Drawer.Value;
-        style.Quality = (QualityMode)(Quality?.Value ?? 0);
-        style.WordHighlight = WordHighlight;
-        style.PlanReview = PlanReview;
-        style.FirstSceneReview = PlanReview && FirstSceneReview;
-        // 0.1.54: the music and the reference video are the profile's (the video page's model choice), never the template's.
-        style.Music = new VideoMusic();
-        style.Reference = null;
-        Neutral(style);
+        style.Identity.TitleStyle = (TitleStyle)TitleStyle.Value;
+        style.Identity.TitlePosition = Position;
+        style.Production.Tempo = (NarrationTempo)Tempo.Value;
+        style.Production.Drawer = (SceneDrawer)Drawer.Value;
+        style.Production.Quality = (QualityMode)(Quality?.Value ?? 0);
+        style.Identity.WordHighlight = WordHighlight;
+        style.Production.PlanReview = PlanReview;
+        style.Production.FirstSceneReview = PlanReview && FirstSceneReview;
 
-        style.Closing = (ClosingPlacement)Closing.Value;
-        style.ClosingPlatform = (ClosingPlatform)Platform.Value;
-        style.ClosingPhrase = (ClosingPhrase)(Phrase?.Value ?? 0);
+        style.Identity.Closing = (ClosingPlacement)Closing.Value;
+        style.Identity.ClosingPlatform = (ClosingPlatform)Platform.Value;
+        style.Identity.ClosingPhrase = (ClosingPhrase)(Phrase?.Value ?? 0);
         style.UpdatedAtUtc = DateTimeOffset.UtcNow;
         return style;
     }
@@ -554,9 +548,9 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
         var palette = check is { Ok: true } ? own! : Palette.Palette;
         var style = (TitleStyle)TitleStyle.Value;
         var chosen = ToStyle();
-        PreviewTitleWeight = VideoStyleRules.TitleWeight(chosen) == 700 ? FontWeight.Bold : FontWeight.Normal;
-        PreviewTextWeight = VideoStyleRules.SubtitlesBold(chosen, Font.Font) ? FontWeight.Bold : FontWeight.Normal;
-        PreviewFontStyle = VideoStyleRules.Italic(chosen) ? FontStyle.Italic : FontStyle.Normal;
+        PreviewTitleWeight = VideoStyleRules.TitleWeight(chosen.Identity) == 700 ? FontWeight.Bold : FontWeight.Normal;
+        PreviewTextWeight = VideoStyleRules.SubtitlesBold(chosen.Identity, Font.Font) ? FontWeight.Bold : FontWeight.Normal;
+        PreviewFontStyle = VideoStyleRules.Italic(chosen.Identity) ? FontStyle.Italic : FontStyle.Normal;
         PreviewBackground = Brush(palette.Background);
         PreviewAccent = Brush(palette.Accent);
         PreviewText = Brush(palette.Text);
@@ -576,7 +570,7 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
         PreviewTitleVertical = anchor.Row switch { 0 => VerticalAlignment.Top, 2 => VerticalAlignment.Bottom, _ => VerticalAlignment.Center };
         PreviewTitleBoxAlignment = style == Core.Styles.TitleStyle.Band ? HorizontalAlignment.Stretch : PreviewTitleHorizontal;
         ClosingOn = (ClosingPlacement)Closing.Value != ClosingPlacement.Off;
-        var closing = VideoStyleRules.Closing(ToStyle(), InterfaceContentLanguage());
+        var closing = _styles.Closing(ToStyle().Identity, InterfaceContentLanguage());
         ClosingPreview = closing is null ? string.Empty : _text.Format("styles.closing.preview", closing.Sentence, closing.Label);
     }
 
@@ -600,19 +594,6 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
         where T : struct, Enum => value.ToString().ToLowerInvariant();
 
     private static NumberChoice Pick(IReadOnlyList<NumberChoice> choices, int value) => choices.FirstOrDefault(c => c.Value == value) ?? choices[0];
-
-    /// <summary>
-    /// 28 Nov 2026 (the developer: "şablondan kaldıralım"): the drawing style, the motion and the finishing layer are the profile's look on the
-    /// video page, never the template's; a template keeps their neutral defaults (each video's snapshot takes the look,
-    /// <see cref="VideoStyleRules.WithChoices"/>).
-    /// </summary>
-    private static void Neutral(VideoStyle style)
-    {
-        style.DrawStyle = Core.Styles.DrawStyle.Auto;
-        style.ChosenStyle = string.Empty;
-        style.Motion = MotionIntensity.Normal;
-        style.Finish = false;
-    }
 
     private static SolidColorBrush Brush(string hex) => new(Color.Parse(hex));
 }

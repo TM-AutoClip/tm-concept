@@ -780,6 +780,23 @@ namespace TMConcept.Storage.Database
                     b.ToTable("videos", (string)null);
                 });
 
+            modelBuilder.Entity("TMConcept.Storage.Database.ProfileChoiceRow", b =>
+                {
+                    b.Property<string>("ProfileId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProfileId", "Kind");
+
+                    b.ToTable("profile_choices", (string)null);
+                });
+
             modelBuilder.Entity("TMConcept.Storage.Database.SchemaObjectRow", b =>
                 {
                     b.Property<string>("Name")
@@ -977,6 +994,15 @@ namespace TMConcept.Storage.Database
                         .HasForeignKey("ConceptId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("TMConcept.Core.Profiles.Profile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TMConcept.Storage.Database.ProfileChoiceRow", b =>
+                {
                     b.HasOne("TMConcept.Core.Profiles.Profile", null)
                         .WithMany()
                         .HasForeignKey("ProfileId")

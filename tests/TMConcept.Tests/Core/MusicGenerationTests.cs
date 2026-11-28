@@ -91,10 +91,10 @@ public sealed class MusicGenerationTests : IDisposable
     public void TheEstimateCountsOnePieceOfTheTemplatesMusicModel()
     {
         var catalog = new EmbeddedModelCatalog();
-        var estimator = new VideoCostEstimator(new CostCalculator(), catalog);
+        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, catalog);
         var profile = new Profile { Name = "P" };
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "The story of the siege of 672 in a few words.", Language = "en" };
-        VideoStyle Style(MusicSource source, string generator) => new() { Name = "S", Music = new VideoMusic { Source = source, Generator = generator } };
+        VideoSettings Style(MusicSource source, string generator) => Styled.Of(new VideoStyle { Name = "S" }, music: new VideoMusic { Source = source, Generator = generator });
 
         var none = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.Off, string.Empty));
         var clip = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.GenerateOnline, "google/lyria-3-clip-preview"));
@@ -106,7 +106,7 @@ public sealed class MusicGenerationTests : IDisposable
         clip.MaxUsd.ShouldBe(0.04m);
         eleven.MinUsd.ShouldBe(0.025m, "the shortest piece, 10 s at $0.15 a minute");
         local.MaxUsd.ShouldBe(0);
-        new VideoCostEstimator(new CostCalculator()).Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.GenerateOnline,
+        new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt).Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.GenerateOnline,
             "google/lyria-3-clip-preview")).MinUsd.ShouldBe(0, "without the catalog the music is not counted");
     }
 
@@ -154,7 +154,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Local) { Installed = false };
         var step = Step(generator);
-        var style = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" } };
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" });
 
         var error = await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(style, null, Work(), CancellationToken.None));
 
@@ -166,12 +166,12 @@ public sealed class MusicGenerationTests : IDisposable
     public async Task AMissingOrMismatchedModelStopsTheVideo()
     {
         var step = Step(new FakeGenerator(Clip));
-        var none = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateOnline } };
-        var local = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "google/lyria-3-clip-preview" } };
+        var none = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline });
+        var local = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "google/lyria-3-clip-preview" });
 
         (await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(none, null, Work(), CancellationToken.None))).Code.ShouldBe("music");
         (await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(local, null, Work(), CancellationToken.None))).Code.ShouldBe("music");
-        VideoStyleRules.Problems(none).ShouldContain(VideoStyleProblem.MusicModelMissing);
+        Styled.MediaChecks.Problems(none.Media).ShouldContain(VideoStyleProblem.MusicModelMissing);
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Clip);
         var step = Step(generator);
-        var style = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" } };
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" });
         var work = Work();
 
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
@@ -213,7 +213,7 @@ public sealed class MusicGenerationTests : IDisposable
         var gpu = new ImageBackendTests.FakeCoordinator();
         var generator = new FakeGenerator(Local) { Gpu = gpu };
         var step = Step(generator, gpu);
-        var style = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" } };
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" });
         var work = Work();
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
         var input = Input(out var clips);
@@ -233,7 +233,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Eleven) { Fail = true };
         var step = Step(generator);
-        var style = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "elevenlabs/music_v1" } };
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "elevenlabs/music_v1" });
         var work = Work();
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
         var input = Input(out var clips);
@@ -249,7 +249,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Clip) { FailFirst = 1 };
         var step = Step(generator);
-        var style = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" } };
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" });
         var items = new Queue<string>(["video 1", "video 2"]);
         var failures = new List<string>();
 
@@ -300,7 +300,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Clip);
         var step = Step(generator);
-        var style = new VideoStyle { Name = "M", Music = new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" } };
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" });
         var version = Path.Combine(_paths.DataDirectory, "library", "v1");
         Directory.CreateDirectory(Path.Combine(version, VideoFolders.Music));
         await File.WriteAllBytesAsync(Path.Combine(version, VideoFolders.Music, "lyria.mp3"), [1, 2, 3], TestContext.Current.CancellationToken);
@@ -323,7 +323,7 @@ public sealed class MusicGenerationTests : IDisposable
 
     private VideoMusicStep Step(FakeGenerator generator, IGpuCoordinator? gpu = null) =>
         new(new MinuteMedia(), new EmptyLibrary(), new UnreadableAudio(), NullLogger<VideoMusicStep>.Instance, new FakeGenerators(generator),
-            new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance));
+            new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance), Styled.Resolver);
 
     private string Work()
     {

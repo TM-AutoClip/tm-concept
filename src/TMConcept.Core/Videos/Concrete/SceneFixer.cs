@@ -23,7 +23,8 @@ namespace TMConcept.Core.Videos;
 /// subtitles, music and the version's record follow as for a new voice (<see cref="VideoRemaker.RevoiceAsync"/>).
 /// </summary>
 public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, SceneNarrator narrator, VideoAssembler assembler,
-    IEnumerable<IImageEngine> images, IGpuCoordinator gpu, ILogger<SceneFixer> logger)
+    IEnumerable<IImageEngine> images, IGpuCoordinator gpu, Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings,
+    ILogger<SceneFixer> logger)
 {
     private static readonly (string Step, double Weight)[] Weights =
         [(VideoSteps.Prepare, 2), (VideoSteps.Code, 10), (VideoSteps.Images, 10), (VideoSteps.Speech, 15), (VideoSteps.Timing, 1), (VideoSteps.Render, 50),
@@ -87,8 +88,8 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             steps.Report(VideoSteps.Prepare, 0);
             var project = Path.Combine(work, "project");
             VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), project);
-            var options = VideoRemaker.Options(source.Record);
-            var music = await assembler.PrepareMusicAsync(options.Style, source.Folder, work, cancellationToken).ConfigureAwait(false);
+            var options = settings.ForVersion(source.Record);
+            var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
             steps.Finish(VideoSteps.Prepare);
 
             // The one call for all the notes.
@@ -121,7 +122,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                     MarkerText.Transition(script));
             }).ToList();
             var timed = RenderInputBuilder.Build(input.Title, input.Language, sources, input.Width, input.Height, input.Fps, input.Theme,
-                Styles.VideoStyleRules.EndHoldMs(options.Style, input.Language));
+                styles.EndHoldMs(options.Settings, input.Language));
             var spans = clips.Select(c => c?.Spans).ToList();
             PlanTiming.Carry(input, timed, spans);
             if (plans)
@@ -129,7 +130,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                 NewPlans(timed, planItems, spans);
             }
 
-            music = await assembler.Music.SettleAsync(music, options.Style, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
+            music = await assembler.Music.SettleAsync(music, options.Settings, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter)
                 .ConfigureAwait(false);
             steps.Finish(VideoSteps.Timing);
@@ -248,7 +249,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
         string work, VideoStepProgress steps, Guid id, CancellationToken cancellationToken)
     {
         var clips = new List<SpeechClip?>();
-        var pacing = Styles.VideoStyleRules.Pacing(options.Style);
+        var pacing = styles.Pacing(options.Settings);
         var done = 0;
         foreach (var scene in input.Scenes)
         {

@@ -119,9 +119,9 @@ public sealed class TextBackdropTests
     {
         IReadOnlyList<SubtitleCue> cues = [new(0, 1000, ["Over the night sea."]), new(1000, 2000, ["Over a grey wall."]), new(2000, 3000, ["Over the sky."])];
         TextBackdropNeed[] needs = [TextBackdropNeed.Plain, TextBackdropNeed.Stronger, TextBackdropNeed.Backdrop];
-        var style = new VideoStyle { Name = "t", Subtitles = true, PaletteId = "ocean" };
+        var style = Styled.Of(new VideoStyle { Name = "t", Identity = { Subtitles = true, PaletteId = "ocean" } });
 
-        var ass = StyleOverlay.Build(1080, 1920, 10, cues, style, ContentLanguages.English, null, "c", false, needs).Ass!;
+        var ass = Styled.Overlay.Build(1080, 1920, 10, cues, style, ContentLanguages.English, null, "c", false, needs).Ass!;
 
         // Ocean's text is near white: black edge 7, shadow 3; the box is black, 35 % see-through, style 3 (opaque box).
         ass.ShouldContain("Style: TmBoxed,Fira Sans,59,&H00FFFBF1,&H000000FF,&H59000000,&H59000000,1,0,0,0,100,100,0,0,3,11,0,2,");
@@ -130,7 +130,7 @@ public sealed class TextBackdropTests
         ass.ShouldContain(",TmBoxed,,0,0,0,,Over the sky.");
 
         // Readable text off: the measure is not used, the look of 0.1.19 stays.
-        var off = StyleOverlay.Build(1080, 1920, 10, cues, new VideoStyle { Name = "t", Subtitles = true, PaletteId = "ocean", ReadableText = false },
+        var off = Styled.Overlay.Build(1080, 1920, 10, cues, Styled.Of(new VideoStyle { Name = "t", Identity = { Subtitles = true, PaletteId = "ocean", ReadableText = false } }),
             ContentLanguages.English, null, "c", false, needs).Ass!;
         off.ShouldNotContain(",TmBoxed,,");
         off.ShouldNotContain(@"\bord");
@@ -147,7 +147,7 @@ public sealed class TextBackdropTests
         HyperFramesEngine.Readable("#FFFFFF", TextBackdrop.BackdropBoost).ShouldContain(", 0 0 0.5em #FFFFFF80; }");
 
         var input = SampleRender.Input();
-        RenderStyleBuilder.Apply(input, new VideoStyle { Name = "t", PaletteId = "forest" });
+        Styled.Render.Apply(input, Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "forest" } }));
         input.Style!.OutlineBoost.ShouldBe(1, "until the images are measured");
         input.Style.OutlineBoost = TextBackdrop.BackdropBoost;
         HyperFramesEngine.IndexHtml(input).ShouldContain("0 0 0.5em #00000080");

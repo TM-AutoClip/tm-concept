@@ -27,29 +27,30 @@ public sealed class StyleStorageTests
     public async Task ATemplateIsAddedReadChangedAndDeletedCompletelyWithEveryField()
     {
         using var h = await StorageHarness.CreatedAsync();
-        var store = new VideoStyleStore(h.Database);
+        var store = new VideoStyleStore(h.Database, Styled.TemplateChecks);
         var created = new DateTimeOffset(2026, 11, 17, 9, 0, 0, TimeSpan.Zero);
         var style = new VideoStyle
         {
-            Name = "  Shorts  ", Subtitles = false, ProgressBar = true, FontId = "anton", TitleStyle = TitleStyle.Boxed,
-            TitlePosition = TitlePosition.BottomRight, PaletteId = "paper", Drawer = SceneDrawer.App, Quality = QualityMode.Careful,
-            Closing = ClosingPlacement.Both, ClosingPhrase = ClosingPhrase.Thanks, ClosingPlatform = ClosingPlatform.TikTok,
-            CreatedAtUtc = created, UpdatedAtUtc = created,
+            Name = "  Shorts  ",
+            CreatedAtUtc = created,
+            UpdatedAtUtc = created,
+            Identity = { Subtitles = false, ProgressBar = true, FontId = "anton", TitleStyle = TitleStyle.Boxed, TitlePosition = TitlePosition.BottomRight, PaletteId = "paper", Closing = ClosingPlacement.Both, ClosingPhrase = ClosingPhrase.Thanks, ClosingPlatform = ClosingPlatform.TikTok },
+            Production = { Drawer = SceneDrawer.App, Quality = QualityMode.Careful },
         };
         await store.SaveAsync(style, None);
         await store.SaveAsync(new VideoStyle { Name = "Calm history" }, None);
 
         (await store.ListAsync(None)).Select(s => s.Name).ShouldBe(["Calm history", "Shorts"], "by name, the name trimmed");
         var back = (await store.GetAsync(style.Id, None)).ShouldNotBeNull();
-        (back.Subtitles, back.ProgressBar, back.FontId, back.TitleStyle, back.TitlePosition, back.PaletteId, back.Drawer, back.Quality)
+        (back.Identity.Subtitles, back.Identity.ProgressBar, back.Identity.FontId, back.Identity.TitleStyle, back.Identity.TitlePosition, back.Identity.PaletteId, back.Production.Drawer, back.Production.Quality)
             .ShouldBe((false, true, "anton", TitleStyle.Boxed, TitlePosition.BottomRight, "paper", SceneDrawer.App, QualityMode.Careful));
-        (back.Closing, back.ClosingPhrase, back.ClosingPlatform, back.CreatedAtUtc).ShouldBe((ClosingPlacement.Both, ClosingPhrase.Thanks, ClosingPlatform.TikTok, created));
+        (back.Identity.Closing, back.Identity.ClosingPhrase, back.Identity.ClosingPlatform, back.CreatedAtUtc).ShouldBe((ClosingPlacement.Both, ClosingPhrase.Thanks, ClosingPlatform.TikTok, created));
 
         back.Name = "Shorts 2";
-        back.ProgressBar = false;
+        back.Identity.ProgressBar = false;
         await store.SaveAsync(back, None);
         var changed = (await store.GetAsync(style.Id, None)).ShouldNotBeNull();
-        (changed.Name, changed.ProgressBar).ShouldBe(("Shorts 2", false));
+        (changed.Name, changed.Identity.ProgressBar).ShouldBe(("Shorts 2", false));
         (await store.ListAsync(None)).Count.ShouldBe(2, "a change is not a new template");
 
         await store.DeleteAsync(style.Id, None);
@@ -62,7 +63,7 @@ public sealed class StyleStorageTests
     public async Task AtMostTwentyTemplatesAndAWrongOneIsNeverWritten()
     {
         using var h = await StorageHarness.CreatedAsync();
-        var store = new VideoStyleStore(h.Database);
+        var store = new VideoStyleStore(h.Database, Styled.TemplateChecks);
         var styles = Enumerable.Range(1, VideoStyleLimits.Max).Select(i => new VideoStyle { Name = "Template " + i }).ToList();
         foreach (var style in styles)
         {
@@ -73,16 +74,16 @@ public sealed class StyleStorageTests
         (await store.ListAsync(None)).Count.ShouldBe(VideoStyleLimits.Max);
 
         // At the limit a stored one can still be changed, and after a delete a new one fits again.
-        styles[0].Motion = MotionIntensity.Calm;
+        styles[0].Production.Quality = QualityMode.Careful;
         await store.SaveAsync(styles[0], None);
         await store.DeleteAsync(styles[1].Id, None);
         await store.SaveAsync(new VideoStyle { Name = "Fits again" }, None);
         (await store.ListAsync(None)).Count.ShouldBe(VideoStyleLimits.Max);
 
         await Should.ThrowAsync<ArgumentException>(() => store.SaveAsync(new VideoStyle { Name = " " }, None));
-        await Should.ThrowAsync<ArgumentException>(() => store.SaveAsync(new VideoStyle { Name = "x", PaletteId = "no-such" }, None));
+        await Should.ThrowAsync<ArgumentException>(() => store.SaveAsync(new VideoStyle { Name = "x", Identity = { PaletteId = "no-such" } }, None));
         await Should.ThrowAsync<ArgumentException>(() => store.SaveAsync(new VideoStyle { Name = new string('x', VideoStyleLimits.NameMax + 1) }, None));
-        (await store.GetAsync(styles[0].Id, None)).ShouldNotBeNull().Motion.ShouldBe(MotionIntensity.Calm);
+        (await store.GetAsync(styles[0].Id, None)).ShouldNotBeNull().Production.Quality.ShouldBe(QualityMode.Careful);
     }
 
     [Fact]
@@ -107,8 +108,8 @@ public sealed class StyleStorageTests
         await File.WriteAllBytesAsync(Path.Combine(source.Paths.LibraryDirectory, "Kept channel", "channel", "me.png"), [9, 8, 7], None);
         var profile = new Profile { Name = "Kept channel", ChannelPhoto = "Kept channel/channel/me.png" };
         await new ProfileStore(source.Database).SaveAsync(profile, None);
-        var style = new VideoStyle { Name = "Kept look", PaletteId = "forest", Closing = ClosingPlacement.Screen };
-        await new VideoStyleStore(source.Database).SaveAsync(style, None);
+        var style = new VideoStyle { Name = "Kept look", Identity = { PaletteId = "forest", Closing = ClosingPlacement.Screen } };
+        await new VideoStyleStore(source.Database, Styled.TemplateChecks).SaveAsync(style, None);
         var service = Service(source);
         await service.SetPasswordAsync(Password, None);
         var all = Path.Combine(source.Paths.DataDirectory, "all" + BackupRules.Extension);
@@ -122,8 +123,8 @@ public sealed class StyleStorageTests
         {
             var report = await Service(target).RestoreAsync(all, Password, target.Protector, None);
             report.Images.ShouldBe(1, "the channel photo is a file of the backup");
-            var back = (await new VideoStyleStore(target.Database).ListAsync(None)).ShouldHaveSingleItem();
-            (back.Id, back.Name, back.PaletteId, back.Closing).ShouldBe((style.Id, "Kept look", "forest", ClosingPlacement.Screen));
+            var back = (await new VideoStyleStore(target.Database, Styled.TemplateChecks).ListAsync(None)).ShouldHaveSingleItem();
+            (back.Id, back.Name, back.Identity.PaletteId, back.Identity.Closing).ShouldBe((style.Id, "Kept look", "forest", ClosingPlacement.Screen));
             (await new ProfileStore(target.Database).GetAsync(profile.Id, None)).ShouldNotBeNull().ChannelPhoto.ShouldBe("Kept channel/channel/me.png");
             (await File.ReadAllBytesAsync(Path.Combine(target.Paths.LibraryDirectory, "Kept channel", "channel", "me.png"), None)).ShouldBe([9, 8, 7]);
         }
@@ -131,7 +132,7 @@ public sealed class StyleStorageTests
         using (var target = new StorageHarness())
         {
             await Service(target).RestoreAsync(noSettings, Password, target.Protector, None);
-            (await new VideoStyleStore(target.Database).ListAsync(None)).ShouldBeEmpty("templates go with the settings");
+            (await new VideoStyleStore(target.Database, Styled.TemplateChecks).ListAsync(None)).ShouldBeEmpty("templates go with the settings");
             (await new ProfileStore(target.Database).GetAsync(profile.Id, None)).ShouldNotBeNull();
         }
 
@@ -140,7 +141,7 @@ public sealed class StyleStorageTests
             var report = await Service(target).RestoreAsync(noProfiles, Password, target.Protector, None);
             report.Images.ShouldBe(0);
             File.Exists(Path.Combine(target.Paths.LibraryDirectory, "Kept channel", "channel", "me.png")).ShouldBeFalse();
-            (await new VideoStyleStore(target.Database).ListAsync(None)).ShouldHaveSingleItem();
+            (await new VideoStyleStore(target.Database, Styled.TemplateChecks).ListAsync(None)).ShouldHaveSingleItem();
         }
     }
 
@@ -187,13 +188,13 @@ public sealed class StyleStorageTests
         profile.ConceptCounter.ShouldBe(8, "the counter of 0.1.18 (with the concept added before the upgrade) is kept");
         profile.CreatedAtUtc.ShouldBe(at);
         (await new ConceptStore(h.Database).HistoryAsync(profileId, None)).ShouldHaveSingleItem().Title.ShouldBe("Mohács");
-        (await new VideoStyleStore(h.Database).ListAsync(None)).ShouldBeEmpty("no template is made by the upgrade");
+        (await new VideoStyleStore(h.Database, Styled.TemplateChecks).ListAsync(None)).ShouldBeEmpty("no template is made by the upgrade");
 
         profile.ChannelPhoto = "Old channel/channel/photo.png";
         await new ProfileStore(h.Database).SaveAsync(profile, None);
         (await new ProfileStore(h.Database).GetAsync(profileId, None)).ShouldNotBeNull().ChannelPhoto.ShouldBe("Old channel/channel/photo.png");
-        await new VideoStyleStore(h.Database).SaveAsync(new VideoStyle { Name = "First" }, None);
-        (await new VideoStyleStore(h.Database).ListAsync(None)).ShouldHaveSingleItem().Name.ShouldBe("First");
+        await new VideoStyleStore(h.Database, Styled.TemplateChecks).SaveAsync(new VideoStyle { Name = "First" }, None);
+        (await new VideoStyleStore(h.Database, Styled.TemplateChecks).ListAsync(None)).ShouldHaveSingleItem().Name.ShouldBe("First");
     }
 
     private static BackupService Service(StorageHarness h) =>

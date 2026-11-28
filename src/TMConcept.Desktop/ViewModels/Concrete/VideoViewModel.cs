@@ -33,11 +33,11 @@ namespace TMConcept.Desktop.ViewModels;
 /// "Produce in order" first makes the choices ready (licenses, a key asked for when a provider has none, ONE confirmation that lists every
 /// download) and saves them for the profile; declined or failed = nothing is made or paid for. The videos are made one by one: before each
 /// item the queue is read again, so a removed item is not made, a new one is, and the order follows ↑↓; the models are the profile's
-/// choices when the item starts, and so is the template (0.1.19, Settings → Templates; chosen here and kept on this computer,
-/// <see cref="Paths.UiPreferences.VideoStyleId"/>, empty on a new install): nothing is produced until a code model and a template are chosen;
-/// each video takes a copy of the template as it is stored when the video starts, with the profile's music, reference video and look
-/// (<see cref="VideoStyleRules.Snapshot"/>; the look, 28 Nov 2026: drawing style, motion and finishing layer, chosen next to the video code
-/// model), so a change of the choice or of the template reaches the next video, never the one being made. Cancel stops after the running step.
+/// choices when the item starts, and so are the video's settings (S1, 28 Nov 2026: the template, chosen per profile, the look, the music and
+/// reference — every one a section of the page from DI, <see cref="IVideoChoiceSection"/>; the page never knows one by name). Nothing is
+/// produced until a code model and a template are chosen; each video takes its frozen settings from <see cref="IVideoSettingsProvider"/>
+/// as they are stored when the video starts, so a change of a choice or of the template reaches the next video, never the one being made;
+/// the estimate, the checklist and the model preparation read the same provider's preview. Cancel stops after the running step.
 /// <para>0.1.18 stop rules (<see cref="IVideoQueueRunner"/>): with "Night mode" off (the default at every start) any failed video stops the
 /// whole queue (its error on the page, a notification and a red line); with it on (for when nobody is at the computer, a checkbox next to
 /// "Produce in order", read at every decision so it can be ticked while the queue runs) a failed video is reported and the next one is made
@@ -67,31 +67,29 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly IActivityLog _activity;
     private readonly Localizer _text;
     private readonly ILogger<VideoViewModel> _logger;
-    private readonly Paths.UiPreferencesFile _preferences;
-    private readonly IVideoStyleStore _styles;
     private readonly Core.Paths.IAppPaths _paths;
     private readonly WindowHost _host;
     private readonly Dictionary<Guid, Concept> _queued = [];
     private readonly Core.Pronunciation.IPronunciationStore _pronunciations;
-    private readonly IVideoMediaStore _mediaStore;
-    private readonly IVideoLookStore _lookStore;
+    private readonly IReadOnlyList<IVideoChoiceSection> _sections;
+    private readonly IVideoSettingsProvider _settings;
     private readonly Components.IModelStartGate _gate;
+    private Task _saves = Task.CompletedTask;
     private int _check;
     private CancellationTokenSource? _cancel;
     private Guid? _running;
     private bool _attached;
     private bool _loading;
     private bool _choosing;
-    private bool _loadingStyles;
 
     /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
     public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, VideoPipeline pipeline,
         IEnumerable<IVideoEngine> engines, StepModelResolver resolver, Core.Media.IMediaTools media, VideoCostEstimator estimator, StepPickerViewModel picker,
         ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player,
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
-        Paths.UiPreferencesFile preferences, IVideoStyleStore styles, Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review,
-        ProductionChecklistViewModel checklist, Core.Pronunciation.IPronunciationStore pronunciations, VideoMediaViewModel videoMedia,
-        IVideoMediaStore mediaStore, VideoLookViewModel look, IVideoLookStore lookStore, Components.IModelStartGate gate, ILogger<VideoViewModel> logger)
+        Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
+        Core.Pronunciation.IPronunciationStore pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
+        Components.IModelStartGate gate, ILogger<VideoViewModel> logger)
     {
         _session = session;
         _concepts = concepts;
@@ -113,18 +111,16 @@ public sealed partial class VideoViewModel : PageViewModelBase
         _text = text;
         _logger = logger;
 
-        _preferences = preferences;
-        _styles = styles;
         _paths = paths;
         _host = host;
         Player = player;
         Detail = detail;
         _pronunciations = pronunciations;
-        _mediaStore = mediaStore;
-        _lookStore = lookStore;
-        Look = look;
+        _sections = sections.OrderBy(s => s.Order).ToList();
+        _settings = settings;
+        BarSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Bar).ToList();
+        ModelSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Models).ToList();
         _gate = gate;
-        Media = videoMedia;
         Review = review;
         Review.Attach(() => NightMode);
         Checklist = checklist;
@@ -155,22 +151,14 @@ public sealed partial class VideoViewModel : PageViewModelBase
     /// <summary>The page's models (the profile's last choices).</summary>
     public StepPickerViewModel Picker { get; }
 
-    /// <summary>
-    /// The profile's reference video and background music (0.1.54: under the models; they left the template, which rarely changes). Every
-    /// change is saved for the profile; each video takes them when it starts.
-    /// </summary>
-    public VideoMediaViewModel Media { get; }
+    /// <summary>The video choices shown in the page's bar (the template; S1: sections from DI, every change saved for the profile).</summary>
+    public IReadOnlyList<IVideoChoiceSection> BarSections { get; }
 
     /// <summary>
-    /// The profile's look (28 Nov 2026: drawing style, motion, finishing layer; next to the video code model, they left the template). Every
-    /// change is saved for the profile; each video takes it when it starts.
+    /// The video choices shown under the model cards (the look next to the video code model, then the reference video and the music; 0.1.54,
+    /// 28 Nov 2026: they left the template). Every change is saved for the profile; each video takes them when it starts.
     /// </summary>
-    public VideoLookViewModel Look { get; }
-
-    /// <summary>
-    /// The chosen template with the profile's music, reference and look, as a starting video would take it (null without a template).
-    /// </summary>
-    public VideoStyle? EffectiveStyle => SelectedStyle is { } style ? VideoStyleRules.WithChoices(style, Media.ToMedia(), Look.ToLook()) : null;
+    public IReadOnlyList<IVideoChoiceSection> ModelSections { get; }
 
     /// <summary>Whether the model cards are unfolded (folded when the page opens).</summary>
     [ObservableProperty]
@@ -179,20 +167,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
     /// <summary>Folds the model cards (their Close button, a click beside them).</summary>
     [RelayCommand]
     public void CloseModels() => ModelsOpen = false;
-
-    /// <summary>The templates of Settings → Templates, by name (read again whenever the page is shown).</summary>
-    public ObservableCollection<VideoStyle> Styles { get; } = [];
-
-    /// <summary>
-    /// The chosen template, kept on this computer (nothing on a new install). Read when each queued video starts, so a change applies to the
-    /// next video, never to the one being made; nothing is produced while none is chosen.
-    /// </summary>
-    [ObservableProperty]
-    public partial VideoStyle? SelectedStyle { get; set; }
-
-    /// <summary>There is no template yet (the picker says to make one in Settings).</summary>
-    [ObservableProperty]
-    public partial bool NoStyles { get; set; }
 
     /// <summary>The detail panel under the approved list.</summary>
     public ConceptDetailViewModel Detail { get; }
@@ -331,8 +305,10 @@ public sealed partial class VideoViewModel : PageViewModelBase
                     await SafeAsync(ReloadAsync).ConfigureAwait(true);
                 }
             };
-            Media.Changed += async (_, _) => await SafeAsync(SaveMediaAsync).ConfigureAwait(true);
-            Look.Changed += async (_, _) => await SafeAsync(SaveLookAsync).ConfigureAwait(true);
+            foreach (var section in _sections)
+            {
+                section.Changed += (_, _) => _saves = SaveAfterAsync(_saves, section);
+            }
             Picker.Changed += async (_, _) =>
             {
                 if (!_loading)
@@ -347,14 +323,20 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
         // The shared player has no notes here (the Produced videos page has them).
         Player.Notes = null;
-        await LoadStylesAsync().ConfigureAwait(true);
         if (!Busy)
         {
             await LoadModelsAsync().ConfigureAwait(true);
         }
         else
         {
-            await Media.RefreshMineAsync().ConfigureAwait(true);
+            // The queue runs with the choices of its start; the lists are read again (a template edited in Settings, a piece made on the
+            // music page), the choices shown stay.
+            foreach (var section in _sections)
+            {
+                await section.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
+            }
+
+            Follow();
         }
 
         await ReloadAsync().ConfigureAwait(true);
@@ -654,21 +636,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
     partial void OnBusyChanged(bool value) => Working = value || Detail.AiRunning;
 
-    partial void OnSelectedStyleChanged(VideoStyle? value)
-    {
-        // The look's notes follow the template (its palette, its drawer), also while the list is filled.
-        Look.ShowTemplate(value);
-        // Filled from the kept choice when the list is read: nothing to keep or estimate.
-        if (_loadingStyles)
-        {
-            return;
-        }
-
-        KeepStyle(value?.Id);
-        _ = SafeAsync(EstimateAsync);
-        _ = CheckAsync();
-    }
-
     partial void OnNightModeChanged(bool value)
     {
         // F10: nobody is at the computer in night mode, so a plan that waits goes on.
@@ -688,7 +655,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         var mine = ++_check;
         try
         {
-            var style = EffectiveStyle;
+            var style = _settings.Preview().Settings;
             var language = _session.Profile?.ContentLanguage ?? ContentLanguages.English;
             var chosen = new[] { PipelineSteps.VideoCode, PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.QualityCheck, PipelineSteps.Speech }
                 .Select(s => Picker.Model(s)).OfType<CatalogModel>().ToList();
@@ -748,60 +715,13 @@ public sealed partial class VideoViewModel : PageViewModelBase
         await CheckAsync().ConfigureAwait(true);
     }
 
-    /// <summary>Reads the templates again and chooses the kept one (no longer there, e.g. deleted in Settings: nothing is chosen).</summary>
-    private async Task LoadStylesAsync()
-    {
-        var all = await _styles.ListAsync(CancellationToken.None).ConfigureAwait(true);
-        var kept = _preferences.Read().VideoStyleId;
-        _loadingStyles = true;
-        try
-        {
-            Styles.Clear();
-            foreach (var style in all)
-            {
-                Styles.Add(style);
-            }
-
-            SelectedStyle = Styles.FirstOrDefault(s => s.Id == kept);
-        }
-        finally
-        {
-            _loadingStyles = false;
-        }
-
-        NoStyles = Styles.Count == 0;
-        if (kept is not null && SelectedStyle is null)
-        {
-            _logger.LogInformation("The kept template {Id} is gone; none is chosen", kept);
-            KeepStyle(null);
-        }
-    }
-
-    private void KeepStyle(Guid? id)
-    {
-        if (_preferences.Read().VideoStyleId == id)
-        {
-            return;
-        }
-
-        try
-        {
-            _preferences.Change(p => p.VideoStyleId = id);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // The choice still holds for this run of the app; only the next start would not know it (logged, like the other kept choices).
-            _logger.LogWarning(ex, "The template choice could not be kept");
-        }
-    }
-
     /// <summary>
     /// What must still be chosen before anything is produced: a code model and a template; <c>null</c> when both are (F16, 0.1.49: the same rule
     /// is the checklist's required gaps, which turn the button off; this is the refusal when it is pressed anyway).
     /// </summary>
     private string? MissingChoice()
     {
-        if (SelectedStyle is not null)
+        if (_settings.Preview().Problem == VideoSettingsProblem.None)
         {
             return null;
         }
@@ -864,52 +784,62 @@ public sealed partial class VideoViewModel : PageViewModelBase
         }
     }
 
-    /// <summary>Saves the profile's music and reference (0.1.54), then the estimate and the checklist follow it.</summary>
-    private async Task SaveMediaAsync()
+    /// <summary>
+    /// Saves a change after the saves before it, in the order they were made; "Produce in order" waits for them (<see cref="PrepareAsync"/>),
+    /// so a video that starts right after a change reads the choice the page shows. Never throws (a failure is on the status line).
+    /// </summary>
+    private async Task SaveAfterAsync(Task before, IVideoChoiceSection section)
+    {
+        await before.ConfigureAwait(true);
+        await SafeAsync(() => SaveChoiceAsync(section)).ConfigureAwait(true);
+    }
+
+    /// <summary>Saves a changed video choice for the profile, then the other sections, the estimate and the checklist follow it.</summary>
+    private async Task SaveChoiceAsync(IVideoChoiceSection section)
     {
         if (_loading || _session.Profile is not { } profile)
         {
             return;
         }
 
-        var media = Media.ToMedia();
-        await _mediaStore.SaveAsync(profile.Id, media, CancellationToken.None).ConfigureAwait(true);
-        _logger.LogInformation("Profile music saved: {Source}{Reference}", media.Music.Source, media.Reference is null ? string.Empty : ", with a reference video");
+        await section.SaveAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
+        Follow();
         await EstimateAsync().ConfigureAwait(true);
         await CheckAsync().ConfigureAwait(true);
     }
 
-    /// <summary>Saves the profile's look (28 Nov 2026), then the estimate and the checklist follow it.</summary>
-    private async Task SaveLookAsync()
+    /// <summary>Every section sees the settings as the page shows them now (a note may depend on another part, such as the template's palette).</summary>
+    private void Follow()
     {
-        if (_loading || _session.Profile is not { } profile)
+        var preview = _settings.Preview().Settings;
+        foreach (var section in _sections)
         {
-            return;
+            section.Follow(preview);
         }
-
-        var look = Look.ToLook();
-        await _lookStore.SaveAsync(profile.Id, look, CancellationToken.None).ConfigureAwait(true);
-        _logger.LogInformation("Profile look saved: style {Style}, motion {Motion}, finishing {Finish}", look.DrawStyle, look.Motion, look.Finish ? "on" : "off");
-        await EstimateAsync().ConfigureAwait(true);
-        await CheckAsync().ConfigureAwait(true);
     }
 
     private async Task LoadModelsAsync()
     {
+        // A choice changed a moment ago is stored before the sections read it back (else a section could show the value before it, and the
+        // preview and the next run would disagree).
+        await _saves.ConfigureAwait(true);
         _loading = true;
         try
         {
             var profile = _session.Profile;
             var language = profile?.ContentLanguage ?? (_text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English);
             await Picker.LoadAsync(profile?.Id, language, PipelineSteps.VideoPage).ConfigureAwait(true);
-            var media = profile is null ? new VideoMedia() : await _mediaStore.GetAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
-            await Media.LoadAsync(media).ConfigureAwait(true);
-            Look.Load(profile is null ? new VideoLook() : await _lookStore.GetAsync(profile.Id, CancellationToken.None).ConfigureAwait(true));
+            foreach (var section in _sections)
+            {
+                await section.LoadAsync(profile?.Id, CancellationToken.None).ConfigureAwait(true);
+            }
         }
         finally
         {
             _loading = false;
         }
+
+        Follow();
     }
 
     /// <summary>
@@ -919,6 +849,8 @@ public sealed partial class VideoViewModel : PageViewModelBase
     /// </summary>
     private async Task<bool> PrepareAsync(IReadOnlyList<QueueItem> items, CancellationToken cancellationToken)
     {
+        // A choice changed a moment ago is stored before any video reads it.
+        await _saves.ConfigureAwait(true);
         if (items.Count == 0)
         {
             return true;
@@ -926,7 +858,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
         var needed = new List<string> { PipelineSteps.VideoCode };
         needed.AddRange(new[] { PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.Speech }.Where(s => Picker.Model(s) is not null));
-        if (QualityRules.Reviews(SelectedStyle) && Picker.Model(PipelineSteps.QualityCheck) is not null)
+        if (QualityRules.Reviews(_settings.Preview().Settings) && Picker.Model(PipelineSteps.QualityCheck) is not null)
         {
             // F11 (0.1.50): the quality check model only when the chosen template reviews (a Fast template never loads it).
             needed.Add(PipelineSteps.QualityCheck);
@@ -936,13 +868,14 @@ public sealed partial class VideoViewModel : PageViewModelBase
         try
         {
             var components = new List<string>(_media.RequiredComponents);
-            if (Media.GeneratedModel is { } music)
+            var chosen = _sections.SelectMany(s => s.RequiredModels).ToList();
+            if (chosen.Count > 0)
             {
-                // The profile's music model (0.1.55) is made ready like the step models: its licence and an online model's key are asked
-                // here, its downloads go into the same one confirmation as the others (0.1.54 had an install button of its own).
-                var allowed = await _gate.AllowAsync([music], cancellationToken).ConfigureAwait(true);
+                // The models the video choices need (the profile's music model, 0.1.55) are made ready like the step models: their licence
+                // and an online model's key are asked here, their downloads go into the same one confirmation as the others.
+                var allowed = await _gate.AllowAsync(chosen, cancellationToken).ConfigureAwait(true);
                 musicReason = allowed.Ready ? null : allowed.Reason;
-                components.AddRange(music.Requires);
+                components.AddRange(chosen.SelectMany(m => m.Requires));
             }
 
             ready = musicReason is null
@@ -1033,35 +966,27 @@ public sealed partial class VideoViewModel : PageViewModelBase
                 return outcome;
             }
 
-            // Everything is the choice of now: the template (an item queued before it was changed follows it too; a copy as it is stored now,
-            // so an edit in Settings reaches this video) and the profile's models (saved when the run was prepared): code model and engine,
-            // images, narration.
-            if (SelectedStyle is not { } chosen)
+            // Everything is the choice of now: the video's settings (the profile's template as it is stored now, so an edit in Settings reaches
+            // this video, and its look, music and reference; a change in the middle of the queue reaches this video, never one being made) and
+            // the profile's models (saved when the run was prepared): code model and engine, images, narration.
+            var read = await _settings.ForRunAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
+            if (read.Settings is not { } settings)
             {
-                FailedBeforeStart(row, _text["video.style.none"]);
+                _logger.LogWarning("Video not started: the profile's template is {Problem}", read.Problem == VideoSettingsProblem.TemplateGone ? "deleted" : "not chosen");
+                FailedBeforeStart(row, _text[read.Problem == VideoSettingsProblem.TemplateGone ? "video.style.gone" : "video.style.none"]);
                 return outcome;
             }
 
-            if (await _styles.GetAsync(chosen.Id, CancellationToken.None).ConfigureAwait(true) is not { } style)
-            {
-                _logger.LogWarning("Video not started: the chosen template {Id} was deleted", chosen.Id);
-                FailedBeforeStart(row, _text["video.style.gone"]);
-                return outcome;
-            }
-
-            // The profile's music, reference and look as they are stored now (a change in the middle of the queue reaches this video, never one
-            // being made).
-            var options = new VideoOptions();
-            var look = await _lookStore.GetAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
-            VideoStyleRules.Snapshot(options, style, await _mediaStore.GetAsync(profile.Id, CancellationToken.None).ConfigureAwait(true), look);
-            if (ProductionChecklist.WithoutMusic(options.Style, Checklist.Gaps, Checklist.Skipped))
+            var options = new VideoOptions { Settings = settings, Subtitles = settings.Subtitles };
+            if (ProductionChecklist.WithoutMusic(settings, Checklist.Gaps, Checklist.Skipped))
             {
                 _logger.LogInformation("The template's music file was skipped on purpose; this video is made without music");
             }
 
             _logger.LogInformation("Queued video starts with template {Id} (subtitles {Subtitles}, progress bar {ProgressBar}, closing {Closing}) "
                 + "and the profile's look (style {Style}, motion {Motion}, finishing {Finish})",
-                style.Id, style.Subtitles ? "on" : "off", style.ProgressBar ? "on" : "off", style.Closing, look.DrawStyle, look.Motion, look.Finish ? "on" : "off");
+                settings.TemplateId, settings.Subtitles ? "on" : "off", settings.ProgressBar ? "on" : "off", settings.Closing, settings.DrawStyle,
+                settings.Motion, settings.Finish ? "on" : "off");
             ResolvedModel model;
             var choice = await _resolver.ChoiceAsync(PipelineSteps.VideoCode, profile.Id, CancellationToken.None).ConfigureAwait(true);
             try
@@ -1321,14 +1246,15 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
         var engine = _engines.FirstOrDefault(e => e.Kind == Picker.Row(PipelineSteps.VideoCode)?.Engine?.Kind);
         var reviewer = Picker.Model(PipelineSteps.QualityCheck);
+        var preview = _settings.Preview().Settings;
         var estimate = _estimator.Estimate(queued, profile, engine, code, Picker.Model(PipelineSteps.Images), Picker.Model(PipelineSteps.Speech),
-            SelectedStyle?.Subtitles ?? true, EffectiveStyle, reviewer);
+            preview?.Subtitles ?? true, preview, reviewer);
         QueueEstimate = _text.Format("concepts.estimate.tiny", _text.Usd(estimate.MinUsd), _text.Usd(estimate.MaxUsd));
         QueueEstimateTip = _text.Format("video.estimate", queued.Count, _text.Usd(estimate.MinUsd), _text.Usd(estimate.MaxUsd));
 
         // F11 + F14 (0.1.50): the quality mode's own lines (the reviewer, the critic, the worst case of the careful mode's repairs).
-        foreach (var line in _estimator.QualityLines(queued, profile, engine, code, Picker.Model(PipelineSteps.Images), reviewer, SelectedStyle?.Subtitles ?? true,
-            EffectiveStyle))
+        foreach (var line in _estimator.QualityLines(queued, profile, engine, code, Picker.Model(PipelineSteps.Images), reviewer, preview?.Subtitles ?? true,
+            preview))
         {
             QueueEstimateTip += "\n" + _text.Format("video.estimate.quality_line", _text["produced.cost." + line.Step], _text.Usd(line.Cost.MinUsd),
                 _text.Usd(line.Cost.MaxUsd));

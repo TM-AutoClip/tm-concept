@@ -6,8 +6,8 @@ namespace TMConcept.Core.Channels;
 
 /// <summary>
 /// The template draft of "Kanaldan esinlen" (0.1.53, rule 4: a template itself never changes): always a NEW template ("&lt;channel&gt; esinli")
-/// with the merged tempo profile of the channel's samples as its reference video (K18 fields: the tempo set to the nearest preset, the plan's
-/// targets from the numbers) and the defaults of a new template (drawn by the app; the look with its finishing layer is the profile's choice on the video page). It is added only while there are
+/// with the narration tempo the merged tempo profile of the channel's samples suggests (the nearest preset; a reference video itself is
+/// the profile's choice on the video page since 0.1.54, never the template's) and the defaults of a new template (drawn by the app; the look with its finishing layer is the profile's choice on the video page). It is added only while there are
 /// fewer than <see cref="VideoStyleLimits.Max"/> templates (rule 20); an existing template is never touched, also when an id would clash.
 /// </summary>
 public sealed class ChannelTemplateCreator(IVideoStyleStore store, TimeProvider clock, ILogger<ChannelTemplateCreator> logger) : IChannelTemplateCreator
@@ -20,11 +20,9 @@ public sealed class ChannelTemplateCreator(IVideoStyleStore store, TimeProvider 
         return new VideoStyle
         {
             Name = trimmed.Length <= VideoStyleLimits.NameMax ? trimmed : trimmed[..VideoStyleLimits.NameMax].TrimEnd(),
-            Drawer = SceneDrawer.App,
-            Reference = tempo,
-            Tempo = ReferenceTempoMapper.Suggest(tempo).Tempo,
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
+            Production = { Drawer = SceneDrawer.App, Tempo = ReferenceTempoMapper.Suggest(tempo).Tempo },
         };
     }
 
@@ -61,7 +59,7 @@ public sealed class ChannelTemplateCreator(IVideoStyleStore store, TimeProvider 
         }
 
         draft.Id = style.Id;
-        logger.LogInformation("The channel's template draft was added as a new template ({Tempo})", style.Tempo);
+        logger.LogInformation("The channel's template draft was added as a new template ({Tempo})", style.Production.Tempo);
         return ChannelTemplateOutcome.Created;
     }
 }

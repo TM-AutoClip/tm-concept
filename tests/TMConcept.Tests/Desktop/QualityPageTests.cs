@@ -77,11 +77,11 @@ public sealed class QualityPageTests
                 CancellationToken.None);
         }
 
-        var style = new VideoStyle { Name = "Drawn", Drawer = SceneDrawer.App, Quality = mode };
+        var style = new VideoStyle { Name = "Drawn", Production = { Drawer = SceneDrawer.App, Quality = mode } };
         await h.Get<IVideoStyleStore>().SaveAsync(style, CancellationToken.None);
         var page = h.Get<VideoViewModel>();
         await page.ActivateAsync();
-        page.SelectedStyle = page.Styles.Single(s => s.Id == style.Id);
+        h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single(s => s.Id == style.Id);
         await page.EnqueueAsync(page.Approved.Single());
         return (page, concept);
     }

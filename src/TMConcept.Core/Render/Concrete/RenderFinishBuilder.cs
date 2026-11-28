@@ -18,7 +18,7 @@ public static class RenderFinishBuilder
     /// The layer for <paramref name="style"/> and a video titled <paramref name="title"/>; <c>null</c> when the video's look has finishing off
     /// (the profile's choice on the video page), for no style or "AI chooses" without a chosen preset, and for a style without effects.
     /// </summary>
-    public static RenderFinish? For(VideoStyle? style, string title)
+    public static RenderFinish? For(ILookSettings? style, string title)
     {
         if (style is not { Finish: true } || style.DrawStyle == DrawStyle.Auto)
         {

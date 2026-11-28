@@ -23,13 +23,13 @@ public static class QualityRules
     public const string Beat = "beat";
 
     /// <summary>The template's quality mode (none = <see cref="QualityMode.Fast"/>, the video as it was made before).</summary>
-    public static QualityMode Mode(VideoStyle? style) => style?.Quality ?? QualityMode.Fast;
+    public static QualityMode Mode(IProductionSettings? style) => style?.Quality ?? QualityMode.Fast;
 
     /// <summary>Whether the mode reviews at all.</summary>
-    public static bool Reviews(VideoStyle? style) => Mode(style) != QualityMode.Fast;
+    public static bool Reviews(IProductionSettings? style) => Mode(style) != QualityMode.Fast;
 
     /// <summary>Whether the mode repairs (careful).</summary>
-    public static bool Repairs(VideoStyle? style) => Mode(style) == QualityMode.Careful;
+    public static bool Repairs(IProductionSettings? style) => Mode(style) == QualityMode.Careful;
 
     /// <summary>
     /// The frames of the review sheet, in time order: every scene's start and end (<see cref="QualityLimits.EdgeSeconds"/> inside it) and middle,

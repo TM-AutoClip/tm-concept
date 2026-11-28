@@ -38,21 +38,22 @@ public sealed class ReadableTextTests
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(new VideoStyle { Name = "old" },
             CoreJsonContext.Default.VideoStyle))!.AsObject();
-        node.Select(p => p.Key).Where(k => k.Equals("ReadableText", StringComparison.OrdinalIgnoreCase)).ToList().ForEach(k => node.Remove(k));
+        var identity = node["identity"]!.AsObject();
+        identity.Select(p => p.Key).Where(k => k.Equals("ReadableText", StringComparison.OrdinalIgnoreCase)).ToList().ForEach(k => identity.Remove(k));
         var json = node.ToJsonString();
         json.ShouldNotContain("ReadableText");
 
-        System.Text.Json.JsonSerializer.Deserialize(json, CoreJsonContext.Default.VideoStyle)!.ReadableText.ShouldBeTrue();
+        System.Text.Json.JsonSerializer.Deserialize(json, CoreJsonContext.Default.VideoStyle)!.Identity.ReadableText.ShouldBeTrue();
     }
 
     [Fact]
     public void SubtitlesGetAThickOppositeOutlineAndAShadow()
     {
-        var on = new VideoStyle { Name = "t", Subtitles = true, PaletteId = "ocean" };
-        var off = new VideoStyle { Name = "t", Subtitles = true, PaletteId = "ocean", ReadableText = false };
+        var on = Styled.Of(new VideoStyle { Name = "t", Identity = { Subtitles = true, PaletteId = "ocean" } });
+        var off = Styled.Of(new VideoStyle { Name = "t", Identity = { Subtitles = true, PaletteId = "ocean", ReadableText = false } });
 
-        var readable = StyleOverlay.Build(1080, 1920, 10, Cues, on, ContentLanguages.English, null, "c", false).Ass!;
-        var plain = StyleOverlay.Build(1080, 1920, 10, Cues, off, ContentLanguages.English, null, "c", false).Ass!;
+        var readable = Styled.Overlay.Build(1080, 1920, 10, Cues, on, ContentLanguages.English, null, "c", false).Ass!;
+        var plain = Styled.Overlay.Build(1080, 1920, 10, Cues, off, ContentLanguages.English, null, "c", false).Ass!;
 
         // Ocean's text is near white: black outline (&H00000000), a 40 % see-through black shadow, outline 7 and shadow 3 at size 59.
         readable.ShouldContain("Style: Default,Fira Sans,59,&H00FFFBF1,&H000000FF,&H00000000,&H66000000,1,0,0,0,100,100,0,0,1,7,3,2,");
@@ -65,26 +66,26 @@ public sealed class ReadableTextTests
     {
         var paper = VideoStyleRules.FindPalette("paper")!;
 
-        StyleOverlay.Edge(new VideoStyle(), paper, 60).Outline.ShouldBe("&H00FFFFFF");
+        StyleOverlay.Edge(new VideoStyle().Identity, paper, 60).Outline.ShouldBe("&H00FFFFFF");
     }
 
     [Fact]
     public void TheEnginesPutTheOutlineOnEveryText()
     {
         var input = SampleRender.Input();
-        RenderStyleBuilder.Apply(input, new VideoStyle { Name = "t", PaletteId = "forest" });
+        Styled.Render.Apply(input, Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "forest" } }));
         input.Style!.Outline.ShouldBe("#000000");
 
         var page = HyperFramesEngine.IndexHtml(input);
         page.ShouldContain("#root { --tm-outline: #000000; text-shadow: 0 0 0.05em #000000,");
         TemplateHelpers.RevideoHelpers.ShouldContain("export const tmOutline");
-        VideoStylePrompt.Block(EngineKind.HyperFrames, new VideoStyle { Name = "t" }, ContentLanguages.English).ShouldContain("never set text-shadow yourself");
-        VideoStylePrompt.Block(EngineKind.Revideo, new VideoStyle { Name = "t" }, ContentLanguages.English).ShouldContain("spread tmOutline(input)");
+        Styled.StylePrompt.Block(EngineKind.HyperFrames, Styled.Of(new VideoStyle { Name = "t" }), ContentLanguages.English).ShouldContain("never set text-shadow yourself");
+        Styled.StylePrompt.Block(EngineKind.Revideo, Styled.Of(new VideoStyle { Name = "t" }), ContentLanguages.English).ShouldContain("spread tmOutline(input)");
 
         var off = SampleRender.Input();
-        RenderStyleBuilder.Apply(off, new VideoStyle { Name = "t", PaletteId = "forest", ReadableText = false });
+        Styled.Render.Apply(off, Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "forest", ReadableText = false } }));
         off.Style!.Outline.ShouldBeEmpty();
         HyperFramesEngine.IndexHtml(off).ShouldNotContain("text-shadow");
-        VideoStylePrompt.Block(EngineKind.HyperFrames, new VideoStyle { Name = "t", ReadableText = false }, ContentLanguages.English).ShouldNotContain("Readable text");
+        Styled.StylePrompt.Block(EngineKind.HyperFrames, Styled.Of(new VideoStyle { Name = "t", Identity = { ReadableText = false } }), ContentLanguages.English).ShouldNotContain("Readable text");
     }
 }

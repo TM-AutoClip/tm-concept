@@ -43,10 +43,10 @@ public sealed class PixelArtStyleTests
 
         Enum.GetValues<DrawStyle>().Max().ShouldBe(DrawStyle.PixelArt, "a new value goes to the end");
 
-        // Templates stored as JSON numbers read as they were.
-        JsonSerializer.Deserialize("{\"name\":\"old\",\"drawStyle\":12}", CoreJsonContext.Default.VideoStyle)!.DrawStyle.ShouldBe(DrawStyle.Watercolor);
-        JsonSerializer.Deserialize("{\"name\":\"old\",\"drawStyle\":13}", CoreJsonContext.Default.VideoStyle)!.DrawStyle.ShouldBe(DrawStyle.Auto);
-        JsonSerializer.Deserialize("{\"name\":\"new\",\"drawStyle\":14}", CoreJsonContext.Default.VideoStyle)!.DrawStyle.ShouldBe(DrawStyle.PixelArt);
+        // Looks stored as JSON numbers read as they were.
+        JsonSerializer.Deserialize("{\"drawStyle\":12}", CoreJsonContext.Default.VideoLook)!.DrawStyle.ShouldBe(DrawStyle.Watercolor);
+        JsonSerializer.Deserialize("{\"drawStyle\":13}", CoreJsonContext.Default.VideoLook)!.DrawStyle.ShouldBe(DrawStyle.Auto);
+        JsonSerializer.Deserialize("{\"drawStyle\":14}", CoreJsonContext.Default.VideoLook)!.DrawStyle.ShouldBe(DrawStyle.PixelArt);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class PixelArtStyleTests
     [Fact]
     public void ChoosingPixelArtPutsItsRulesAndPitfallsIntoThePlanPrompt()
     {
-        var user = PlanPromptBuilder.User("Siege", "en", new VideoStyle { Name = "t", DrawStyle = DrawStyle.PixelArt }, Scenes);
+        var user = PlanPromptBuilder.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PixelArt), Scenes);
         user.ShouldContain("Look: " + DrawStyles.Of(DrawStyle.PixelArt).ImagePrompt);
         user.ShouldContain("Known pitfalls of this look");
         foreach (var pitfall in DrawStyles.Of(DrawStyle.PixelArt).Pitfalls)
@@ -137,16 +137,16 @@ public sealed class PixelArtStyleTests
             user.ShouldContain(pitfall);
         }
 
-        var look = VideoStylePrompt.Look(new VideoStyle { DrawStyle = DrawStyle.PixelArt });
+        var look = VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.PixelArt));
         look.ShouldContain("Craft: Everything snaps to whole pixels");
-        PlanPromptBuilder.User("Siege", "en", new VideoStyle { Name = "t", DrawStyle = DrawStyle.Blueprint }, Scenes).ShouldNotContain("blink");
+        PlanPromptBuilder.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Blueprint), Scenes).ShouldNotContain("blink");
     }
 
     [Fact]
     public void TheInputCarriesThePixelLayerOnlyForPixelArtAndNoFinishingLayer()
     {
         var across = Input(1920, 1080);
-        RenderStyleBuilder.Apply(across, new VideoStyle { Name = "t", DrawStyle = DrawStyle.PixelArt, Finish = true });
+        Styled.Render.Apply(across, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PixelArt, finish: true));
         var layer = across.Style.ShouldNotBeNull().Pixel.ShouldNotBeNull();
         (layer.Width, layer.Height, layer.Steps, layer.Block).ShouldBe((480, 270, 12, PixelArtLimits.BlockSize));
         (1920 / layer.Width).ShouldBe(PixelArtLimits.Scale);
@@ -158,15 +158,15 @@ public sealed class PixelArtStyleTests
         RenderInputBuilder.ToJson(across).ShouldContain("\"pixel\"");
 
         var upright = Input(1080, 1920);
-        RenderStyleBuilder.Apply(upright, new VideoStyle { Name = "t", DrawStyle = DrawStyle.PixelArt });
+        Styled.Render.Apply(upright, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PixelArt));
         (upright.Style!.Pixel!.Width, upright.Style.Pixel.Height).ShouldBe((270, 480));
 
         var other = Input(1920, 1080);
-        RenderStyleBuilder.Apply(other, new VideoStyle { Name = "t", DrawStyle = DrawStyle.Watercolor, Finish = true });
+        Styled.Render.Apply(other, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Watercolor, finish: true));
         other.Style!.Pixel.ShouldBeNull();
         RenderInputBuilder.ToJson(other).ShouldNotContain("\"pixel\"", customMessage: "every other style's input is as before");
         var auto = Input(1920, 1080);
-        RenderStyleBuilder.Apply(auto, new VideoStyle { Name = "t", DrawStyle = DrawStyle.Auto });
+        Styled.Render.Apply(auto, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Auto));
         auto.Style!.Pixel.ShouldBeNull();
     }
 
@@ -188,7 +188,7 @@ public sealed class PixelArtStyleTests
         }
 
         RenderPixelBuilder.Ramp("not a colour")[2].ShouldBe("#808080");
-        RenderPixelBuilder.For(new VideoStyle { DrawStyle = DrawStyle.Flat }, new RenderColors(), 1920, 1080).ShouldBeNull();
+        RenderPixelBuilder.For(Styled.Of(new VideoStyle(), draw: DrawStyle.Flat), new RenderColors(), 1920, 1080).ShouldBeNull();
     }
 
     [Fact]

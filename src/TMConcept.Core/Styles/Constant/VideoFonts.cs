@@ -4,7 +4,7 @@ namespace TMConcept.Core.Styles;
 /// The fonts the app ships for templates (a template may also pick one installed on the computer, <see cref="SystemFonts"/>). Every one is SIL
 /// OFL 1.1 from github.com/google/fonts and draws the Turkish letters (ç ğ ı İ ö ş ü, â î û) and the other Latin letters of the output
 /// languages; Fira Sans and Tinos draw Cyrillic, so a Russian video with another font uses <see cref="CyrillicFallbackId"/>
-/// (<see cref="VideoStyleRules.Font"/>). Fira Sans, Poppins, Crimson Text and Tinos ship italics too (0.1.24). Static weights only (no variable fonts: the subtitle renderer and
+/// (<see cref="IStyleResolver.Font"/>). Fira Sans, Poppins, Crimson Text and Tinos ship italics too (0.1.24). Static weights only (no variable fonts: the subtitle renderer and
 /// the engines pick the weight by file). Ids are stored in templates and never change; a font is only ever added. The font files and their
 /// OFL.txt ship with the app (render step).
 /// </summary>

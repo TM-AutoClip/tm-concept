@@ -8,5 +8,5 @@ namespace TMConcept.Core.Videos;
 /// video's input (the scene's plan as drawn is in it), the template, the scene's number, its spoken spans (null: a silent clip), its image
 /// prompt (empty: no picture) and the findings of the scene that counted.
 /// </summary>
-public sealed record QualityRepairRequest(QualityCall Call, RenderInput Input, Styles.VideoStyle? Style, int Scene, IReadOnlyList<SpeechSpan>? Spans,
+public sealed record QualityRepairRequest(QualityCall Call, RenderInput Input, Styles.IVideoSettings? Style, int Scene, IReadOnlyList<SpeechSpan>? Spans,
     string ImagePrompt, IReadOnlyList<QualityFinding> Findings);

@@ -236,7 +236,7 @@ public static class DrawStyles
     /// preset is chosen, for the model's own style description and for a plain look. The scene plan reads it; the video code prompt reads the
     /// same guidance by the render key (<see cref="SceneGuidanceOfKey"/>).
     /// </summary>
-    public static string SceneGuidance(VideoStyle? style) =>
+    public static string SceneGuidance(ILookSettings? style) =>
         style is null || style.DrawStyle == DrawStyle.Auto ? string.Empty : Of(style.DrawStyle).SceneGuidance;
 
     /// <summary>The scene guidance of the style with the render token <paramref name="key"/> ("stick-figure"); empty when there is none.</summary>

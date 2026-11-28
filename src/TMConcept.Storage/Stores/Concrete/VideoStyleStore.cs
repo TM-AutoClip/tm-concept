@@ -8,9 +8,10 @@ namespace TMConcept.Storage.Stores;
 
 /// <summary>
 /// <see cref="IVideoStyleStore"/>: the table <c>video_styles</c> (one JSON document per template). The limit of
-/// <see cref="VideoStyleLimits.Max"/> templates is checked in the same transaction as the insert.
+/// <see cref="VideoStyleLimits.Max"/> templates is checked in the same transaction as the insert; a template the checks refuse
+/// (<see cref="IChoiceProblems{T}"/>) is never written.
 /// </summary>
-public sealed class VideoStyleStore(ConceptDatabase database) : IVideoStyleStore
+public sealed class VideoStyleStore(ConceptDatabase database, IChoiceProblems<VideoStyle> checks) : IVideoStyleStore
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<VideoStyle>> ListAsync(CancellationToken cancellationToken)
@@ -36,7 +37,7 @@ public sealed class VideoStyleStore(ConceptDatabase database) : IVideoStyleStore
     public async Task SaveAsync(VideoStyle style, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(style);
-        var problems = VideoStyleRules.Problems(style);
+        var problems = checks.Problems(style);
         if (problems.Count > 0)
         {
             throw new ArgumentException("The template cannot be saved: " + string.Join(", ", problems) + ".", nameof(style));

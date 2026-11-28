@@ -10,15 +10,16 @@ namespace TMConcept.Core.Videos;
 /// The compact "Template" block of the video code prompt (v9) and the drawing style of the image prompts. Kept short on purpose (about
 /// 300–450 tokens; a local model may have only 8 192 tokens of context and 4 096 of output): the app enforces the template itself (it draws the
 /// progress bar, the subtitles and the closing card, copies the font, checks the code and replaces colours outside the palette), so the block
-/// only says what the code must do and which ready helpers save it from writing layout code.
+/// only says what the code must do and which ready helpers save it from writing layout code. A DI service (S1, 28 Nov 2026: the tokens
+/// come from <see cref="IRenderStyleBuilder"/>); the word lists are pure helpers and stay static.
 /// </summary>
-public static class VideoStylePrompt
+public sealed class VideoStylePrompt(IRenderStyleBuilder render) : IVideoStylePrompt
 {
-    /// <summary>The block for <paramref name="style"/> on <paramref name="engine"/> in the video's <paramref name="language"/>.</summary>
-    public static string Block(EngineKind engine, VideoStyle style, string language)
+    /// <inheritdoc />
+    public string Block(EngineKind engine, IVideoSettings style, string language)
     {
         ArgumentNullException.ThrowIfNull(style);
-        var tokens = RenderStyleBuilder.Tokens(style, language);
+        var tokens = render.Tokens(style, language);
         var c = CultureInfo.InvariantCulture;
         var text = new StringBuilder();
         text.Append("Template (the user's choice; the app checks the code: a break costs a repair or fails the video):\n")
@@ -89,17 +90,17 @@ public static class VideoStylePrompt
     /// <summary>
     /// The image prompt's drawing style, so the images match the code's drawings (<see cref="DrawStyles"/>). <see cref="DrawStyle.Auto"/> has
     /// none: the image prompt step chooses one (<see cref="Images.ImagePromptBuilder"/>); a style it chose in its own words is
-    /// <see cref="VideoStyle.ChosenStyle"/>.
+    /// <see cref="ILookSettings.ChosenStyle"/>.
     /// </summary>
     public static string ImageStyle(DrawStyle style) => DrawStyles.Of(style).ImagePrompt;
 
     /// <summary>
     /// The look lines of the template block (0.1.32; since 28 Nov 2026 the look is the profile's choice on the video page): how scenes are
     /// drawn, the style's craft rules and the texture the app lays over the picture (how a storytelling look adapts the scenes goes with the
-    /// scenes, <see cref="VideoCodePrompt.User"/>, so this block stays small). <see cref="DrawStyle.Auto"/>: the style chosen for this video in its own words (<see cref="VideoStyle.ChosenStyle"/>), or,
+    /// scenes, <see cref="VideoCodePrompt.User"/>, so this block stays small). <see cref="DrawStyle.Auto"/>: the style chosen for this video in its own words (<see cref="ILookSettings.ChosenStyle"/>), or,
     /// before any choice (a video without images), one style the code chooses for the topic and keeps in every scene.
     /// </summary>
-    internal static string Look(VideoStyle style)
+    internal static string Look(ILookSettings style)
     {
         if (style.DrawStyle == DrawStyle.Auto)
         {

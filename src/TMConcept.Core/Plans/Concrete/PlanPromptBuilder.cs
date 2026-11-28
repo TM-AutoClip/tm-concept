@@ -135,7 +135,7 @@ public static class PlanPromptBuilder
         + ") for how it comes in or goes out there (\"\" elsewhere). Keep one style for the whole film.\n";
 
     /// <summary>The user text: the video, its look, and every scene with its length, picture, what is on screen and its numbered sentences.</summary>
-    public static string User(string title, string language, VideoStyle? style, IReadOnlyList<PlanScene> scenes)
+    public static string User(string title, string language, IVideoSettings? style, IReadOnlyList<PlanScene> scenes)
     {
         ArgumentNullException.ThrowIfNull(scenes);
         var c = CultureInfo.InvariantCulture;
@@ -201,7 +201,7 @@ public static class PlanPromptBuilder
     }
 
     /// <summary>The look of the video for the plan (colours and labels follow it): the snapshot's style or the chosen words.</summary>
-    private static string Look(VideoStyle? style)
+    private static string Look(ILookSettings? style)
     {
         if (style is null || style.DrawStyle == DrawStyle.Auto)
         {
@@ -215,7 +215,7 @@ public static class PlanPromptBuilder
     /// The known mistakes of the video's drawing style (F12, 0.1.43, <see cref="DrawStyleDefinition.Pitfalls"/>); none without a snapshot,
     /// for "AI chooses" (a preset it chose is already in the snapshot's style) and for the model's own style description.
     /// </summary>
-    public static IReadOnlyList<string> Pitfalls(VideoStyle? style) =>
+    public static IReadOnlyList<string> Pitfalls(ILookSettings? style) =>
         style is null || style.DrawStyle == DrawStyle.Auto ? [] : DrawStyles.Of(style.DrawStyle).Pitfalls;
 
     private static string Clean(string text, int max) =>

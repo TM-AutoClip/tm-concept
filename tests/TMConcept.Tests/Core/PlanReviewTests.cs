@@ -46,23 +46,23 @@ public sealed class PlanReviewTests
     [Fact]
     public void OnlyAnAppDrawnTemplateWithThePreviewOnWaitsAndNeverInNightMode()
     {
-        var on = new VideoStyle { Drawer = SceneDrawer.App, PlanReview = true };
-        PlanReviewRules.Waits(EngineKind.HyperFrames, on, new Review(false)).ShouldBeTrue();
-        PlanReviewRules.Waits(EngineKind.HyperFrames, new VideoStyle { Drawer = SceneDrawer.App }, new Review(false)).ShouldBeFalse("off by default");
-        PlanReviewRules.Waits(EngineKind.HyperFrames, new VideoStyle { Drawer = SceneDrawer.FreeCode, PlanReview = true }, new Review(false))
+        var on = new VideoStyle { Production = { Drawer = SceneDrawer.App, PlanReview = true } };
+        PlanReviewRules.Waits(EngineKind.HyperFrames, on.Production, new Review(false)).ShouldBeTrue();
+        PlanReviewRules.Waits(EngineKind.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production, new Review(false)).ShouldBeFalse("off by default");
+        PlanReviewRules.Waits(EngineKind.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.FreeCode, PlanReview = true } }.Production, new Review(false))
             .ShouldBeFalse("only the app's drawer has a plan");
-        PlanReviewRules.Waits(EngineKind.Remotion, on, new Review(false)).ShouldBeFalse();
-        PlanReviewRules.Waits(EngineKind.HyperFrames, on, new Review(true)).ShouldBeFalse("night mode: nobody is there to answer");
-        PlanReviewRules.Waits(EngineKind.HyperFrames, on, null).ShouldBeFalse("nobody to answer");
+        PlanReviewRules.Waits(EngineKind.Remotion, on.Production, new Review(false)).ShouldBeFalse();
+        PlanReviewRules.Waits(EngineKind.HyperFrames, on.Production, new Review(true)).ShouldBeFalse("night mode: nobody is there to answer");
+        PlanReviewRules.Waits(EngineKind.HyperFrames, on.Production, null).ShouldBeFalse("nobody to answer");
         PlanReviewRules.Waits(EngineKind.HyperFrames, null, new Review(false)).ShouldBeFalse();
-        new VideoStyle().PlanReview.ShouldBeFalse();
-        new VideoStyle().FirstSceneReview.ShouldBeFalse();
+        new VideoStyle().Production.PlanReview.ShouldBeFalse();
+        new VideoStyle().Production.FirstSceneReview.ShouldBeFalse();
 
-        PlanReviewRules.FirstScene(EngineKind.HyperFrames, on, new Review(false)).ShouldBeFalse();
-        var first = new VideoStyle { Drawer = SceneDrawer.App, PlanReview = true, FirstSceneReview = true };
-        PlanReviewRules.FirstScene(EngineKind.HyperFrames, first, new Review(false)).ShouldBeTrue();
-        PlanReviewRules.FirstScene(EngineKind.HyperFrames, first, new Review(true)).ShouldBeFalse();
-        PlanReviewRules.FirstScene(EngineKind.HyperFrames, new VideoStyle { Drawer = SceneDrawer.App, FirstSceneReview = true }, new Review(false))
+        PlanReviewRules.FirstScene(EngineKind.HyperFrames, on.Production, new Review(false)).ShouldBeFalse();
+        var first = new VideoStyle { Production = { Drawer = SceneDrawer.App, PlanReview = true, FirstSceneReview = true } };
+        PlanReviewRules.FirstScene(EngineKind.HyperFrames, first.Production, new Review(false)).ShouldBeTrue();
+        PlanReviewRules.FirstScene(EngineKind.HyperFrames, first.Production, new Review(true)).ShouldBeFalse();
+        PlanReviewRules.FirstScene(EngineKind.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App, FirstSceneReview = true } }.Production, new Review(false))
             .ShouldBeFalse("one scene first only with the plan preview");
     }
 
@@ -132,17 +132,17 @@ public sealed class PlanReviewTests
     {
         var catalog = new EmbeddedModelCatalog();
         var code = catalog.Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
-        var estimator = new VideoCostEstimator(new CostCalculator(), catalog);
+        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, catalog);
         var profile = new Profile { Name = "P" };
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "[on screen: a map]\nIn 672 the city was under siege.", Language = "en" };
         var engine = new VideoPageTests.FakeEngine();
-        CostEstimate Of(VideoStyle style) => estimator.Estimate([concept], profile, engine, code, null, null, true, style);
+        CostEstimate Of(VideoStyle style) => estimator.Estimate([concept], profile, engine, code, null, null, true, Styled.Of(style));
 
-        var off = Of(new VideoStyle { Drawer = SceneDrawer.App });
-        var on = Of(new VideoStyle { Drawer = SceneDrawer.App, PlanReview = true });
+        var off = Of(new VideoStyle { Production = { Drawer = SceneDrawer.App } });
+        var on = Of(new VideoStyle { Production = { Drawer = SceneDrawer.App, PlanReview = true } });
         on.MinUsd.ShouldBe(off.MinUsd, "no note, no extra call");
         on.MaxUsd.ShouldBeGreaterThan(off.MaxUsd);
-        Of(new VideoStyle { Drawer = SceneDrawer.FreeCode, PlanReview = true }).ShouldBe(Of(new VideoStyle { Drawer = SceneDrawer.FreeCode }),
+        Of(new VideoStyle { Production = { Drawer = SceneDrawer.FreeCode, PlanReview = true } }).ShouldBe(Of(new VideoStyle { Production = { Drawer = SceneDrawer.FreeCode } }),
             "free code has no plan to preview");
     }
 
@@ -236,7 +236,7 @@ public sealed class PlanReviewTests
         // A skipped music gap makes this video's copy of the template silent; the template itself and an unskipped gap keep the music.
         var music = Facts(ownMusic: true, exists: false);
         var skipped = new HashSet<string> { ProductionGaps.MusicMissing };
-        var snapshot = new VideoStyle { Music = new VideoMusic { Source = MusicSource.OwnFile, File = "x.mp3" } };
+        var snapshot = Styled.Of(new VideoStyle(), music: new VideoMusic { Source = MusicSource.OwnFile, File = "x.mp3" });
         ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), new HashSet<string>()).ShouldBeFalse();
         snapshot.Music.Source.ShouldBe(MusicSource.OwnFile);
         ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(Facts()), skipped).ShouldBeFalse("the file is back: the music stays");

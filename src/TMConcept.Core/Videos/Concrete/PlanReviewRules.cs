@@ -6,18 +6,18 @@ using TMConcept.Core.Styles;
 namespace TMConcept.Core.Videos;
 
 /// <summary>
-/// The rules of the plan preview (F10, 0.1.49): when a video waits (the app's drawer, the template's <see cref="VideoStyle.PlanReview"/>, a
+/// The rules of the plan preview (F10, 0.1.49): when a video waits (the app's drawer, the template's <see cref="IProductionSettings.PlanReview"/>, a
 /// page that answers and night mode off; a template without it is made exactly as before), the key moments of the sheet and the small,
 /// slow copy of the input the preview renders.
 /// </summary>
 public static class PlanReviewRules
 {
     /// <summary>Whether the video waits for its plan to be approved.</summary>
-    public static bool Waits(EngineKind engine, VideoStyle? style, IPlanReview? review) =>
+    public static bool Waits(EngineKind engine, IProductionSettings? style, IPlanReview? review) =>
         PlanDrawer.Draws(engine, style) && style!.PlanReview && review is { NightMode: false };
 
     /// <summary>Whether the video also waits after its first scene ("one scene first"; only with <see cref="Waits"/>).</summary>
-    public static bool FirstScene(EngineKind engine, VideoStyle? style, IPlanReview? review) =>
+    public static bool FirstScene(EngineKind engine, IProductionSettings? style, IPlanReview? review) =>
         Waits(engine, style, review) && style!.FirstSceneReview;
 
     /// <summary>

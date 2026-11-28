@@ -139,6 +139,24 @@ public static class DesktopServices
         services.AddSingleton<Core.References.IReferenceDownloader, Engines.References.YtDlpDownloader>();
         services.AddSingleton<Core.References.IReferenceVideoReader, Engines.Media.FfmpegReferenceVideo>();
         services.AddSingleton<Core.References.IReferenceMeasurer, Core.References.ReferenceMeasurer>();
+        // S1 (28 Nov 2026): what a video's settings resolve to, what a template or a music choice may hold, and the one provider of a video's
+        // settings (its sources are the video page's choice sections, AddVideoChoice).
+        services.AddSingleton<Core.Styles.IStyleResolver, Core.Styles.StyleResolver>();
+        services.AddSingleton<Core.Styles.IChoiceCheck<Core.Styles.VideoStyle>, Core.Styles.TemplateNameCheck>();
+        services.AddSingleton<Core.Styles.IChoiceCheck<Core.Styles.VideoStyle>, Core.Styles.TemplatePaletteCheck>();
+        services.AddSingleton<Core.Styles.IChoiceCheck<Core.Styles.VideoStyle>, Core.Styles.TemplateFontCheck>();
+        services.AddSingleton<Core.Styles.IChoiceCheck<Core.Styles.VideoStyle>, Core.Styles.TemplateValuesCheck>();
+        services.AddSingleton<Core.Styles.IChoiceCheck<Core.Styles.VideoMedia>, Core.Styles.MusicChoiceCheck>();
+        services.AddSingleton<Core.Styles.IChoiceProblems<Core.Styles.VideoStyle>, Core.Styles.ChoiceProblems<Core.Styles.VideoStyle>>();
+        services.AddSingleton<Core.Styles.IChoiceProblems<Core.Styles.VideoMedia>, Core.Styles.ChoiceProblems<Core.Styles.VideoMedia>>();
+        services.AddSingleton<Core.Styles.IVideoSettingsProvider, Core.Styles.VideoSettingsProvider>();
+        // The services that turn a video's settings into its tokens, prompt, code check and overlay (S1: no longer static with the resolver as
+        // a parameter).
+        services.AddSingleton<Core.Render.IRenderStyleBuilder, Core.Render.RenderStyleBuilder>();
+        services.AddSingleton<Core.Videos.IVideoStylePrompt, Core.Videos.VideoStylePrompt>();
+        services.AddSingleton<Core.Videos.IVideoCodePrompt, Core.Videos.VideoCodePrompt>();
+        services.AddSingleton<Core.Styles.IVideoStyleCheck, Core.Styles.VideoStyleCheck>();
+        services.AddSingleton<Core.Styles.IStyleOverlay, Core.Styles.StyleOverlay>();
         services.AddSingleton<Core.Videos.VideoAssembler>();
         services.AddSingleton<Core.Videos.IQualityReviewer, Core.Videos.QualityReviewer>();
         services.AddSingleton<Core.Videos.QualityStep>();
@@ -362,8 +380,11 @@ public static class DesktopServices
         services.AddSingleton<IVideoRatingStore, VideoRatingStore>();
         services.AddSingleton<IVideoRater, VideoRater>();
         services.AddSingleton<Core.Styles.IVideoStyleStore, VideoStyleStore>();
-        services.AddSingleton<Core.Styles.IVideoMediaStore, Core.Styles.VideoMediaStore>();
-        services.AddSingleton<Core.Styles.IVideoLookStore, Core.Styles.VideoLookStore>();
+        // S1: a profile's video page choices in their own table, one store per kind.
+        services.AddSingleton<Core.Profiles.IProfileChoiceRows, ProfileChoiceRows>();
+        services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.TemplateChoice>, Core.Styles.TemplateChoiceStore>();
+        services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.VideoLook>, Core.Styles.VideoLookStore>();
+        services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.VideoMedia>, Core.Styles.VideoMediaStore>();
         services.AddSingleton<Core.Styles.IVideoPaletteStore, VideoPaletteStore>();
         services.AddSingleton<IApiKeyStore, ApiKeyStore>();
         services.AddSingleton<IStepModelStore, StepModelStore>();
@@ -417,8 +438,10 @@ public static class DesktopServices
         services.AddSingleton<IVideoMediaServices, VideoMediaServices>();
         services.AddSingleton<IMusicChoiceText, MusicChoiceText>();
         services.AddSingleton<IMusicProgressText, MusicProgressText>();
-        services.AddTransient<VideoMediaViewModel>();
-        services.AddTransient<VideoLookViewModel>();
+        // S1 (28 Nov 2026): the video page's choices that change the video, one section each (the page and the settings provider share them).
+        AddVideoChoice<VideoTemplateChoiceViewModel, VideoTemplateChoiceView>(services);
+        AddVideoChoice<VideoLookViewModel, VideoLookView>(services);
+        AddVideoChoice<VideoMediaViewModel, VideoMediaView>(services);
 
         // The concept page's parts: the page (a singleton) gets its own bar, runner, sections and detail panel; the status changes are one
         // service for every page.
@@ -586,6 +609,21 @@ public static class DesktopServices
         services.AddSingleton<PageViewModelBase>(s => s.GetRequiredService<TPage>());
         // One view per page for the whole run (0.1.40): a page change shows the kept view again.
         services.AddSingleton<IViewRegistration>(new ViewRegistration<TPage, TView>(cache: true));
+    }
+
+    /// <summary>
+    /// Registers a choice section of the video page and its view (S1): one instance for the whole run, shared by the page (shown, loaded,
+    /// saved) and the settings provider (its part of a video's settings), so the preview reads what the page shows.
+    /// </summary>
+    internal static void AddVideoChoice<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TSection, TView>(
+        IServiceCollection services)
+        where TSection : class, IVideoChoiceSection
+        where TView : Avalonia.Controls.Control, new()
+    {
+        services.AddSingleton<TSection>();
+        services.AddSingleton<IVideoChoiceSection>(s => s.GetRequiredService<TSection>());
+        services.AddSingleton<Core.Styles.IVideoChoiceSource>(s => s.GetRequiredService<TSection>());
+        services.AddSingleton<IViewRegistration>(new ViewRegistration<TSection, TView>());
     }
 
     /// <summary>Registers a settings section (a tab of the settings page) and its view.</summary>

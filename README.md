@@ -475,7 +475,7 @@ Then choose the models on the pages that use them (see above). Nothing paid is c
    video.
 3. **Concept to video:** press **Add to queue** on approved concepts, check the models on top, press **Produce in order**.
    Choose a **template** next to the models first (make one in Settings → Templates). A template with subtitles off means no subtitles and
-   no narration text on screen at all (the video code gets no narration to draw). The choice is kept on this computer and is read when
+   no narration text on screen at all (the video code gets no narration to draw). The choice is kept per profile and is read when
    each queued video starts: a change applies to the next video, never to the one being made.
 4. **Produced videos:** watch in the app (sound on Linux through PulseAudio or PipeWire), open the folder. Each video is a version folder (`v1/` inside the concept's folder) with `video.mp4`, `subtitles.srt`, `narration.txt` (always written) and `thumbnail.jpg`, plus `source/` (the engine project as it rendered: the model's code, `input.json`, the scene images) and `audio/` (the narration clip of each scene), kept for a later re-render.
 

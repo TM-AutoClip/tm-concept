@@ -41,7 +41,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechService speech, SceneNarrator narrator, IEnumerable<IImageEngine> images, StepModelResolver resolver,
     IChatClientFactory chats, ICostCalculator costs, VideoAssembler assembler, IConceptStore concepts, IRunStore runs,
-    IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, QualityStep quality, ILogger<VideoPipeline> logger)
+    IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, QualityStep quality, Styles.IStyleResolver styles, ILogger<VideoPipeline> logger)
 {
     /// <summary>Work folders of runs older than this are removed by <see cref="CleanWork"/>.</summary>
     public static readonly TimeSpan WorkKeep = TimeSpan.FromDays(7);
@@ -83,7 +83,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         var imagesOn = !StepModelResolver.IsOff(imageChoice);
 
         // F11 (0.1.50): the quality check step's model, only when the template's quality mode reviews (Fast: not even read).
-        var reviewerChoice = QualityRules.Reviews(options.Style)
+        var reviewerChoice = QualityRules.Reviews(options.Settings)
             ? await resolver.ChoiceAsync(PipelineSteps.QualityCheck, profile.Id, cancellationToken).ConfigureAwait(false)
             : null;
         var qualityOn = !StepModelResolver.IsOff(reviewerChoice);
@@ -117,7 +117,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         var reviewer = await ReviewerAsync(options, reviewerChoice, warnings, cancellationToken).ConfigureAwait(false);
         var report = new QualityReport
         {
-            Mode = QualityRules.Mode(options.Style),
+            Mode = QualityRules.Mode(options.Settings),
             Reviewer = reviewer is null ? string.Empty : reviewer.Model.Provider + "/" + reviewer.Model.Id,
         };
 
@@ -161,12 +161,12 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         }
 
         var speechOn = voice is not null;
-        if (!speechOn && Styles.VideoStyleRules.WithoutVoice(options.Style) is { } shown && !ReferenceEquals(shown, options.Style))
+        if (!speechOn && options.Settings?.WithoutVoice() is { } shown && !ReferenceEquals(shown, options.Settings))
         {
             // A spoken closing without a voice would only lengthen a silent scene (and be lost with subtitles off): this video's snapshot
             // shows it on the closing card instead, so the overlay, the code's input and a later version agree.
             logger.LogWarning("The template's closing is spoken but narration is off; it is shown on the closing card instead");
-            options.Style = shown;
+            options.Settings = shown;
         }
 
         var split = SceneSplitter.Split(job.Concept.Content);
@@ -178,11 +178,11 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         Directory.CreateDirectory(work);
 
         // The template's background music (0.1.44): copied and read before anything is paid for; a damaged file stops the video here.
-        var music = await assembler.PrepareMusicAsync(options.Style, null, work, cancellationToken).ConfigureAwait(false);
+        var music = await assembler.PrepareMusicAsync(options.Settings, null, work, cancellationToken).ConfigureAwait(false);
 
         // The template's spoken closing: its sentence (in the video's language) ends the last scene's narration before the voice reads it, so
         // the timing follows the real clip, the subtitles show it and a later version keeps it. Images are made from the scenes as written.
-        var closing = Styles.VideoStyleRules.Closing(options.Style, profile.ContentLanguage);
+        var closing = styles.Closing(options.Settings, profile.ContentLanguage);
         var scenes = closing is { Voice: true } ? Styles.ClosingNarration.Append(split.Scenes, closing.Sentence) : split.Scenes;
         steps.Finish(VideoSteps.Prepare);
 
@@ -199,7 +199,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
             try
             {
                 var count = scenes.Count;
-                var pacing = Styles.VideoStyleRules.Pacing(options.Style);
+                var pacing = styles.Pacing(options.Settings);
                 steps.Report(VideoSteps.Speech, 0, done: 0, total: count);
                 for (var i = 0; i < count; i++)
                 {
@@ -239,7 +239,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         // D. images. F10 (0.1.49): a video whose plan is shown first gets only its image prompts now and grey placeholders under the images'
         // names; the images are paid for after the plan is approved (ReviewAsync).
         var (width, height) = RenderInputBuilder.Size(profile.Format);
-        var reviewing = PlanReviewRules.Waits(engine.Kind, options.Style, job.Review);
+        var reviewing = PlanReviewRules.Waits(engine.Kind, options.Settings, job.Review);
         List<string> sceneImages = [];
         IReadOnlyList<string> imagePrompts = [];
         (IImageEngine Engine, string Cache, IReadOnlyList<string> Prompts)? imageSet = null;
@@ -279,14 +279,14 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         var sources = scenes.Select((s, i) => new RenderSceneSource(s.Visual, s.Narration, sceneImages.ElementAtOrDefault(i) ?? string.Empty,
             clips.ElementAtOrDefault(i)?.DurationMs ?? VideoRemaker.SilentMs(s.Script, profile.ContentLanguage), s.Transition)).ToList();
         var input = RenderInputBuilder.Build(job.Concept.Title, profile.ContentLanguage, sources, width, height, 30,
-            endHoldMs: Styles.VideoStyleRules.EndHoldMs(options.Style, profile.ContentLanguage));
+            endHoldMs: styles.EndHoldMs(options.Settings, profile.ContentLanguage));
 
         // 0.1.45 (F7 + F8): the music is laid under the timed scenes and their changes move onto its beats; a library track the concept
         // chooses waits for the scene plan's music hints (the app's drawer), any other music is laid now.
-        var planChooses = music is { Automatic: true } && Plans.PlanDrawer.Draws(engine.Kind, options.Style);
+        var planChooses = music is { Automatic: true } && Plans.PlanDrawer.Draws(engine.Kind, options.Settings);
         if (!planChooses)
         {
-            music = await assembler.Music.SettleAsync(music, options.Style, input, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
+            music = await assembler.Music.SettleAsync(music, options.Settings, input, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter)
                 .ConfigureAwait(false);
         }
@@ -314,7 +314,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         var rendered = await assembler.CodeAndRenderAsync(engine, job.CodeModel, options, input, work, id, steps, cancellationToken,
             context with
             {
-                PointsModel = Plans.PlanDrawer.Draws(engine.Kind, options.Style) && sceneImages.Count > 0
+                PointsModel = Plans.PlanDrawer.Draws(engine.Kind, options.Settings) && sceneImages.Count > 0
                     ? await PointsModelAsync(profile.Id, cancellationToken).ConfigureAwait(false)
                     : null,
             })
@@ -325,7 +325,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
             context.ImagePrompts, steps, id, report), cancellationToken).ConfigureAwait(false);
         music = rendered.Music ?? music;
         warnings.AddRange(rendered.Warnings());
-        var reviewed = reviewer is not null && QualityRules.Reviews(options.Style);
+        var reviewed = reviewer is not null && QualityRules.Reviews(options.Settings);
         if (reviewed)
         {
             warnings.AddRange(QualityRules.Warnings(report));
@@ -337,7 +337,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
             engine.Name, job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
             speechOn ? voice!.Model.Provider + "/" + voice.Model.Id + ":" + voice.Voice : string.Empty,
             imageModel is not null ? imageModel.Model.Provider + "/" + imageModel.Model.Id : imagesOn ? options.Images : string.Empty,
-            Plans.PlanDrawer.Draws(engine.Kind, options.Style) ? "plan-" + Plans.PlanPromptBuilder.Version : VideoCodePrompt.Version, warnings, steps.Spent, await ConceptShareAsync(job.Concept, id).ConfigureAwait(false), watch)
+            Plans.PlanDrawer.Draws(engine.Kind, options.Settings) ? "plan-" + Plans.PlanPromptBuilder.Version : VideoCodePrompt.Version, warnings, steps.Spent, await ConceptShareAsync(job.Concept, id).ConfigureAwait(false), watch)
         {
             // Each scene's text with its placeholders and the transition into it: a new version is edited from this.
             Script = scenes.Select(s => VideoRemaker.WithTransition(s.Transition, s.Script, profile.ContentLanguage)).ToList(),
@@ -529,8 +529,8 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         var visuals = scenes.Select(s => s.Visual.Length > 0 ? s.Visual : s.Narration).ToList();
 
         // Prompts and images of this concept are kept until its video is made: a retry after a later failure reuses them.
-        var drawStyle = job.Options.Style?.DrawStyle;
-        var character = QualityRules.Reviews(job.Options.Style);
+        var drawStyle = job.Options.Settings?.DrawStyle;
+        var character = QualityRules.Reviews(job.Options.Settings);
         var cache = Path.Combine(SceneImageRoot(job.Concept.Id), CacheKey(job.Profile.Name, imageModel.Model, width, height, visuals, drawStyle, character));
         Directory.CreateDirectory(cache);
         var promptFile = Path.Combine(cache, "prompts.txt");
@@ -682,7 +682,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
             return;
         }
 
-        if (PlanReviewRules.FirstScene(engine.Kind, options.Style, review))
+        if (PlanReviewRules.FirstScene(engine.Kind, options.Settings, review))
         {
             await GuardImagesAsync(() => DrawImagesAsync(set, imageModel, work, steps, id, width, height, 1, cancellationToken)).ConfigureAwait(false);
             await FirstSceneAsync(job, engine, input, work, cancellationToken).ConfigureAwait(false);
@@ -695,7 +695,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
     private async Task FirstSceneAsync(VideoJob job, IVideoEngine engine, RenderInput input, string work, CancellationToken cancellationToken)
     {
         var review = job.Review!;
-        if (!PlanReviewRules.FirstScene(engine.Kind, job.Options.Style, review))
+        if (!PlanReviewRules.FirstScene(engine.Kind, job.Options.Settings, review))
         {
             return;
         }
@@ -725,7 +725,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
     /// </summary>
     private async Task<ResolvedModel?> ReviewerAsync(VideoOptions options, StepModelChoice? choice, List<string> warnings, CancellationToken cancellationToken)
     {
-        if (!QualityRules.Reviews(options.Style))
+        if (!QualityRules.Reviews(options.Settings))
         {
             return null;
         }
@@ -775,7 +775,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         }
 
         var pictures = set.Prompts.Select((p, i) => new QualityPicture(i + 1, Path.Combine(set.Cache, SceneImageName(i + 1)), p)).Where(p => File.Exists(p.File)).ToList();
-        var loop = VideoAssembler.IsLocal(imageModel.Model) && VideoAssembler.IsLocal(reviewer.Model);
+        var loop = ModelLocality.RunsHere(imageModel.Model) && ModelLocality.RunsHere(reviewer.Model);
 
         async Task<string?> SheetAsync(CancellationToken token)
         {
@@ -965,26 +965,27 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
     }
 
     /// <summary>
-    /// Writes the style chosen for a video whose look has none into this video's snapshot (0.1.32): a preset's key becomes its
-    /// <see cref="Styles.VideoStyle.DrawStyle"/> (so the code gets its drawing, craft and texture), the model's own words go to
-    /// <see cref="Styles.VideoStyle.ChosenStyle"/>. Nothing chosen leaves the snapshot on Auto (the code then chooses).
+    /// Keeps the style chosen for a video whose look has none with this video's settings (0.1.32; S1: as the run's own result,
+    /// <see cref="Styles.RunLook"/>, the profile's choice is not changed): a preset's key becomes the video's drawing style (so the code gets its
+    /// drawing, craft and texture), the model's own words its described style. Nothing chosen leaves the look on Auto (the code then chooses).
     /// </summary>
     private void Choose(VideoOptions options, string chosen)
     {
-        if (options.Style is not { } snapshot || chosen.Trim().Length == 0)
+        if (options.Settings is not { } settings || chosen.Trim().Length == 0)
         {
             return;
         }
 
         if (Styles.DrawStyles.FindKey(chosen) is { } preset)
         {
-            snapshot.DrawStyle = preset.Style;
+            options.Settings = settings.WithRun(new Styles.RunLook { Preset = preset.Style });
             logger.LogInformation("The style chosen for this video: {Style}", preset.Key);
         }
         else
         {
-            snapshot.ChosenStyle = Text.TextClean.OneLine(chosen, ImagePromptBuilder.StyleMax);
-            logger.LogInformation("The style chosen for this video: its own description ({Length} characters)", snapshot.ChosenStyle.Length);
+            var words = Text.TextClean.OneLine(chosen, ImagePromptBuilder.StyleMax);
+            options.Settings = settings.WithRun(new Styles.RunLook { Words = words });
+            logger.LogInformation("The style chosen for this video: its own description ({Length} characters)", words.Length);
         }
     }
 

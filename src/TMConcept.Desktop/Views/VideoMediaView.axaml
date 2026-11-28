@@ -6,6 +6,10 @@
              x:DataType="vm:VideoMediaViewModel">
   <!-- 0.1.54: the profile's (the series') reference video and background music, on the video page's model choice (they were the template's). -->
   <StackPanel Spacing="8">
+    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+      <TextBlock Text="{DynamicResource media.title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <views:HelpTip Text="{DynamicResource media.tip}" />
+    </StackPanel>
     <!-- S1 (0.1.52): the reference video ("bu videonun temposunda yap"): a file or an address, measured into numbers only. -->
     <Border Classes="card" IsVisible="{Binding ReferenceVideo, Converter={x:Static ObjectConverters.IsNotNull}}">
       <StackPanel Spacing="8" DataContext="{Binding ReferenceVideo}" x:DataType="vm:ReferenceVideoViewModel">

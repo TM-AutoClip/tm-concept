@@ -5,7 +5,7 @@ namespace TMConcept.Core.Styles;
 /// <summary>
 /// The closing sentences per video language (fixed text, no model writes them): one entry per output language of
 /// <see cref="ContentLanguages"/>, each with a line for every <see cref="ClosingPhrase"/> in both wordings. Informal address, as the app
-/// speaks to its users. A language without an entry gets no closing (the video step logs a warning; <see cref="VideoStyleRules.Closing"/>).
+/// speaks to its users. A language without an entry gets no closing (the video step logs a warning; <see cref="IStyleResolver.Closing"/>).
 /// In Russian a channel is "subscribed to" on every platform, so both wordings are the same.
 /// </summary>
 public static class ClosingPhrases

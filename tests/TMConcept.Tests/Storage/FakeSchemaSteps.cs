@@ -32,7 +32,7 @@ internal sealed class FakeSchemaSteps(params string[] steps) : ISchemaSteps
         return row is null ? [] : row.Value.Split(',', StringSplitOptions.RemoveEmptyEntries);
     }
 
-    public async Task ApplyAsync(ConceptDbContext db, string step, CancellationToken cancellationToken)
+    public async Task ApplyAsync(ConceptDbContext db, string step, Microsoft.Extensions.Logging.ILogger logger, CancellationToken cancellationToken)
     {
         if (step == steps[0])
         {

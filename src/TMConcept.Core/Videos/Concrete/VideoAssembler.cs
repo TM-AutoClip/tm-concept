@@ -23,7 +23,8 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator costs, IMediaTools media, IVideoStore videos, IRunStore runs, IAppPaths paths,
     TimeProvider clock, Plans.ScenePlanner planner, IMotionFrames motion, VideoMusicStep musicStep, SubtitleTimingStep subtitleTiming,
-    IPlanSheet sheets, ILogger<VideoAssembler> logger)
+    IPlanSheet sheets, IStyleResolver styles, IRenderStyleBuilder renderStyle, IVideoCodePrompt codePrompt, IVideoStyleCheck styleCheck,
+    IStyleOverlay overlay, ILogger<VideoAssembler> logger)
 {
     /// <summary>The background music step (0.1.44 C3, 0.1.45 C4 + F7 + F8).</summary>
     public VideoMusicStep Music => musicStep;
@@ -57,9 +58,9 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// E + F: the video code from <paramref name="codeModel"/> for <paramref name="input"/> (paid; every call is spent in
     /// <paramref name="steps"/>, also a cut-off one; the call's phase and tokens are reported while it streams), written into
     /// <c>&lt;work&gt;/project</c> after the safety check (a rejected code gets one repair), then the render (a failed render gets one repair with
-    /// its error text, unless the code was repaired already). Without subtitles (<see cref="VideoStyleRules.SubtitlesOn"/>) the prompt and the
+    /// its error text, unless the code was repaired already). Without subtitles (<see cref="IStyleResolver.SubtitlesOn"/>) the prompt and the
     /// engine get the input without captions (<see cref="RenderInputBuilder.ForEngine"/>), so the code cannot draw the narration. With a
-    /// template (<see cref="VideoOptions.Style"/>) the input gets its tokens (<see cref="RenderStyleBuilder"/>), the prompt its block, the project
+    /// template (<see cref="VideoOptions.Settings"/>) the input gets its tokens (<see cref="RenderStyleBuilder"/>), the prompt its block, the project
     /// its font, and the code the template check after the safety check (<see cref="VideoStyleCheck"/>: a finding takes the same single repair;
     /// colours outside the palette are replaced without one). With scene images the code must show them (<see cref="ImageUseCheck"/>, a finding
     /// like the others). 20 Nov 2026: a model on this computer gets no repair after a failed check: the app's own animation is rendered at
@@ -76,7 +77,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     public async Task<RenderOutcome> CodeAndRenderAsync(IVideoEngine engine, ResolvedModel codeModel, VideoOptions options, RenderInput input, string work,
         Guid id, VideoStepProgress steps, CancellationToken cancellationToken, PlanContext? plan = null)
     {
-        if (Plans.PlanDrawer.Draws(engine.Kind, options?.Style))
+        if (Plans.PlanDrawer.Draws(engine.Kind, options?.Settings))
         {
             return await DrawAsync(engine, codeModel, options!, input, work, id, steps, plan ?? new PlanContext(), cancellationToken).ConfigureAwait(false);
         }
@@ -86,14 +87,14 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(steps);
-        var subtitles = VideoStyleRules.SubtitlesOn(options);
-        var style = options.Style;
-        RenderStyleBuilder.Apply(input, style);
+        var subtitles = styles.SubtitlesOn(options);
+        var style = options.Settings;
+        renderStyle.Apply(input, style);
         NoFinish(input);
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
         var chat = chats.Create(codeModel.Model, codeModel.Key.Secret);
-        var local = IsLocal(codeModel.Model);
-        var system = VideoCodePrompt.System(engine, subtitles, style, input.Language, local);
+        var local = ModelLocality.RunsHere(codeModel.Model);
+        var system = codePrompt.System(engine, subtitles, style, input.Language, local);
         var repaired = false;
         var appCode = false;
         steps.Report(VideoSteps.Code, 0.1);
@@ -240,14 +241,14 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         ArgumentNullException.ThrowIfNull(codeModel);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(steps);
-        var style = options.Style;
-        RenderStyleBuilder.Apply(input, style);
+        var style = options.Settings;
+        renderStyle.Apply(input, style);
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
         var project = Path.Combine(work, "project");
         PlaceFonts(project, style, input.Language);
         steps.Report(VideoSteps.Code, 0.1);
         var planRequest = new Plans.PlanRequest(codeModel, context.PointsModel, input, style, context.Spans, context.ImagePrompts, project, id,
-            VideoStyleRules.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true });
+            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true });
         if (context.Planned)
         {
             // F10 (0.1.49): the plan was made and approved before the images; only its image points are placed now that they are there.
@@ -266,7 +267,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
                 .ConfigureAwait(false)
             : null;
         steps.Finish(VideoSteps.Code);
-        var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(input, VideoStyleRules.SubtitlesOn(options)),
+        var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
             Path.Combine(work, "silent.mp4"), Workers());
         var engineProgress = new ForwardProgress<EngineEvent>(e => steps.Report(VideoSteps.Render, e.Ratio ?? 0, e.Message));
         var appCode = false;
@@ -317,13 +318,13 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(context);
-        var style = options.Style;
-        RenderStyleBuilder.Apply(input, style);
+        var style = options.Settings;
+        renderStyle.Apply(input, style);
         var project = Path.Combine(work, "project");
         PlaceFonts(project, style, input.Language);
         steps.Report(VideoSteps.Code, 0.1);
         var (_, answer) = await planner.DraftAsync(new Plans.PlanRequest(codeModel, null, input, style, context.Spans, context.ImagePrompts, project, id,
-            VideoStyleRules.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous), steps,
+            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous), steps,
             cancellationToken).ConfigureAwait(false);
         return answer;
     }
@@ -349,7 +350,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             CopyProject(Path.Combine(work, "project"), project);
             var small = PlanReviewRules.PreviewInput(input, scenes);
             var video = Path.Combine(folder, "preview.mp4");
-            var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(small, VideoStyleRules.SubtitlesOn(options)), video,
+            var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(small, styles.SubtitlesOn(options)), video,
                 Workers());
             engine.WriteProject(request);
             await engine.RenderAsync(request, null, cancellationToken).ConfigureAwait(false);
@@ -448,15 +449,8 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         return (findings, scores.Count);
     }
 
-    /// <summary>A model that runs on this computer (free; small ones often fail the video code check): the app's own, its Ollama copy or a local server.</summary>
-    public static bool IsLocal(CatalogModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        return model.Provider is ModelProviders.Local or ModelProviders.AppOllama || Endpoints.EndpointCodes.IsEndpoint(model.Provider);
-    }
-
     /// <summary>The project written with the engine's own code (<see cref="IVideoEngine.FallbackCode"/>); null when even that does not pass.</summary>
-    private EngineRenderRequest? AppCode(IVideoEngine engine, EngineRenderRequest request, VideoStyle? style)
+    private EngineRenderRequest? AppCode(IVideoEngine engine, EngineRenderRequest request, IVideoSettings? style)
     {
         try
         {
@@ -482,15 +476,15 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(steps);
-        RenderStyleBuilder.Apply(input, options.Style);
+        renderStyle.Apply(input, options.Settings);
         if (!Plans.PlanDrawer.IsDrawer(code))
         {
             NoFinish(input);
         }
 
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
-        PlaceFonts(Path.Combine(work, "project"), options.Style, input.Language);
-        var request = new EngineRenderRequest(Path.Combine(work, "project"), code, RenderInputBuilder.ForEngine(input, VideoStyleRules.SubtitlesOn(options)),
+        PlaceFonts(Path.Combine(work, "project"), options.Settings, input.Language);
+        var request = new EngineRenderRequest(Path.Combine(work, "project"), code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
             Path.Combine(work, "silent.mp4"), Workers());
         try
         {
@@ -525,13 +519,13 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         // 0.1.48: the line leaves room for a growing highlighted word (F6), and the words are timed by the voice when whisper.cpp is there (F5).
         // Subtitles that are not drawn (a template without them, or subtitles off) are not heard: no whisper.cpp run for the SRT file alone.
         var timing = await subtitleTiming.BuildAsync(input, clips, save.Profile.ContentLanguage,
-            SubtitleBuilder.LineLength(input.Width, input.Height, WordHighlight.GrowPercent(save.Options.Style)),
-            save.Options.Style?.Subtitles ?? save.Options.Subtitles, cancellationToken).ConfigureAwait(false);
+            SubtitleBuilder.LineLength(input.Width, input.Height, WordHighlight.GrowPercent(save.Options.Settings)),
+            styles.SubtitlesOn(save.Options), cancellationToken).ConfigureAwait(false);
         var cues = timing.Cues;
         var overlay = await OverlayAsync(save, cues, cancellationToken).ConfigureAwait(false);
         if (save.Music is { } music)
         {
-            overlay = overlay with { Music = MuxMusicOf(music, save.Options.Style!.Music, clips, input) };
+            overlay = overlay with { Music = MuxMusicOf(music, save.Options.Settings!.Music, clips, input) };
         }
 
         var audio = clips.Select((c, i) => (Clip: c, Start: (long)Math.Round(input.Scenes[i].StartSeconds * 1000))).Where(x => x.Clip is not null)
@@ -615,7 +609,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// The template's background music for a run, checked before anything is paid for (<see cref="VideoMusicStep.PrepareAsync"/>): off =
     /// <c>null</c>; a missing or unreadable file, or a library that is not installed, stops the video with <c>music</c> (rule 17).
     /// </summary>
-    public Task<PreparedMusic?> PrepareMusicAsync(VideoStyle? style, string? keptVersion, string work, CancellationToken cancellationToken) =>
+    public Task<PreparedMusic?> PrepareMusicAsync(IMusicSettings? style, string? keptVersion, string work, CancellationToken cancellationToken) =>
         musicStep.PrepareAsync(style, keptVersion, work, cancellationToken);
 
     /// <summary>The music kept in a version folder (the first file of its <see cref="VideoFolders.Music"/> folder); null when it has none.</summary>
@@ -1023,14 +1017,14 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// The template's font in the project: in <c>fonts/</c> (HyperFrames) and <c>public/fonts/</c> (Remotion's staticFile, Revideo's Vite
     /// server). Nothing without a template.
     /// </summary>
-    private static void PlaceFonts(string project, VideoStyle? style, string language)
+    private void PlaceFonts(string project, IIdentitySettings? style, string language)
     {
         if (style is null)
         {
             return;
         }
 
-        var font = VideoStyleRules.Font(style, language);
+        var font = styles.Font(style, language);
         VideoFontFiles.CopyTo(font, Path.Combine(project, VideoFontFiles.Folder));
         VideoFontFiles.CopyTo(font, Path.Combine(project, "public", VideoFontFiles.Folder));
     }
@@ -1042,12 +1036,12 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// a template rule it had never been told about). The message starts with <see cref="TemplateRejection"/> only when every finding is a
     /// template one. Colours outside the palette are replaced first, in the code that is checked and written.
     /// </summary>
-    private EngineRenderRequest Write(IVideoEngine engine, EngineRenderRequest request, VideoStyle? style)
+    private EngineRenderRequest Write(IVideoEngine engine, EngineRenderRequest request, IVideoSettings? style)
     {
         var images = ImageUseCheck.Finding(engine.Kind, request.Code, request.Input);
         if (style is not null)
         {
-            var result = VideoStyleCheck.Check(request.Code, style, request.Input.Language);
+            var result = styleCheck.Check(request.Code, style, request.Input.Language);
             var safety = EngineCodeCheck.Check(engine.Kind, result.Code);
             if (safety.Count > 0 || result.Findings.Count > 0 || images is not null)
             {
@@ -1087,7 +1081,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     private async Task<MuxOverlay> OverlayAsync(VersionSave save, IReadOnlyList<Subtitles.SubtitleCue> cues, CancellationToken cancellationToken)
     {
         var input = save.Input;
-        var style = save.Options.Style;
+        var style = save.Options.Settings;
         if (style is null)
         {
             if (!save.Options.Subtitles || cues.Count == 0)
@@ -1100,23 +1094,23 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             return new MuxOverlay(AssFile);
         }
 
-        if (VideoStyleRules.FontMissing(style))
+        if (styles.FontMissing(style))
         {
             logger.LogWarning("The template's font is not installed on this computer; the video uses the default font ({Font})",
-                VideoStyleRules.Font(style, input.Language).Family);
+                styles.Font(style, input.Language).Family);
         }
 
-        if (VideoStyleRules.ClosingMissing(style, input.Language))
+        if (styles.ClosingMissing(style, input.Language))
         {
             logger.LogWarning("The template's closing has no sentences in the video's language ({Language}); the video ends without it", input.Language);
         }
 
-        var closing = VideoStyleRules.Closing(style, input.Language);
+        var closing = styles.Closing(style, input.Language);
         var photo = closing is { Screen: true } ? PlacePhoto(save.Profile, save.Work) : null;
         var needs = style.ReadableText && style.Subtitles && cues.Count > 0
-            ? await SubtitleNeedsAsync(save.Render.Request.Output, cues, input, VideoStyleRules.Palette(style).Text, cancellationToken).ConfigureAwait(false)
+            ? await SubtitleNeedsAsync(save.Render.Request.Output, cues, input, styles.Palette(style).Text, cancellationToken).ConfigureAwait(false)
             : null;
-        var drawn = StyleOverlay.Build(input.Width, input.Height, input.DurationSeconds, cues, style, input.Language, closing, save.Profile.Name, photo is not null,
+        var drawn = overlay.Build(input.Width, input.Height, input.DurationSeconds, cues, style, input.Language, closing, save.Profile.Name, photo is not null,
             needs);
         if (drawn.Ass is null)
         {
@@ -1124,7 +1118,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         }
 
         await File.WriteAllTextAsync(Path.Combine(save.Work, AssFile), drawn.Ass, cancellationToken).ConfigureAwait(false);
-        VideoFontFiles.CopyTo(VideoStyleRules.Font(style, input.Language), Path.Combine(save.Work, VideoFontFiles.Folder));
+        VideoFontFiles.CopyTo(styles.Font(style, input.Language), Path.Combine(save.Work, VideoFontFiles.Folder));
         var card = drawn.Card;
         return new MuxOverlay(AssFile, VideoFontFiles.Folder, photo is not null && card is not null
             ? new MuxPhoto(photo, card.PhotoX, card.PhotoY, card.PhotoSize, card.StartSeconds, card.EndSeconds, StyleLayout.EndCardFadeSeconds, input.Fps)

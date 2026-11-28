@@ -21,7 +21,7 @@ public sealed class ScenePlanTests
         PlanPromptBuilder.System(MotionIntensity.Calm).ShouldContain("Motion: calm");
         PlanPromptBuilder.System(MotionIntensity.Lively).ShouldContain("walkers travelling");
         PlanPromptBuilder.System(MotionIntensity.Normal).ShouldContain("no walkers");
-        var user = PlanPromptBuilder.User("Greek fire", "tr", new VideoStyle { DrawStyle = DrawStyle.Blueprint },
+        var user = PlanPromptBuilder.User("Greek fire", "tr", Styled.Of(new VideoStyle(), draw: DrawStyle.Blueprint),
             [new PlanScene(1, 6.2, "a map", ["İlk cümle.", "İkinci «cümle»."], "a fleet in the lower left"), new PlanScene(2, 4, "ships", ["Son."], "")]);
         user.ShouldContain("language Turkish (tr)");
         user.ShouldContain("Scene 1 (6.2 s): picture «a fleet in the lower left»");
@@ -127,9 +127,9 @@ public sealed class ScenePlanTests
             countries.EnumerateArray().ShouldContain(c => c.GetProperty("c").GetString() == "TUR");
         }
 
-        PlanDrawer.Draws(EngineKind.HyperFrames, new VideoStyle { Drawer = SceneDrawer.App }).ShouldBeTrue();
-        PlanDrawer.Draws(EngineKind.Remotion, new VideoStyle { Drawer = SceneDrawer.App }).ShouldBeFalse("the drawer is a HyperFrames page");
-        PlanDrawer.Draws(EngineKind.HyperFrames, new VideoStyle()).ShouldBeFalse("a template saved before keeps the model's code");
+        PlanDrawer.Draws(EngineKind.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeTrue();
+        PlanDrawer.Draws(EngineKind.Remotion, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeFalse("the drawer is a HyperFrames page");
+        PlanDrawer.Draws(EngineKind.HyperFrames, new VideoStyle().Production).ShouldBeFalse("a template saved before keeps the model's code");
         PlanDrawer.Draws(EngineKind.HyperFrames, null).ShouldBeFalse("the drawer stands on the template helper");
 
         var input = new RenderInput { Width = 1080, Height = 1920, Scenes = [new RenderScene { Number = 1, Plan = new RenderPlan { Base = PlanBases.Diagram } }] };

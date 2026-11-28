@@ -44,15 +44,15 @@ public sealed class MusicVideoTests
     });
 
     /// <summary>A template with the user's own music file (written into the test's data folder).</summary>
-    private static VideoStyle WithMusic(DesktopHarness h, string attribution = "")
+    private static VideoSettings WithMusic(DesktopHarness h, string attribution = "")
     {
         var file = Path.Combine(h.Get<IAppPaths>().DataDirectory, "user-music", "My Song.MP3");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllBytes(file, [0x49, 0x44, 0x33, 0x04, 0x00]);
-        return new VideoStyle { Name = "Müzikli", Music = new VideoMusic { Source = MusicSource.OwnFile, File = file, Attribution = attribution } };
+        return Styled.Of(new VideoStyle { Name = "Müzikli" }, music: new VideoMusic { Source = MusicSource.OwnFile, File = file, Attribution = attribution });
     }
 
-    private static async Task<(Profile Profile, VideoRecord Video)> MakeAsync(DesktopHarness h, VideoStyle? style)
+    private static async Task<(Profile Profile, VideoRecord Video)> MakeAsync(DesktopHarness h, VideoSettings? style)
     {
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
@@ -67,8 +67,8 @@ public sealed class MusicVideoTests
         var options = new VideoOptions { Speech = true };
         if (style is not null)
         {
-            // The snapshot as a starting video holds it (the profile's music, reference and look already in it).
-            options.Style = VideoStyleRules.Copy(style);
+            // The frozen settings as a starting video holds them (the profile's music, reference and look already in them).
+            options.Settings = style;
             options.Subtitles = style.Subtitles;
         }
 
@@ -173,7 +173,7 @@ public sealed class MusicVideoTests
         using var h = Harness(new FakeChat().Answer(_ => Code(engine.SampleCode)), new FakeVoice(), engine);
         var media = (FakeMedia)h.Get<IMediaTools>();
 
-        var (_, video) = await MakeAsync(h, new VideoStyle { Name = "Sessiz müzik" });
+        var (_, video) = await MakeAsync(h, Styled.Of(new VideoStyle { Name = "Sessiz müzik" }));
 
         media.Overlays.Single().Overlay.Music.ShouldBeNull();
         media.MusicRead.ShouldBeEmpty();

@@ -64,6 +64,12 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    was written for no particular style (null).
    `Version0158` (0.1.58: concepts are written for no drawing style; the look is the profile's choice on the video page) drops the
    concepts' `DrawStyle` column and needs no data step: nothing reads it any more, and the concepts themselves are kept.
+   `Version0163` (S1: a profile's video page choices — template, look, music and reference — in their own table `profile_choices`, one
+   JSON document per profile and kind) has a data step: the look and music kept until then as fake rows among the step model choices
+   (`video-look`, `video-media`) are removed, not carried over (the choices start again; the template choice was the computer's before).
+   The saved templates (`video_styles`) are removed too: a template is now its identity and production parts, and the old flat documents
+   are made again by the user. A made video's frozen copy (`videos.SettingsJson`, `style` until 0.1.62) is carried into the new
+   `settings` shape, so a new version or a fix of an old video is made as before; a document that cannot be read is counted in the log.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

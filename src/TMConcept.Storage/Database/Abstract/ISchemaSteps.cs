@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace TMConcept.Storage.Database;
 
 /// <summary>
@@ -13,6 +15,6 @@ internal interface ISchemaSteps
     /// <summary>The steps the open file records as applied, oldest first (empty for a file without a record).</summary>
     Task<IReadOnlyList<string>> AppliedAsync(ConceptDbContext db, CancellationToken cancellationToken);
 
-    /// <summary>Applies one step to the open file and records it (all of it or nothing).</summary>
-    Task ApplyAsync(ConceptDbContext db, string step, CancellationToken cancellationToken);
+    /// <summary>Applies one step to the open file and records it (all of it or nothing); what its data part did goes to <paramref name="logger"/>.</summary>
+    Task ApplyAsync(ConceptDbContext db, string step, ILogger logger, CancellationToken cancellationToken);
 }

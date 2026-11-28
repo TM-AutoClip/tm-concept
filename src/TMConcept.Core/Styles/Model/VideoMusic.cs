@@ -1,9 +1,9 @@
 namespace TMConcept.Core.Styles;
 
 /// <summary>
-/// A template's background music (0.1.44, C3; part of <see cref="VideoStyle"/>, stored in its JSON: a template saved before has none and
-/// reads as <see cref="MusicSource.Off"/>, so its videos sound as they did). The levels are the defaults of <see cref="MusicMixDefaults"/>;
-/// <see cref="Styles.VideoStyleRules"/> keeps them inside the editor's bounds when a video reads them.
+/// A video's background music (0.1.44, C3; the profile's choice on the video page since 0.1.54, part of <see cref="VideoMedia"/>). The levels
+/// are the defaults of <see cref="MusicMixDefaults"/>; <see cref="VideoStyleRules.MusicMix"/> keeps them inside the editor's bounds when a
+/// video reads them.
 /// </summary>
 public sealed class VideoMusic
 {

@@ -20,9 +20,10 @@ namespace TMConcept.Core.Styles;
 /// width grown over the whole video's length), not for the plain word "progress" (an animation's progress value is ordinary code).
 /// A colour literal outside the palette (<c>#rrggbb</c>, <c>#rgb</c>, <c>rgb()</c>, <c>rgba()</c>) is not a finding: it is replaced by the
 /// nearest palette colour's value (<see cref="PaletteColors.Nearest"/>; its opacity kept, as <c>rgba()</c>), deterministically and without a
-/// paid call. The value, not <c>var(--tm-…)</c>, so it also works in SVG attributes, on a canvas and in a GSAP colour tween.
+/// paid call. The value, not <c>var(--tm-…)</c>, so it also works in SVG attributes, on a canvas and in a GSAP colour tween. A DI service
+/// (S1, 28 Nov 2026: the font and palette come through <see cref="IStyleResolver"/>); its text scans are pure helpers and stay static.
 /// </summary>
-public static partial class VideoStyleCheck
+public sealed partial class VideoStyleCheck(IStyleResolver resolver) : IVideoStyleCheck
 {
     private static readonly string[] Generic =
     [
@@ -30,18 +31,15 @@ public static partial class VideoStyleCheck
         "math", "inherit", "initial", "unset", "revert", "revert-layer",
     ];
 
-    /// <summary>
-    /// Checks <paramref name="code"/> against <paramref name="style"/> for a video in <paramref name="language"/> (the font may fall back for
-    /// Cyrillic, <see cref="VideoStyleRules.Font"/>).
-    /// </summary>
-    public static VideoStyleCheckResult Check(string code, VideoStyle style, string language)
+    /// <inheritdoc />
+    public VideoStyleCheckResult Check(string code, IIdentitySettings style, string language)
     {
         ArgumentNullException.ThrowIfNull(code);
         ArgumentNullException.ThrowIfNull(style);
         var findings = new List<string>();
         var lines = code.Split('\n');
         var bare = WithoutComments(code).Split('\n');
-        var family = VideoStyleRules.Font(style, language).Family;
+        var family = resolver.Font(style, language).Family;
         var lengths = LengthNames(bare);
         for (var i = 0; i < bare.Length; i++)
         {
@@ -62,7 +60,7 @@ public static partial class VideoStyleCheck
             }
         }
 
-        var palette = VideoStyleRules.Palette(style);
+        var palette = resolver.Palette(style);
         var fixes = new List<string>();
         var fixedCode = Colour().Replace(code, match =>
         {

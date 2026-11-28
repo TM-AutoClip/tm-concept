@@ -6,12 +6,13 @@ namespace TMConcept.Core.Render;
 /// <summary>
 /// Puts a video's template into its render input: the old three-colour <see cref="RenderInput.Theme"/> from the palette (kept code that reads
 /// only <c>theme</c> follows the template too) and <see cref="RenderInput.Style"/>, the resolved tokens the code and the app's helpers read. A
-/// video without a template (made before templates) is left exactly as it is.
+/// video without a template (made before templates) is left exactly as it is. A DI service (S1, 28 Nov 2026: it decides palette, font and
+/// closing through <see cref="IStyleResolver"/>, so it is not static); the token names and font faces are pure helpers and stay static.
 /// </summary>
-public static class RenderStyleBuilder
+public sealed class RenderStyleBuilder(IStyleResolver resolver) : IRenderStyleBuilder
 {
-    /// <summary>Applies <paramref name="style"/> to <paramref name="input"/> (nothing when it is <c>null</c>).</summary>
-    public static void Apply(RenderInput input, VideoStyle? style)
+    /// <inheritdoc />
+    public void Apply(RenderInput input, IVideoSettings? style)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (style is null)
@@ -19,18 +20,18 @@ public static class RenderStyleBuilder
             return;
         }
 
-        input.Theme = VideoStyleRules.Theme(VideoStyleRules.Palette(style));
+        input.Theme = VideoStyleRules.Theme(resolver.Palette(style));
         input.Style = Tokens(style, input.Language);
         input.Style.Finish = RenderFinishBuilder.For(style, input.Title);
         input.Style.Pixel = RenderPixelBuilder.For(style, input.Style.Colors, input.Width, input.Height);
     }
 
-    /// <summary>The tokens of a template for a video language (the font may fall back for Cyrillic, the closing card depends on the language).</summary>
-    public static RenderStyle Tokens(VideoStyle style, string language)
+    /// <inheritdoc />
+    public RenderStyle Tokens(IVideoSettings style, string language)
     {
         ArgumentNullException.ThrowIfNull(style);
-        var palette = VideoStyleRules.Palette(style);
-        var font = VideoStyleRules.Font(style, language);
+        var palette = resolver.Palette(style);
+        var font = resolver.Font(style, language);
         var anchor = TitleAnchors.Of(Enum.IsDefined(style.TitlePosition) ? style.TitlePosition : TitlePosition.TopCenter);
         return new RenderStyle
         {
@@ -61,7 +62,7 @@ public static class RenderStyleBuilder
             ProgressBar = style.ProgressBar,
             SafeMargin = StyleLayout.SafeMargin,
             SafeBottom = style.Subtitles ? StyleLayout.SubtitleBottom : StyleLayout.SafeMargin,
-            EndCardSeconds = VideoStyleRules.Closing(style, language) is { Screen: true } ? StyleLayout.EndCardSeconds : 0,
+            EndCardSeconds = resolver.Closing(style, language) is { Screen: true } ? StyleLayout.EndCardSeconds : 0,
         };
     }
 

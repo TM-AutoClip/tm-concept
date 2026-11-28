@@ -30,7 +30,7 @@ public static class RenderInputBuilder
     /// <summary>
     /// Builds the input from scene lengths: frames = ceil(ms × fps / 1000), scenes one after another, at least
     /// <see cref="RenderTiming.SceneMinMs"/> each, <see cref="RenderTiming.ClosingMs"/> and <paramref name="endHoldMs"/> (the closing card's
-    /// silent hold, <see cref="Styles.VideoStyleRules.EndHoldMs"/>) added to the last scene.
+    /// silent hold, <see cref="Styles.IStyleResolver.EndHoldMs"/>) added to the last scene.
     /// </summary>
     public static RenderInput Build(string title, string language, IReadOnlyList<RenderSceneSource> scenes, int width, int height, int fps,
         RenderTheme? theme = null, long endHoldMs = 0)

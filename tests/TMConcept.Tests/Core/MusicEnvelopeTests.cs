@@ -141,30 +141,31 @@ public sealed class MusicEnvelopeTests : IDisposable
     }
 
     [Fact]
-    public void ATemplateSavedBeforeHasTheMusicOffAndACopyKeepsTheMusic()
+    public void NoMusicChoiceIsOffAndTheFrozenSettingsKeepTheMusic()
     {
-        var old = JsonSerializer.Deserialize("{\"name\":\"Eski\"}", CoreJsonContext.Default.VideoStyle)!;
-        old.Music.Source.ShouldBe(MusicSource.Off);
-        VideoStyleRules.MusicOn(old).ShouldBeFalse();
-        VideoStyleRules.MusicOn(null).ShouldBeFalse();
+        var none = JsonSerializer.Deserialize("{}", CoreJsonContext.Default.VideoMedia)!;
+        none.Music.Source.ShouldBe(MusicSource.Off);
+        Styled.Resolver.MusicOn(Styled.Of()).ShouldBeFalse();
+        Styled.Resolver.MusicOn(null).ShouldBeFalse();
 
-        var style = new VideoStyle { Name = "Müzikli", Music = new VideoMusic { Source = MusicSource.OwnFile, File = "C:\\m\\a.mp3", Attribution = "x", LevelDb = -9 } };
-        var copy = VideoStyleRules.Copy(style);
-        copy.Music.Source.ShouldBe(MusicSource.OwnFile);
-        copy.Music.File.ShouldBe("C:\\m\\a.mp3");
-        copy.Music.LevelDb.ShouldBe(-9);
-        VideoStyleRules.MusicOn(copy).ShouldBeTrue();
-        VideoStyleRules.Problems(copy).ShouldBeEmpty();
+        var music = new VideoMusic { Source = MusicSource.OwnFile, File = "C:/m/a.mp3", Attribution = "x", LevelDb = -9 };
+        var settings = Styled.Of(new VideoStyle { Name = "Müzikli" }, music: music);
+        music.File = "changed after start";
+        settings.Music.Source.ShouldBe(MusicSource.OwnFile);
+        settings.Music.File.ShouldBe("C:/m/a.mp3", "the settings hold a copy");
+        settings.Music.LevelDb.ShouldBe(-9);
+        Styled.Resolver.MusicOn(settings).ShouldBeTrue();
+        Styled.MediaChecks.Problems(settings.Media).ShouldBeEmpty();
     }
 
     [Fact]
-    public void OwnFileWithoutAFileCannotBeSaved()
+    public void OwnFileWithoutAFileCannotBeUsed()
     {
-        var style = new VideoStyle { Name = "Müzik", Music = new VideoMusic { Source = MusicSource.OwnFile } };
-        VideoStyleRules.Problems(style).ShouldBe([VideoStyleProblem.MusicFileMissing]);
+        var media = new VideoMedia { Music = new VideoMusic { Source = MusicSource.OwnFile } };
+        Styled.MediaChecks.Problems(media).ShouldBe([VideoStyleProblem.MusicFileMissing]);
 
-        style.Music.Source = (MusicSource)99;
-        VideoStyleRules.Problems(style).ShouldContain(VideoStyleProblem.UnknownValue);
+        media.Music.Source = (MusicSource)99;
+        Styled.MediaChecks.Problems(media).ShouldContain(VideoStyleProblem.UnknownValue);
     }
 
     [Fact]

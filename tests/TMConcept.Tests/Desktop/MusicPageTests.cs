@@ -107,7 +107,7 @@ public sealed class MusicPageTests
         var chosen = media.ToMedia();
         chosen.Music.Source.ShouldBe(MusicSource.MyMusic);
         chosen.Music.Track!.File.ShouldBe(piece.Entry.Track.File);
-        VideoStyleRules.MediaProblems(chosen).ShouldBeEmpty();
+        Styled.MediaChecks.Problems(chosen).ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -194,7 +194,7 @@ public sealed class MusicPageTests
     {
         using var h = Harness(new FakeGenerator());
         await FirstRunTests.CreateAsync(h);
-        var store = h.Get<IVideoMediaStore>();
+        var store = h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoMedia>>();
         var one = new Profile { Name = "One" };
         var two = new Profile { Name = "Two" };
         await h.Get<IProfileStore>().SaveAsync(one, CancellationToken.None);
@@ -213,18 +213,20 @@ public sealed class MusicPageTests
         read.Reference.ShouldNotBeNull().Source.ShouldBe("clip.mp4");
         (await store.GetAsync(two.Id, CancellationToken.None)).Music.Source.ShouldBe(MusicSource.Off, "another profile has its own (empty) choice");
 
-        // A template saved before 0.1.54 with its own music: the video takes the profile's, the template keeps its JSON as it is.
-        var template = new VideoStyle { Name = "Old", Music = new VideoMusic { Source = MusicSource.Library } };
-        var options = new VideoOptions();
-        VideoStyleRules.Snapshot(options, template, read, null);
-        options.Style!.Music.Source.ShouldBe(MusicSource.OwnFile);
-        options.Style.Reference.ShouldNotBeNull();
-        template.Music.Source.ShouldBe(MusicSource.Library);
-        VideoStyleRules.Snapshot(options, template, await store.GetAsync(two.Id, CancellationToken.None), null);
-        options.Style!.Music.Source.ShouldBe(MusicSource.Off, "an empty choice: no music, whatever an old template held");
-        options.Style.Reference.ShouldBeNull();
+        // A template saved before 0.1.54 with its own music: its old value is not read, the video takes the profile's.
+        var template = System.Text.Json.JsonSerializer.Deserialize("{\"name\":\"Old\",\"music\":{\"source\":2}}",
+            TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
+        var builder = new VideoSettingsBuilder { Media = read };
+        builder.UseTemplate(template, VideoSettingsProblem.NoTemplate);
+        var settings = builder.Build().Settings.ShouldNotBeNull();
+        settings.Music.Source.ShouldBe(MusicSource.OwnFile);
+        settings.Reference.ShouldNotBeNull();
+        builder.Media = await store.GetAsync(two.Id, CancellationToken.None);
+        settings = builder.Build().Settings.ShouldNotBeNull();
+        settings.Music.Source.ShouldBe(MusicSource.Off, "an empty choice: no music, whatever an old template held");
+        settings.Reference.ShouldBeNull();
 
-        VideoStyleRules.MediaProblems(new VideoMedia { Music = new VideoMusic { Source = MusicSource.MyMusic } })
+        Styled.MediaChecks.Problems(new VideoMedia { Music = new VideoMusic { Source = MusicSource.MyMusic } })
             .ShouldBe([VideoStyleProblem.MusicFileMissing]);
     }
 
@@ -232,19 +234,17 @@ public sealed class MusicPageTests
     public async Task TheTemplateEditorNoLongerHoldsMusicOrAReference()
     {
         using var h = new DesktopHarness();
-        var old = new VideoStyle
-        {
-            Name = "Old",
-            Music = new VideoMusic { Source = MusicSource.OwnFile, File = "C:/a.mp3" },
-            Reference = new TMConcept.Core.References.ReferenceTempoProfile { Source = "clip.mp4" },
-        };
+        var old = System.Text.Json.JsonSerializer.Deserialize(
+            "{\"name\":\"Old\",\"music\":{\"source\":4,\"file\":\"C:/a.mp3\"},\"reference\":{\"source\":\"clip.mp4\"},\"drawStyle\":3}",
+            TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
 
-        var editor = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>());
+        var editor = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>(), Styled.Resolver);
 
         editor.Changed.ShouldBeFalse("opening an old template is no unsaved change");
-        var saved = editor.ToStyle();
-        saved.Music.Source.ShouldBe(MusicSource.Off);
-        saved.Reference.ShouldBeNull();
+        var saved = System.Text.Json.JsonSerializer.Serialize(editor.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle);
+        saved.ShouldNotContain("music", Case.Insensitive, "an old template's values are not read or written again");
+        saved.ShouldNotContain("reference", Case.Insensitive);
+        saved.ShouldNotContain("drawStyle", Case.Insensitive);
         await Task.CompletedTask;
     }
 

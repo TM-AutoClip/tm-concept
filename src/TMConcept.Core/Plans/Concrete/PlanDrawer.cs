@@ -38,7 +38,7 @@ public static class PlanDrawer
     }
 
     /// <summary>Whether a video with <paramref name="engine"/> and <paramref name="style"/> is drawn by the app: HyperFrames, a template, its drawer chosen.</summary>
-    public static bool Draws(EngineKind engine, Styles.VideoStyle? style) =>
+    public static bool Draws(EngineKind engine, Styles.IProductionSettings? style) =>
         engine == EngineKind.HyperFrames && style is not null && style.Drawer == Styles.SceneDrawer.App;
 
     private static string Resource(string name)

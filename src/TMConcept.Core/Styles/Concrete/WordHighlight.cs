@@ -22,7 +22,7 @@ public static class WordHighlight
     /// highlight is on and the drawing style grows the word, else 100. The subtitles' line length is divided by it
     /// (<see cref="SubtitleBuilder.LineLength"/>), so the grown word never runs off the picture.
     /// </summary>
-    public static int GrowPercent(VideoStyle? style) =>
+    public static int GrowPercent(IVideoSettings? style) =>
         style is { Subtitles: true, WordHighlight: true } && Grows(style.DrawStyle) ? Grow : 100;
 
     /// <summary>Whether the highlight of <paramref name="drawStyle"/> grows the word (the bold cartoon looks).</summary>
@@ -74,7 +74,7 @@ public static class WordHighlight
     }
 
     /// <summary>The override tags that turn the highlight on and off for <paramref name="style"/> (<paramref name="palette"/>'s accent and text).</summary>
-    public static (string On, string Off) Tags(VideoStyle style, VideoPalette palette, SubtitleEdge edge)
+    public static (string On, string Off) Tags(ILookSettings style, VideoPalette palette, SubtitleEdge edge)
     {
         ArgumentNullException.ThrowIfNull(style);
         ArgumentNullException.ThrowIfNull(palette);

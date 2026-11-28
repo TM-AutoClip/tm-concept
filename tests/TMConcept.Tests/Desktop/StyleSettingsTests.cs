@@ -77,8 +77,8 @@ public sealed class StyleSettingsTests
         await section.SaveAsync();
 
         var stored = (await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).ShouldHaveSingleItem();
-        (stored.Name, stored.PaletteId, stored.TitleStyle, stored.TitlePosition, stored.ProgressBar).ShouldBe(("Shorts", "paper", TitleStyle.Boxed, TitlePosition.BottomLeft, true));
-        (stored.Closing, stored.ClosingPlatform, stored.ClosingPhrase).ShouldBe((ClosingPlacement.Both, ClosingPlatform.YouTube, ClosingPhrase.MoreVideos));
+        (stored.Name, stored.Identity.PaletteId, stored.Identity.TitleStyle, stored.Identity.TitlePosition, stored.Identity.ProgressBar).ShouldBe(("Shorts", "paper", TitleStyle.Boxed, TitlePosition.BottomLeft, true));
+        (stored.Identity.Closing, stored.Identity.ClosingPlatform, stored.Identity.ClosingPhrase).ShouldBe((ClosingPlacement.Both, ClosingPlatform.YouTube, ClosingPhrase.MoreVideos));
         section.Status.ShouldBe(text.Format("styles.saved", "Shorts"));
         section.SelectedStyle.ShouldNotBeNull().Id.ShouldBe(stored.Id);
         section.CanDelete.ShouldBeTrue();
@@ -115,17 +115,17 @@ public sealed class StyleSettingsTests
         section.Add();
         var editor = section.Editor.ShouldNotBeNull();
 
-        // 28 Nov 2026 (the developer: "şablondan kaldıralım"): the look is the profile's on the video page; a template keeps the neutral defaults.
+        // 28 Nov 2026 (the developer: "şablondan kaldıralım"): the look is the profile's on the video page; since S1 a template has no look at all.
         var made = editor.ToStyle();
-        (made.DrawStyle, made.Motion, made.Finish, made.ChosenStyle).ShouldBe((DrawStyle.Auto, MotionIntensity.Normal, false, string.Empty));
-        made.Drawer.ShouldBe(SceneDrawer.App, "who draws stays in the template");
+        System.Text.Json.JsonSerializer.Serialize(made, TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle).ShouldNotContain("drawStyle");
+        made.Production.Drawer.ShouldBe(SceneDrawer.App, "who draws stays in the template");
 
         // A template saved before with a look of its own opens without it, and that is no unsaved change.
-        var old = new VideoStyle { Name = "Old", DrawStyle = DrawStyle.Neon, Motion = MotionIntensity.Lively, Finish = true, ChosenStyle = "ink" };
-        var reopened = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>());
+        var old = System.Text.Json.JsonSerializer.Deserialize("{\"name\":\"Old\",\"drawStyle\":5,\"motion\":2,\"finish\":true,\"chosenStyle\":\"ink\"}",
+            TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
+        var reopened = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>(), Styled.Resolver);
         reopened.Changed.ShouldBeFalse();
-        var saved = reopened.ToStyle();
-        (saved.DrawStyle, saved.Motion, saved.Finish, saved.ChosenStyle).ShouldBe((DrawStyle.Auto, MotionIntensity.Normal, false, string.Empty));
+        System.Text.Json.JsonSerializer.Serialize(reopened.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle).ShouldNotContain("chosenStyle");
     }
 
     [AvaloniaFact]
@@ -162,7 +162,7 @@ public sealed class StyleSettingsTests
         section.SelectedStyle = section.Styles.Single(s => s.Name == "Kanal B");
         await section.Switching;
         section.Editor!.Name.ShouldBe("Kanal B");
-        (await store.ListAsync(CancellationToken.None)).Single(s => s.Name == "Kanal A").PaletteId.ShouldBe(VideoPalettes.DefaultId, "nothing was saved");
+        (await store.ListAsync(CancellationToken.None)).Single(s => s.Name == "Kanal A").Identity.PaletteId.ShouldBe(VideoPalettes.DefaultId, "nothing was saved");
 
         // An unchanged form switches without a question.
         var asked = confirm.Asked.Count;

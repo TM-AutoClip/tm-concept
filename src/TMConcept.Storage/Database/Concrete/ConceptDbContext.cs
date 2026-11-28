@@ -62,6 +62,9 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
     /// <summary>Each profile's step choices.</summary>
     public DbSet<StepModelChoice> ProfileStepModels => Set<StepModelChoice>();
 
+    /// <summary>Each profile's video page choices (template, look, music and reference; S1, 28 Nov 2026).</summary>
+    public DbSet<ProfileChoiceRow> ProfileChoices => Set<ProfileChoiceRow>();
+
     /// <summary>Settings documents.</summary>
     public DbSet<SettingRow> Settings => Set<SettingRow>();
 
@@ -203,6 +206,12 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
             e.ToTable(ConceptSchema.ProfileStepModels);
             e.HasKey(s => new { s.ProfileId, s.Step });
             e.HasOne<Profile>().WithMany().HasForeignKey(s => s.ProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<ProfileChoiceRow>(e =>
+        {
+            e.ToTable("profile_choices");
+            e.HasKey(c => new { c.ProfileId, c.Kind });
+            e.HasOne<Profile>().WithMany().HasForeignKey(c => c.ProfileId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<SettingRow>(e =>
         {

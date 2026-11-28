@@ -290,9 +290,11 @@ public sealed class ReferenceVideoTests
             }
         }
 
-        ReferenceTempoMapper.Target(new VideoStyle()).ShouldBeNull("a template without a reference keeps the tempo's targets");
-        var style = new VideoStyle { Tempo = NarrationTempo.Relaxed, Reference = profile };
-        ReferenceTempoMapper.Target(style).ShouldNotBeNull().Eases[0].ShouldBe("sine.out", "the eases follow the template's own tempo");
+        ReferenceTempoMapper.Target(Styled.Of()).ShouldBeNull("a template without a reference keeps the tempo's targets");
+        var style = Styled.Of(new VideoStyle { Production = { Tempo = NarrationTempo.Relaxed } }, reference: profile);
+        style.Tempo.ShouldBe(ReferenceTempoMapper.Suggest(profile).Tempo, "a reference sets the video's tempo, the template's own is not used");
+        ReferenceTempoMapper.Target(style).ShouldNotBeNull().Eases.ShouldBe(ReferenceTempoMapper.Target(profile, style.Tempo).Eases,
+            "the eases follow the video's tempo");
     }
 
     [Fact]
@@ -303,13 +305,13 @@ public sealed class ReferenceVideoTests
         moments.Select(m => m.Scene).ShouldBe([1, 3, 4], "two peaks in scene 1 are one moment");
         ReferenceTempoMapper.Moments(null, [10]).ShouldBeEmpty();
 
-        var style = new VideoStyle { Reference = new ReferenceTempoProfile { Peaks = [0.55], CameraDirection = CameraDirection.Left, CutsPer10Seconds = 5 } };
+        var style = Styled.Of(new VideoStyle(), reference: new ReferenceTempoProfile { Peaks = [0.55], CameraDirection = CameraDirection.Left, CutsPer10Seconds = 5 });
         var scenes = new[] { Scene(1, 10), Scene(2, 10) };
         var user = PlanPromptBuilder.User("T", "en", style, scenes);
         user.ShouldContain("Reference video:");
         user.ShouldContain("scene 2 (at 55% of the video)");
         user.ShouldContain("mostly moves left");
-        PlanPromptBuilder.User("T", "en", new VideoStyle(), scenes).ShouldNotContain("Reference video");
+        PlanPromptBuilder.User("T", "en", Styled.Of(), scenes).ShouldNotContain("Reference video");
         PlanPromptBuilder.User("T", "en", style, [Scene(5, 10)]).Contains("Emphasis", StringComparison.Ordinal)
             .ShouldBeFalse("a single scene asked again has no place in the whole");
 
@@ -389,15 +391,15 @@ public sealed class ReferenceVideoTests
     }
 
     [Fact]
-    public void AProfileIsStoredInTheTemplatesJsonAndATemplateWithoutOneReadsAsNone()
+    public void AProfileIsKeptInTheVideosSettingsAndAChoiceWithoutOneReadsAsNone()
     {
-        var style = new VideoStyle { Reference = new ReferenceTempoProfile { Source = "a.mp4", CutsPer10Seconds = 4.2, Palette = ["#112233"], Peaks = [0.5] } };
-        var copy = VideoStyleRules.Copy(style);
+        var reference = new ReferenceTempoProfile { Source = "a.mp4", CutsPer10Seconds = 4.2, Palette = ["#112233"], Peaks = [0.5] };
+        var json = System.Text.Json.JsonSerializer.Serialize(new VideoOptions { Settings = Styled.Of(reference: reference) },
+            TMConcept.Core.Render.CoreJsonContext.Default.VideoOptions);
+        var copy = System.Text.Json.JsonSerializer.Deserialize(json, TMConcept.Core.Render.CoreJsonContext.Default.VideoOptions)!.Settings.ShouldNotBeNull();
         copy.Reference.ShouldNotBeNull().CutsPer10Seconds.ShouldBe(4.2);
         copy.Reference.Palette.ShouldBe(["#112233"]);
-        var json = System.Text.Json.JsonSerializer.Serialize(new VideoStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle);
-        System.Text.Json.JsonSerializer.Deserialize(json.Replace(",\"reference\":null", string.Empty, StringComparison.Ordinal),
-            TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!.Reference.ShouldBeNull();
+        System.Text.Json.JsonSerializer.Deserialize("{}", TMConcept.Core.Render.CoreJsonContext.Default.VideoMedia)!.Reference.ShouldBeNull();
     }
 
     private static PlanScene Scene(int number, double seconds) => new(number, seconds, "v", ["One.", "Two."], string.Empty);

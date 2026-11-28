@@ -20,7 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store, IVideoPaletteStore palettes, Localizer text, IConfirmDialog confirm,
     IActivityLog activity, Components.ComponentInstallFlow installs, Core.Subtitles.IWordRecognizer wordRecognizer,
-    ILogger<VideoStylesSettingsViewModel> logger)
+    IChoiceProblems<VideoStyle> checks, IStyleResolver styles, ILogger<VideoStylesSettingsViewModel> logger)
     : SettingsSectionBase
 {
     private bool _loading;
@@ -126,7 +126,7 @@ public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store,
         SelectedStyle = null;
         _loading = false;
         // 0.1.33: a new template is drawn by the app from the scene plan; the model's free code stays a choice.
-        Editor = NewEditor(new VideoStyle { Name = NewName(), Drawer = SceneDrawer.App }, true);
+        Editor = NewEditor(new VideoStyle { Name = NewName(), Production = { Drawer = SceneDrawer.App } }, true);
         Status = string.Empty;
     }
 
@@ -140,7 +140,7 @@ public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store,
         }
 
         var style = editor.ToStyle();
-        var problems = VideoStyleRules.Problems(style);
+        var problems = checks.Problems(style);
         if (problems.Count > 0)
         {
             Status = string.Join(" ", problems.Select(p => text.Format("style.problem." + p.ToString().ToLowerInvariant(), VideoStyleLimits.NameMax)));
@@ -426,7 +426,7 @@ public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store,
         Status = text.Format("styles.own.deleted", palette.Name);
     }
 
-    private VideoStyleEditorViewModel NewEditor(VideoStyle style, bool isNew) => new(style, isNew, text, _saved);
+    private VideoStyleEditorViewModel NewEditor(VideoStyle style, bool isNew) => new(style, isNew, text, styles, _saved);
 
     private string NewName()
     {

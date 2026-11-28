@@ -20,7 +20,7 @@ namespace TMConcept.Core.Videos;
 /// a template's quality mode adds the reviewer's calls (<see cref="Quality"/>: the review and the final critic; the careful mode's further
 /// rounds, repaired plans and character sheet at the high end only, the worst case).
 /// </summary>
-public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? catalog = null)
+public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResolver styles, IVideoCodePrompt codePrompt, IModelCatalog? catalog = null)
 {
     /// <summary>Fewest output tokens of a video code answer (a short HyperFrames scene file).</summary>
     public const long CodeOutputMin = 3_000;
@@ -34,7 +34,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     /// its sentence to the narration and its drawing style goes into the image prompt.
     /// </summary>
     public CostEstimate Estimate(IReadOnlyList<Concept> concepts, Profile profile, IVideoEngine? engine, CatalogModel? code, CatalogModel? image,
-        CatalogModel? speech, bool subtitles, Styles.VideoStyle? style = null, CatalogModel? reviewer = null)
+        CatalogModel? speech, bool subtitles, Styles.IVideoSettings? style = null, CatalogModel? reviewer = null)
     {
         ArgumentNullException.ThrowIfNull(concepts);
         return QualityLines(concepts, profile, engine, code, image, reviewer, subtitles, style).Aggregate(
@@ -46,7 +46,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     /// without a reviewer (the check is then skipped with a warning, nothing is paid).
     /// </summary>
     public IReadOnlyList<QualityCostLine> QualityLines(IReadOnlyList<Concept> concepts, Profile profile, IVideoEngine? engine, CatalogModel? code,
-        CatalogModel? image, CatalogModel? reviewer, bool subtitles, Styles.VideoStyle? style)
+        CatalogModel? image, CatalogModel? reviewer, bool subtitles, Styles.IVideoSettings? style)
     {
         ArgumentNullException.ThrowIfNull(concepts);
         ArgumentNullException.ThrowIfNull(profile);
@@ -82,7 +82,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     /// picture) and its comparison (one call with every scene picture). A local reviewer, code or image model costs nothing.
     /// </summary>
     public IReadOnlyList<QualityCostLine> Quality(RenderInput input, string language, IVideoEngine? engine, CatalogModel? code, CatalogModel? image,
-        CatalogModel? reviewer, bool subtitles, Styles.VideoStyle? style)
+        CatalogModel? reviewer, bool subtitles, Styles.IVideoSettings? style)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (!QualityRules.Reviews(style) || reviewer is null)
@@ -135,7 +135,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     public const long ReviewOutputMin = 150;
 
     /// <summary>The timed input of a concept as the estimate sees it (its spoken closing added); null when it has no scenes.</summary>
-    private static RenderInput? Input(Concept concept, Profile profile, Styles.VideoStyle? style)
+    private RenderInput? Input(Concept concept, Profile profile, Styles.IVideoSettings? style)
     {
         var scenes = SceneSplitter.Split(concept.Content).Scenes;
         if (scenes.Count == 0)
@@ -144,16 +144,16 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
         }
 
         var (width, height) = RenderInputBuilder.Size(profile.Format);
-        var closing = Styles.VideoStyleRules.Closing(style, profile.ContentLanguage);
+        var closing = styles.Closing(style, profile.ContentLanguage);
         var spoken = closing is { Voice: true } ? Styles.ClosingNarration.Append(scenes, closing.Sentence) : scenes;
         return RenderInputBuilder.Build(concept.Title, profile.ContentLanguage, spoken.Select(s => new RenderSceneSource(s.Visual, s.Narration,
             string.Empty, VideoRemaker.SilentMs(s.Script, profile.ContentLanguage), s.Transition)).ToList(), width, height, 30,
-            endHoldMs: Styles.VideoStyleRules.EndHoldMs(style, profile.ContentLanguage));
+            endHoldMs: styles.EndHoldMs(style, profile.ContentLanguage));
     }
 
     /// <summary>The estimate without the quality mode (the video as it was made before 0.1.50).</summary>
     private CostEstimate Base(IReadOnlyList<Concept> concepts, Profile profile, IVideoEngine? engine, CatalogModel? code, CatalogModel? image,
-        CatalogModel? speech, bool subtitles, Styles.VideoStyle? style)
+        CatalogModel? speech, bool subtitles, Styles.IVideoSettings? style)
     {
         ArgumentNullException.ThrowIfNull(concepts);
         ArgumentNullException.ThrowIfNull(profile);
@@ -167,14 +167,14 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
                 continue;
             }
 
-            var closing = Styles.VideoStyleRules.Closing(style, profile.ContentLanguage);
+            var closing = styles.Closing(style, profile.ContentLanguage);
             var spoken = closing is { Voice: true } ? Styles.ClosingNarration.Append(scenes, closing.Sentence) : scenes;
 
             if (code is not null)
             {
                 var input = RenderInputBuilder.Build(concept.Title, profile.ContentLanguage, spoken.Select(s => new RenderSceneSource(s.Visual, s.Narration,
                     string.Empty, VideoRemaker.SilentMs(s.Script, profile.ContentLanguage), s.Transition)).ToList(), width, height, 30,
-                    endHoldMs: Styles.VideoStyleRules.EndHoldMs(style, profile.ContentLanguage));
+                    endHoldMs: styles.EndHoldMs(style, profile.ContentLanguage));
                 total = total.Plus(Code(input, profile.ContentLanguage, engine, code, subtitles, style));
                 if (engine is not null && Plans.PlanDrawer.Draws(engine.Kind, style) && style!.PlanReview)
                 {
@@ -222,7 +222,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     }
 
     /// <summary>The music model of a template whose music is generated (null otherwise, or when the catalog does not know it).</summary>
-    private CatalogModel? MusicModel(Styles.VideoStyle? style) =>
+    private CatalogModel? MusicModel(Styles.IMusicSettings? style) =>
         style?.Music is { Source: Styles.MusicSource.GenerateLocal or Styles.MusicSource.GenerateOnline, Generator: { Length: > 0 } key }
         && key.Split('/', 2) is [{ } provider, { } id] && catalog?.Find(provider, id) is { } model && model.Capabilities.HasFlag(ModelCapability.Music)
             ? model
@@ -233,7 +233,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     /// budget, plus one repair at the high end. Also the estimate of a new version with another engine (same input, new code). With a template
     /// (<paramref name="style"/>) the prompt is the one the video gets: its block counted, its subtitles choice used.
     /// </summary>
-    public CostEstimate Code(RenderInput input, string language, IVideoEngine? engine, CatalogModel code, bool subtitles, Styles.VideoStyle? style = null)
+    public CostEstimate Code(RenderInput input, string language, IVideoEngine? engine, CatalogModel code, bool subtitles, Styles.IVideoSettings? style = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(code);
@@ -250,7 +250,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     }
 
     /// <summary>One code (or plan) call for <paramref name="input"/> without its repair: from <see cref="CodeOutputMin"/> output tokens to the whole budget.</summary>
-    public CostEstimate Call(RenderInput input, string language, IVideoEngine? engine, CatalogModel code, bool subtitles, Styles.VideoStyle? style = null)
+    public CostEstimate Call(RenderInput input, string language, IVideoEngine? engine, CatalogModel code, bool subtitles, Styles.IVideoSettings? style = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(code);
@@ -259,10 +259,10 @@ public sealed class VideoCostEstimator(ICostCalculator costs, IModelCatalog? cat
     }
 
     /// <summary>The tokens of the code prompt's system and user parts.</summary>
-    private (long System, long User) Prompt(RenderInput input, string language, IVideoEngine? engine, bool subtitles, Styles.VideoStyle? style)
+    private (long System, long User) Prompt(RenderInput input, string language, IVideoEngine? engine, bool subtitles, Styles.IVideoSettings? style)
     {
         subtitles = style?.Subtitles ?? subtitles;
-        var system = engine is null ? 0 : costs.Tokens(VideoCodePrompt.System(engine, subtitles, style, language), ContentLanguages.English);
+        var system = engine is null ? 0 : costs.Tokens(codePrompt.System(engine, subtitles, style, language), ContentLanguages.English);
         var user = costs.Tokens(VideoCodePrompt.User(Render.RenderInputBuilder.ForEngine(input, subtitles)), language);
         return (system, user);
     }

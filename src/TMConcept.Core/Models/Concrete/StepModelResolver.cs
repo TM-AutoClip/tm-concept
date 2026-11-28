@@ -190,8 +190,7 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
     /// Whether models of <paramref name="provider"/> need an API key (not the app's own local models, not its own Ollama copy's, not a local
     /// server's).
     /// </summary>
-    public static bool NeedsKey(string provider) =>
-        provider != ModelProviders.Local && provider != ModelProviders.AppOllama && !EndpointCodes.IsEndpoint(provider);
+    public static bool NeedsKey(string provider) => !ModelLocality.RunsHere(provider);
 
     /// <summary>Whether a choice means "no model": none saved, an empty model, or an explicit off.</summary>
     public static bool IsOff(StepModelChoice? choice) => choice is null || choice.Provider == ModelProviders.Off || choice.Model.Length == 0;

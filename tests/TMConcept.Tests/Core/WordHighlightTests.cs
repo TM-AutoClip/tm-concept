@@ -8,16 +8,16 @@ namespace TMConcept.Tests.Core;
 /// <summary>0.1.34: word-by-word highlighted subtitles, in the template's colours and the drawing style's way.</summary>
 public sealed class WordHighlightTests
 {
-    private static string Ass(VideoStyle style, params SubtitleCue[] cues) =>
-        StyleOverlay.Build(1080, 1920, 10, cues, style, ContentLanguages.English, null, "c", false).Ass!;
+    private static string Ass(VideoSettings style, params SubtitleCue[] cues) =>
+        Styled.Overlay.Build(1080, 1920, 10, cues, style, ContentLanguages.English, null, "c", false).Ass!;
 
     private static List<string> Dialogues(string ass) => ass.Split('\n').Where(l => l.StartsWith("Dialogue: 0,", StringComparison.Ordinal)).ToList();
 
     [Fact]
     public void EveryWordGetsItsOwnStepInTheAccentAndTheStepsCoverTheCue()
     {
-        var style = new VideoStyle { WordHighlight = true, PaletteId = "paper", DrawStyle = DrawStyle.PencilSketch };
-        var palette = VideoStyleRules.Palette(style);
+        var style = Styled.Of(new VideoStyle { Identity = { WordHighlight = true, PaletteId = "paper" } }, draw: DrawStyle.PencilSketch);
+        var palette = Styled.Resolver.Palette(style);
         var lines = Dialogues(Ass(style, new SubtitleCue(1000, 3000, ["The city", "fell {at} dawn"])));
         lines.Count.ShouldBe(5, "one step per word");
         var accent = StyleOverlay.Tag(palette.Accent);
@@ -37,11 +37,11 @@ public sealed class WordHighlightTests
     [Fact]
     public void TheHighlightFollowsTheStyleAndIsOffByDefault()
     {
-        Dialogues(Ass(new VideoStyle(), new SubtitleCue(0, 1000, ["two words"]))).Count.ShouldBe(1, "off by default: one subtitle line");
-        Ass(new VideoStyle { WordHighlight = true, DrawStyle = DrawStyle.Neon }, new SubtitleCue(0, 1000, ["two words"])).ShouldContain(@"\blur3");
-        Ass(new VideoStyle { WordHighlight = true, DrawStyle = DrawStyle.Cartoon }, new SubtitleCue(0, 1000, ["two words"]))
+        Dialogues(Ass(Styled.Of(), new SubtitleCue(0, 1000, ["two words"]))).Count.ShouldBe(1, "off by default: one subtitle line");
+        Ass(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Neon), new SubtitleCue(0, 1000, ["two words"])).ShouldContain(@"\blur3");
+        Ass(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Cartoon), new SubtitleCue(0, 1000, ["two words"]))
             .ShouldContain(@"\fscx" + WordHighlight.Grow);
-        StyleOverlay.Build(1080, 1920, 10, [new SubtitleCue(0, 1000, ["x y"])], new VideoStyle { WordHighlight = true, Subtitles = false },
+        Styled.Overlay.Build(1080, 1920, 10, [new SubtitleCue(0, 1000, ["x y"])], Styled.Of(new VideoStyle { Identity = { WordHighlight = true, Subtitles = false } }),
             ContentLanguages.English, null, "c", false).Ass.ShouldBeNull("no subtitles, no highlight");
     }
 }

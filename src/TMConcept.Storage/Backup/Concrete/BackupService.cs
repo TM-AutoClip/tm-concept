@@ -472,6 +472,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
             await db.DocumentPages.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.Documents.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.ProfileStepModels.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await db.ProfileChoices.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await db.Profiles.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -798,6 +799,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         await db.VideoCosts.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
         await db.ApiKeys.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
         await db.ProfileStepModels.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await db.ProfileChoices.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
         await db.Settings.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
         await db.Pronunciations.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
         await db.VoiceSamples.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);

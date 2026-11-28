@@ -6,7 +6,7 @@ namespace TMConcept.Core.Styles;
 /// the Turkish letters (Latin Extended-A) and a regular face; the bold, italic and bold italic faces of the family are found next to it. The
 /// files never leave the computer: a video made with one copies them into its work folder only, like the shipped fonts. The list is read
 /// once per run of the app; a template whose installed font is gone falls back to the default font with a warning
-/// (<see cref="VideoStyleRules.FontMissing"/>).
+/// (<see cref="IStyleResolver.FontMissing"/>).
 /// </summary>
 public static class SystemFonts
 {

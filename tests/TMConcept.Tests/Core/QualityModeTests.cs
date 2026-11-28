@@ -190,7 +190,7 @@ public sealed class QualityModeTests : IDisposable
         var output = Path.Combine(work, "silent.mp4");
         File.WriteAllBytes(output, new byte[16]);
         var engine = new VideoPageTests.FakeEngine();
-        var options = new VideoOptions { Style = new VideoStyle { Drawer = drawer, Quality = mode } };
+        var options = new VideoOptions { Settings = Styled.Of(new VideoStyle { Production = { Drawer = drawer, Quality = mode } }) };
         var render = new RenderOutcome(new EngineRenderRequest(project, PlanDrawer.Code, input, output, 1), false, input);
         var report = new QualityReport { Mode = mode };
         var steps = new VideoStepProgress([(VideoSteps.Render, 1), (VideoSteps.Quality, 1), (VideoSteps.Mux, 1)], null);
@@ -198,7 +198,7 @@ public sealed class QualityModeTests : IDisposable
             steps, Guid.NewGuid(), report), engine);
     }
 
-    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), NullLogger<QualityStep>.Instance);
+    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, NullLogger<QualityStep>.Instance);
 
     [Fact]
     public async Task FastModeCallsNothingAndChangesNothing()
@@ -216,7 +216,7 @@ public sealed class QualityModeTests : IDisposable
         job.Report.Frames.ShouldBeEmpty();
         QualityRules.Warnings(job.Report).ShouldBeEmpty();
         job.Steps.Spent.ShouldBeEmpty();
-        new VideoStyle().Quality.ShouldBe(QualityMode.Fast, "a new template and one saved before read as Fast");
+        new VideoStyle().Production.Quality.ShouldBe(QualityMode.Fast, "a new template and one saved before read as Fast");
         QualityRules.Mode(null).ShouldBe(QualityMode.Fast);
     }
 
@@ -379,7 +379,7 @@ public sealed class QualityModeTests : IDisposable
     {
         var (job, engine) = Job(QualityMode.Careful, SceneDrawer.App);
         var reviewer = new FailingReviewer();
-        var outcome = await new QualityStep(reviewer, new FakeSheet(), NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
+        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
 
         outcome.ShouldBeSameAs(job.Render, "the rendered video is kept");
         reviewer.Calls.ShouldBe(2, "one frame review and the critic, both failed");
@@ -391,7 +391,7 @@ public sealed class QualityModeTests : IDisposable
         var repairs = new FakeReviewer().Frames([Blocker(2)]);
         var (second, secondEngine) = Job(QualityMode.Careful, SceneDrawer.App);
         var failingRepair = new RepairFailingReviewer(repairs);
-        (await new QualityStep(failingRepair, new FakeSheet(), NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
+        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
             .ShouldBeSameAs(second.Render);
         secondEngine.Renders.ShouldBe(0);
         second.Report.FrameStop.ShouldBe(QualityStops.NoRepair);
@@ -556,11 +556,11 @@ public sealed class QualityModeTests : IDisposable
     {
         var (estimator, concept, profile, engine, code, image) = Estimating();
         var reviewer = new EmbeddedModelCatalog().Find("anthropic", "claude-haiku-5-5").ShouldNotBeNull();
-        var fast = new VideoStyle { Drawer = SceneDrawer.App };
+        var fast = Styled.Of(new VideoStyle { Production = { Drawer = SceneDrawer.App } });
         estimator.Estimate([concept], profile, engine, code, image, null, true, fast, reviewer)
             .ShouldBe(estimator.Estimate([concept], profile, engine, code, image, null, true, fast));
         estimator.QualityLines([concept], profile, engine, code, image, reviewer, true, fast).ShouldBeEmpty();
-        estimator.QualityLines([concept], profile, engine, code, image, null, true, new VideoStyle { Quality = QualityMode.Careful })
+        estimator.QualityLines([concept], profile, engine, code, image, null, true, Styled.Of(new VideoStyle { Production = { Quality = QualityMode.Careful } }))
             .ShouldBeEmpty("without a reviewer nothing is paid");
     }
 
@@ -570,8 +570,8 @@ public sealed class QualityModeTests : IDisposable
         var (estimator, concept, profile, engine, code, image) = Estimating();
         var catalog = new EmbeddedModelCatalog();
         var online = catalog.Find("anthropic", "claude-haiku-5-5").ShouldNotBeNull();
-        var standardStyle = new VideoStyle { Drawer = SceneDrawer.App, Quality = QualityMode.Standard };
-        var carefulStyle = new VideoStyle { Drawer = SceneDrawer.App, Quality = QualityMode.Careful };
+        var standardStyle = Styled.Of(new VideoStyle { Production = { Drawer = SceneDrawer.App, Quality = QualityMode.Standard } });
+        var carefulStyle = Styled.Of(new VideoStyle { Production = { Drawer = SceneDrawer.App, Quality = QualityMode.Careful } });
 
         var standard = estimator.QualityLines([concept], profile, engine, code, image, online, true, standardStyle);
         standard.Select(l => l.Step).ShouldBe([PipelineSteps.QualityCheck, PipelineSteps.QualityCriticCost]);
@@ -594,7 +594,7 @@ public sealed class QualityModeTests : IDisposable
         withLines.MinUsd.ShouldBe(without.MinUsd + careful.Sum(l => l.Cost.MinUsd));
 
         var freeCode = estimator.QualityLines([concept], profile, engine, code, image, online, true,
-            new VideoStyle { Drawer = SceneDrawer.FreeCode, Quality = QualityMode.Careful });
+            Styled.Of(new VideoStyle { Production = { Drawer = SceneDrawer.FreeCode, Quality = QualityMode.Careful } }));
         freeCode.ShouldNotContain(l => l.Step == PipelineSteps.QualityRepairCost, "free code is not repaired");
 
         var local = catalog.Find("app-ollama", "gemma3:4b");
@@ -617,7 +617,7 @@ public sealed class QualityModeTests : IDisposable
             Content = "[on screen: a map]\nIn 672 the city was under siege.\n[on screen: ships]\nA strange fire burned on the water.",
             Language = "en",
         };
-        return (new VideoCostEstimator(new CostCalculator(), catalog), concept, profile, new VideoPageTests.FakeEngine(),
+        return (new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, catalog), concept, profile, new VideoPageTests.FakeEngine(),
             catalog.Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull(), catalog.Find("fal", "fal-ai/flux-2/flash").ShouldNotBeNull());
     }
 

@@ -11,7 +11,7 @@ public static class StyleLayout
 
     /// <summary>
     /// Seconds the closing card is shown. The video is that much longer for it (a silent hold at the end of the last scene,
-    /// <see cref="VideoStyleRules.EndHoldMs"/>), so the card never covers the narration or the scene's content.
+    /// <see cref="IStyleResolver.EndHoldMs"/>), so the card never covers the narration or the scene's content.
     /// </summary>
     public const double EndCardSeconds = 3.5;
 

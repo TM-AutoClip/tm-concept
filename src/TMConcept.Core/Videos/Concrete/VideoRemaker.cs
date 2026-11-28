@@ -24,7 +24,7 @@ namespace TMConcept.Core.Videos;
 /// </list>
 /// </summary>
 public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrator narrator, VideoAssembler assembler, IAppPaths paths,
-    ILogger<VideoRemaker> logger)
+    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, ILogger<VideoRemaker> logger)
 {
     private static readonly (string Step, double Weight)[] RevoiceWeights =
         [(VideoSteps.Prepare, 2), (VideoSteps.Speech, 30), (VideoSteps.Timing, 1), (VideoSteps.Render, 55), (VideoSteps.Mux, 10), (VideoSteps.Save, 2)];
@@ -40,7 +40,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
     {
         ArgumentNullException.ThrowIfNull(record);
         var folder = LibraryPaths.Resolve(paths.LibraryDirectory, record.Folder);
-        var options = Options(record);
+        var options = settings.ForVersion(record);
         var engine = engines.FirstOrDefault(e => e.Kind == options.Engine)
             ?? throw new VideoException($"Engine {options.Engine} is not available.") { Code = "source" };
         var project = Path.Combine(folder, VideoFolders.Source);
@@ -81,8 +81,11 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             steps.Report(VideoSteps.Prepare, 0);
             VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), Path.Combine(work, "project"));
 
+            // One read of what the version was made with (S1): its music, tempo, closing hold and render all come from it.
+            var options = settings.ForVersion(source.Record);
+
             // The version's music (0.1.44): the track kept with the video is used again, nothing is made or paid for it.
-            var music = await assembler.PrepareMusicAsync(Options(source.Record).Style, source.Folder, work, cancellationToken).ConfigureAwait(false);
+            var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
             steps.Finish(VideoSteps.Prepare);
 
             var warnings = new List<string>();
@@ -96,7 +99,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             {
                 var skipped = 0;
                 var count = input.Scenes.Count;
-                var pacing = Styles.VideoStyleRules.Pacing(Options(source.Record).Style);
+                var pacing = styles.Pacing(options.Settings);
                 steps.Report(VideoSteps.Speech, 0, done: 0, total: count);
                 for (var i = 0; i < count; i++)
                 {
@@ -127,15 +130,14 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             }).ToList();
             // The version keeps the video's own subtitles choice and template snapshot: off = the engine gets no captions and nothing is burned
             // in; a closing card gets its silent hold at the end again.
-            var options = Options(source.Record);
             var timed = RenderInputBuilder.Build(input.Title, input.Language, sources, input.Width, input.Height, input.Fps, input.Theme,
-                Styles.VideoStyleRules.EndHoldMs(options.Style, input.Language));
+                styles.EndHoldMs(options.Settings, input.Language));
 
             // A video drawn by the app (0.1.33) keeps its scene plans, their beats timed again from the new sentences.
             Plans.PlanTiming.Carry(input, timed, clips.Select(c => c?.Spans).ToList());
 
             // 0.1.45: the kept music is laid again under the new timing, its scene changes on the beats.
-            music = await assembler.Music.SettleAsync(music, options.Style, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
+            music = await assembler.Music.SettleAsync(music, options.Settings, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter)
                 .ConfigureAwait(false);
             steps.Finish(VideoSteps.Timing);
@@ -177,13 +179,12 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             PlaceImages(source, Path.Combine(work, "project"));
             var clips = input.Scenes.Select(s => VersionFolders.Clip(source.Folder, s.Number))
                 .Select(f => File.Exists(f) ? new SpeechClip(f, WaveFile.DurationMs(f), 0, 0, "kept") : null).ToList();
-            var music = await assembler.PrepareMusicAsync(Options(source.Record).Style, source.Folder, work, cancellationToken).ConfigureAwait(false);
+            var options = settings.ForVersion(source.Record);
+            var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
             steps.Finish(VideoSteps.Prepare);
 
-            var options = Options(source.Record);
-
             // 0.1.45: the kept timing stays (its scene changes were on the beats already); only the track is laid out again.
-            music = await assembler.Music.SettleAsync(music, options.Style, input, clips, work, align: false, cancellationToken, VideoMusicStep.Spender(steps, id),
+            music = await assembler.Music.SettleAsync(music, options.Settings, input, clips, work, align: false, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter)
                 .ConfigureAwait(false);
             var rendered = await assembler.CodeAndRenderAsync(job.Engine, job.CodeModel, options, input, work, id, steps, cancellationToken)
@@ -236,20 +237,6 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
         }
 
         return input.Scenes.Select(s => WithTransition(s.Transition, s.Caption, input.Language)).ToList();
-    }
-
-    /// <summary>The settings a version was made with (a fresh copy each time).</summary>
-    public static VideoOptions Options(VideoRecord record)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-        try
-        {
-            return JsonSerializer.Deserialize(record.SettingsJson, CoreJsonContext.Default.VideoOptions) ?? new VideoOptions();
-        }
-        catch (JsonException)
-        {
-            return new VideoOptions();
-        }
     }
 
     /// <summary>

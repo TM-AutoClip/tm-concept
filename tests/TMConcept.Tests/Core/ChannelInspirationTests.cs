@@ -280,17 +280,16 @@ public sealed class ChannelInspirationTests
     {
         var ct = TestContext.Current.CancellationToken;
         var store = new MemoryStyles();
-        var first = new VideoStyle { Name = "Mine", Tempo = NarrationTempo.Relaxed };
+        var first = new VideoStyle { Name = "Mine", Production = { Tempo = NarrationTempo.Relaxed } };
         await store.SaveAsync(first, ct);
         var creator = new ChannelTemplateCreator(store, TimeProvider.System, NullLogger<ChannelTemplateCreator>.Instance);
         var tempo = Profile(6.5, 0.7, CameraDirection.Left, 128, ["#202830"]);
 
         var draft = ChannelTemplateCreator.Draft("Tarih Kutusu esinli " + new string('x', 80), tempo, DateTimeOffset.UnixEpoch);
         draft.Name.Length.ShouldBe(VideoStyleLimits.NameMax);
-        draft.Tempo.ShouldBe(NarrationTempo.Tight, "6.5 cuts every 10 s is nearest to tight");
-        draft.Reference.ShouldBeSameAs(tempo);
-        draft.Drawer.ShouldBe(SceneDrawer.App);
-        VideoStyleRules.Problems(draft).ShouldBeEmpty();
+        draft.Production.Tempo.ShouldBe(NarrationTempo.Tight, "6.5 cuts every 10 s is nearest to tight");
+        draft.Production.Drawer.ShouldBe(SceneDrawer.App);
+        Styled.TemplateChecks.Problems(draft).ShouldBeEmpty();
 
         // An id that clashes with an existing template never overwrites it.
         draft.Id = first.Id;
@@ -298,8 +297,7 @@ public sealed class ChannelInspirationTests
         store.Styles.Count.ShouldBe(2);
         var kept = store.Styles.Single(s => s.Id == first.Id);
         kept.Name.ShouldBe("Mine");
-        kept.Tempo.ShouldBe(NarrationTempo.Relaxed);
-        kept.Reference.ShouldBeNull();
+        kept.Production.Tempo.ShouldBe(NarrationTempo.Relaxed);
 
         while (store.Styles.Count < VideoStyleLimits.Max)
         {

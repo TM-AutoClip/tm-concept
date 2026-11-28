@@ -6,7 +6,7 @@ namespace TMConcept.Tests.Core;
 /// <summary>Colour literals the video code writes and their nearest palette token (the style check's free auto-fix, 0.1.19).</summary>
 public sealed class PaletteColorTests
 {
-    private static readonly VideoPalette Navy = VideoStyleRules.Palette(null);
+    private static readonly VideoPalette Navy = Styled.Resolver.Palette(null);
 
     [Theory]
     [InlineData("#fb2", 255, 187, 34, 1.0)]

@@ -40,7 +40,7 @@ public sealed class StyleFinishTests
     [Fact]
     public void ThePlanPromptListsTheChosenStylesPitfallsOnly()
     {
-        var terminal = PlanPromptBuilder.User("Silk Road", "en", new VideoStyle { Name = "t", DrawStyle = DrawStyle.Terminal }, Scenes);
+        var terminal = PlanPromptBuilder.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Terminal), Scenes);
         terminal.ShouldContain("Known pitfalls of this look");
         foreach (var pitfall in DrawStyles.Of(DrawStyle.Terminal).Pitfalls)
         {
@@ -52,7 +52,7 @@ public sealed class StyleFinishTests
             terminal.ShouldNotContain(pitfall);
         }
 
-        PlanPromptBuilder.User("Silk Road", "en", new VideoStyle { Name = "t", DrawStyle = DrawStyle.Auto }, Scenes).ShouldNotContain("Known pitfalls");
+        PlanPromptBuilder.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Auto), Scenes).ShouldNotContain("Known pitfalls");
         PlanPromptBuilder.User("Silk Road", "en", null, Scenes).ShouldNotContain("Known pitfalls");
         PlanPromptBuilder.Version.ShouldBe("6", "3: transitions and eases; 4: the style's pitfalls; 5: a reference video's targets and emphasis moments; 6: the look's scene guidance");
     }
@@ -61,22 +61,21 @@ public sealed class StyleFinishTests
     public void WithFinishingOffTheInputHasNoLayerAndTheDrawerNoCanvas()
     {
         var off = Input();
-        RenderStyleBuilder.Apply(off, new VideoStyle { Name = "t", DrawStyle = DrawStyle.PaperCut });
+        Styled.Render.Apply(off, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PaperCut));
         off.Style.ShouldNotBeNull().Finish.ShouldBeNull("a template saved before has finishing off");
         RenderInputBuilder.ToJson(off).ShouldNotContain("\"finish\"");
 
-        var saved = JsonSerializer.Deserialize("{\"name\":\"old\",\"drawStyle\":3}", CoreJsonContext.Default.VideoStyle).ShouldNotBeNull();
-        saved.Finish.ShouldBeFalse("a template saved before 0.1.43 keeps its videos as they were");
+        new VideoLook().Finish.ShouldBeTrue("28 Nov 2026: a profile's look has finishing on by default (the choice of the video page)");
 
         var on = Input();
-        RenderStyleBuilder.Apply(on, new VideoStyle { Name = "t", DrawStyle = DrawStyle.PaperCut, Finish = true });
+        Styled.Render.Apply(on, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PaperCut, finish: true));
         var layer = on.Style.ShouldNotBeNull().Finish.ShouldNotBeNull();
         layer.Shadow.ShouldBe(1);
         layer.Steps.Count.ShouldBe(RenderFinishBuilder.BoilSteps * 2);
         RenderInputBuilder.ToJson(on).ShouldContain("\"finish\"");
 
         var auto = Input();
-        RenderStyleBuilder.Apply(auto, new VideoStyle { Name = "t", DrawStyle = DrawStyle.Auto, Finish = true });
+        Styled.Render.Apply(auto, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Auto, finish: true));
         auto.Style.ShouldNotBeNull().Finish.ShouldBeNull("no preset chosen, no look to finish");
 
         // The drawer makes its one finishing canvas inside finishLayer, which runs only when the input carries style.finish; the only other
@@ -113,9 +112,9 @@ public sealed class StyleFinishTests
 
         var first = Input();
         var second = Input();
-        var style = new VideoStyle { Name = "t", DrawStyle = DrawStyle.Watercolor, Finish = true };
-        RenderStyleBuilder.Apply(first, style);
-        RenderStyleBuilder.Apply(second, style);
+        var style = Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Watercolor, finish: true);
+        Styled.Render.Apply(first, style);
+        Styled.Render.Apply(second, style);
         RenderInputBuilder.ToJson(first).ShouldBe(RenderInputBuilder.ToJson(second), "the same video gets the same layer");
         first.Style!.Finish!.Steps.ShouldBeEmpty("watercolour has no boil");
         RenderFinishBuilder.Build(StyleFinish.None, "x").ShouldBeNull();

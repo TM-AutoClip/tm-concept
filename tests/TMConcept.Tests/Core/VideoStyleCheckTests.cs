@@ -13,10 +13,10 @@ public sealed class VideoStyleCheckTests
     private const string Ok = "window.__timelines = window.__timelines || {}; window.__timelines[\"concept\"] = gsap.timeline({ paused: true });\n";
 
     private static VideoStyle Style(bool subtitles = true, bool progressBar = false, string font = VideoFonts.DefaultId) =>
-        new() { Name = "t", Subtitles = subtitles, ProgressBar = progressBar, FontId = font, PaletteId = VideoPalettes.DefaultId };
+        new() { Name = "t", Identity = { Subtitles = subtitles, ProgressBar = progressBar, FontId = font, PaletteId = VideoPalettes.DefaultId } };
 
     private static IReadOnlyList<string> Findings(string line, VideoStyle? style = null, string language = ContentLanguages.English) =>
-        VideoStyleCheck.Check(Ok + line + "\n", style ?? Style(), language).Findings;
+        Styled.StyleCheck.Check(Ok + line + "\n", (style ?? Style()).Identity, language).Findings;
 
     [Theory]
     [InlineData("const progressBar = document.createElement(\"div\");")]
@@ -67,18 +67,18 @@ public sealed class VideoStyleCheckTests
     public void ABarGrownOverTheVideosLengthKeptInANameIsRejected()
     {
         // HyperFrames: the length in a variable first, the bar on a later line.
-        var named = VideoStyleCheck.Check(Ok + "const total = INPUT.durationSeconds;\ntl.to(line, {width: \"100%\", duration: total}, 0);\n", Style(),
+        var named = Styled.StyleCheck.Check(Ok + "const total = INPUT.durationSeconds;\ntl.to(line, {width: \"100%\", duration: total}, 0);\n", Style().Identity,
             ContentLanguages.English).Findings;
         named.ShouldHaveSingleItem().ShouldStartWith("line 3:");
 
         // Remotion: the length from useVideoConfig, destructured (also under another name).
-        VideoStyleCheck.Check(Ok + "const {fps, durationInFrames: all} = useVideoConfig();\nconst bar = <div style={{width: (frame / all) * 1080}} />;\n", Style(),
+        Styled.StyleCheck.Check(Ok + "const {fps, durationInFrames: all} = useVideoConfig();\nconst bar = <div style={{width: (frame / all) * 1080}} />;\n", Style().Identity,
             ContentLanguages.English).Findings.ShouldHaveSingleItem().ShouldStartWith("line 3:");
-        VideoStyleCheck.Check(Ok + "const {durationSeconds} = input;\nbar.style.width = (t / durationSeconds * 100) + \"%\";\n", Style(),
+        Styled.StyleCheck.Check(Ok + "const {durationSeconds} = input;\nbar.style.width = (t / durationSeconds * 100) + \"%\";\n", Style().Identity,
             ContentLanguages.English).Findings.ShouldHaveSingleItem();
 
         // The same name used for a background drift is not a bar.
-        VideoStyleCheck.Check(Ok + "const total = INPUT.durationSeconds;\ntl.to(bg, {x: -40, duration: total}, 0);\n", Style(), ContentLanguages.English)
+        Styled.StyleCheck.Check(Ok + "const total = INPUT.durationSeconds;\ntl.to(bg, {x: -40, duration: total}, 0);\n", Style().Identity, ContentLanguages.English)
             .Findings.ShouldBeEmpty();
     }
 
@@ -137,11 +137,11 @@ public sealed class VideoStyleCheckTests
     [Fact]
     public void ColoursOutsideThePaletteAreReplacedByTheNearestTokenWithoutAFinding()
     {
-        var palette = VideoStyleRules.Palette(Style());
+        var palette = Styled.Resolver.Palette(Style().Identity);
         var code = Ok + "root.style.background = \"#000\";\nbox.style.color = \"#FF0000\";\nshade.style.background = \"rgba(0, 0, 0, 0.5)\";\n" +
             "keep.style.color = \"#ffb224\"; white.style.color = \"#fff\";\nlive.style.color = `rgb(${r}, 0, 0)`;\nconst el = document.querySelector(\"#root\");\n";
 
-        var result = VideoStyleCheck.Check(code, Style(), ContentLanguages.English);
+        var result = Styled.StyleCheck.Check(code, Style().Identity, ContentLanguages.English);
 
         result.Findings.ShouldBeEmpty();
         result.Code.ShouldContain("root.style.background = \"#0B1633\";", customMessage: "black becomes the background token");
@@ -153,13 +153,13 @@ public sealed class VideoStyleCheckTests
         result.Code.ShouldContain("querySelector(\"#root\")");
         result.Fixes.Count.ShouldBe(3);
         result.Fixes[0].ShouldBe("#000 → #0B1633 (background)");
-        VideoStyleCheck.Check(code, Style(), ContentLanguages.English).Code.ShouldBe(result.Code, "deterministic");
+        Styled.StyleCheck.Check(code, Style().Identity, ContentLanguages.English).Code.ShouldBe(result.Code, "deterministic");
     }
 
     [Fact]
     public void TheFixedCodeStillPassesTheSafetyCheck()
     {
-        var result = VideoStyleCheck.Check(Ok + "box.style.color = \"#123456\";\n", Style(), ContentLanguages.English);
+        var result = Styled.StyleCheck.Check(Ok + "box.style.color = \"#123456\";\n", Style().Identity, ContentLanguages.English);
 
         TMConcept.Core.Engines.EngineCodeCheck.Check(TMConcept.Core.Engines.EngineKind.HyperFrames, result.Code).ShouldBeEmpty();
         result.Code.ShouldNotContain("#123456");

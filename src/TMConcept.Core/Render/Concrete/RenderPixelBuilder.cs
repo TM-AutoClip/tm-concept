@@ -27,7 +27,7 @@ public static class RenderPixelBuilder
     /// The layer for <paramref name="style"/> on a <paramref name="width"/> × <paramref name="height"/> frame; <c>null</c> for every style but
     /// <see cref="DrawStyle.PixelArt"/> (whatever its finishing: pixel art has none).
     /// </summary>
-    public static RenderPixel? For(VideoStyle? style, RenderColors colors, int width, int height)
+    public static RenderPixel? For(ILookSettings? style, RenderColors colors, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(colors);
         if (style is not { DrawStyle: DrawStyle.PixelArt })
