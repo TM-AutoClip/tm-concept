@@ -118,7 +118,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
         }
 
         lines.Add(new QualityCostLine(PipelineSteps.QualityCheck, check));
-        if (code is not null && engine is not null && Plans.PlanDrawer.Draws(engine.Kind, style))
+        if (code is not null && engine is not null && Plans.PlanDrawer.Draws(engine.Dialect, style))
         {
             // The repair's system text as the estimate always counted it: the motion and the tempo in effect, no style family, no music hint.
             var system = costs.Tokens(plans.System(new Plans.PlanPromptContext(motions.Of(style), tempos.Of(style), [])), ContentLanguages.English);

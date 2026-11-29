@@ -8,12 +8,12 @@ namespace TMConcept.Core.Scenes;
 /// through black that ffmpeg adds at the scene's start after the render, whatever the code drew. The first scene has no transition. A
 /// placeholder always wins over the plan's transition.</item>
 /// <item>The drawer's transition catalog (F1, 0.1.42; kept in the scene's plan, <see cref="Plans.RenderPlan.Transition"/>): the app's own
-/// list (<see cref="Catalog"/>), each with the energies it fits. Directional ones carry their direction in the name (<c>slide-left</c>: the
+/// list (one <see cref="ITransition"/> class each, read through <see cref="ITransitionCatalog"/> since S7), each with the energies it fits; the names here are what the plan JSON and the drawer spell. Directional ones carry their direction in the name (<c>slide-left</c>: the
 /// picture moves to the left). The numbers of the zoom-through (out 1 → 1.2 on power3.in, in 0.75 → 1 on expo.out, at most 10 px of blur)
 /// and the rule "the way a scene leaves is the way the next one enters, one direction in a film" follow ReelMimic's transition registry and
 /// motion doctrine (Apache-2.0: only the numbers and the rule, no code or template taken; <c>plan.js</c> draws them). The pixel art
 /// family (F13, 0.1.51: <see cref="Dissolve"/>, <see cref="Iris"/>, <see cref="Blocks"/>) is offered only to that style
-/// (<see cref="TransitionDefinition.StyleOnly"/>) and always shows the new scene over the old one, never a black frame between them.</item>
+/// (<see cref="ITransition.StyleOnly"/>) and always shows the new scene over the old one, never a black frame between them.</item>
 /// </list>
 /// </summary>
 public static class SceneTransitions
@@ -92,19 +92,4 @@ public static class SceneTransitions
 
     /// <summary>Seconds of a zoom-through, both halves (the old scene's before the start, the new one's after it).</summary>
     public const double ZoomThroughSeconds = 0.5;
-
-    /// <summary>The app's transition catalog, in the order the plan prompt lists them.</summary>
-    public static readonly IReadOnlyList<TransitionDefinition> Catalog =
-    [
-        new(Cut, false, [TransitionEnergy.Calm, TransitionEnergy.Medium, TransitionEnergy.High]),
-        new(Crossfade, false, [TransitionEnergy.Calm, TransitionEnergy.Medium]),
-        new(BlurDissolve, false, [TransitionEnergy.Calm, TransitionEnergy.Medium]),
-        new(Slide, true, [TransitionEnergy.Calm, TransitionEnergy.Medium, TransitionEnergy.High]),
-        new(Wipe, true, [TransitionEnergy.Medium, TransitionEnergy.High]),
-        new(Push, true, [TransitionEnergy.Medium, TransitionEnergy.High]),
-        new(ZoomThrough, false, [TransitionEnergy.High]),
-        new(Dissolve, false, [TransitionEnergy.Calm, TransitionEnergy.Medium, TransitionEnergy.High], StyleOnly: true),
-        new(Iris, false, [TransitionEnergy.Medium, TransitionEnergy.High], StyleOnly: true),
-        new(Blocks, true, [TransitionEnergy.Medium, TransitionEnergy.High], StyleOnly: true),
-    ];
 }

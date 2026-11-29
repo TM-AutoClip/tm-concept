@@ -20,7 +20,7 @@ namespace TMConcept.Core.Videos;
 /// a retry does not pay for them again. A failure of a chosen image step stops the video before the code call.
 /// </summary>
 public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IAppPaths paths, IGpuCoordinator gpu,
-    QualityStep quality, ILogger<SceneImageMaker> logger) : ISceneImageMaker
+    QualityStep quality, Styles.IDrawStyleCatalog styles, ILogger<SceneImageMaker> logger) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -67,6 +67,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         // Prompts and images of this concept are kept until its video is made: a retry after a later failure reuses them.
         var drawStyle = job.Options.Settings?.DrawStyle;
+        var choose = Chooses(drawStyle);
         var character = QualityRules.Reviews(job.Options.Settings);
         var cache = Path.Combine(SceneImageRoot(job.Concept.Id), CacheKey(job.Profile.Name, imageModel.Model, width, height, visuals, drawStyle, character));
         Directory.CreateDirectory(cache);
@@ -77,7 +78,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         {
             prompts = kept;
             logger.LogInformation("Scene image prompts reused from an earlier attempt");
-            if (drawStyle is Styles.DrawStyle.Auto && File.Exists(styleFile))
+            if (choose && File.Exists(styleFile))
             {
                 Choose(job.Options, await File.ReadAllTextAsync(styleFile, cancellationToken).ConfigureAwait(false));
             }
@@ -94,7 +95,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             }
 
             await File.WriteAllLinesAsync(promptFile, prompts.Select(p => p.ReplaceLineEndings(" ")), cancellationToken).ConfigureAwait(false);
-            if (drawStyle is Styles.DrawStyle.Auto)
+            if (choose)
             {
                 await File.WriteAllTextAsync(styleFile, chosen, cancellationToken).ConfigureAwait(false);
                 Choose(job.Options, chosen);
@@ -291,7 +292,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         Styles.DrawStyle? drawStyle, bool character, VideoStepProgress steps, Guid id, CancellationToken cancellationToken)
     {
         var promptModel = job.CodeModel;
-        var choose = drawStyle is Styles.DrawStyle.Auto;
+        var choose = Chooses(drawStyle);
         var chat = chats.Create(promptModel.Model, promptModel.Key.Secret);
         async Task<string> AskAsync(string user, CancellationToken token)
         {
@@ -365,11 +366,14 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
     }
 
     /// <summary>The style an answer chose: a preset's key, or the model's own words.</summary>
-    private static string StyleWords(string answer)
+    private string StyleWords(string answer)
     {
         var (preset, words) = ImagePromptBuilder.ReadStyle(answer);
-        return preset is { } chosen ? Styles.DrawStyles.Of(chosen).Key : words;
+        return preset is { } chosen ? styles.Of(chosen).Key : words;
     }
+
+    /// <summary>Whether the image prompt call chooses the style of this video (S7: a style chosen per video, "AI chooses").</summary>
+    private bool Chooses(Styles.DrawStyle? drawStyle) => drawStyle is { } style && styles.Of(style).ChosenPerVideo;
 
     /// <summary>
     /// Keeps the style chosen for a video whose look has none with this video's settings (0.1.32; S1: as the run's own result,
@@ -383,7 +387,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             return;
         }
 
-        if (Styles.DrawStyles.FindKey(chosen) is { } preset)
+        if (styles.FindKey(chosen) is { } preset)
         {
             options.Settings = settings.WithRun(new Styles.RunLook { Preset = preset.Style });
             logger.LogInformation("The style chosen for this video: {Style}", preset.Key);

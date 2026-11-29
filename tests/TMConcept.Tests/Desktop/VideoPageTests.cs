@@ -1786,6 +1786,8 @@ public sealed class VideoPageTests
 
         public EngineKind Kind { get; init; } = EngineKind.HyperFrames;
 
+        public IEngineDialect Dialect => Styled.Dialect(Kind);
+
         public string Name { get; init; } = "Fake";
 
         public int Renders { get; private set; }
@@ -1809,7 +1811,7 @@ public sealed class VideoPageTests
 
         public void WriteProject(EngineRenderRequest request)
         {
-            var findings = EngineCodeCheck.Check(Kind, request.Code);
+            var findings = EngineCodeCheck.Check(Dialect, request.Code);
             if (findings.Count > 0)
             {
                 throw new EngineException("rejected") { Code = "check", Findings = findings };

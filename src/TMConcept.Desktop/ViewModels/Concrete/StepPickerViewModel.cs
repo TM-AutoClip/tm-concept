@@ -1069,7 +1069,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         var options = new StepOptions
         {
             Effort = row.Effort?.Value ?? string.Empty,
-            Engine = row.Engine?.Kind ?? EngineKind.HyperFrames,
+            Engine = row.Engine?.Kind ?? StepOptions.DefaultEngine,
             Voice = row.Voice?.Value ?? string.Empty,
             Speed = (double)Math.Clamp(row.Speed ?? 1, (decimal)ProfileLimits.SpeedMin, (decimal)ProfileLimits.SpeedMax),
         };
@@ -1086,7 +1086,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
             case StepOptionKind.None when row.Step.Optional:
                 choice.Provider = ModelProviders.Off;
                 return choice;
-            case StepOptionKind.None when row.IsEngineStep && options.Engine != EngineKind.HyperFrames:
+            case StepOptionKind.None when row.IsEngineStep && options.Engine != StepOptions.DefaultEngine:
                 // No code model yet, but an engine other than the default: the engine choice is kept.
                 return choice;
             default:

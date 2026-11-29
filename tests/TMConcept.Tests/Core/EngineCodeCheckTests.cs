@@ -20,8 +20,8 @@ public sealed class EngineCodeCheckTests
     [Fact]
     public void CleanCodePasses()
     {
-        EngineCodeCheck.Check(EngineKind.HyperFrames, HyperFramesOk).ShouldBeEmpty();
-        EngineCodeCheck.Check(EngineKind.Remotion, RemotionOk).ShouldBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, HyperFramesOk).ShouldBeEmpty();
+        EngineCodeCheck.Check(Styled.Remotion, RemotionOk).ShouldBeEmpty();
     }
 
     [Theory]
@@ -41,7 +41,7 @@ public sealed class EngineCodeCheckTests
     [InlineData("parent.postMessage(1);")]
     [InlineData("const m = await import('node:fs');")]
     public void ForbiddenPatternsAreFound(string line) =>
-        EngineCodeCheck.Check(EngineKind.HyperFrames, HyperFramesOk + line).ShouldNotBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, HyperFramesOk + line).ShouldNotBeEmpty();
 
     [Theory]
     [InlineData("function pulse(node: HTMLElement) { return node; }")]
@@ -50,34 +50,34 @@ public sealed class EngineCodeCheckTests
     [InlineData("let top = 0; top = top + 4;")]
     [InlineData("const sep = ' \\u2014 ' + '\\u00b7' + '\\xb7';")]
     public void OrdinaryDrawingCodePasses(string line) =>
-        EngineCodeCheck.Check(EngineKind.HyperFrames, HyperFramesOk + line + "\n").ShouldBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, HyperFramesOk + line + "\n").ShouldBeEmpty();
 
     [Fact]
     public void ATypeScriptAnnotationNamedNodePassesInRevideo()
     {
         const string code = "import {makeScene2D, Rect} from '@revideo/2d';\nexport default makeScene2D('scene', function* (view) {\n  const grow = (node: Rect) => node.width(100, 1);\n});\n";
-        EngineCodeCheck.Check(EngineKind.Revideo, code).ShouldBeEmpty();
+        EngineCodeCheck.Check(Styled.Revideo, code).ShouldBeEmpty();
     }
 
     [Fact]
     public void ImportsOutsideTheAllowListAreFound()
     {
         var code = RemotionOk + "import secret from '../../data/settings.json';\n";
-        EngineCodeCheck.Check(EngineKind.Remotion, code).ShouldContain(f => f.Contains("../../data/settings.json", StringComparison.Ordinal));
-        EngineCodeCheck.Check(EngineKind.Remotion, "a; import x from/**/'fs';\n" + RemotionOk).ShouldNotBeEmpty();
+        EngineCodeCheck.Check(Styled.Remotion, code).ShouldContain(f => f.Contains("../../data/settings.json", StringComparison.Ordinal));
+        EngineCodeCheck.Check(Styled.Remotion, "a; import x from/**/'fs';\n" + RemotionOk).ShouldNotBeEmpty();
     }
 
     [Fact]
     public void HyperFramesCodeHasNoModules() =>
-        EngineCodeCheck.Check(EngineKind.HyperFrames, "export const a = 1;\n" + HyperFramesOk).ShouldNotBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, "export const a = 1;\n" + HyperFramesOk).ShouldNotBeEmpty();
 
     [Fact]
     public void MissingRequiredExportIsFound() =>
-        EngineCodeCheck.Check(EngineKind.Revideo, "import {makeScene2D} from '@revideo/2d';\n").ShouldContain(f => f.StartsWith("Required", StringComparison.Ordinal));
+        EngineCodeCheck.Check(Styled.Revideo, "import {makeScene2D} from '@revideo/2d';\n").ShouldContain(f => f.StartsWith("Required", StringComparison.Ordinal));
 
     [Fact]
     public void SvgNamespaceIsAllowed() =>
-        EngineCodeCheck.Check(EngineKind.HyperFrames, "document.createElementNS('" + EngineCodeCheck.SvgNamespace + "', 'svg');\n" + HyperFramesOk).ShouldBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, "document.createElementNS('" + EngineCodeCheck.SvgNamespace + "', 'svg');\n" + HyperFramesOk).ShouldBeEmpty();
 
     [Fact]
     public void ExtractCodeTakesTheFirstFence() =>
@@ -87,8 +87,8 @@ public sealed class EngineCodeCheckTests
     [Fact]
     public void PiecedSvgNamespaceAndMarkupParsingAreRefused()
     {
-        EngineCodeCheck.Check(EngineKind.HyperFrames, HyperFramesOk + "var NS = [\"http:\", \"\", \"www.w3.org\", \"2000\", \"svg\"].join(\"/\");").ShouldNotBeEmpty();
-        EngineCodeCheck.Check(EngineKind.HyperFrames, HyperFramesOk + "var d = new DOMParser().parseFromString(\"<svg></svg>\", \"text/html\");").ShouldNotBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, HyperFramesOk + "var NS = [\"http:\", \"\", \"www.w3.org\", \"2000\", \"svg\"].join(\"/\");").ShouldNotBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, HyperFramesOk + "var d = new DOMParser().parseFromString(\"<svg></svg>\", \"text/html\");").ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class EngineCodeCheckTests
     [InlineData("// see https://gsap.com for easing")]
     public void RefusedNamesAndAddressesInCommentsAreStillFound(string line) =>
         // Strict on purpose: comments are not skipped (telling them from strings needs a parser); the prompt asks for clean comments instead.
-        EngineCodeCheck.Check(EngineKind.HyperFrames, HyperFramesOk + line + "\n").ShouldNotBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, HyperFramesOk + line + "\n").ShouldNotBeEmpty();
 
     [Fact]
     public void ALocalCodeModelGetsTheChecklistAndItsRepairNamesTheFixAndAFileThatPasses()
@@ -120,16 +120,16 @@ public sealed class EngineCodeCheckTests
         var local = Styled.CodePrompt.System(engine, true, null, "en", local: true);
         local.ShouldContain("Checklist before you answer");
         local.ShouldContain("One statement per line");
-        local.ShouldContain(EngineCodeCheck.RequiredExport(EngineKind.HyperFrames).Description);
+        local.ShouldContain(Styled.HyperFrames.RequiredExportDescription);
 
-        var findings = EngineCodeCheck.Check(EngineKind.HyperFrames, "(function(){const t={};document.body.innerHTML=\"<b>x</b>\";})();");
+        var findings = EngineCodeCheck.Check(Styled.HyperFrames, "(function(){const t={};document.body.innerHTML=\"<b>x</b>\";})();");
         findings.ShouldContain(f => f.Contains("HTML injection", StringComparison.Ordinal));
         findings.ShouldContain(f => f.StartsWith("Required structure missing", StringComparison.Ordinal));
         var repair = VideoCodePrompt.Repair(engine, "x", findings);
         repair.ShouldContain("Fix: create every element with document.createElement and set its text with element.textContent");
         repair.ShouldContain("Fix: write exactly that structure into the file");
         repair.ShouldContain(engine.SampleCode.Trim());
-        EngineCodeCheck.Check(EngineKind.HyperFrames, engine.SampleCode).ShouldBeEmpty("the file the repair shows passes");
+        EngineCodeCheck.Check(Styled.HyperFrames, engine.SampleCode).ShouldBeEmpty("the file the repair shows passes");
     }
 
     [Theory]
@@ -140,7 +140,7 @@ public sealed class EngineCodeCheckTests
         using var paths = new TempPaths();
         var engine = HyperFrames(paths);
 
-        EngineCodeCheck.Check(EngineKind.HyperFrames, engine.FallbackCode).ShouldBeEmpty();
+        EngineCodeCheck.Check(Styled.HyperFrames, engine.FallbackCode).ShouldBeEmpty();
         var style = new TMConcept.Core.Styles.VideoStyle { Name = "t", Identity = { Subtitles = subtitles } };
         var result = Styled.StyleCheck.Check(engine.FallbackCode, style.Identity, "en");
         result.Findings.ShouldBeEmpty();

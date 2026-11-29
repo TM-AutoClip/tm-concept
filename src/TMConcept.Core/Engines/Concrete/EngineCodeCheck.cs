@@ -16,7 +16,7 @@ namespace TMConcept.Core.Engines;
 /// </list>
 /// This is not the only defense: the HyperFrames page has a content security policy without network, the Remotion bundler resolves only
 /// inside the work folder and the engine packages, Revideo's browser gets a dead proxy, and engine processes start without secrets in their
-/// environment.
+/// environment. What differs between engines (imports, the required structure) is the engine's own <see cref="IEngineDialect"/> (S7).
 /// </summary>
 public static partial class EngineCodeCheck
 {
@@ -54,28 +54,13 @@ public static partial class EngineCodeCheck
     ];
 
     /// <summary>
-    /// Allowed imports of an engine (exact name, or a prefix ending with '/'): its packages, the skeleton's <c>./input</c> type and the app's
-    /// template helpers <c>./tm</c> (0.1.19; an app file the model cannot change).
+    /// Findings (empty = passed). Each finding: line number, reason and the start of the line. The imports are allow-listed by
+    /// <paramref name="engine"/>'s <see cref="IEngineDialect.AllowedImports"/> (0.1.19: also the app's template helpers <c>./tm</c>, an app
+    /// file the model cannot change), the required structure is its <see cref="IEngineDialect.RequiredExport"/>.
     /// </summary>
-    public static IReadOnlyList<string> AllowedImports(EngineKind engine) => engine switch
+    public static IReadOnlyList<string> Check(IEngineDialect engine, string? code)
     {
-        EngineKind.Remotion => ["remotion", "react", "./input", "./tm"],
-        EngineKind.Revideo => ["@revideo/2d", "@revideo/core", "./input", "./tm"],
-        _ => [],
-    };
-
-    /// <summary>The structure the skeleton calls (the code must contain it).</summary>
-    public static (Regex Pattern, string Description) RequiredExport(EngineKind engine) => engine switch
-    {
-        EngineKind.Remotion => (RemotionScene(), "export const Scene (or export function Scene)"),
-        EngineKind.Revideo => (RevideoScene(), "export default makeScene2D('scene', function* (view) { … })"),
-        EngineKind.HyperFrames => (HyperFramesTimeline(), "window.__timelines[\"concept\"] = <GSAP timeline>"),
-        _ => throw new ArgumentOutOfRangeException(nameof(engine)),
-    };
-
-    /// <summary>Findings (empty = passed). Each finding: line number, reason and the start of the line.</summary>
-    public static IReadOnlyList<string> Check(EngineKind engine, string? code)
-    {
+        ArgumentNullException.ThrowIfNull(engine);
         if (string.IsNullOrWhiteSpace(code))
         {
             return ["The code is empty."];
@@ -110,7 +95,7 @@ public static partial class EngineCodeCheck
             }
         }
 
-        var allowed = AllowedImports(engine);
+        var allowed = engine.AllowedImports;
         foreach (Match match in Import().Matches(code))
         {
             var module = match.Groups[2].Value;
@@ -128,10 +113,9 @@ public static partial class EngineCodeCheck
             findings.Add("Module syntax (import / export) is not allowed: this engine's code is a plain script.");
         }
 
-        var (required, description) = RequiredExport(engine);
-        if (!required.IsMatch(code))
+        if (!engine.RequiredExport.IsMatch(code))
         {
-            findings.Add($"Required structure missing: {description}.");
+            findings.Add($"Required structure missing: {engine.RequiredExportDescription}.");
         }
 
         return findings;
@@ -183,14 +167,6 @@ public static partial class EngineCodeCheck
     [GeneratedRegex(@"\\x([0-9a-fA-F]{2})|\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})")]
     private static partial Regex AsciiEscape();
 
-    [GeneratedRegex(@"\bexport\s+(?:const|function)\s+Scene\b")]
-    private static partial Regex RemotionScene();
-
-    [GeneratedRegex(@"window\.__timelines\s*\[\s*[""']concept[""']\s*\]\s*=")]
-    private static partial Regex HyperFramesTimeline();
-
-    [GeneratedRegex(@"\bexport\s+default\s+makeScene2D\s*\(")]
-    private static partial Regex RevideoScene();
 
     [GeneratedRegex(@"^\s*(?:import|export)\b", RegexOptions.Multiline)]
     private static partial Regex ModuleSyntax();

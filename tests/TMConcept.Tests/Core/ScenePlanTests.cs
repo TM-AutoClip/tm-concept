@@ -115,7 +115,7 @@ public sealed class ScenePlanTests
     [Fact]
     public void TheDrawerPassesTheSafetyCheckAndTheWorldMapIsWrittenOnlyForMapScenes()
     {
-        EngineCodeCheck.Check(EngineKind.HyperFrames, PlanDrawer.Code).ShouldBeEmpty("the drawer is written through the same check as a model's code");
+        EngineCodeCheck.Check(Styled.HyperFrames, PlanDrawer.Code).ShouldBeEmpty("the drawer is written through the same check as a model's code");
         PlanDrawer.IsDrawer(PlanDrawer.Code).ShouldBeTrue();
         PlanDrawer.IsDrawer("window.x = 1;").ShouldBeFalse();
         var world = PlanDrawer.WorldScript;
@@ -127,10 +127,10 @@ public sealed class ScenePlanTests
             countries.EnumerateArray().ShouldContain(c => c.GetProperty("c").GetString() == "TUR");
         }
 
-        PlanDrawer.Draws(EngineKind.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeTrue();
-        PlanDrawer.Draws(EngineKind.Remotion, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeFalse("the drawer is a HyperFrames page");
-        PlanDrawer.Draws(EngineKind.HyperFrames, new VideoStyle().Production).ShouldBeFalse("a template saved before keeps the model's code");
-        PlanDrawer.Draws(EngineKind.HyperFrames, null).ShouldBeFalse("the drawer stands on the template helper");
+        PlanDrawer.Draws(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeTrue();
+        PlanDrawer.Draws(Styled.Remotion, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeFalse("the drawer is a HyperFrames page");
+        PlanDrawer.Draws(Styled.HyperFrames, new VideoStyle().Production).ShouldBeFalse("a template saved before keeps the model's code");
+        PlanDrawer.Draws(Styled.HyperFrames, null).ShouldBeFalse("the drawer stands on the template helper");
 
         var input = new RenderInput { Width = 1080, Height = 1920, Scenes = [new RenderScene { Number = 1, Plan = new RenderPlan { Base = PlanBases.Diagram } }] };
         HyperFramesEngine.IndexHtml(input).ShouldNotContain(PlanDrawer.WorldFile);

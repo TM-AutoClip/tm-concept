@@ -39,7 +39,7 @@ public sealed class SaveVideoStep(VideoAssembler assembler, IConceptStore concep
             options, engine.Name, job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
             voice is not null ? voice.Model.Provider + "/" + voice.Model.Id + ":" + voice.Voice : string.Empty,
             imageModel is not null ? imageModel.Model.Provider + "/" + imageModel.Model.Id : run.Choices.ImagesOn ? options.Images : string.Empty,
-            Plans.PlanDrawer.Draws(engine.Kind, options.Settings) ? "plan-" + Plans.PlanPrompt.Version : VideoCodePrompt.Version, run.Warnings,
+            Plans.PlanDrawer.Draws(engine.Dialect, options.Settings) ? "plan-" + Plans.PlanPrompt.Version : VideoCodePrompt.Version, run.Warnings,
             run.Steps.Spent, await ConceptShareAsync(job.Concept, run.Id).ConfigureAwait(false), run.Watch)
         {
             // Each scene's text with its placeholders and the transition into it: a new version is edited from this.

@@ -25,9 +25,11 @@ public static class WordHighlight
     public static int GrowPercent(IVideoSettings? style) =>
         style is { Subtitles: true, WordHighlight: true } && Grows(style.DrawStyle) ? Grow : 100;
 
-    /// <summary>Whether the highlight of <paramref name="drawStyle"/> grows the word (the bold cartoon looks).</summary>
-    public static bool Grows(DrawStyle drawStyle) =>
-        drawStyle is DrawStyle.Flat or DrawStyle.Cartoon or DrawStyle.StickFigure or DrawStyle.Infographic or DrawStyle.Auto;
+    /// <summary>
+    /// Whether the highlight of <paramref name="drawStyle"/> grows the word (the bold cartoon looks; S7: the style's own
+    /// <see cref="DrawStyleDefinition.HighlightGrows"/>).
+    /// </summary>
+    public static bool Grows(DrawStyle drawStyle) => DrawStyles.Of(drawStyle).HighlightGrows;
 
     /// <summary>
     /// The steps of <paramref name="cue"/>: each word's time range and the cue's text with that word highlighted (<paramref name="on"/> before
@@ -83,13 +85,15 @@ public static class WordHighlight
         var accent = StyleOverlay.Tag(palette.Accent);
         var text = StyleOverlay.Tag(palette.Text);
         var outline = "&H" + edge.Outline[4..] + "&";
-        return style.DrawStyle switch
+        var look = DrawStyles.Of(style.DrawStyle);
+        if (look.HighlightGlows)
         {
-            DrawStyle.Neon or DrawStyle.Hologram or DrawStyle.Terminal => ($@"{{\1c{accent}\3c{accent}\blur3}}", $@"{{\1c{text}\3c{outline}\blur0}}"),
-            var draw when Grows(draw) =>
-                (string.Create(c, $@"{{\1c{accent}\fscx{Grow}\fscy{Grow}}}"), $@"{{\1c{text}\fscx100\fscy100}}"),
-            _ => ($@"{{\1c{accent}}}", $@"{{\1c{text}}}"),
-        };
+            return ($@"{{\1c{accent}\3c{accent}\blur3}}", $@"{{\1c{text}\3c{outline}\blur0}}");
+        }
+
+        return look.HighlightGrows
+            ? (string.Create(c, $@"{{\1c{accent}\fscx{Grow}\fscy{Grow}}}"), $@"{{\1c{text}\fscx100\fscy100}}")
+            : ($@"{{\1c{accent}}}", $@"{{\1c{text}}}");
     }
 
     private static string Text(IReadOnlyList<string[]> lines, int highlighted, string on, string off)

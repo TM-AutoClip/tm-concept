@@ -35,9 +35,10 @@ public static class MarkerCatalog
         Pace(Slow, T("[yavaş]", "[slow]"), T("sonrası daha yavaş okunur", "what follows is read slower"), SlowSpeed),
         Pace(Fast, T("[hızlı]", "[fast]"), T("sonrası daha hızlı okunur", "what follows is read faster"), FastSpeed),
         Pace("normal-speed", T("[normal hız]", "[normal speed]"), T("sesin kendi hızına dön", "back to the voice's own speed"), 1),
-        Transition("hard-cut", T("[sert geçiş]", "[hard cut]"), T("video koduna ani kesme diye söylenir", "passed on to the video code as a sudden cut"), SceneTransitions.Cut),
+        Transition("hard-cut", T("[sert geçiş]", "[hard cut]"), T("video koduna ani kesme diye söylenir", "passed on to the video code as a sudden cut"), SceneTransitions.Cut,
+            "hard cut"),
         Transition("soft-transition", T("[yumuşak geçiş]", "[soft transition]"), T("sahneye kısa bir kararmayla geçilir", "the scene starts after a short fade through black"),
-            SceneTransitions.Fade),
+            SceneTransitions.Fade, "fade"),
         Delivery(Speech.SpeechDeliveries.Excited, T("[heyecanlı]", "[excited]")),
         Delivery(Speech.SpeechDeliveries.Calm, T("[sakin]", "[calm]")),
         Delivery(Speech.SpeechDeliveries.Sad, T("[hüzünlü]", "[sad]")),
@@ -50,6 +51,10 @@ public static class MarkerCatalog
 
     /// <summary>The markers of one kind.</summary>
     public static IReadOnlyList<Marker> Of(MarkerKind kind) => All.Where(m => m.Kind == kind).ToList();
+
+    /// <summary>The transition placeholder of a scene's <c>transition</c> value (<see cref="Marker.Transition"/>); null for none.</summary>
+    public static Marker? OfTransition(string? transition) =>
+        string.IsNullOrEmpty(transition) ? null : All.FirstOrDefault(m => m.Kind == MarkerKind.Transition && m.Transition == transition);
 
     private static LocalizedText T(string tr, string en) => new() { Tr = tr, En = en };
 
@@ -65,6 +70,6 @@ public static class MarkerCatalog
             Delivery = delivery,
         };
 
-    private static Marker Transition(string id, LocalizedText token, LocalizedText hint, string transition) =>
-        new(id, MarkerKind.Transition, token, hint) { Transition = transition };
+    private static Marker Transition(string id, LocalizedText token, LocalizedText hint, string transition, string codeWords) =>
+        new(id, MarkerKind.Transition, token, hint) { Transition = transition, CodeWords = codeWords };
 }

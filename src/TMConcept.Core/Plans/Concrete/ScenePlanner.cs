@@ -16,7 +16,8 @@ namespace TMConcept.Core.Plans;
 /// sentences (<see cref="PlanTiming"/>). The transitions, eases and drifts are settled without a call (<see cref="PlanMotion"/>, 0.1.42). A plan that still does not fit after the repair is used as far as it goes: a scene without a plan
 /// shows its picture or its title (never a stopped video for an overlay). Every call is counted.
 /// </summary>
-public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs, IPlanPrompt prompt, IPlanReader reader, ILogger<ScenePlanner> logger)
+public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs, IPlanPrompt prompt, IPlanReader reader,
+    Scenes.ITransitionCatalog transitions, ILogger<ScenePlanner> logger)
 {
     /// <summary>Plans every scene of <paramref name="request"/>'s input (sets <see cref="Render.RenderScene.Plan"/>); returns the scenes without a plan of their own.</summary>
     public async Task<int> PlanAsync(PlanRequest request, VideoStepProgress steps, CancellationToken cancellationToken) =>
@@ -114,7 +115,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         }
 
         var cleaned = reader.Clean(items, scenes.Select(s => s.Sentences.Count).ToList(), input.Scenes.Select(s => s.Image.Length > 0).ToList());
-        PlanMotion.Apply(cleaned, input.Scenes.Select(s => s.Transition).ToList(), context.Tempo, context.StyleFamilies, context.Target);
+        PlanMotion.Apply(cleaned, input.Scenes.Select(s => s.Transition).ToList(), context.Tempo, transitions, context.StyleFamilies, context.Target);
         steps.Report(VideoStepKind.Code, 0.7);
         if (request.PointsModel is { } points)
         {

@@ -13,7 +13,7 @@ public sealed class PlanNotesCostLine(IVideoCodeCost code) : IVideoCostLine
     public Costs.CostEstimate Estimate(VideoCostInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.Code is null || input.Engine is null || !Plans.PlanDrawer.Draws(input.Engine.Kind, input.Style) || input.Style is not { PlanReview: true })
+        if (input.Code is null || input.Engine is null || !Plans.PlanDrawer.Draws(input.Engine.Dialect, input.Style) || input.Style is not { PlanReview: true })
         {
             return Costs.CostEstimate.Zero;
         }

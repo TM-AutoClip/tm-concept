@@ -99,6 +99,22 @@ public static class DesktopServices
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.LivelyMotion>();
         services.AddSingleton<Core.Styles.IMotionCatalog, Core.Styles.MotionCatalog>();
         services.AddSingleton<Core.References.IReferenceTempoMapper, Core.References.ReferenceTempoMapper>();
+
+        // S7 (code layout report, B17 + B18): one class per scene transition (a new transition is a new registration here) and the drawing
+        // styles with the look in effect resolved in one place.
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.CutTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.CrossfadeTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.BlurDissolveTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.SlideTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.WipeTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.PushTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.ZoomThroughTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.DissolveTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.IrisTransition>();
+        services.AddSingleton<Core.Scenes.ITransition, Core.Scenes.BlocksTransition>();
+        services.AddSingleton<Core.Scenes.ITransitionCatalog, Core.Scenes.TransitionCatalog>();
+        services.AddSingleton<Core.Styles.IDrawStyleCatalog, Core.Styles.DrawStyleCatalog>();
+        services.AddSingleton<Core.Styles.ILookResolver, Core.Styles.LookResolver>();
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.BackgroundShareRule>();
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.RepeatedShotRule>();
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.BeatsPerSentenceRule>();

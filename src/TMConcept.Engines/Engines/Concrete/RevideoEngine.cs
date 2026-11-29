@@ -20,7 +20,7 @@ public sealed class RevideoEngine(IAppPaths paths, IToolLocator tools, ChromeLoc
     private static readonly string Renderer = Path.Combine("node_modules", "@revideo", "renderer", "package.json");
 
     /// <inheritdoc />
-    public override EngineKind Kind => EngineKind.Revideo;
+    public override IEngineDialect Dialect { get; } = new RevideoDialect();
 
     /// <inheritdoc />
     public override string Name => "Revideo";

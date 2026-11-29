@@ -23,7 +23,7 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
     private static readonly string Gsap = Path.Combine("node_modules", "gsap", "dist", "gsap.min.js");
 
     /// <inheritdoc />
-    public override EngineKind Kind => EngineKind.HyperFrames;
+    public override IEngineDialect Dialect { get; } = new HyperFramesDialect();
 
     /// <inheritdoc />
     public override string Name => "HyperFrames";

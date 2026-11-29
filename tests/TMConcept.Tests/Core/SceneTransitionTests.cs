@@ -27,57 +27,57 @@ public sealed class SceneTransitionTests
         Styled.Tempos.Of(NarrationTempo.Natural).Energy.ShouldBe(TransitionEnergy.Medium);
         Styled.Tempos.Of(NarrationTempo.Tight).Energy.ShouldBe(TransitionEnergy.High);
 
-        var calm = TransitionCatalog.Names(TransitionEnergy.Calm);
+        var calm = Styled.Transitions.Names(TransitionEnergy.Calm);
         calm.ShouldContain(SceneTransitions.Crossfade);
         calm.ShouldContain("slide-left");
         calm.ShouldNotContain("push-left");
         calm.ShouldNotContain(SceneTransitions.ZoomThrough);
-        var high = TransitionCatalog.Names(TransitionEnergy.High);
+        var high = Styled.Transitions.Names(TransitionEnergy.High);
         high.ShouldContain(SceneTransitions.ZoomThrough);
         high.ShouldContain("push-down");
         high.ShouldNotContain(SceneTransitions.Crossfade);
 
-        TransitionCatalog.Find("Push-Up").ShouldNotBeNull().Direction.ShouldBe(SceneTransitions.Up);
-        TransitionCatalog.Find("push").ShouldBeNull("a directional family needs its direction");
-        TransitionCatalog.Find("crossfade-left").ShouldBeNull("a family without direction takes none");
-        TransitionCatalog.Find("spin").ShouldBeNull();
-        TransitionCatalog.Seconds(SceneTransitions.Push, TransitionEnergy.High).ShouldBe(SceneTransitions.HighSeconds);
-        TransitionCatalog.Seconds(SceneTransitions.Slide, TransitionEnergy.Calm).ShouldBe(SceneTransitions.CalmSeconds);
-        TransitionCatalog.Seconds(SceneTransitions.Cut, TransitionEnergy.Medium).ShouldBe(0);
+        Styled.Transitions.Find("Push-Up").ShouldNotBeNull().Direction.ShouldBe(SceneTransitions.Up);
+        Styled.Transitions.Find("push").ShouldBeNull("a directional family needs its direction");
+        Styled.Transitions.Find("crossfade-left").ShouldBeNull("a family without direction takes none");
+        Styled.Transitions.Find("spin").ShouldBeNull();
+        Styled.Transitions.Seconds(SceneTransitions.Push, TransitionEnergy.High).ShouldBe(SceneTransitions.HighSeconds);
+        Styled.Transitions.Seconds(SceneTransitions.Slide, TransitionEnergy.Calm).ShouldBe(SceneTransitions.CalmSeconds);
+        Styled.Transitions.Seconds(SceneTransitions.Cut, TransitionEnergy.Medium).ShouldBe(0);
     }
 
     [Fact]
     public void ThePlansChoiceIsKeptWhenItFitsTheEnergyOtherwiseTheDefaultOfTheEnergyOrTheStyle()
     {
         var tight = Plans("", "zoom-through", "crossfade", "spin");
-        PlanMotion.Apply(tight, None(4), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
+        PlanMotion.Apply(tight, None(4), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, string.Empty);
         tight.Select(p => p.Plan.Transition).ShouldBe(["", "zoom-through", "push-left", "push-left"], "a calm crossfade does not fit a tight video");
         tight[1].Plan.TransitionSeconds.ShouldBe(SceneTransitions.ZoomThroughSeconds);
         tight[2].Plan.TransitionSeconds.ShouldBe(SceneTransitions.HighSeconds);
         tight[0].Plan.TransitionSeconds.ShouldBe(0, "the first scene has no transition");
 
         var natural = Plans("push-left", "", "crossfade");
-        PlanMotion.Apply(natural, None(3), Styled.Tempos.Of(NarrationTempo.Natural), string.Empty);
+        PlanMotion.Apply(natural, None(3), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, string.Empty);
         natural.Select(p => p.Plan.Transition).ShouldBe(["", "slide-left", "crossfade"]);
 
         var relaxed = Plans("", "zoom-through");
-        PlanMotion.Apply(relaxed, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), string.Empty);
+        PlanMotion.Apply(relaxed, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Styled.Transitions, string.Empty);
         relaxed[1].Plan.Transition.ShouldBe(SceneTransitions.Crossfade);
 
         // A style with a family uses only it (a terminal cuts, paper slides); a family that does not fit the energy leaves the tempo's own.
         var terminal = Plans("", "push-left", "zoom-through");
-        PlanMotion.Apply(terminal, None(3), Styled.Tempos.Of(NarrationTempo.Tight), DrawStyles.Of(DrawStyle.Terminal).Transition);
+        PlanMotion.Apply(terminal, None(3), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, DrawStyles.Of(DrawStyle.Terminal).Transition);
         terminal.Skip(1).Select(p => p.Plan.Transition).ShouldBe([SceneTransitions.Cut, SceneTransitions.Cut]);
         var paper = Plans("", "crossfade");
-        PlanMotion.Apply(paper, None(2), Styled.Tempos.Of(NarrationTempo.Natural), DrawStyles.Of(DrawStyle.PaperCut).Transition);
+        PlanMotion.Apply(paper, None(2), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, DrawStyles.Of(DrawStyle.PaperCut).Transition);
         paper[1].Plan.Transition.ShouldBe("slide-left");
         var board = Plans("", "");
-        PlanMotion.Apply(board, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), DrawStyles.Of(DrawStyle.Blueprint).Transition);
+        PlanMotion.Apply(board, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Styled.Transitions, DrawStyles.Of(DrawStyle.Blueprint).Transition);
         board[1].Plan.Transition.ShouldBe(SceneTransitions.Crossfade, "a wipe is not calm");
 
         // A placeholder of the text wins: its scene gets no transition of the plan.
         var asked = Plans("", "push-left", "push-left");
-        PlanMotion.Apply(asked, ["", SceneTransitions.Fade, ""], Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
+        PlanMotion.Apply(asked, ["", SceneTransitions.Fade, ""], Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, string.Empty);
         asked.Select(p => p.Plan.Transition).ShouldBe(["", "", "push-left"]);
     }
 
@@ -85,15 +85,15 @@ public sealed class SceneTransitionTests
     public void EveryDirectionalTransitionOfAFilmGoesTheOneDirection()
     {
         var plans = Plans("", "push-right", "slide-left", "wipe-right", "zoom-through");
-        PlanMotion.Apply(plans, None(5), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
+        PlanMotion.Apply(plans, None(5), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, string.Empty);
         plans.Select(p => p.Plan.Transition).ShouldBe(["", "push-right", "slide-right", "wipe-right", "zoom-through"],
             "the way a scene leaves is the way the next one enters");
 
-        PlanMotion.Direction(["slide-up", "push-down"]).ShouldBe(SceneTransitions.Up, "on a tie the first named wins");
-        PlanMotion.Direction(["crossfade", "", "spin-left"]).ShouldBe(SceneTransitions.Left, "the default direction");
+        PlanMotion.Direction(Styled.Transitions, ["slide-up", "push-down"]).ShouldBe(SceneTransitions.Up, "on a tie the first named wins");
+        PlanMotion.Direction(Styled.Transitions, ["crossfade", "", "spin-left"]).ShouldBe(SceneTransitions.Left, "the default direction");
 
         var defaults = Plans("", "", "");
-        PlanMotion.Apply(defaults, None(3), Styled.Tempos.Of(NarrationTempo.Natural), string.Empty);
+        PlanMotion.Apply(defaults, None(3), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, string.Empty);
         defaults.Skip(1).Select(p => p.Plan.Transition).Distinct().ShouldHaveSingleItem().ShouldBe("slide-left");
     }
 
@@ -108,7 +108,7 @@ public sealed class SceneTransitionTests
 
         var plans = Plans("", "");
         plans[1].Plan.Beats = [new PlanBeat { Sentence = 1, Camera = new PlanCamera { Zoom = 1.5, Ease = "elastic.out" } }, new PlanBeat { Sentence = 2 }];
-        PlanMotion.Apply(plans, None(2), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
+        PlanMotion.Apply(plans, None(2), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, string.Empty);
         plans[1].Plan.Beats[0].Camera!.Ease.ShouldBe("expo.out");
         plans[1].Plan.Beats[1].Camera.ShouldBeNull("a beat without a camera gets none");
     }
@@ -117,17 +117,17 @@ public sealed class SceneTransitionTests
     public void OnlyTheTightTempoMovesAStillPictureTheFilmsWay()
     {
         var tight = Plans("", "wipe-down");
-        PlanMotion.Apply(tight, None(2), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
+        PlanMotion.Apply(tight, None(2), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, string.Empty);
         tight.Select(p => p.Plan.Drift).ShouldBe([SceneTransitions.Down, SceneTransitions.Down]);
 
         var through = Plans("", "zoom-through");
-        PlanMotion.Apply(through, None(2), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
+        PlanMotion.Apply(through, None(2), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, string.Empty);
         through.Select(p => p.Plan.Drift).ShouldBe([PlanDrifts.In, PlanDrifts.In], "no directional transition: a push in");
 
         foreach (var tempo in new[] { NarrationTempo.Natural, NarrationTempo.Relaxed })
         {
             var plans = Plans("", "slide-left");
-            PlanMotion.Apply(plans, None(2), Styled.Tempos.Of(tempo), string.Empty);
+            PlanMotion.Apply(plans, None(2), Styled.Tempos.Of(tempo), Styled.Transitions, string.Empty);
             plans.Select(p => p.Plan.Drift).ShouldBe([PlanDrifts.Zoom, PlanDrifts.Zoom], "natural and relaxed keep the slight zoom");
         }
     }

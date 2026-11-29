@@ -13,11 +13,11 @@ namespace TMConcept.Core.Videos;
 public static class PlanReviewRules
 {
     /// <summary>Whether the video waits for its plan to be approved.</summary>
-    public static bool Waits(EngineKind engine, IProductionSettings? style, IPlanReview? review) =>
+    public static bool Waits(IEngineDialect engine, IProductionSettings? style, IPlanReview? review) =>
         PlanDrawer.Draws(engine, style) && style!.PlanReview && review is { NightMode: false };
 
     /// <summary>Whether the video also waits after its first scene ("one scene first"; only with <see cref="Waits"/>).</summary>
-    public static bool FirstScene(EngineKind engine, IProductionSettings? style, IPlanReview? review) =>
+    public static bool FirstScene(IEngineDialect engine, IProductionSettings? style, IPlanReview? review) =>
         Waits(engine, style, review) && style!.FirstSceneReview;
 
     /// <summary>

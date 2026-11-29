@@ -82,7 +82,7 @@ public sealed class PlanReviewVideoStep(VideoAssembler assembler, ISceneImageMak
             return;
         }
 
-        if (PlanReviewRules.FirstScene(engine.Kind, options.Settings, review))
+        if (PlanReviewRules.FirstScene(engine.Dialect, options.Settings, review))
         {
             await maker.GuardAsync(() => maker.DrawAsync(run, set, 1, cancellationToken)).ConfigureAwait(false);
             await FirstSceneAsync(run, input, cancellationToken).ConfigureAwait(false);
@@ -96,7 +96,7 @@ public sealed class PlanReviewVideoStep(VideoAssembler assembler, ISceneImageMak
     {
         var job = run.Job;
         var review = job.Review!;
-        if (!PlanReviewRules.FirstScene(run.Engine.Kind, job.Options.Settings, review))
+        if (!PlanReviewRules.FirstScene(run.Engine.Dialect, job.Options.Settings, review))
         {
             return;
         }

@@ -277,6 +277,8 @@ public sealed class StorageManagerTests
 
         public EngineKind Kind => EngineKind.HyperFrames;
 
+        public IEngineDialect Dialect => Styled.HyperFrames;
+
         public string Name => "Held";
 
         public bool Experimental => false;

@@ -22,7 +22,7 @@ public sealed class RemotionEngine(IAppPaths paths, IToolLocator tools, ChromeLo
     private static readonly string Renderer = Path.Combine("node_modules", "@remotion", "renderer", "package.json");
 
     /// <inheritdoc />
-    public override EngineKind Kind => EngineKind.Remotion;
+    public override IEngineDialect Dialect { get; } = new RemotionDialect();
 
     /// <inheritdoc />
     public override string Name => "Remotion";

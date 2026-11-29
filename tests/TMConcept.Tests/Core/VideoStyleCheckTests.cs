@@ -161,7 +161,7 @@ public sealed class VideoStyleCheckTests
     {
         var result = Styled.StyleCheck.Check(Ok + "box.style.color = \"#123456\";\n", Style().Identity, ContentLanguages.English);
 
-        TMConcept.Core.Engines.EngineCodeCheck.Check(TMConcept.Core.Engines.EngineKind.HyperFrames, result.Code).ShouldBeEmpty();
+        TMConcept.Core.Engines.EngineCodeCheck.Check(Styled.HyperFrames, result.Code).ShouldBeEmpty();
         result.Code.ShouldNotContain("#123456");
     }
 

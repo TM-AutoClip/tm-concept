@@ -180,7 +180,7 @@ public sealed class VideoFontChoiceTests : IDisposable
         page.ShouldContain("font-weight: 700; font-style: italic; }");
         page.ShouldContain(".tm-title { font-family: var(--tm-font); font-weight: 700; font-style: italic;");
         RevideoEngine.FontLoader(input).ShouldContain("['fonts/Tinos-Italic.ttf', '400', 'italic', 'truetype']");
-        Styled.StylePrompt.Block(EngineKind.HyperFrames, Styled.Of(new VideoStyle { Name = "t", Identity = { FontId = "tinos", FontEmphasis = FontEmphasis.Italic } }),
+        Styled.StylePrompt.Block(Styled.HyperFrames, Styled.Of(new VideoStyle { Name = "t", Identity = { FontId = "tinos", FontEmphasis = FontEmphasis.Italic } }),
             ContentLanguages.English).ShouldContain("- Font: ONLY input.style.font (\"Tinos\"), weight 400 (titles 400), italic;");
     }
 

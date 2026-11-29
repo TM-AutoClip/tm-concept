@@ -77,7 +77,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     public async Task<RenderOutcome> CodeAndRenderAsync(IVideoEngine engine, ResolvedModel codeModel, VideoOptions options, RenderInput input, string work,
         Guid id, VideoStepProgress steps, CancellationToken cancellationToken, PlanContext? plan = null)
     {
-        if (Plans.PlanDrawer.Draws(engine.Kind, options?.Settings))
+        if (Plans.PlanDrawer.Draws(engine.Dialect, options?.Settings))
         {
             return await DrawAsync(engine, codeModel, options!, input, work, id, steps, plan ?? new PlanContext(), cancellationToken).ConfigureAwait(false);
         }
@@ -1035,11 +1035,11 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// </summary>
     private EngineRenderRequest Write(IVideoEngine engine, EngineRenderRequest request, IVideoSettings? style)
     {
-        var images = ImageUseCheck.Finding(engine.Kind, request.Code, request.Input);
+        var images = ImageUseCheck.Finding(engine.Dialect, request.Code, request.Input);
         if (style is not null)
         {
             var result = styleCheck.Check(request.Code, style, request.Input.Language);
-            var safety = EngineCodeCheck.Check(engine.Kind, result.Code);
+            var safety = EngineCodeCheck.Check(engine.Dialect, result.Code);
             if (safety.Count > 0 || result.Findings.Count > 0 || images is not null)
             {
                 var findings = safety.Concat(result.Findings).Concat(images is null ? [] : [images]).ToList();
@@ -1058,7 +1058,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
 
         else if (images is not null)
         {
-            var findings = EngineCodeCheck.Check(engine.Kind, request.Code).Append(images).ToList();
+            var findings = EngineCodeCheck.Check(engine.Dialect, request.Code).Append(images).ToList();
             var message = findings.Count > 1 ? $"{engine.Name} code did not pass the safety check: " : ImageRejection;
             throw new EngineException(message + string.Join(" · ", findings.Take(6))) { Code = "check", Findings = findings };
         }

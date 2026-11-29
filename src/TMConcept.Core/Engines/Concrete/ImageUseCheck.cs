@@ -9,7 +9,8 @@ namespace TMConcept.Core.Engines;
 /// asks for the engine's own way of reading <c>scene.image</c> and putting it on screen: HyperFrames an <c>img</c> element, a CSS background
 /// (<c>backgroundImage</c>, or <c>url(…)</c> in <c>background</c> / <c>cssText</c>) or an SVG <c>image</c> with an <c>href</c> (the last two
 /// since the 0.1.30 review: valid designs were refused), Remotion <c>Img</c> / <c>staticFile</c>, Revideo <c>Img</c>. It is kept loose on purpose: a
-/// finding costs a repair, and the frame check after the render (<see cref="Videos.FrameCheck"/>) still sees what is really shown.
+/// finding costs a repair, and the frame check after the render (<see cref="Videos.FrameCheck"/>) still sees what is really shown. The
+/// engine's way and its hint are the engine's own (<see cref="IEngineDialect.ShowsPicture"/>, <see cref="IEngineDialect.ImageUseHint"/>, S7).
 /// </summary>
 public static partial class ImageUseCheck
 {
@@ -17,49 +18,27 @@ public static partial class ImageUseCheck
     public const string FindingStart = "Scene images are never shown";
 
     /// <summary>The finding when <paramref name="input"/> has scene images and <paramref name="code"/> does not show them; null otherwise.</summary>
-    public static string? Finding(EngineKind engine, string? code, RenderInput input)
+    public static string? Finding(IEngineDialect engine, string? code, RenderInput input)
     {
+        ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(input);
         if (!input.Scenes.Any(s => s.Image.Length > 0) || Shows(engine, code ?? string.Empty))
         {
             return null;
         }
 
-        return engine switch
-        {
-            EngineKind.Remotion => FindingStart + ": read each scene's scene.image and show it full frame with <Img src={staticFile(scene.image)} />.",
-            EngineKind.Revideo => FindingStart + ": read each scene's scene.image and show it full frame with <Img src={'/' + scene.image} />.",
-            _ => FindingStart + ": read each scene's scene.image and show it full frame in an img element (picture.src = scene.image).",
-        };
+        return FindingStart + ": " + engine.ImageUseHint;
     }
 
     /// <summary>Whether <paramref name="code"/> reads the scene image and has the engine's way of showing a picture.</summary>
-    public static bool Shows(EngineKind engine, string code)
+    public static bool Shows(IEngineDialect engine, string code)
     {
+        ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(code);
-        if (!ReadsImage().IsMatch(code))
-        {
-            return false;
-        }
-
-        return engine switch
-        {
-            EngineKind.Remotion => RemotionPicture().IsMatch(code),
-            EngineKind.Revideo => RevideoPicture().IsMatch(code),
-            _ => HyperFramesPicture().IsMatch(code),
-        };
+        return ReadsImage().IsMatch(code) && engine.ShowsPicture(code);
     }
 
     /// <summary><c>.image</c> read as a property, or <c>image</c> taken out of a scene by destructuring.</summary>
     [GeneratedRegex(@"\.image\b|[{,]\s*image\s*[,}:]")]
     private static partial Regex ReadsImage();
-
-    [GeneratedRegex(@"createElement\s*\(\s*[""'`]img[""'`]|\.src\s*=|setAttribute(NS)?\s*\([^)]*?[""'`](xlink:)?(src|href)[""'`]|\.href\b|backgroundImage|background-image|\burl\s*\(|\bsrc\s*:", RegexOptions.IgnoreCase)]
-    private static partial Regex HyperFramesPicture();
-
-    [GeneratedRegex(@"<\s*(Img|img)\b|staticFile\s*\(")]
-    private static partial Regex RemotionPicture();
-
-    [GeneratedRegex(@"<\s*Img\b|new\s+Img\s*\(")]
-    private static partial Regex RevideoPicture();
 }

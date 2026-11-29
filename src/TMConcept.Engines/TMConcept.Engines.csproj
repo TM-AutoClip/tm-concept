@@ -18,6 +18,8 @@
     <EmbeddedResource Include="Packages/revideo/*" LogicalName="TMConcept.Packages.revideo.%(Filename)%(Extension)" />
     <!-- The composed music's synthesizer (0.1.55): spessasynth_core, pinned, with the app's render script. -->
     <EmbeddedResource Include="Packages/music-synth/*" LogicalName="TMConcept.Packages.music-synth.%(Filename)%(Extension)" />
+    <!-- The template helper files written next to the model's code (S7: script files, no longer strings in C#). -->
+    <EmbeddedResource Include="Engines/Files/*" LogicalName="TMConcept.Engines.Helpers.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TMConcept.Tests" />

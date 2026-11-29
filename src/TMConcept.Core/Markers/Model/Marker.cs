@@ -19,6 +19,12 @@ public sealed record Marker(string Id, MarkerKind Kind, LocalizedText Token, Loc
     public string Transition { get; init; } = string.Empty;
 
     /// <summary>
+    /// How the video code prompt names a scene that starts with this transition placeholder (S7 of the code layout report, B17: "hard cut",
+    /// "fade"; read here instead of a switch on the name; empty = not a transition marker).
+    /// </summary>
+    public string CodeWords { get; init; } = string.Empty;
+
+    /// <summary>
     /// The delivery of the words after it (0.1.35, <see cref="Speech.SpeechDeliveries"/>; narration; empty = not a delivery marker): a mood
     /// for the part that follows, a sound before its first sentence. Only Gemini and ElevenLabs v3/v4 voices act on it.
     /// </summary>

@@ -9,7 +9,8 @@ namespace TMConcept.Core.Plans;
 /// style with a family uses only that family), every directional transition goes the film's one direction (the way a scene leaves is the way
 /// the next one enters), a scene whose text asks for its own transition (a placeholder) and the first scene get none; every camera move gets
 /// an allowed ease (an unknown or missing one falls back to the tempo's default); and for a tight tempo a still picture's slow zoom becomes a
-/// move in the film's direction (natural and relaxed keep the zoom they had; <see cref="ITempoProfile.DriftsAlong"/>, S6). Pure.
+/// move in the film's direction (natural and relaxed keep the zoom they had; <see cref="ITempoProfile.DriftsAlong"/>, S6). Pure: the tempo and the
+/// transition catalog (<see cref="ITransitionCatalog"/>, S7) are parameters.
 /// </summary>
 public static class PlanMotion
 {
@@ -18,25 +19,27 @@ public static class PlanMotion
     /// (<see cref="SceneTransitions.Cut"/>, <see cref="SceneTransitions.Fade"/> or empty); <paramref name="styleFamily"/>: the drawing style's
     /// transition family (<see cref="Styles.DrawStyleDefinition.Transition"/>, empty = none).
     /// </summary>
-    public static void Apply(IReadOnlyList<PlanItem> plans, IReadOnlyList<string> asked, ITempoProfile tempo, string styleFamily) =>
-        Apply(plans, asked, tempo, TransitionCatalog.One(styleFamily));
+    public static void Apply(IReadOnlyList<PlanItem> plans, IReadOnlyList<string> asked, ITempoProfile tempo, ITransitionCatalog transitions,
+        string styleFamily) =>
+        Apply(plans, asked, tempo, transitions, string.IsNullOrEmpty(styleFamily) ? [] : [styleFamily]);
 
     /// <summary>
     /// The same for a style with several families (F13, 0.1.51, <see cref="Styles.DrawStyleDefinition.Families"/>): the plan's choice is kept
-    /// when it is one of them, otherwise the first that fits the energy. A family only a style may use (<see cref="TransitionDefinition.StyleOnly"/>)
+    /// when it is one of them, otherwise the first that fits the energy. A family only a style may use (<see cref="ITransition.StyleOnly"/>)
     /// is never kept for a video whose style does not name it. <paramref name="target"/> (S1, 0.1.52): a reference video's targets, whose
     /// first ease is the default of a camera move (null = the tempo's).
     /// </summary>
-    public static void Apply(IReadOnlyList<PlanItem> plans, IReadOnlyList<string> asked, ITempoProfile tempo, IReadOnlyList<string> styleFamilies,
-        TempoTarget? target = null)
+    public static void Apply(IReadOnlyList<PlanItem> plans, IReadOnlyList<string> asked, ITempoProfile tempo, ITransitionCatalog transitions,
+        IReadOnlyList<string> styleFamilies, TempoTarget? target = null)
     {
         ArgumentNullException.ThrowIfNull(plans);
         ArgumentNullException.ThrowIfNull(asked);
         ArgumentNullException.ThrowIfNull(styleFamilies);
         ArgumentNullException.ThrowIfNull(tempo);
+        ArgumentNullException.ThrowIfNull(transitions);
         var energy = tempo.Energy;
-        var families = TransitionCatalog.StyleFamilies(styleFamilies, energy).Select(d => d.Family).ToList();
-        var direction = Direction(plans.Skip(1).Select(p => p.Plan.Transition));
+        var families = transitions.StyleFamilies(styleFamilies, energy).Select(d => d.Family).ToList();
+        var direction = Direction(transitions, plans.Skip(1).Select(p => p.Plan.Transition));
         for (var i = 0; i < plans.Count; i++)
         {
             var plan = plans[i].Plan;
@@ -47,19 +50,19 @@ public static class PlanMotion
                 continue;
             }
 
-            var found = TransitionCatalog.Allowed(plan.Transition, energy) ? TransitionCatalog.Find(plan.Transition)!.Value.Definition : null;
+            var found = transitions.Allowed(plan.Transition, energy) ? transitions.Find(plan.Transition)!.Transition : null;
             var chosen = found?.Family ?? string.Empty;
             if (chosen.Length == 0 || (families.Count > 0 ? !families.Contains(chosen) : found!.StyleOnly))
             {
-                chosen = TransitionCatalog.DefaultFamily(energy, styleFamilies);
+                chosen = transitions.DefaultFamily(energy, styleFamilies);
             }
 
-            plan.Transition = TransitionCatalog.Name(chosen, direction);
-            plan.TransitionSeconds = TransitionCatalog.Seconds(chosen, energy);
+            plan.Transition = transitions.Name(chosen, direction);
+            plan.TransitionSeconds = transitions.Seconds(chosen, energy);
         }
 
         target ??= tempo.Target;
-        var directional = plans.Any(p => TransitionCatalog.Find(p.Plan.Transition) is { Definition.Directional: true });
+        var directional = plans.Any(p => transitions.Find(p.Plan.Transition) is { Transition.Directional: true });
         foreach (var plan in plans.Select(p => p.Plan))
         {
             foreach (var camera in plan.Beats.Select(b => b.Camera).OfType<PlanCamera>())
@@ -83,10 +86,11 @@ public static class PlanMotion
     /// The film's one direction: the one the plan's directional transitions name most (the first named on a tie), or
     /// <see cref="SceneTransitions.Left"/> when they name none.
     /// </summary>
-    public static string Direction(IEnumerable<string> transitions)
+    public static string Direction(ITransitionCatalog catalog, IEnumerable<string> transitions)
     {
+        ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(transitions);
-        var named = transitions.Select(TransitionCatalog.Find).Where(f => f is { Definition.Directional: true }).Select(f => f!.Value.Direction).ToList();
+        var named = transitions.Select(catalog.Find).Where(f => f is { Transition.Directional: true }).Select(f => f!.Direction).ToList();
         return named.Count == 0
             ? SceneTransitions.Left
             : named.GroupBy(d => d, StringComparer.Ordinal).OrderByDescending(g => g.Count()).ThenBy(g => named.IndexOf(g.Key)).First().Key;

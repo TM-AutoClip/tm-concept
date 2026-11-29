@@ -32,7 +32,7 @@ public sealed class EngineTests
         using var paths = new TempPaths();
         foreach (var engine in All(paths))
         {
-            EngineCodeCheck.Check(engine.Kind, engine.SampleCode).ShouldBeEmpty(engine.Name);
+            EngineCodeCheck.Check(engine.Dialect, engine.SampleCode).ShouldBeEmpty(engine.Name);
             var folder = Path.Combine(paths.WorkDirectory, engine.Name);
             engine.WriteProject(new EngineRenderRequest(folder, engine.SampleCode, SampleRender.Input(), Path.Combine(folder, "out.mp4"), 1));
             File.Exists(Path.Combine(folder, engine.CodeFile)).ShouldBeTrue();

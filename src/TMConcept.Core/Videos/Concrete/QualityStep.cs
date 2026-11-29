@@ -50,7 +50,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         var input = outcome.Input;
         var subtitles = styles.SubtitlesOn(options);
         var call = new QualityCall(model, steps, job.VideoId);
-        var drawn = PlanDrawer.Draws(job.Engine.Kind, style);
+        var drawn = PlanDrawer.Draws(job.Engine.Dialect, style);
         var careful = QualityRules.Repairs(style);
         var folder = Path.Combine(job.Work, "quality");
         Directory.CreateDirectory(folder);

@@ -73,7 +73,7 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
         ArgumentNullException.ThrowIfNull(engine);
         return style is null
             ? Compose(engine, subtitles, null, string.Empty)
-            : Compose(engine, style.Subtitles, style, stylePrompt.Block(engine.Kind, style, language) + "\n");
+            : Compose(engine, style.Subtitles, style, stylePrompt.Block(engine.Dialect, style, language) + "\n");
     }
 
     /// <summary>The system text; <paramref name="template"/> is the template block with its line end (empty without a template).</summary>
@@ -118,7 +118,7 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
     public static string SmallModelChecklist(IVideoEngine engine)
     {
         ArgumentNullException.ThrowIfNull(engine);
-        var (_, required) = Engines.EngineCodeCheck.RequiredExport(engine.Kind);
+        var required = engine.Dialect.RequiredExportDescription;
         return $"""
             Checklist before you answer (the check refuses the whole file for any one of these):
             1. One statement per line; never put the whole file on one line.
@@ -159,12 +159,8 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
             text.Append(c, $"Scene {scene.Number}: {scene.StartSeconds:0.##}–{scene.StartSeconds + scene.DurationSeconds:0.##} s; visual «{Clean(scene.Visual)}»")
                 .Append(scene.Caption.Length > 0 ? $"; caption «{Clean(scene.Caption)}»" : string.Empty)
                 .Append(scene.Image.Length > 0 ? $"; image \"{scene.Image}\"" : string.Empty)
-                .Append(scene.Transition switch
-                {
-                    Scenes.SceneTransitions.Cut => "; hard cut",
-                    Scenes.SceneTransitions.Fade => "; fade",
-                    _ => string.Empty,
-                }).Append('\n');
+                .Append(Markers.MarkerCatalog.OfTransition(scene.Transition) is { CodeWords.Length: > 0 } marker ? "; " + marker.CodeWords : string.Empty)
+                .Append('\n');
         }
 
         return text.Append("Write the file now.").ToString();
@@ -191,7 +187,7 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
             problem.Append('\n');
         }
 
-        var (_, required) = Engines.EngineCodeCheck.RequiredExport(engine.Kind);
+        var required = engine.Dialect.RequiredExportDescription;
         problem.Append(CultureInfo.InvariantCulture, $"The file must keep this structure: {required}. A minimal file of this engine that passes the check (keep its ")
             .Append("structure, add your design):\n```\n").Append(engine.SampleCode.Trim()).Append("\n```");
         return Repair(code, problem.ToString());

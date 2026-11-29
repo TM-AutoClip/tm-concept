@@ -18,7 +18,7 @@ namespace TMConcept.Core.Plans;
 /// (<see cref="IPlanPromptSection"/>, joined by their order), the tempo and the motion are their profiles.
 /// </summary>
 public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoCatalog tempos, IMotionCatalog motions,
-    References.IReferenceTempoMapper references) : IPlanPrompt
+    References.IReferenceTempoMapper references, ILookResolver looks) : IPlanPrompt
 {
     /// <summary>The version of the plan prompt, kept with every video made with the drawer (6: the look's scene guidance).</summary>
     public const string Version = "6";
@@ -27,8 +27,7 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
 
     /// <inheritdoc />
     public PlanPromptContext ContextOf(IVideoSettings? style, bool music) =>
-        new(motions.Of(style), tempos.Of(style), style is { DrawStyle: not DrawStyle.Auto } drawn ? DrawStyles.Of(drawn.DrawStyle).Families : [], music,
-            references.Target(style));
+        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, music, references.Target(style));
 
     /// <inheritdoc />
     public string System(PlanPromptContext context)
@@ -51,8 +50,9 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
         var video = Profiles.OutputLanguages.Of(language);
         var text = new StringBuilder();
         text.Append(c, $"Video: «{Clean(title, 200)}», {scenes.Count} scenes, language {video.English} ({video.Code}): every label and text in {video.English}.\n");
-        text.Append("Look: ").Append(Look(style)).Append('\n');
-        if (DrawStyles.SceneGuidance(style) is { Length: > 0 } guidance)
+        var look = looks.Effective(style);
+        text.Append("Look: ").Append(Look(look)).Append('\n');
+        if (look.SceneGuidance is { Length: > 0 } guidance)
         {
             text.Append("Adapt the scenes to this look: ").Append(guidance).Append('\n');
         }
@@ -63,7 +63,7 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
             text.Append(reference).Append('\n');
         }
 
-        if (Pitfalls(style) is { Count: > 0 } pitfalls)
+        if (look.Pitfalls is { Count: > 0 } pitfalls)
         {
             text.Append("Known pitfalls of this look (avoid them): ").Append(string.Join(" ", pitfalls)).Append('\n');
         }
@@ -106,20 +106,22 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
         return text.Append("Write the whole plan again: change what the notes ask for and keep every scene without a note as it was.").ToString();
     }
 
-    /// <summary>The look of the video for the plan (colours and labels follow it): the snapshot's style or the chosen words.</summary>
-    private static string Look(ILookSettings? style)
+    /// <summary>
+    /// The look of the video for the plan (colours and labels follow it): the snapshot's style, or for a look chosen per video the chosen words
+    /// (the app's flat look before any choice).
+    /// </summary>
+    private static string Look(EffectiveLook look)
     {
-        if (style is null || style.DrawStyle == DrawStyle.Auto)
+        if (look.ModelChooses)
         {
-            return style?.ChosenStyle is { Length: > 0 } chosen ? Text.TextClean.OneLine(chosen, 200) : "the app's flat explainer look";
+            return look.Words.Length > 0 ? Text.TextClean.OneLine(look.Words, 200) : "the app's flat explainer look";
         }
 
-        return DrawStyles.Of(style.DrawStyle).ImagePrompt;
+        return look.Style.ImagePrompt;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Pitfalls(ILookSettings? style) =>
-        style is null || style.DrawStyle == DrawStyle.Auto ? [] : DrawStyles.Of(style.DrawStyle).Pitfalls;
+    public IReadOnlyList<string> Pitfalls(ILookSettings? style) => looks.Effective(style).Pitfalls;
 
     private static string Clean(string text, int max) =>
         Text.TextClean.OneLine(text, max).Replace("«", "\"", StringComparison.Ordinal).Replace("»", "\"", StringComparison.Ordinal);

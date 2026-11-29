@@ -18,7 +18,10 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
     public const string InputFile = RenderInputBuilder.FileName;
 
     /// <inheritdoc />
-    public abstract EngineKind Kind { get; }
+    public EngineKind Kind => Dialect.Kind;
+
+    /// <inheritdoc />
+    public abstract IEngineDialect Dialect { get; }
 
     /// <inheritdoc />
     public abstract string Name { get; }
@@ -105,7 +108,7 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
     public void WriteProject(EngineRenderRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var findings = EngineCodeCheck.Check(Kind, request.Code);
+        var findings = EngineCodeCheck.Check(Dialect, request.Code);
         if (findings.Count > 0)
         {
             throw new EngineException($"{Name} code did not pass the safety check: " + string.Join(" · ", findings.Take(6))) { Code = "check", Findings = findings };

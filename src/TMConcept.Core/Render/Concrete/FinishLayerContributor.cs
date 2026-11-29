@@ -8,7 +8,7 @@ namespace TMConcept.Core.Render;
 /// video's look has its finishing off (the profile's choice on the video page), for "AI chooses" without a chosen preset, and for a style
 /// without effects.
 /// </summary>
-public sealed class FinishLayerContributor : IRenderStyleContributor
+public sealed class FinishLayerContributor(ILookResolver looks) : IRenderStyleContributor
 {
     /// <inheritdoc />
     public int Order => 10;
@@ -23,13 +23,14 @@ public sealed class FinishLayerContributor : IRenderStyleContributor
             return;
         }
 
-        if (!settings.Finish || settings.DrawStyle == DrawStyle.Auto)
+        var look = looks.Effective(settings);
+        if (!settings.Finish || look.ModelChooses)
         {
             style.Finish = null;
             return;
         }
 
-        var definition = DrawStyles.Of(settings.DrawStyle);
+        var definition = look.Style;
         style.Finish = RenderFinishBuilder.Build(definition.Finish, definition.Key + "|" + (input.Title ?? string.Empty));
     }
 }

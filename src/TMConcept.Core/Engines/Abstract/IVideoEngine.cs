@@ -11,6 +11,12 @@ public interface IVideoEngine
     /// <summary>Kind.</summary>
     EngineKind Kind { get; }
 
+    /// <summary>
+    /// What the app must know about this engine's code (S7 of the code layout report, B21): imports, required structure, how it shows an
+    /// image, helpers, whether the app's drawer runs on it, what its install fetches. The checks and prompts read it instead of the kind.
+    /// </summary>
+    IEngineDialect Dialect { get; }
+
     /// <summary>Display name.</summary>
     string Name { get; }
 

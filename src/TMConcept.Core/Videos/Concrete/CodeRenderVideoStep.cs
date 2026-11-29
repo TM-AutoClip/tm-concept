@@ -27,7 +27,7 @@ public sealed class CodeRenderVideoStep(VideoAssembler assembler, StepModelResol
         run.Rendered = await assembler.CodeAndRenderAsync(run.Engine, job.CodeModel, job.Options, input, run.Work, run.Id, run.Steps, cancellationToken,
             context with
             {
-                PointsModel = Plans.PlanDrawer.Draws(run.Engine.Kind, job.Options.Settings) && run.SceneImages.Count > 0
+                PointsModel = Plans.PlanDrawer.Draws(run.Engine.Dialect, job.Options.Settings) && run.SceneImages.Count > 0
                     ? await PointsModelAsync(job.Profile.Id, cancellationToken).ConfigureAwait(false)
                     : null,
             })

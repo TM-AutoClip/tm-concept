@@ -79,11 +79,11 @@ public sealed class StylePromptTests
         var biggest = new[]
         {
             Style(), Style(subtitles: false, progressBar: true, closing: ClosingPlacement.Both),
-        }.Max(s => costs.Tokens(Styled.StylePrompt.Block(kind, s, ContentLanguages.English), ContentLanguages.English));
+        }.Max(s => costs.Tokens(Styled.StylePrompt.Block(Styled.Dialect(kind), s, ContentLanguages.English), ContentLanguages.English));
 
         // About 300-450 tokens: a local model has 8 192 tokens of context and 4 096 of output by default.
         biggest.ShouldBeLessThan(500);
-        Styled.StylePrompt.Block(kind, Style(), ContentLanguages.English).ShouldContain(kind == EngineKind.HyperFrames ? "window.TM" : "from './tm'");
+        Styled.StylePrompt.Block(Styled.Dialect(kind), Style(), ContentLanguages.English).ShouldContain(kind == EngineKind.HyperFrames ? "window.TM" : "from './tm'");
     }
 
     [Fact]

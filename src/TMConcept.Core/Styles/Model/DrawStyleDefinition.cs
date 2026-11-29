@@ -33,7 +33,7 @@ public sealed record DrawStyleDefinition(DrawStyle Style, string Key, string Ima
     public IReadOnlyList<string> Transitions { get; init; } = [];
 
     /// <summary>Every transition family of the look, in order of preference (<see cref="Transitions"/>, else <see cref="Transition"/>; empty = none).</summary>
-    public IReadOnlyList<string> Families => Transitions.Count > 0 ? Transitions : Scenes.TransitionCatalog.One(Transition);
+    public IReadOnlyList<string> Families => Transitions.Count > 0 ? Transitions : string.IsNullOrEmpty(Transition) ? [] : [Transition];
 
     /// <summary>
     /// How the scenes are adapted to a storytelling look (28 Nov 2026; English, empty for a plain look): the scene plan and the video code are
@@ -41,4 +41,19 @@ public sealed record DrawStyleDefinition(DrawStyle Style, string Key, string Ima
     /// for no style; the look is chosen on the video page per profile (<see cref="VideoLook"/>), so the adaptation happens while the video is made.
     /// </summary>
     public string SceneGuidance { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The style is chosen per video (S7, B18; only <see cref="DrawStyle.Auto"/>, "AI chooses"): the image prompt call chooses a preset or
+    /// describes one in its own words; until then the look has no drawing words, pitfalls, transition family or finishing layer of its own.
+    /// </summary>
+    public bool ChosenPerVideo { get; init; }
+
+    /// <summary>The word being said grows a little in highlighted subtitles (<see cref="WordHighlight"/>; the bold cartoon looks).</summary>
+    public bool HighlightGrows { get; init; }
+
+    /// <summary>The word being said glows in the accent in highlighted subtitles (<see cref="WordHighlight"/>; neon, hologram, terminal).</summary>
+    public bool HighlightGlows { get; init; }
+
+    /// <summary>The app's drawer lays the pixel grid and colour ramps over it (<see cref="Render.RenderPixelBuilder"/>; pixel art).</summary>
+    public bool PixelGrid { get; init; }
 }

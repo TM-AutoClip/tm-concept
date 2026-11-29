@@ -19,6 +19,34 @@ internal static class Styled
     /// <summary>The motion intensities (S6), as DI makes them.</summary>
     public static IMotionCatalog Motions { get; } = new MotionCatalog([new CalmMotion(), new NormalMotion(), new LivelyMotion()]);
 
+    /// <summary>The drawer's scene transitions (S7), as DI makes them (in any order: the catalog sorts them).</summary>
+    public static TMConcept.Core.Scenes.ITransitionCatalog Transitions { get; } = new TMConcept.Core.Scenes.TransitionCatalog(
+    [
+        new TMConcept.Core.Scenes.CutTransition(), new TMConcept.Core.Scenes.CrossfadeTransition(), new TMConcept.Core.Scenes.BlurDissolveTransition(),
+        new TMConcept.Core.Scenes.SlideTransition(), new TMConcept.Core.Scenes.WipeTransition(), new TMConcept.Core.Scenes.PushTransition(),
+        new TMConcept.Core.Scenes.ZoomThroughTransition(), new TMConcept.Core.Scenes.DissolveTransition(), new TMConcept.Core.Scenes.IrisTransition(),
+        new TMConcept.Core.Scenes.BlocksTransition(),
+    ]);
+
+    /// <summary>The drawing styles (S7).</summary>
+    public static IDrawStyleCatalog DrawStyleCatalog { get; } = new DrawStyleCatalog();
+
+    /// <summary>The look in effect (S7).</summary>
+    public static ILookResolver Looks { get; } = new LookResolver(DrawStyleCatalog);
+
+    /// <summary>The engines' dialects (S7).</summary>
+    public static TMConcept.Core.Engines.IEngineDialect HyperFrames { get; } = new TMConcept.Core.Engines.HyperFramesDialect();
+
+    /// <summary>Remotion's dialect (S7).</summary>
+    public static TMConcept.Core.Engines.IEngineDialect Remotion { get; } = new TMConcept.Core.Engines.RemotionDialect();
+
+    /// <summary>Revideo's dialect (S7).</summary>
+    public static TMConcept.Core.Engines.IEngineDialect Revideo { get; } = new TMConcept.Core.Engines.RevideoDialect();
+
+    /// <summary>The dialect of an engine kind.</summary>
+    public static TMConcept.Core.Engines.IEngineDialect Dialect(TMConcept.Core.Engines.EngineKind kind) =>
+        new[] { HyperFrames, Remotion, Revideo }.First(d => d.Kind == kind);
+
     /// <summary>What a reference video means for a template and a plan.</summary>
     public static TMConcept.Core.References.IReferenceTempoMapper References { get; } = new TMConcept.Core.References.ReferenceTempoMapper(Tempos);
 
@@ -39,7 +67,7 @@ internal static class Styled
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
         [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
-            new TMConcept.Core.Plans.PlanPaceSection(), new TMConcept.Core.Plans.PlanMusicSection()], Tempos, Motions, References);
+            new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection()], Tempos, Motions, References, Looks);
 
     /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
@@ -61,7 +89,8 @@ internal static class Styled
     public static IStyleResolver Resolver { get; } = new StyleResolver(Tempos);
 
     /// <summary>The render tokens of a video's settings.</summary>
-    public static IRenderStyleBuilder Render { get; } = new RenderStyleBuilder(Resolver, Motions, [new PixelLayerContributor(), new FinishLayerContributor()]);
+    public static IRenderStyleBuilder Render { get; } =
+        new RenderStyleBuilder(Resolver, Motions, [new PixelLayerContributor(DrawStyleCatalog), new FinishLayerContributor(Looks)]);
 
     /// <summary>The overlay the app draws.</summary>
     public static IStyleOverlay Overlay { get; } = new StyleOverlay(Resolver);
@@ -70,7 +99,7 @@ internal static class Styled
     public static IVideoStyleCheck StyleCheck { get; } = new VideoStyleCheck(Resolver);
 
     /// <summary>The template block of the code prompt.</summary>
-    public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions);
+    public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions, Looks);
 
     /// <summary>The code model's system text.</summary>
     public static IVideoCodePrompt CodePrompt { get; } = new VideoCodePrompt(StylePrompt);

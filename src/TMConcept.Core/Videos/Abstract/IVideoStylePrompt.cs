@@ -7,5 +7,5 @@ namespace TMConcept.Core.Videos;
 public interface IVideoStylePrompt
 {
     /// <summary>The block for <paramref name="style"/> on <paramref name="engine"/> in the video's <paramref name="language"/>.</summary>
-    string Block(EngineKind engine, IVideoSettings style, string language);
+    string Block(IEngineDialect engine, IVideoSettings style, string language);
 }

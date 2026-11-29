@@ -79,13 +79,13 @@ public sealed class ReadableTextTests
         var page = HyperFramesEngine.IndexHtml(input);
         page.ShouldContain("#root { --tm-outline: #000000; text-shadow: 0 0 0.05em #000000,");
         TemplateHelpers.RevideoHelpers.ShouldContain("export const tmOutline");
-        Styled.StylePrompt.Block(EngineKind.HyperFrames, Styled.Of(new VideoStyle { Name = "t" }), ContentLanguages.English).ShouldContain("never set text-shadow yourself");
-        Styled.StylePrompt.Block(EngineKind.Revideo, Styled.Of(new VideoStyle { Name = "t" }), ContentLanguages.English).ShouldContain("spread tmOutline(input)");
+        Styled.StylePrompt.Block(Styled.HyperFrames, Styled.Of(new VideoStyle { Name = "t" }), ContentLanguages.English).ShouldContain("never set text-shadow yourself");
+        Styled.StylePrompt.Block(Styled.Revideo, Styled.Of(new VideoStyle { Name = "t" }), ContentLanguages.English).ShouldContain("spread tmOutline(input)");
 
         var off = SampleRender.Input();
         Styled.Render.Apply(off, Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "forest", ReadableText = false } }));
         off.Style!.Outline.ShouldBeEmpty();
         HyperFramesEngine.IndexHtml(off).ShouldNotContain("text-shadow");
-        Styled.StylePrompt.Block(EngineKind.HyperFrames, Styled.Of(new VideoStyle { Name = "t", Identity = { ReadableText = false } }), ContentLanguages.English).ShouldNotContain("Readable text");
+        Styled.StylePrompt.Block(Styled.HyperFrames, Styled.Of(new VideoStyle { Name = "t", Identity = { ReadableText = false } }), ContentLanguages.English).ShouldNotContain("Readable text");
     }
 }

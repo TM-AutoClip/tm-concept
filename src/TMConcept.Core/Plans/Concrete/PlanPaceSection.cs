@@ -8,7 +8,7 @@ namespace TMConcept.Core.Plans;
 /// (a style with families offers only those of them that fit, F13), the tempo's word, its beat and camera targets only when the motion does
 /// not contradict them (<see cref="Styles.IMotionProfile.AllowsTargetsOf"/>) and the camera's eases (a reference video's when there is one).
 /// </summary>
-public sealed class PlanPaceSection : PlanPromptSectionBase
+public sealed class PlanPaceSection(ITransitionCatalog transitions) : PlanPromptSectionBase
 {
     /// <inheritdoc />
     public override int Order => 30;
@@ -19,9 +19,9 @@ public sealed class PlanPaceSection : PlanPromptSectionBase
         var tempo = context.Tempo;
         var reference = context.Target;
         var energy = tempo.Energy;
-        var own = TransitionCatalog.StyleFamilies(context.StyleFamilies, energy);
+        var own = transitions.StyleFamilies(context.StyleFamilies, energy);
         var family = own.Count > 0 ? own : null;
-        var names = family is null ? TransitionCatalog.Names(energy) : family.SelectMany(TransitionCatalog.Names).ToList();
+        var names = family is null ? transitions.Names(energy) : family.SelectMany(transitions.Names).ToList();
         var target = reference ?? tempo.Target;
         var text = new StringBuilder();
         text.Append(C, $"Transitions: every scene after the first starts with a \"transition\", one of: {string.Join(", ", names)}");

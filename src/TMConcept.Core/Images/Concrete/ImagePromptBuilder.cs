@@ -42,7 +42,7 @@ public static partial class ImagePromptBuilder
     {
         ArgumentNullException.ThrowIfNull(visuals);
         var text = new StringBuilder("Channel: «").Append(Clean(channel)).Append("»\n");
-        if (style is Styles.DrawStyle.Auto)
+        if (style is { } open && Styles.DrawStyles.Of(open).ChosenPerVideo)
         {
             // 0.1.32: no style given. The model picks the look that fits this channel and these scenes, a preset or its own words, says which
             // in "style" and writes every prompt in it.

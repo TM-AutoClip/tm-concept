@@ -35,13 +35,13 @@ public sealed class VideoChecksTests
     [InlineData(EngineKind.Revideo, "view.add(<Img src={'/' + scene.image} />);", true)]
     [InlineData(EngineKind.Revideo, "view.add(<Txt text={scene.image} />);", false)]
     public void TheCodeMustShowTheSceneImagesInTheEnginesOwnWay(EngineKind engine, string code, bool shows) =>
-        ImageUseCheck.Shows(engine, code).ShouldBe(shows);
+        ImageUseCheck.Shows(Styled.Dialect(engine), code).ShouldBe(shows);
 
     [Fact]
     public void ThereIsAFindingOnlyWhenTheScenesHaveImages()
     {
-        ImageUseCheck.Finding(EngineKind.HyperFrames, "box.textContent = scene.visual;", Input(images: false)).ShouldBeNull();
-        var finding = ImageUseCheck.Finding(EngineKind.HyperFrames, "box.textContent = scene.visual;", Input(images: true)).ShouldNotBeNull();
+        ImageUseCheck.Finding(Styled.HyperFrames, "box.textContent = scene.visual;", Input(images: false)).ShouldBeNull();
+        var finding = ImageUseCheck.Finding(Styled.HyperFrames, "box.textContent = scene.visual;", Input(images: true)).ShouldNotBeNull();
         finding.ShouldStartWith(ImageUseCheck.FindingStart);
         VideoCodePrompt.Fix(finding).ShouldContain("full frame");
     }
@@ -57,9 +57,9 @@ public sealed class VideoChecksTests
         };
         foreach (var (kind, sample, fallback) in engines)
         {
-            ImageUseCheck.Finding(kind, sample, Input(images: true)).ShouldBeNull(kind.ToString());
-            ImageUseCheck.Finding(kind, fallback, Input(images: true)).ShouldBeNull(kind.ToString());
-            EngineCodeCheck.Check(kind, sample).ShouldBeEmpty(kind.ToString());
+            ImageUseCheck.Finding(Styled.Dialect(kind), sample, Input(images: true)).ShouldBeNull(kind.ToString());
+            ImageUseCheck.Finding(Styled.Dialect(kind), fallback, Input(images: true)).ShouldBeNull(kind.ToString());
+            EngineCodeCheck.Check(Styled.Dialect(kind), sample).ShouldBeEmpty(kind.ToString());
         }
     }
 

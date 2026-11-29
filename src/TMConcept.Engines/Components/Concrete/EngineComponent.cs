@@ -31,7 +31,7 @@ public sealed class EngineComponent(IVideoEngine engine) : IComponent, IComponen
     /// HyperFrames and Revideo render with the shared browser (<c>tools/chrome</c>); Remotion only with its own copy inside its packages. The
     /// engine's install fetches it, so it is not a <see cref="DependsOn"/>.
     /// </remarks>
-    public IReadOnlyList<string> Uses => Engine.Kind == EngineKind.Remotion ? [] : [ComponentCodes.Browser];
+    public IReadOnlyList<string> Uses => Engine.Dialect.UsesSharedBrowser ? [ComponentCodes.Browser] : [];
 
     /// <inheritdoc />
     public bool Supported => true;
@@ -46,12 +46,7 @@ public sealed class EngineComponent(IVideoEngine engine) : IComponent, IComponen
         var list = new List<ComponentDownload>();
         if (missing.Contains(EngineNeeds.Packages))
         {
-            list.Add(new ComponentDownload(Engine.Name + " (npm)", EngineDownloads.NpmHost, Engine.Kind switch
-            {
-                EngineKind.Remotion => EngineDownloads.RemotionBytes,
-                EngineKind.Revideo => EngineDownloads.RevideoBytes,
-                _ => EngineDownloads.HyperFramesBytes,
-            }));
+            list.Add(new ComponentDownload(Engine.Name + " (npm)", EngineDownloads.NpmHost, Engine.Dialect.PackageBytes));
         }
 
         if (missing.Contains(EngineNeeds.Browser))

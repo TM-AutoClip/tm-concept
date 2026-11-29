@@ -10,19 +10,27 @@ namespace TMConcept.Core.Styles;
 /// its finishing layer (<see cref="DrawStyleDefinition.Finish"/>: paper tooth, grain, vignette, glow, shadow by depth and a 12-step boil,
 /// effects read from ReelMimic's own engines, MIT; the watercolour and pastel engines built on p5.js are not used). F13 (0.1.51): pixel art,
 /// after ReelMimic's own pixel-art engine (MIT; <see cref="PixelArtLimits"/>), with its own transition family and no finishing layer.
+/// Catalog data only (S7 of the code layout report, B18): what differs between styles is a field here (<see cref="DrawStyleDefinition.ChosenPerVideo"/>,
+/// the word highlight, the pixel grid), never a comparison with a style; services read it through <see cref="IDrawStyleCatalog"/> and the
+/// look in effect through <see cref="ILookResolver"/>.
 /// </summary>
 public static class DrawStyles
 {
     /// <summary>Every style in the order of the video page's look choice (the AI choice first).</summary>
     public static readonly IReadOnlyList<DrawStyleDefinition> All =
     [
-        new(DrawStyle.Auto, "auto", string.Empty, string.Empty, string.Empty, StyleTexture.None, string.Empty),
+        new(DrawStyle.Auto, "auto", string.Empty, string.Empty, string.Empty, StyleTexture.None, string.Empty)
+        {
+            ChosenPerVideo = true,
+            HighlightGrows = true,
+        },
         new(DrawStyle.Flat, "flat",
             "flat vector illustration, solid colours, simple shapes",
             "flat shapes and simple icons in solid colours",
             "Shapes pop in (at most 0.45 s, a little overshoot) and settle; no outlines.",
             StyleTexture.None, string.Empty)
         {
+            HighlightGrows = true,
             Pitfalls =
             [
                 "Flat shapes carry no detail: a map region wider than a continent or a diagram with more than six boxes turns into confetti.",
@@ -38,6 +46,7 @@ public static class DrawStyles
             "The presenter changes pose on key words (point, walk, think, cheer); something changes every 2–3 s; drawings appear as reactions to it.",
             StyleTexture.None, "paper")
         {
+            HighlightGrows = true,
             // Short on purpose: it also goes into the video code block, which stays small for local models.
             SceneGuidance = "every scene's on-screen line becomes an action of the stick-figure narrator (it points, walks, reacts); setup → "
                 + "action → result; abstract ideas as visual metaphors; a new recognisable place in every segment.",
@@ -83,6 +92,7 @@ public static class DrawStyles
             "Bars grow from zero, numbers count up and land with a small scale, connectors draw on one after another.",
             StyleTexture.None, string.Empty)
         {
+            HighlightGrows = true,
             Pitfalls =
             [
                 "A number without a source sentence is a lie: every counter shows a number the narration says.",
@@ -97,6 +107,7 @@ public static class DrawStyles
             "Glowing lines draw on, then breathe softly; at most one flicker per scene.",
             StyleTexture.Grain, "ocean")
         {
+            HighlightGlows = true,
             Pitfalls =
             [
                 "Glow adds up: a map with many coloured countries becomes a wall of light; colour at most three countries in a scene.",
@@ -127,6 +138,7 @@ public static class DrawStyles
             "Squash and stretch on entrances (at most 0.45 s), a small anticipation before a move, a short hold after it.",
             StyleTexture.None, string.Empty, PrefersImages: true)
         {
+            HighlightGrows = true,
             Pitfalls =
             [
                 "Bold outlines need size: labels stay short (one or two words) and anchors far from the edges.",
@@ -155,6 +167,7 @@ public static class DrawStyles
             "Wireframes draw on and rotate slowly; panels open with a scan line; the opacity flickers gently between 0.85 and 1.",
             StyleTexture.Scanlines, "hologram")
         {
+            HighlightGlows = true,
             Pitfalls =
             [
                 "Wireframes glow on the dark: avoid image bases with bright skies or white backgrounds.",
@@ -169,6 +182,7 @@ public static class DrawStyles
             "Text types in character by character (12–15 per second) with a blinking cursor; whole lines scroll up; no smooth tweening.",
             StyleTexture.Scanlines, "terminal", Transition: Scenes.SceneTransitions.Cut)
         {
+            HighlightGlows = true,
             Pitfalls =
             [
                 "Text types in at about 13 characters a second: labels of at most two words, and none on a sentence shorter than two seconds.",
@@ -213,6 +227,7 @@ public static class DrawStyles
             + "dissolve, an iris or stair-stepped blocks straight into the next scene, never through black.",
             StyleTexture.None, string.Empty, Transition: Scenes.SceneTransitions.Dissolve)
         {
+            PixelGrid = true,
             Transitions = [Scenes.SceneTransitions.Dissolve, Scenes.SceneTransitions.Iris, Scenes.SceneTransitions.Blocks],
             Pitfalls =
             [
@@ -228,20 +243,11 @@ public static class DrawStyles
 
     /// <summary>The definition with the token <paramref name="key"/> ("pencil-sketch"); null when there is none (and for "auto").</summary>
     public static DrawStyleDefinition? FindKey(string? key) =>
-        All.FirstOrDefault(d => d.Style != DrawStyle.Auto && string.Equals(d.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>
-    /// How the scenes of a video are adapted to its look (28 Nov 2026, <see cref="DrawStyleDefinition.SceneGuidance"/>): the guidance of the
-    /// snapshot's style (the profile's choice, or the preset chosen for "AI chooses"); empty without a snapshot, for "AI chooses" before a
-    /// preset is chosen, for the model's own style description and for a plain look. The scene plan reads it; the video code prompt reads the
-    /// same guidance by the render key (<see cref="SceneGuidanceOfKey"/>).
-    /// </summary>
-    public static string SceneGuidance(ILookSettings? style) =>
-        style is null || style.DrawStyle == DrawStyle.Auto ? string.Empty : Of(style.DrawStyle).SceneGuidance;
+        All.FirstOrDefault(d => !d.ChosenPerVideo && string.Equals(d.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The scene guidance of the style with the render token <paramref name="key"/> ("stick-figure"); empty when there is none.</summary>
     public static string SceneGuidanceOfKey(string? key) => FindKey(key)?.SceneGuidance ?? string.Empty;
 
     /// <summary>The styles the model may choose from for <see cref="DrawStyle.Auto"/>.</summary>
-    public static IEnumerable<DrawStyleDefinition> Choosable => All.Where(d => d.Style != DrawStyle.Auto);
+    public static IEnumerable<DrawStyleDefinition> Choosable => All.Where(d => !d.ChosenPerVideo);
 }

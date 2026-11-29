@@ -85,17 +85,17 @@ public sealed class PixelArtStyleTests
     {
         foreach (var energy in Enum.GetValues<TransitionEnergy>())
         {
-            var names = TransitionCatalog.Names(energy);
+            var names = Styled.Transitions.Names(energy);
             names.ShouldNotContain(SceneTransitions.Dissolve);
             names.ShouldNotContain(SceneTransitions.Iris);
             names.ShouldNotContain(n => n.StartsWith("blocks", StringComparison.Ordinal));
-            TransitionCatalog.StyleFamilies(Pixel, energy).ShouldNotBeEmpty($"pixel art has a transition at {energy}");
+            Styled.Transitions.StyleFamilies(Pixel, energy).ShouldNotBeEmpty($"pixel art has a transition at {energy}");
         }
 
-        TransitionCatalog.Find("blocks-up").ShouldNotBeNull().Direction.ShouldBe(SceneTransitions.Up);
-        TransitionCatalog.Find("blocks").ShouldBeNull("blocks go in a direction");
-        TransitionCatalog.Find("dissolve").ShouldNotBeNull().Definition.StyleOnly.ShouldBeTrue();
-        TransitionCatalog.DefaultFamily(TransitionEnergy.High, Pixel).ShouldBe(SceneTransitions.Dissolve);
+        Styled.Transitions.Find("blocks-up").ShouldNotBeNull().Direction.ShouldBe(SceneTransitions.Up);
+        Styled.Transitions.Find("blocks").ShouldBeNull("blocks go in a direction");
+        Styled.Transitions.Find("dissolve").ShouldNotBeNull().Transition.StyleOnly.ShouldBeTrue();
+        Styled.Transitions.DefaultFamily(TransitionEnergy.High, Pixel).ShouldBe(SceneTransitions.Dissolve);
 
         var natural = Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, Pixel);
         natural.ShouldContain("one of: dissolve, iris, blocks-left, blocks-right, blocks-up, blocks-down. This look uses only these");
@@ -112,17 +112,17 @@ public sealed class PixelArtStyleTests
     public void TheMotionKeepsAPixelTransitionOnlyForPixelArt()
     {
         var pixel = Plans("", "blocks-right", "push-left", "iris");
-        PlanMotion.Apply(pixel, None(4), Styled.Tempos.Of(NarrationTempo.Natural), Pixel);
+        PlanMotion.Apply(pixel, None(4), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, Pixel);
         pixel.Select(p => p.Plan.Transition).ShouldBe(["", "blocks-right", SceneTransitions.Dissolve, SceneTransitions.Iris],
             "a transition of another family becomes the style's first");
         pixel[1].Plan.TransitionSeconds.ShouldBe(SceneTransitions.MediumSeconds);
 
         var calm = Plans("", "iris");
-        PlanMotion.Apply(calm, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Pixel);
+        PlanMotion.Apply(calm, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Styled.Transitions, Pixel);
         calm[1].Plan.Transition.ShouldBe(SceneTransitions.Dissolve, "an iris is not calm");
 
         var other = Plans("", "iris", "dissolve", "blocks-left");
-        PlanMotion.Apply(other, None(4), Styled.Tempos.Of(NarrationTempo.Natural), string.Empty);
+        PlanMotion.Apply(other, None(4), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, string.Empty);
         other.Skip(1).Select(p => p.Plan.Transition).ShouldAllBe(t => t == "slide-left", "a video without pixel art never gets a pixel transition");
     }
 
@@ -137,7 +137,7 @@ public sealed class PixelArtStyleTests
             user.ShouldContain(pitfall);
         }
 
-        var look = VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.PixelArt));
+        var look = VideoStylePrompt.Look(Styled.Looks.Effective(Styled.Of(new VideoStyle(), draw: DrawStyle.PixelArt)));
         look.ShouldContain("Craft: Everything snaps to whole pixels");
         Styled.PlanPrompt.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Blueprint), Scenes).ShouldNotContain("blink");
     }

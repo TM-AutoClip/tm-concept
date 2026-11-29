@@ -29,7 +29,7 @@ public sealed class TimingVideoStep(VideoAssembler assembler, Styles.IStyleResol
             endHoldMs: styles.EndHoldMs(options.Settings, profile.ContentLanguage));
         run.Input = input;
 
-        var planChooses = run.Music is { Automatic: true } && Plans.PlanDrawer.Draws(run.Engine.Kind, options.Settings);
+        var planChooses = run.Music is { Automatic: true } && Plans.PlanDrawer.Draws(run.Engine.Dialect, options.Settings);
         if (!planChooses)
         {
             run.Music = await assembler.Music.SettleAsync(run.Music, options.Settings, input, run.Clips, run.Work, align: true, cancellationToken,

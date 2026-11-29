@@ -114,9 +114,9 @@ public sealed class TemplateEngineTests
             "import type {ConceptInput} from './input';\nexport const Scene: React.FC<ConceptInput> = (input) => <AbsoluteFill />;\n";
         const string revideo = "import {makeScene2D} from '@revideo/2d';\nimport {tmFont} from './tm';\nexport default makeScene2D('scene', function* (view) {});\n";
 
-        EngineCodeCheck.Check(EngineKind.Remotion, remotion).ShouldBeEmpty();
-        EngineCodeCheck.Check(EngineKind.Revideo, revideo).ShouldBeEmpty();
-        EngineCodeCheck.Check(EngineKind.Remotion, remotion.Replace("'./tm'", "'./tm/../../x'", StringComparison.Ordinal)).ShouldNotBeEmpty();
+        EngineCodeCheck.Check(TMConcept.Tests.Styled.Remotion, remotion).ShouldBeEmpty();
+        EngineCodeCheck.Check(TMConcept.Tests.Styled.Revideo, revideo).ShouldBeEmpty();
+        EngineCodeCheck.Check(TMConcept.Tests.Styled.Remotion, remotion.Replace("'./tm'", "'./tm/../../x'", StringComparison.Ordinal)).ShouldNotBeEmpty();
     }
 
     [Fact]
