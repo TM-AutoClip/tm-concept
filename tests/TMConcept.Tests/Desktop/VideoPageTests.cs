@@ -1853,10 +1853,14 @@ public sealed class VideoPageTests
         /// </summary>
         public List<(MuxOverlay Overlay, string? AssText, IReadOnlyList<string> Files)> Overlays { get; } = [];
 
-        public Task MuxAsync(string folder, string silentVideo, IReadOnlyList<(string Wav, long StartMs)> clips, MuxOverlay overlay, IReadOnlyList<long> fadesMs,
-            string output, CancellationToken cancellationToken)
+        /// <summary>Every mux request, in order (the music is read from it).</summary>
+        public List<MuxRequest> Requests { get; } = [];
+
+        public Task MuxAsync(string folder, MuxRequest request, CancellationToken cancellationToken)
         {
-            Fades.Add(fadesMs);
+            Requests.Add(request);
+            var overlay = request.Overlay;
+            Fades.Add(request.FadesMs);
             Ass.Add(overlay.AssFile);
             var files = Directory.GetFiles(folder).Select(f => Path.GetFileName(f)!).ToList();
             if (overlay.FontsFolder is { } fonts && Directory.Exists(Path.Combine(folder, fonts)))
@@ -1865,7 +1869,7 @@ public sealed class VideoPageTests
             }
 
             Overlays.Add((overlay, overlay.AssFile is null ? null : File.ReadAllText(Path.Combine(folder, overlay.AssFile)), files));
-            File.Copy(silentVideo, output, overwrite: true);
+            File.Copy(request.SilentVideo, request.Output, overwrite: true);
             return Task.CompletedTask;
         }
 

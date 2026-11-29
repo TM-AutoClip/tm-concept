@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Components;
 /// npm next to it (then nothing is downloaded). The PATH is looked at once per run (<c>node --version</c>, a short process): at start and
 /// before a page reads the status; callers at the same time share the one look.
 /// </summary>
-public sealed class NodeComponent(ToolInstaller installer, IProcessRunner runner, ILogger<NodeComponent> logger)
+public sealed class NodeComponent(IToolInstaller installer, IProcessRunner runner, ILogger<NodeComponent> logger)
     : ToolComponentBase(installer, ComponentCodes.Node, "Node.js", [ToolKind.Node], [])
 {
     private readonly Lock _gate = new();

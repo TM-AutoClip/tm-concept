@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using TMConcept.Core.Engines;
 using TMConcept.Core.Paths;
 using TMConcept.Core.Processes;
+using TMConcept.Core.Tools;
 using TMConcept.Core.Render;
 using TMConcept.Engines.Tools;
 
@@ -13,7 +14,7 @@ namespace TMConcept.Engines.Engines;
 /// browser from Puppeteer. A TypeScript generator scene rendered with Vite + headless Chrome; the browser has no network and no GPU.
 /// Work folder: src/project.ts + src/input.ts (the app's), src/scene.tsx (the model's), input.json.
 /// </summary>
-public sealed class RevideoEngine(IAppPaths paths, ToolInstaller tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RevideoEngine> logger)
+public sealed class RevideoEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RevideoEngine> logger)
     : VideoEngineBase(new EnginePackage("revideo", paths, tools, runner, logger), chrome, tools, runner, logger)
 {
     private static readonly string Renderer = Path.Combine("node_modules", "@revideo", "renderer", "package.json");

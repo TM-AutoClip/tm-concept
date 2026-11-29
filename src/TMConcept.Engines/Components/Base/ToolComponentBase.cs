@@ -4,12 +4,12 @@ using TMConcept.Engines.Tools;
 
 namespace TMConcept.Engines.Components;
 
-/// <summary>A component made of pinned tool downloads (<see cref="ToolManifest"/>), installed by the <see cref="ToolInstaller"/>.</summary>
-public abstract class ToolComponentBase(ToolInstaller installer, string code, string name, IReadOnlyList<ToolKind> tools, IReadOnlyList<string> dependsOn)
+/// <summary>A component made of pinned tool downloads (<see cref="ToolManifest"/>), installed by the <see cref="IToolInstaller"/>.</summary>
+public abstract class ToolComponentBase(IToolInstaller installer, string code, string name, IReadOnlyList<ToolKind> tools, IReadOnlyList<string> dependsOn)
     : IComponent
 {
     /// <summary>The installer.</summary>
-    protected ToolInstaller Installer { get; } = installer;
+    protected IToolInstaller Installer { get; } = installer;
 
     /// <inheritdoc />
     public string Code { get; } = code;

@@ -13,10 +13,10 @@ namespace TMConcept.Engines.Tools;
 /// warning and remembered with a marker), otherwise the install fails with "unavailable" and the page shows how to install it. A Node.js
 /// of at least <see cref="ToolManifest.NodeMinimumMajor"/> found on the PATH (<see cref="UseSystemNode"/>) is used instead of a download.
 /// </summary>
-public sealed class ToolInstaller(IAppPaths paths, IToolPlatform platform, ToolDownloader downloader, ILogger<ToolInstaller> logger) : IToolLocator
+public sealed class ToolInstaller(IAppPaths paths, IToolPlatform platform, ToolDownloader downloader, ILogger<ToolInstaller> logger) : IToolInstaller
 {
     /// <summary>Source of a tool that came from the PATH because its pinned download was not usable.</summary>
-    public const string FallbackSource = "fallback";
+    public const string FallbackSource = ToolSources.Fallback;
 
     private const string Marker = ".installed";
     private const string FallbackMarker = "use-system";

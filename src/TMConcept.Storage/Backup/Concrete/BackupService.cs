@@ -32,10 +32,10 @@ namespace TMConcept.Storage.Backup;
 public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault, ConceptDatabase database, KdfParameters kdf,
     TimeProvider clock, ILogger<BackupService> logger)
 {
-    private const string KeySetting = "backup-key";
-    private const string LastSetting = "backup-last";
-    private const string ManualLastSetting = "backup-last-manual";
-    private const string ContentsSetting = "backup-contents";
+    private const string KeySetting = Stores.SettingKeys.BackupKey;
+    private const string LastSetting = Stores.SettingKeys.BackupLast;
+    private const string ManualLastSetting = Stores.SettingKeys.BackupLastManual;
+    private const string ContentsSetting = Stores.SettingKeys.BackupContents;
 
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("TMCBAK03");
 
@@ -439,49 +439,18 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
     private static async Task ScrubAsync(ConceptDbContext db, BackupContents contents, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        string[] bookkeeping = [KeySetting, LastSetting, ManualLastSetting];
-        await db.Settings.Where(s => bookkeeping.Contains(s.Key)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        if (!contents.Keys)
+
+        // The settings rows of a part this copy does not hold: always the backup's bookkeeping, and without the keys everything that works as a
+        // key (the local servers' tokens; the endpoint list itself goes with the settings, its tokens only with the keys; a sign-in, 0.1.47).
+        foreach (var setting in Stores.SettingKeys.All.Where(s => !s.Part.Kept(contents)))
         {
-            await db.ApiKeys.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-
-            // The tokens of local servers are keys too: the endpoint list goes with the settings, its tokens only with the keys.
-            await db.Settings.Where(s => s.Key == Stores.EndpointStore.TokensSetting).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-
-            // A sign-in (0.1.47, "Sign in with Google": the client secret and the refresh token) is a key too.
-            await db.Settings.Where(s => EF.Functions.Like(s.Key, Stores.SignInStore.Prefix + "%")).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await setting.Rows(db).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        if (!contents.Concepts || !contents.Profiles)
+        // Then every table of a part that was not chosen (S4: one list, BackupTables; the order clears the rows that point at others first).
+        foreach (var table in BackupTables.All.Where(t => !t.Part.Kept(contents)))
         {
-            await db.QueueItems.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.VideoCosts.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Videos.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Embeddings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Concepts.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.TopicSuggestions.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.ConceptWishes.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.VideoRatings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Runs.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        if (!contents.Profiles)
-        {
-            await db.DocumentChunkVectors.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.DocumentChunks.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.DocumentPages.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Documents.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.ProfileStepModels.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.ProfileChoices.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Profiles.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        if (!contents.Settings)
-        {
-            await db.Settings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.Pronunciations.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.VoiceSamples.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-            await db.VideoStyles.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await table.ClearAsync(db, cancellationToken).ConfigureAwait(false);
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -790,26 +759,10 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
     /// </summary>
     private static async Task ReadEveryTableAsync(ConceptDbContext db, CancellationToken cancellationToken)
     {
-        await db.Profiles.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Concepts.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Embeddings.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Runs.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.QueueItems.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Videos.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.VideoCosts.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.ApiKeys.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.ProfileStepModels.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.ProfileChoices.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Settings.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Pronunciations.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.VoiceSamples.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.TopicSuggestions.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.ConceptWishes.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.VideoRatings.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.VideoStyles.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.Documents.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.DocumentChunks.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
-        await db.DocumentChunkVectors.AsNoTracking().Take(1).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var table in BackupTables.All)
+        {
+            await table.ReadOneAsync(db, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static RestoreReport Report(BackupHeader header) => new(header.CreatedAtUtc, header.Contents, header.KeyCount,

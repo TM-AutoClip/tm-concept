@@ -51,7 +51,7 @@ public sealed class MusicBedTests
     [Fact]
     public void MusicUnderSomeScenesIsCutFadedAndDelayed()
     {
-        var chain = FfmpegMuxer.MusicChain(new MuxMusic("bed.flac", false, 60, "0.5", 1.5, StartSeconds: 10, EndSeconds: 40, FadeInSeconds: 1.5));
+        var chain = new MusicBedPart().Chain(new MuxMusic("bed.flac", false, 60, "0.5", 1.5, StartSeconds: 10, EndSeconds: 40, FadeInSeconds: 1.5));
 
         chain.ShouldStartWith("aresample=48000,aformat=channel_layouts=stereo,atrim=duration=30,asetpts=PTS-STARTPTS");
         chain.ShouldContain(",afade=t=in:st=0:d=1.5");
@@ -60,7 +60,7 @@ public sealed class MusicBedTests
         chain.ShouldEndWith(",volume='0.5':eval=frame");
 
         // Without a window the 0.1.44 chain is unchanged.
-        FfmpegMuxer.MusicChain(new MuxMusic("m.wav", false, 6, "0.5", 2))
+        new MusicBedPart().Chain(new MuxMusic("m.wav", false, 6, "0.5", 2))
             .ShouldBe("aresample=48000,aformat=channel_layouts=stereo,atrim=duration=6,asetpts=PTS-STARTPTS,volume='0.5':eval=frame,afade=t=out:st=4:d=2");
     }
 }

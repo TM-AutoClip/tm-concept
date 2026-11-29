@@ -30,7 +30,7 @@ namespace TMConcept.Storage.Database;
 internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> options) : DbContext(options)
 {
     // What EF Core reads of an entity type by reflection (its own annotation on Set<TEntity>, which it keeps internal).
-    private const DynamicallyAccessedMemberTypes EntityMembers = DynamicallyAccessedMemberTypes.PublicConstructors
+    internal const DynamicallyAccessedMemberTypes EntityMembers = DynamicallyAccessedMemberTypes.PublicConstructors
         | DynamicallyAccessedMemberTypes.NonPublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.NonPublicFields
         | DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties | DynamicallyAccessedMemberTypes.Interfaces;
 

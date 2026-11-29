@@ -15,7 +15,7 @@ namespace TMConcept.Engines.Media;
 /// at <see cref="ReferenceLimits.ColorFps"/>) into a temporary file of the measure's folder, which is read one frame at a time and deleted.
 /// The process runner starts ffmpeg at below-normal priority; the processor only.
 /// </summary>
-public sealed class FfmpegReferenceVideo(ToolInstaller tools, IProcessRunner runner, ILogger<FfmpegReferenceVideo> logger) : IReferenceVideoReader
+public sealed class FfmpegReferenceVideo(IFfmpeg ffmpeg, ILogger<FfmpegReferenceVideo> logger) : IReferenceVideoReader
 {
     /// <summary>The ffmpeg arguments that write the grey frames of <paramref name="video"/> into <paramref name="output"/> (pure).</summary>
     public static IReadOnlyList<string> FrameArguments(string video, string output) =>
@@ -52,17 +52,15 @@ public sealed class FfmpegReferenceVideo(ToolInstaller tools, IProcessRunner run
     private async Task<bool> ReadAsync(string video, string work, string extension, Func<string, string, IReadOnlyList<string>> arguments, int frameBytes,
         Func<Stream, CancellationToken, Task> add, CancellationToken cancellationToken)
     {
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         Directory.CreateDirectory(work);
         var raw = Path.Combine(work, ".reference-" + Guid.NewGuid().ToString("N") + extension);
         try
         {
-            var result = await runner.RunAsync(new ProcessStart(ffmpeg, [.. arguments(video, raw)], work), null, cancellationToken).ConfigureAwait(false);
-            if (result.ExitCode != 0 || !File.Exists(raw))
+            var result = await ffmpeg.RunAsync(arguments(video, raw), work, raw, null, cancellationToken).ConfigureAwait(false);
+            if (!result.Ok)
             {
                 logger.LogWarning("ffmpeg could not read the reference video (exit {Code}): {Error}", result.ExitCode,
-                    ChildOutput.Summary(result.LastLines.Replace(work, "<folder>", StringComparison.Ordinal)
-                        .Replace(Path.GetDirectoryName(Path.GetFullPath(video))!, "<folder>", StringComparison.Ordinal)).Trim());
+                    result.Error((work, "<folder>"), (Path.GetDirectoryName(Path.GetFullPath(video))!, "<folder>")));
                 return false;
             }
 

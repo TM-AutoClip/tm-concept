@@ -15,7 +15,7 @@ namespace TMConcept.Engines.Music;
 /// like an engine's, <see cref="EnginePackage"/>) run with the app's Node.js and play the MIDI file with the MuseScore General SoundFont
 /// (<see cref="ISoundFontStore"/>) on the processor: no browser, no network, no graphics card. A failed run names its reason.
 /// </summary>
-public sealed class SpessaSynthRenderer(IAppPaths paths, ToolInstaller tools, IProcessRunner runner, ISoundFontStore soundFonts, ILogger<SpessaSynthRenderer> logger)
+public sealed class SpessaSynthRenderer(IAppPaths paths, IToolLocator tools, IProcessRunner runner, ISoundFontStore soundFonts, ILogger<SpessaSynthRenderer> logger)
     : IMidiRenderer
 {
     /// <summary>Its npm packages and script.</summary>

@@ -31,13 +31,13 @@ public sealed partial class MusicMuxTests
             "-movflags", "+faststart", "video.mp4",
         ];
 
-        FfmpegMuxer.Arguments("silent.mp4", [("1.wav", 0), ("2.wav", 4200)], new MuxOverlay("subtitles.ass", "fonts"), [4200], "video.mp4")
+        MuxArguments.Of("silent.mp4", [("1.wav", 0), ("2.wav", 4200)], new MuxOverlay("subtitles.ass", "fonts"), [4200], "video.mp4")
             .ShouldBe(before);
-        FfmpegMuxer.Arguments("silent.mp4", [("1.wav", 0), ("2.wav", 4200)], new MuxOverlay("subtitles.ass", "fonts", Music: null), [4200], "video.mp4")
+        MuxArguments.Of("silent.mp4", [("1.wav", 0), ("2.wav", 4200)], new MuxOverlay("subtitles.ass", "fonts"), [4200], "video.mp4", music: null)
             .ShouldBe(before);
 
         // Silent and plain: still only copied.
-        FfmpegMuxer.Arguments("silent.mp4", [], MuxOverlay.None, [], "video.mp4").ShouldBe(
+        MuxArguments.Of("silent.mp4", [], MuxOverlay.None, [], "video.mp4").ShouldBe(
             ["-hide_banner", "-loglevel", "error", "-y", "-i", "silent.mp4", "-map", "0:v", "-c:v", "copy", "-movflags", "+faststart", "video.mp4"]);
     }
 
@@ -46,7 +46,7 @@ public sealed partial class MusicMuxTests
     {
         var music = new MuxMusic("C:\\work\\music\\song.mp3", Loop: true, DurationSeconds: 10, Envelope, FadeOutSeconds: 2);
 
-        var arguments = FfmpegMuxer.Arguments("silent.mp4", [("1.wav", 0), ("2.wav", 4200)], new MuxOverlay("subtitles.ass", Music: music), [], "video.mp4");
+        var arguments = MuxArguments.Of("silent.mp4", [("1.wav", 0), ("2.wav", 4200)], new MuxOverlay("subtitles.ass"), [], "video.mp4", music);
 
         var input = arguments.ToList().IndexOf("C:\\work\\music\\song.mp3");
         arguments[input - 1].ShouldBe("-i");
@@ -65,7 +65,7 @@ public sealed partial class MusicMuxTests
     {
         var music = new MuxMusic("long.mp3", Loop: false, DurationSeconds: 7.5, "0.5", FadeOutSeconds: 3);
 
-        var arguments = FfmpegMuxer.Arguments("silent.mp4", [("1.wav", 0)], new MuxOverlay(null, Music: music), [], "video.mp4");
+        var arguments = MuxArguments.Of("silent.mp4", [("1.wav", 0)], MuxOverlay.None, [], "video.mp4", music);
 
         arguments.ShouldNotContain("-stream_loop");
         var filter = Filter(arguments);
@@ -81,7 +81,7 @@ public sealed partial class MusicMuxTests
         var music = new MuxMusic("m.wav", Loop: false, DurationSeconds: 6, "0.5", FadeOutSeconds: 0);
         var photo = new MuxPhoto("channel-photo.png", 10, 10, 100, 4, 6, 0.5, 30);
 
-        var arguments = FfmpegMuxer.Arguments("silent.mp4", [], new MuxOverlay(null, Photo: photo, Music: music), [], "video.mp4");
+        var arguments = MuxArguments.Of("silent.mp4", [], new MuxOverlay(null, Photo: photo), [], "video.mp4", music);
 
         var filter = Filter(arguments);
         filter.ShouldContain("[1:v]scale=", customMessage: "the photo keeps its input number");
@@ -94,7 +94,7 @@ public sealed partial class MusicMuxTests
 
     [Fact]
     public void TheFadeIsNeverLongerThanTheVideo() =>
-        FfmpegMuxer.MusicChain(new MuxMusic("m.wav", false, 1.5, "1", 4)).ShouldEndWith(",afade=t=out:st=0:d=1.5");
+        new MusicBedPart().Chain(new MuxMusic("m.wav", false, 1.5, "1", 4)).ShouldEndWith(",afade=t=out:st=0:d=1.5");
 
     [Fact]
     public void FfprobesAnswerGivesTheLengthOnlyForSound()
@@ -133,7 +133,7 @@ public sealed partial class MusicMuxTests
             var music = new MuxMusic(tone, Loop: true, DurationSeconds: 4, MusicEnvelope.Expression(spans, 0.5, 0.125), FadeOutSeconds: 0.5);
             var output = Path.Combine(folder, "video.mp4");
 
-            await RunAsync(ffmpeg, [.. FfmpegMuxer.Arguments(silent, [], new MuxOverlay(null, Music: music), [], output)]);
+            await RunAsync(ffmpeg, [.. MuxArguments.Of(silent, [], MuxOverlay.None, [], output, music)]);
 
             var before = await MeanVolumeAsync(ffmpeg, output, 0.2, 0.5);
             var under = await MeanVolumeAsync(ffmpeg, output, 1.5, 1.0);

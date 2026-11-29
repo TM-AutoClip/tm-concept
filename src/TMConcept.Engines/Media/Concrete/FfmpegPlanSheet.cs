@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Media;
 /// input), takes its first frame there, scales it to <see cref="PlanPreviewLimits.FrameWidth"/>, joins them and lays them out with the tile
 /// filter (a last row that is not full is written as it is). The process runner starts ffmpeg at below-normal priority.
 /// </summary>
-public sealed class FfmpegPlanSheet(ToolInstaller tools, IProcessRunner runner, ILogger<FfmpegPlanSheet> logger) : IPlanSheet
+public sealed class FfmpegPlanSheet(IFfmpeg ffmpeg, ILogger<FfmpegPlanSheet> logger) : IPlanSheet
 {
     /// <summary>The ffmpeg arguments of a sheet.</summary>
     public static IReadOnlyList<string> Arguments(string video, IReadOnlyList<double> seconds, int columns, string png)
@@ -55,18 +55,16 @@ public sealed class FfmpegPlanSheet(ToolInstaller tools, IProcessRunner runner, 
             return false;
         }
 
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         var folder = Path.GetDirectoryName(Path.GetFullPath(png))!;
         Directory.CreateDirectory(folder);
-        var result = await runner.RunAsync(new ProcessStart(ffmpeg, [.. Arguments(video, seconds, columns, png)], folder), null, cancellationToken)
-            .ConfigureAwait(false);
-        if (result.ExitCode == 0 && File.Exists(png))
+        var result = await ffmpeg.RunAsync(Arguments(video, seconds, columns, png), folder, png, null, cancellationToken).ConfigureAwait(false);
+        if (result.Ok)
         {
             return true;
         }
 
         logger.LogWarning("ffmpeg could not write the plan sheet {File} (exit {Code}): {Error}", Path.GetFileName(png), result.ExitCode,
-            ChildOutput.Summary(result.LastLines.Replace(folder, "<folder>", StringComparison.Ordinal)).Trim());
+            result.Error((folder, "<folder>")));
         return false;
     }
 }

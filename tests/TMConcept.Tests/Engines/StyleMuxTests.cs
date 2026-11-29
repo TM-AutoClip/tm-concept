@@ -19,7 +19,7 @@ public sealed class StyleMuxTests
     {
         var overlay = new MuxOverlay("subtitles.ass", "fonts", new MuxPhoto("channel-photo.png", 378, 600, 324, 16.5, 20, 0.4, 30));
 
-        var arguments = FfmpegMuxer.Arguments("silent.mp4", [("1.wav", 0)], overlay, [4200], "video.mp4");
+        var arguments = MuxArguments.Of("silent.mp4", [("1.wav", 0)], overlay, [4200], "video.mp4");
 
         var list = arguments.ToList();
         list.IndexOf("-loop").ShouldBeGreaterThan(list.IndexOf("1.wav"), "the photo is the input after the narration clips");
@@ -38,11 +38,11 @@ public sealed class StyleMuxTests
     [Fact]
     public void AnOverlayWithoutPhotoIsOnlyBurnedInAndNothingIsOnlyCopied()
     {
-        var burned = FfmpegMuxer.Arguments("silent.mp4", [], new MuxOverlay("subtitles.ass", "fonts"), [], "video.mp4");
+        var burned = MuxArguments.Of("silent.mp4", [], new MuxOverlay("subtitles.ass", "fonts"), [], "video.mp4");
         burned[burned.ToList().IndexOf("-filter_complex") + 1].ShouldBe("[0:v]ass=subtitles.ass:fontsdir=fonts[v]");
         burned.ShouldNotContain("-loop");
 
-        var copied = FfmpegMuxer.Arguments("silent.mp4", [], MuxOverlay.None, [], "video.mp4");
+        var copied = MuxArguments.Of("silent.mp4", [], MuxOverlay.None, [], "video.mp4");
         copied.ShouldNotContain("-filter_complex");
         copied.ShouldContain("copy");
     }
@@ -80,7 +80,7 @@ public sealed class StyleMuxTests
             var overlay = new MuxOverlay("subtitles.ass", "fonts",
                 new MuxPhoto("channel-photo.png", card.PhotoX, card.PhotoY, card.PhotoSize, card.StartSeconds, card.EndSeconds, 0.2, 30));
 
-            await RunAsync(ffmpeg, folder, [.. FfmpegMuxer.Arguments("silent.mp4", [], overlay, [], "video.mp4")]);
+            await RunAsync(ffmpeg, folder, [.. MuxArguments.Of("silent.mp4", [], overlay, [], "video.mp4")]);
 
             var centreX = card.PhotoX + (card.PhotoSize / 2);
             var centreY = card.PhotoY + (card.PhotoSize / 2);

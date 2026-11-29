@@ -48,7 +48,9 @@ public sealed class ChildOutputTests
         var jpeg = Path.Combine(folder, "thumb.jpg");
         var output = string.Join('\n', Enumerable.Range(0, 6).Select(i => $"Error opening input {video} or output {Path.Combine(folder, "x" + i + ".gray")}: Invalid data"));
 
-        var text = TMConcept.Engines.Media.FfmpegMedia.Paths(output, video, jpeg, folder);
+        // The thumbnail's masks (FfmpegMedia), applied by FfmpegResult.Error before the cut (S4: one place for every ffmpeg run).
+        var text = new TMConcept.Engines.Media.FfmpegResult(1, output, Ok: false)
+            .Error((video, Path.GetFileName(video)), (jpeg, Path.GetFileName(jpeg)), (folder, "<video folder>"));
 
         text.ShouldNotContain("Byzantium");
         text.ShouldNotContain("Portable");

@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Hardware;
 using TMConcept.Core.Processes;
+using TMConcept.Core.Tools;
 using TMConcept.Engines.Tools;
 
 namespace TMConcept.Engines.Hardware;
@@ -12,7 +13,7 @@ namespace TMConcept.Engines.Hardware;
 /// them). Asked only when a card's memory is still unknown; at most 10 seconds. Nothing when the tool is not on the PATH. As a memory source it
 /// reads <c>memory.free</c> of the NVIDIA card with the same name (or the only one), at most 10 seconds per reading.
 /// </summary>
-public sealed class NvidiaSmiAdapterSource(ToolInstaller tools, IProcessRunner runner, ILogger<NvidiaSmiAdapterSource> logger) : IGraphicsAdapterSource, IVideoMemorySource
+public sealed class NvidiaSmiAdapterSource(IToolInstaller tools, IProcessRunner runner, ILogger<NvidiaSmiAdapterSource> logger) : IGraphicsAdapterSource, IVideoMemorySource
 {
     /// <inheritdoc />
     public string Name => "nvidia-smi";

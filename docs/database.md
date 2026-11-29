@@ -98,3 +98,7 @@ Two versions that change the database in a row need two steps; a version that do
   moved, locked, set aside or upgraded the pool lets it go (`DatabaseWork.ReleaseFiles`, which also checks that the file is no longer held).
   `DatabaseWorkTests` checks the thread, the one-writer rule with 20 writes at once, a restore followed by a move of the file, and that
   another key or an old master password opens nothing while the pool is on.
+- A new table goes into `BackupTables` (Storage/Backup, 0.1.66) with its backup part (keys, profiles, concepts, settings): the backup's
+  clean-up and the restore check read that one list, and `BackupTablesTests` fails while a mapped table is missing. A new row of the
+  `settings` table (a JSON document; stores derive from `SettingDocumentStoreBase`) goes into `SettingKeys` with its part: a secret is a
+  key and leaves a backup without the keys, the backup's own bookkeeping never goes into one.

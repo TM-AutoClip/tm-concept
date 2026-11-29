@@ -523,18 +523,15 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             styles.SubtitlesOn(save.Options), cancellationToken).ConfigureAwait(false);
         var cues = timing.Cues;
         var overlay = await OverlayAsync(save, cues, cancellationToken).ConfigureAwait(false);
-        if (save.Music is { } music)
-        {
-            overlay = overlay with { Music = MuxMusicOf(music, save.Options.Settings!.Music, clips, input) };
-        }
-
-        var audio = clips.Select((c, i) => (Clip: c, Start: (long)Math.Round(input.Scenes[i].StartSeconds * 1000))).Where(x => x.Clip is not null)
-            .Select(x => (x.Clip!.File, x.Start)).ToList();
+        var music = save.Music is { } prepared ? MuxMusicOf(prepared, save.Options.Settings!.Music, clips, input) : null;
+        var narration = clips.Select((c, i) => (Clip: c, Start: (long)Math.Round(input.Scenes[i].StartSeconds * 1000))).Where(x => x.Clip is not null)
+            .Select(x => new MuxClip(x.Clip!.File, x.Start)).ToList();
         var muxed = Path.Combine(save.Work, "video.partial.mp4");
         steps.Report(VideoSteps.Mux, 0.1);
         try
         {
-            await media.MuxAsync(save.Work, save.Render.Request.Output, audio, overlay, Fades(input), muxed, cancellationToken).ConfigureAwait(false);
+            await media.MuxAsync(save.Work, new MuxRequest(save.Render.Request.Output, narration, overlay, music, Fades(input), muxed), cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {

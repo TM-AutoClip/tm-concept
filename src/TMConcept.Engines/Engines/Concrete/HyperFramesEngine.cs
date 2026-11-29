@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using TMConcept.Core.Engines;
 using TMConcept.Core.Paths;
 using TMConcept.Core.Processes;
+using TMConcept.Core.Tools;
 using TMConcept.Core.Render;
 using TMConcept.Engines.Tools;
 
@@ -15,7 +16,7 @@ namespace TMConcept.Engines.Engines;
 /// model's: registers its timeline in <c>window.__timelines["concept"]</c>). Rendered with telemetry, update checks and optional installs
 /// off and <c>--no-browser-gpu</c>.
 /// </summary>
-public sealed class HyperFramesEngine(IAppPaths paths, ToolInstaller tools, ChromeLocator chrome, IProcessRunner runner, ILogger<HyperFramesEngine> logger)
+public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<HyperFramesEngine> logger)
     : VideoEngineBase(new EnginePackage("hyperframes", paths, tools, runner, logger), chrome, tools, runner, logger)
 {
     private static readonly string Cli = Path.Combine("node_modules", "hyperframes", "bin", "hyperframes.mjs");

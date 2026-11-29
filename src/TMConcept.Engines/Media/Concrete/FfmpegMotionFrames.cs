@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Media;
 /// one frame at a time (<see cref="MotionFrameReader"/>) and deleted; a strip is ffmpeg's tile filter into a PNG. The process runner starts
 /// ffmpeg at below-normal priority.
 /// </summary>
-public sealed class FfmpegMotionFrames(ToolInstaller tools, IProcessRunner runner, ILogger<FfmpegMotionFrames> logger) : IMotionFrames
+public sealed class FfmpegMotionFrames(IFfmpeg ffmpeg, ILogger<FfmpegMotionFrames> logger) : IMotionFrames
 {
     /// <summary>The ffmpeg arguments that write every frame of <paramref name="video"/> at <paramref name="fps"/> as raw grey bytes.</summary>
     public static IReadOnlyList<string> FrameArguments(string video, double fps, string output) =>
@@ -41,17 +41,15 @@ public sealed class FfmpegMotionFrames(ToolInstaller tools, IProcessRunner runne
     /// <inheritdoc />
     public async Task<MotionSeries?> ReadAsync(string video, double fps, string workFolder, CancellationToken cancellationToken)
     {
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         Directory.CreateDirectory(workFolder);
         var raw = Path.Combine(workFolder, ".motion-" + Guid.NewGuid().ToString("N") + ".gray");
         try
         {
-            var result = await runner.RunAsync(new ProcessStart(ffmpeg, [.. FrameArguments(video, fps, raw)], workFolder), null, cancellationToken)
-                .ConfigureAwait(false);
-            if (result.ExitCode != 0 || !File.Exists(raw))
+            var result = await ffmpeg.RunAsync(FrameArguments(video, fps, raw), workFolder, raw, null, cancellationToken).ConfigureAwait(false);
+            if (!result.Ok)
             {
                 logger.LogWarning("ffmpeg could not read the frames of {File} for the motion check (exit {Code}): {Error}", Path.GetFileName(video),
-                    result.ExitCode, ChildOutput.Summary(result.LastLines.Replace(workFolder, "<folder>", StringComparison.Ordinal)).Trim());
+                    result.ExitCode, result.Error((workFolder, "<folder>")));
                 return null;
             }
 
@@ -82,18 +80,17 @@ public sealed class FfmpegMotionFrames(ToolInstaller tools, IProcessRunner runne
     /// <inheritdoc />
     public async Task<bool> StripAsync(string video, double atSeconds, double spanSeconds, double fps, string png, CancellationToken cancellationToken)
     {
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         var folder = Path.GetDirectoryName(Path.GetFullPath(png))!;
         Directory.CreateDirectory(folder);
-        var result = await runner.RunAsync(new ProcessStart(ffmpeg, [.. StripArguments(video, atSeconds, spanSeconds, fps, png)], folder), null,
-            cancellationToken).ConfigureAwait(false);
-        if (result.ExitCode == 0 && File.Exists(png))
+        var result = await ffmpeg.RunAsync(StripArguments(video, atSeconds, spanSeconds, fps, png), folder, png, null, cancellationToken)
+            .ConfigureAwait(false);
+        if (result.Ok)
         {
             return true;
         }
 
         logger.LogWarning("ffmpeg could not write the frame strip {File} (exit {Code}): {Error}", Path.GetFileName(png), result.ExitCode,
-            ChildOutput.Summary(result.LastLines.Replace(folder, "<folder>", StringComparison.Ordinal)).Trim());
+            result.Error((folder, "<folder>")));
         return false;
     }
 }

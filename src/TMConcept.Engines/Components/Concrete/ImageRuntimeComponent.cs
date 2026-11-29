@@ -11,7 +11,7 @@ namespace TMConcept.Engines.Components;
 /// or processor). Changing the Image acceleration setting makes it not ready until that build is installed; the other builds' folders stay
 /// on the list (removed together with it).
 /// </summary>
-public sealed class ImageRuntimeComponent(ToolInstaller installer, ImageBackendSelector backends)
+public sealed class ImageRuntimeComponent(IToolInstaller installer, ImageBackendSelector backends)
     : ToolComponentBase(installer, ComponentCodes.ImageRuntime, "stable-diffusion.cpp", [], [])
 {
     /// <inheritdoc />

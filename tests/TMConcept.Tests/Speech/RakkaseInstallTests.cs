@@ -388,9 +388,9 @@ public sealed class RakkaseInstallTests : IDisposable
         }
     }
 
-    private sealed class UvTools(string uv) : IToolLocator
+    private sealed class UvTools(string uv) : StatusOnlyTools
     {
-        public ToolStatus Status(ToolKind tool) =>
+        public override ToolStatus Status(ToolKind tool) =>
             tool == ToolKind.Uv ? new ToolStatus(tool, true, ToolManifest.UvVersion, uv, "app") : new ToolStatus(tool, false, string.Empty, string.Empty, string.Empty);
     }
 }

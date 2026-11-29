@@ -159,8 +159,7 @@ public sealed class PlayerTests
 
         public int Calls { get; private set; }
 
-        public Task MuxAsync(string folder, string silentVideo, IReadOnlyList<(string Wav, long StartMs)> clips, MuxOverlay overlay, IReadOnlyList<long> fadesMs,
-            string output, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task MuxAsync(string folder, MuxRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<long?> AudioDurationAsync(string file, CancellationToken cancellationToken) => throw new NotSupportedException();
 

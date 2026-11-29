@@ -15,7 +15,7 @@ namespace TMConcept.Engines.References;
 /// from a file or a browser, no sign-in, the address after "--". The answer is read by <see cref="ChannelListingReader"/>. Neither the address
 /// nor the answer is logged (only the host and the counts). A below-normal process like every child; the processor only.
 /// </summary>
-public sealed class YtDlpChannelLister(ToolInstaller tools, IProcessRunner runner, ILogger<YtDlpChannelLister> logger) : IChannelLister
+public sealed class YtDlpChannelLister(IToolLocator tools, IProcessRunner runner, ILogger<YtDlpChannelLister> logger) : IChannelLister
 {
     /// <inheritdoc />
     public bool Ready => tools.Status(ToolKind.VideoDownloader).Ready;

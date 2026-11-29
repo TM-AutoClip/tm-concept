@@ -92,7 +92,7 @@ public sealed class MusicVideoTests
         var (_, video) = await MakeAsync(h, WithMusic(h, "Music: \"My Song\" by Me"));
 
         // Mixed in: the copy in the work folder, cut (a long track), the envelope ducks under the narration, a fade-out.
-        var music = media.Overlays.Single().Overlay.Music.ShouldNotBeNull();
+        var music = media.Requests.Single().Music.ShouldNotBeNull();
         Path.GetFileName(music.File).ShouldBe("My Song.mp3");
         music.Loop.ShouldBeFalse("a 10-minute track is only cut");
         music.DurationSeconds.ShouldBe(video.DurationMs / 1000.0, 0.01);
@@ -123,7 +123,7 @@ public sealed class MusicVideoTests
         var style = WithMusic(h);
 
         var (profile, first) = await MakeAsync(h, style);
-        media.Overlays.Single().Overlay.Music.ShouldNotBeNull().Loop.ShouldBeTrue("a half-second track plays again until the video ends");
+        media.Requests.Single().Music.ShouldNotBeNull().Loop.ShouldBeTrue("a half-second track plays again until the video ends");
         AssetLedger.AttributionText(await AssetLedger.ReadAsync(Folder(h, first), CancellationToken.None)).ShouldBeEmpty("no attribution written");
 
         // The original is gone: a new voice still has the music kept with the video.
@@ -135,7 +135,7 @@ public sealed class MusicVideoTests
         var second = await remaker.RevoiceAsync(new RevoiceJob(source, profile, source.Texts, setup), null, CancellationToken.None);
 
         media.Overlays.Count.ShouldBe(2);
-        media.Overlays[1].Overlay.Music.ShouldNotBeNull();
+        media.Requests[1].Music.ShouldNotBeNull();
         File.Exists(Path.Combine(Folder(h, second), VideoFolders.Music, "My Song.mp3")).ShouldBeTrue();
         (await AssetLedger.ReadAsync(Folder(h, second), CancellationToken.None)).ShouldHaveSingleItem();
     }
@@ -175,7 +175,7 @@ public sealed class MusicVideoTests
 
         var (_, video) = await MakeAsync(h, Styled.Of(new VideoStyle { Name = "Sessiz müzik" }));
 
-        media.Overlays.Single().Overlay.Music.ShouldBeNull();
+        media.Requests.Single().Music.ShouldBeNull();
         media.MusicRead.ShouldBeEmpty();
         var folder = Folder(h, video);
         Directory.Exists(Path.Combine(folder, VideoFolders.Music)).ShouldBeFalse();

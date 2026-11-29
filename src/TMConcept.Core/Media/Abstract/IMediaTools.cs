@@ -7,12 +7,11 @@ public interface IMediaTools
     IReadOnlyList<string> RequiredComponents { get; }
 
     /// <summary>
-    /// Joins the silent video with narration clips (at their start), draws <paramref name="overlay"/> over it (an ASS file burned in with the
-    /// fonts of its folder, a round photo; every file in <paramref name="folder"/>) and fades through black at each of <paramref name="fadesMs"/>
-    /// (the starts of the scenes with a soft transition).
+    /// Joins the silent video with the narration clips (at their start) and the music, draws the overlay over it (an ASS file burned in with
+    /// the fonts of its folder, a round photo; every file in <paramref name="folder"/>) and fades through black at each soft transition
+    /// (<see cref="MuxRequest"/>); throws <see cref="InvalidOperationException"/> when ffmpeg fails.
     /// </summary>
-    Task MuxAsync(string folder, string silentVideo, IReadOnlyList<(string Wav, long StartMs)> clips, MuxOverlay overlay, IReadOnlyList<long> fadesMs, string output,
-        CancellationToken cancellationToken);
+    Task MuxAsync(string folder, MuxRequest request, CancellationToken cancellationToken);
 
     /// <summary>
     /// The length of the first audio stream of <paramref name="file"/> in milliseconds (0.1.44, the background music is checked before a

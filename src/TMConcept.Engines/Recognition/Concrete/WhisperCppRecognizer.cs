@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Recognition;
 /// the narration's language. A heavy job: one file at a time, a below-normal process (<see cref="IProcessRunner"/>), on at most all but two of
 /// the processor's threads; never the graphics card (the processor build). The work files are removed afterwards.
 /// </summary>
-public sealed class WhisperCppRecognizer(ToolInstaller tools, RecognizerModelStore store, IAppPaths paths, IProcessRunner runner,
+public sealed class WhisperCppRecognizer(IToolInstaller tools, Media.IFfmpeg ffmpeg, RecognizerModelStore store, IAppPaths paths, IProcessRunner runner,
     ILogger<WhisperCppRecognizer> logger) : IWordRecognizer
 {
     private readonly SemaphoreSlim _one = new(1, 1);
@@ -40,12 +40,12 @@ public sealed class WhisperCppRecognizer(ToolInstaller tools, RecognizerModelSto
         {
             Directory.CreateDirectory(work);
             var wav = Path.Combine(work, "speech.wav");
-            var ffmpeg = await runner.RunAsync(new ProcessStart(tools.Require(ToolKind.Ffmpeg),
-                ["-hide_banner", "-loglevel", "error", "-y", "-i", audioFile, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], work), null,
+            var prepared = await ffmpeg.RunAsync(
+                ["-hide_banner", "-loglevel", "error", "-y", "-i", audioFile, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], work, wav, null,
                 cancellationToken).ConfigureAwait(false);
-            if (ffmpeg.ExitCode != 0 || !File.Exists(wav))
+            if (!prepared.Ok)
             {
-                throw new InvalidOperationException("ffmpeg could not prepare the narration for whisper.cpp (code " + ffmpeg.ExitCode + ").");
+                throw new InvalidOperationException("ffmpeg could not prepare the narration for whisper.cpp (code " + prepared.ExitCode + ").");
             }
 
             var output = Path.Combine(work, "words");

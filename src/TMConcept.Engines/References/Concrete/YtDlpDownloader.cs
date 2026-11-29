@@ -16,7 +16,7 @@ namespace TMConcept.Engines.References;
 /// the first <see cref="ReferenceLimits.MaxSeconds"/> seconds (cut by the app's ffmpeg) and at most <see cref="ReferenceLimits.MaxFileSize"/>.
 /// The file goes into the measure's own folder, which the measure deletes. A below-normal process like every child; the processor only.
 /// </summary>
-public sealed partial class YtDlpDownloader(ToolInstaller tools, IProcessRunner runner, ILogger<YtDlpDownloader> logger) : IReferenceDownloader
+public sealed partial class YtDlpDownloader(IToolLocator tools, IProcessRunner runner, ILogger<YtDlpDownloader> logger) : IReferenceDownloader
 {
     /// <inheritdoc />
     public bool Ready => tools.Status(ToolKind.VideoDownloader).Ready;

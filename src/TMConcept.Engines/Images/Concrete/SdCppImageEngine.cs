@@ -31,7 +31,7 @@ namespace TMConcept.Engines.Images;
 /// processor build when that build is installed, and the session's next images go to the processor build directly: the same model, much
 /// slower, so it is shown as a yellow line and logged as a warning (0.1.17 did it silently).
 /// </summary>
-public sealed class SdCppImageEngine(ToolInstaller tools, LocalImageStore store, ImageBackendSelector backends, IComputeRuntimeProbe probe,
+public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store, ImageBackendSelector backends, IComputeRuntimeProbe probe,
     IProcessRunner runner, IGpuCoordinator gpu, IVramProbe vram, ISystemMemory memory, IMemoryWaiter waiter, ILogger<SdCppImageEngine> logger,
     IMemoryNotices? notices = null) : IImageEngine
 {

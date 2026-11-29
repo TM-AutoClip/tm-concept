@@ -297,9 +297,9 @@ public sealed class PythonInstallTests
                 : inner.RunAsync(start, onLine, cancellationToken);
     }
 
-    private sealed class FakeTools(string uv) : IToolLocator
+    private sealed class FakeTools(string uv) : StatusOnlyTools
     {
-        public ToolStatus Status(ToolKind tool) =>
+        public override ToolStatus Status(ToolKind tool) =>
             tool == ToolKind.Uv && uv.Length > 0 ? new ToolStatus(tool, true, ToolManifest.UvVersion, uv, "app") : new ToolStatus(tool, false, string.Empty, string.Empty, string.Empty);
     }
 }

@@ -11,7 +11,7 @@ namespace TMConcept.Engines.Images;
 /// automatic choice. The stable-diffusion.cpp component installs, and the image models wait for, exactly the chosen build's files (the CUDA
 /// build with its CUDA runtime libraries): an AMD card got the CUDA build in 0.1.15 and sd-cli ended with 0xC0000135 (DLL missing).
 /// </summary>
-public sealed class ImageBackendSelector(IGpuInfo gpu, IImageAccelerationSetting setting, ToolInstaller tools)
+public sealed class ImageBackendSelector(IGpuInfo gpu, IImageAccelerationSetting setting, IToolInstaller tools)
 {
     /// <summary>Every tool of every build (their folders are shown and removed together).</summary>
     public static readonly IReadOnlyList<ToolKind> AllTools =

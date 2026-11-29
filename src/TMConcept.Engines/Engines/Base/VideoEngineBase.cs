@@ -12,7 +12,7 @@ namespace TMConcept.Engines.Engines;
 /// Shared engine work: code check, safe writes (only inside the work folder), install (packages + browser), and the Node process with
 /// progress lines. The process environment is cleaned of secrets by the process runner; temp files stay in the work folder.
 /// </summary>
-public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrome, ToolInstaller tools, IProcessRunner runner, ILogger logger) : IVideoEngine
+public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrome, IToolLocator tools, IProcessRunner runner, ILogger logger) : IVideoEngine
 {
     /// <summary>The input file name in the work folder.</summary>
     public const string InputFile = RenderInputBuilder.FileName;

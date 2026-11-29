@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Engines;
 /// new install. 0.1.37: npm's cache is the package's own <c>npm-cache</c> folder (not <c>%LOCALAPPDATA%/npm-cache</c>), so the storage page
 /// counts it and the full delete takes it; the package's <c>tmp</c> folder is deleted when an install or a Node script of it ends.
 /// </summary>
-public sealed class EnginePackage(string name, IAppPaths paths, ToolInstaller tools, IProcessRunner runner, ILogger logger)
+public sealed class EnginePackage(string name, IAppPaths paths, IToolLocator tools, IProcessRunner runner, ILogger logger)
 {
     /// <summary>The name of npm's cache folder inside a package folder.</summary>
     public const string NpmCacheFolder = "npm-cache";

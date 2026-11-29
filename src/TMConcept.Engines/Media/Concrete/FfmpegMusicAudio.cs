@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Media;
 /// float samples into a raw file (no Python, no outside library), and the laid-out track (entry point, loop copies joined by cross-fades)
 /// written as FLAC.
 /// </summary>
-public sealed class FfmpegMusicAudio(ToolInstaller tools, IProcessRunner runner, ILogger<FfmpegMusicAudio> logger) : IMusicAudio
+public sealed class FfmpegMusicAudio(IFfmpeg ffmpeg, ILogger<FfmpegMusicAudio> logger) : IMusicAudio
 {
     /// <summary>The ffmpeg arguments that read <paramref name="file"/> as mono float samples into <paramref name="output"/> (pure).</summary>
     public static IReadOnlyList<string> ReadArguments(string file, int sampleRate, int maxSeconds, string output) =>
@@ -60,14 +60,12 @@ public sealed class FfmpegMusicAudio(ToolInstaller tools, IProcessRunner runner,
     /// <inheritdoc />
     public async Task<float[]?> ReadMonoAsync(string file, int sampleRate, int maxSeconds, string work, CancellationToken cancellationToken)
     {
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         Directory.CreateDirectory(work);
         var raw = Path.Combine(work, "analysis.f32");
         try
         {
-            var result = await runner.RunAsync(new ProcessStart(ffmpeg, ReadArguments(file, sampleRate, maxSeconds, raw), work), null, cancellationToken)
-                .ConfigureAwait(false);
-            if (result.ExitCode != 0 || !File.Exists(raw))
+            var result = await ffmpeg.RunAsync(ReadArguments(file, sampleRate, maxSeconds, raw), work, raw, null, cancellationToken).ConfigureAwait(false);
+            if (!result.Ok)
             {
                 logger.LogWarning("ffmpeg could not read {File} for its beats ({Code})", Path.GetFileName(file), result.ExitCode);
                 return null;
@@ -88,15 +86,13 @@ public sealed class FfmpegMusicAudio(ToolInstaller tools, IProcessRunner runner,
     /// <inheritdoc />
     public async Task<bool> RenderBedAsync(string file, MusicBed bed, string output, CancellationToken cancellationToken)
     {
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
-        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-        var result = await runner.RunAsync(new ProcessStart(ffmpeg, BedArguments(file, bed, output), Path.GetDirectoryName(output)!), null, cancellationToken)
-            .ConfigureAwait(false);
-        if (result.ExitCode != 0 || !File.Exists(output))
+        var work = Path.GetDirectoryName(output)!;
+        Directory.CreateDirectory(work);
+        var result = await ffmpeg.RunAsync(BedArguments(file, bed, output), work, output, null, cancellationToken).ConfigureAwait(false);
+        if (!result.Ok)
         {
-            logger.LogWarning("ffmpeg could not lay out the music ({Code}): {Lines}", result.ExitCode, ChildOutput.Summary(result.LastLines
-                .Replace(Path.GetDirectoryName(output)!, "<work>", StringComparison.Ordinal)
-                .Replace(Path.GetDirectoryName(Path.GetFullPath(file))!, "<folder>", StringComparison.Ordinal)).Trim());
+            logger.LogWarning("ffmpeg could not lay out the music ({Code}): {Lines}", result.ExitCode,
+                result.Error((work, "<work>"), (Path.GetDirectoryName(Path.GetFullPath(file))!, "<folder>")));
             return false;
         }
 

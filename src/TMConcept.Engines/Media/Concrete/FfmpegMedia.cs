@@ -7,8 +7,11 @@ using TMConcept.Engines.Tools;
 
 namespace TMConcept.Engines.Media;
 
-/// <summary>ffmpeg work behind <see cref="IMediaTools"/>: mux (see <see cref="FfmpegMuxer"/>) and a thumbnail from the first frame that is not black.</summary>
-public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcessRunner runner, ILogger<FfmpegMedia> logger) : IMediaTools
+/// <summary>
+/// ffmpeg work behind <see cref="IMediaTools"/>: the mux (its arguments from <see cref="IMuxCommand"/>), the length of a sound, samples of a
+/// frame and a thumbnail from the first frame that is not black.
+/// </summary>
+public sealed class FfmpegMedia(IMuxCommand mux, IFfmpeg ffmpeg, ILogger<FfmpegMedia> logger) : IMediaTools
 {
     private static readonly double[] Moments = [0.6, 1.2, 2.5, 4, 6, 9];
 
@@ -16,9 +19,11 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
     public IReadOnlyList<string> RequiredComponents { get; } = [Core.Components.ComponentCodes.Ffmpeg];
 
     /// <inheritdoc />
-    public Task MuxAsync(string folder, string silentVideo, IReadOnlyList<(string Wav, long StartMs)> clips, Core.Media.MuxOverlay overlay,
-        IReadOnlyList<long> fadesMs, string output, CancellationToken cancellationToken) =>
-        muxer.MuxAsync(folder, silentVideo, clips, overlay, fadesMs, output, cancellationToken);
+    public Task MuxAsync(string folder, MuxRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ffmpeg.RunOrThrowAsync(mux.Arguments(request), folder, request.Output, "mux", cancellationToken);
+    }
 
     /// <summary>The ffprobe arguments that print the codec type of every stream and the file's length (pure; tests read them).</summary>
     public static IReadOnlyList<string> ProbeArguments(string file) =>
@@ -52,10 +57,9 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
     /// <inheritdoc />
     public async Task<long?> AudioDurationAsync(string file, CancellationToken cancellationToken)
     {
-        var ffprobe = tools.Sibling(ToolKind.Ffmpeg, "ffprobe");
         var folder = Path.GetDirectoryName(Path.GetFullPath(file))!;
         var lines = new List<string>();
-        var result = await runner.RunAsync(new ProcessStart(ffprobe, [.. ProbeArguments(file)], folder), line =>
+        var result = await ffmpeg.ProbeAsync(ProbeArguments(file), folder, line =>
         {
             lock (lines)
             {
@@ -68,12 +72,12 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
             read = [.. lines];
         }
 
-        var duration = result.ExitCode == 0 ? ProbeDuration(read) : null;
+        var duration = result.Ok ? ProbeDuration(read) : null;
         if (duration is null)
         {
             // The file name only: the folder is the user's.
             logger.LogError("ffprobe could not read the sound of {File} (exit {Code}): {Error}", Path.GetFileName(file), result.ExitCode,
-                Core.Processes.ChildOutput.Summary(result.LastLines.Replace(folder, "<folder>", StringComparison.Ordinal)).Trim());
+                result.Error((folder, "<folder>")));
         }
 
         return duration;
@@ -83,11 +87,8 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
     /// ffmpeg's error lines without the user's folders (they name the files it read and wrote): the paths are replaced first and the text is
     /// cut after, so a cut never leaves part of a path.
     /// </summary>
-    internal static string Paths(string text, string video, string jpeg, string folder) => Core.Processes.ChildOutput.Summary(text
-            .Replace(video, Path.GetFileName(video), StringComparison.Ordinal)
-            .Replace(jpeg, Path.GetFileName(jpeg), StringComparison.Ordinal)
-            .Replace(folder, "<video folder>", StringComparison.Ordinal))
-        .Trim();
+    private static string Paths(FfmpegResult result, string video, string jpeg, string folder) =>
+        result.Error((video, Path.GetFileName(video)), (jpeg, Path.GetFileName(jpeg)), (folder, "<video folder>"));
 
     /// <summary>Width of a sampled region (<see cref="SampleAsync"/>): small, the measure is a mean.</summary>
     public const int SampleWidth = 96;
@@ -115,7 +116,6 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
     public async Task<IReadOnlyList<FramePixels?>> SampleAsync(string file, IReadOnlyList<long> atMs, FrameRegion region, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(atMs);
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         var folder = Path.GetDirectoryName(Path.GetFullPath(file))!;
         var output = Path.Combine(folder, ".sample-" + Guid.NewGuid().ToString("N") + ".rgb");
         var samples = new List<FramePixels?>();
@@ -129,13 +129,12 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
                     File.Delete(output);
                 }
 
-                var result = await runner.RunAsync(new ProcessStart(ffmpeg, [.. SampleArguments(file, at, region, output)], folder), null, cancellationToken)
-                    .ConfigureAwait(false);
-                if (result.ExitCode != 0 || !File.Exists(output) || new FileInfo(output).Length < size)
+                var result = await ffmpeg.RunAsync(SampleArguments(file, at, region, output), folder, output, null, cancellationToken).ConfigureAwait(false);
+                if (!result.Ok || new FileInfo(output).Length < size)
                 {
                     // Past the end of the video, or a file ffmpeg cannot read: this moment has no sample (the caller keeps the normal look).
                     logger.LogWarning("ffmpeg could not sample {File} at {Ms} ms (exit {Code}): {Error}", Path.GetFileName(file), at, result.ExitCode,
-                        Core.Processes.ChildOutput.Summary(result.LastLines.Replace(folder, "<folder>", StringComparison.Ordinal)).Trim());
+                        result.Error((folder, "<folder>")));
                     samples.Add(null);
                     continue;
                 }
@@ -158,7 +157,6 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
     /// <inheritdoc />
     public async Task<bool> ThumbnailAsync(string video, string jpeg, CancellationToken cancellationToken)
     {
-        var ffmpeg = tools.Require(ToolKind.Ffmpeg);
         var folder = Path.GetDirectoryName(jpeg)!;
         var probe = Path.Combine(folder, ".probe.gray");
         var error = string.Empty;
@@ -168,14 +166,14 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
             foreach (var moment in Moments)
             {
                 var at = moment.ToString("0.###", CultureInfo.InvariantCulture);
-                var result = await runner.RunAsync(new ProcessStart(ffmpeg,
+                var result = await ffmpeg.RunAsync(
                     ["-hide_banner", "-loglevel", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", "scale=16:16,format=gray", "-f", "rawvideo", probe],
-                    folder), null, cancellationToken).ConfigureAwait(false);
-                if (result.ExitCode != 0 || !File.Exists(probe) || new FileInfo(probe).Length == 0)
+                    folder, probe, null, cancellationToken).ConfigureAwait(false);
+                if (!result.Ok || new FileInfo(probe).Length == 0)
                 {
                     // Past the end of a short video, or ffmpeg cannot read it: logged when no moment could be read at all.
                     error = error.Length > 0 ? error
-                        : string.Create(CultureInfo.InvariantCulture, $"exit {result.ExitCode}: {Paths(result.LastLines, video, jpeg, folder)}");
+                        : string.Create(CultureInfo.InvariantCulture, $"exit {result.ExitCode}: {Paths(result, video, jpeg, folder)}");
                     continue;
                 }
 
@@ -186,15 +184,15 @@ public sealed class FfmpegMedia(FfmpegMuxer muxer, ToolInstaller tools, IProcess
                     continue;
                 }
 
-                var shot = await runner.RunAsync(new ProcessStart(ffmpeg,
-                    ["-hide_banner", "-loglevel", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "3", jpeg], folder),
-                    null, cancellationToken).ConfigureAwait(false);
-                if (shot.ExitCode == 0 && File.Exists(jpeg))
+                var shot = await ffmpeg.RunAsync(
+                    ["-hide_banner", "-loglevel", "error", "-y", "-ss", at, "-i", video, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "3", jpeg], folder,
+                    jpeg, null, cancellationToken).ConfigureAwait(false);
+                if (shot.Ok)
                 {
                     return true;
                 }
 
-                logger.LogError("ffmpeg could not write the thumbnail (exit {Code}): {Error}", shot.ExitCode, Paths(shot.LastLines, video, jpeg, folder));
+                logger.LogError("ffmpeg could not write the thumbnail (exit {Code}): {Error}", shot.ExitCode, Paths(shot, video, jpeg, folder));
                 return false;
             }
 

@@ -42,7 +42,7 @@ public sealed class SystemReport(Localizer text, UiPreferencesFile preferences, 
         {
             var status = tools.Status(tool);
             var state = !status.Ready ? "not installed"
-                : status.Source == Engines.Tools.ToolInstaller.FallbackSource ? "the system's copy"
+                : status.Source == ToolSources.Fallback ? "the system's copy"
                 : "installed" + (status.Version.Length > 0 ? " (" + status.Version + ")" : string.Empty);
             report.AppendLine(c, $"  {tool}: {state}");
         }

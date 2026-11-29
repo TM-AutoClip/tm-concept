@@ -74,7 +74,15 @@ public static class DesktopServices
         services.AddSingleton<Engines.Tools.ToolDownloader>();
         services.AddSingleton<Core.Tools.IArchiveDownloader>(s => s.GetRequiredService<Engines.Tools.ToolDownloader>());
         services.AddSingleton<Core.Tools.IZipEntryDownloader, Engines.Tools.ZipEntryDownloader>();
-        services.AddSingleton<Engines.Media.FfmpegMuxer>();
+        // S4 (code layout report, B12 + B13): one ffmpeg runner for every ffmpeg class, the mux's command made of parts (a new sound or picture
+        // layer is a new part).
+        services.AddSingleton<Engines.Media.IFfmpeg, Engines.Media.FfmpegRunner>();
+        services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.NarrationMixPart>();
+        services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.SubtitleBurnPart>();
+        services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.PhotoOverlayPart>();
+        services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.FadeTransitionPart>();
+        services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.MusicBedPart>();
+        services.AddSingleton<Engines.Media.IMuxCommand, Engines.Media.FfmpegMuxCommand>();
         services.AddSingleton<Core.Media.IMediaTools, Engines.Media.FfmpegMedia>();
         services.AddSingleton<Core.Media.IMotionFrames, Engines.Media.FfmpegMotionFrames>();
         services.AddSingleton<Core.Media.IPlanSheet, Engines.Media.FfmpegPlanSheet>();
@@ -252,6 +260,7 @@ public static class DesktopServices
         services.AddSingleton<ILocalModelSource, Speech.Python.PythonModelSource>();
         services.AddSingleton<ILocalModelSource, Speech.Speech.WorkerModelSource>();
         services.AddSingleton<Engines.Tools.ToolInstaller>();
+        services.AddSingleton<Core.Tools.IToolInstaller>(s => s.GetRequiredService<Engines.Tools.ToolInstaller>());
         services.AddSingleton<Core.Tools.IToolLocator>(s => s.GetRequiredService<Engines.Tools.ToolInstaller>());
         services.AddSingleton<Core.Processes.IChildProcessGuard>(s => s.GetRequiredService<Engines.Processes.ChildProcessGuardBase>());
         services.AddSingleton<Engines.Engines.ChromeLocator>();

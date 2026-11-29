@@ -99,10 +99,10 @@ public sealed class SpeechWorkerTests
         engine.Ready.ShouldBeTrue();
     }
 
-    private sealed class FixedTools(bool ready) : IToolLocator
+    private sealed class FixedTools(bool ready) : StatusOnlyTools
     {
         public bool Ready { get; set; } = ready;
 
-        public ToolStatus Status(ToolKind tool) => new(tool, Ready, "2.0.1", Ready ? "lib/libsherpa-onnx-c-api.so" : string.Empty, "app");
+        public override ToolStatus Status(ToolKind tool) => new(tool, Ready, "2.0.1", Ready ? "lib/libsherpa-onnx-c-api.so" : string.Empty, "app");
     }
 }

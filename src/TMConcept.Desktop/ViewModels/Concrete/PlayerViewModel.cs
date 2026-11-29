@@ -28,7 +28,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     public static readonly TimeSpan SeekDelay = TimeSpan.FromMilliseconds(150);
 
     private readonly IMediaPlayback _playback;
-    private readonly ToolInstaller _tools;
+    private readonly IToolLocator _tools;
     private readonly Localizer _text;
     private readonly ILogger<PlayerViewModel> _logger;
     private readonly DispatcherTimer _timer;
@@ -43,7 +43,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _seek;
 
     /// <summary>Creates.</summary>
-    public PlayerViewModel(IMediaPlayback playback, ToolInstaller tools, Localizer text, ILogger<PlayerViewModel> logger)
+    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, Localizer text, ILogger<PlayerViewModel> logger)
     {
         _playback = playback;
         _tools = tools;
