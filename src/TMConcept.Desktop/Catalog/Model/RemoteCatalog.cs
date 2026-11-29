@@ -24,5 +24,5 @@ public sealed record RemoteCatalog(string Date, IReadOnlyList<CatalogModel> Mode
     public int Skipped { get; init; }
 
     /// <summary>How many entries are added.</summary>
-    public int Count => Models.Count(m => m.Provider != ModelProviders.Local) + Images.Count + Ollama.Count;
+    public int Count => Models.Count(m => m.Origin != ModelOrigin.Local) + Images.Count + Ollama.Count;
 }

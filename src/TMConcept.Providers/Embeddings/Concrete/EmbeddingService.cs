@@ -11,7 +11,7 @@ public sealed class EmbeddingService(IEnumerable<IEmbeddingTransport> transports
     public Task<EmbeddingResult> EmbedAsync(ResolvedModel model, IReadOnlyList<string> texts, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (model.Model.Provider == ModelProviders.Local)
+        if (model.Model.Origin == ModelOrigin.Local)
         {
             var local = locals.FirstOrDefault(l => l.ModelId == model.Model.Id)
                 ?? throw new ProviderException($"The local embedding model {model.Model.Id} is not available.") { Code = "model" };

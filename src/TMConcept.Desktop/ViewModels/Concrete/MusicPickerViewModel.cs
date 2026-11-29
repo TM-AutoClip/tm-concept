@@ -17,22 +17,35 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
 {
-    private readonly MusicPickerServices _services;
+    private readonly IMusicLibrary _library;
+    private readonly IMusicSearch _search;
+    private readonly Components.IMusicLibraryInstaller _installer;
+    private readonly IActivityLog _activity;
     private readonly Localizer _text;
     private CancellationTokenSource? _work;
 
     // The words of the shown results (the next and previous pages use them, not the box's text).
     private string _searched = string.Empty;
 
-    /// <summary>Fills the list from the library and <paramref name="track"/> (the template's pick; null = chosen by the concept).</summary>
-    public MusicPickerViewModel(MusicPickerServices services, Localizer text, MusicTrack? track)
+    /// <summary>
+    /// Fills the list from the library and <paramref name="track"/> (the profile's pick; null = chosen by the concept); made by
+    /// <see cref="IMusicFormFactory"/>.
+    /// </summary>
+    public MusicPickerViewModel(IMusicLibrary library, IMusicSearch search, Components.IMusicLibraryInstaller installer, IActivityLog activity, Localizer text,
+        MusicTrack? track)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(search);
+        ArgumentNullException.ThrowIfNull(installer);
+        ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(text);
-        _services = services;
+        _library = library;
+        _search = search;
+        _installer = installer;
+        _activity = activity;
         _text = text;
         Tracks.Add(new MusicTrackOption(null, text["styles.music.auto"], text["styles.music.auto.detail"]));
-        foreach (var item in services.Library.Tracks)
+        foreach (var item in library.Tracks)
         {
             Tracks.Add(Option(item));
         }
@@ -43,9 +56,9 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
         }
 
         SelectedTrack = Tracks.FirstOrDefault(o => o.Track?.Id == track?.Id) ?? Tracks[0];
-        Ready = services.Library.Ready;
-        var bytes = services.Library.Tracks.Sum(t => t.Bytes);
-        InstallText = text.Format("styles.music.library.missing", services.Library.Tracks.Count,
+        Ready = library.Ready;
+        var bytes = library.Tracks.Sum(t => t.Bytes);
+        InstallText = text.Format("styles.music.library.missing", library.Tracks.Count,
             Math.Round(bytes / 1048576.0).ToString("0", CultureInfo.InvariantCulture));
     }
 
@@ -112,7 +125,7 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
         Busy = true;
         try
         {
-            Ready = await _services.InstallAsync().ConfigureAwait(true) && _services.Library.Ready;
+            Ready = await _installer.InstallAsync().ConfigureAwait(true) && _library.Ready;
         }
         finally
         {
@@ -153,7 +166,7 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
         try
         {
             SearchStatus = _text.Format("styles.music.search.downloading", track.Title);
-            var file = await _services.Search.DownloadAsync(track, _services.Library.PickedFolder, work.Token).ConfigureAwait(true);
+            var file = await _search.DownloadAsync(track, _library.PickedFolder, work.Token).ConfigureAwait(true);
             var picked = new MusicTrack
             {
                 Id = track.Id, Title = track.Title, Artist = track.Artist, PageUrl = track.PageUrl, DownloadUrl = track.DownloadUrl, License = track.License,
@@ -211,7 +224,7 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
         try
         {
             SearchStatus = _text["styles.music.search.running"];
-            var result = await _services.Search.SearchAsync(_searched, page, work.Token).ConfigureAwait(true);
+            var result = await _search.SearchAsync(_searched, page, work.Token).ConfigureAwait(true);
             Results.Clear();
             foreach (var track in result.Tracks)
             {
@@ -259,7 +272,7 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
     private void Fail(string key, string detail)
     {
         SearchStatus = _text.Format(key, detail);
-        _services.Activity.Add(ActivityLevel.Error, SearchStatus);
+        _activity.Add(ActivityLevel.Error, SearchStatus);
     }
 
     private MusicTrackOption Option(MusicTrack track) => new(track, Label(track),

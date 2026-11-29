@@ -50,7 +50,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
         var noted = Noted(source.Input, notes);
         var prompt = costs.Tokens(SceneFixPrompt.System(plans) + SceneFixPrompt.User(source.Input, source.Texts, noted, plans), source.Input.Language);
         var call = costs.EstimateChat(code, prompt, 0, TokensPerScene * noted.Count, (TokensPerScene + (plans ? PlanTokensPerScene : 0)) * noted.Count);
-        var pictures = image is { Provider: not ModelProviders.Local }
+        var pictures = image is { Origin: not ModelOrigin.Local }
             ? image.ImageUsd * noted.Count(n => source.Input.Scenes[n.Scene - 1].Image.Length > 0)
             : 0;
         var speech = VideoCostEstimator.Speech(voice, noted.Sum(n => (long)MarkerText.Spoken(source.Texts.ElementAtOrDefault(n.Scene - 1)).Length));

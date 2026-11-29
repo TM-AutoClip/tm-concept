@@ -225,7 +225,7 @@ public sealed class PythonVoiceTests
 
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         voice.Installs.ShouldBe(1);
-        h.Get<AppSession>().Settings.AcceptedModelLicenses.ShouldContain("local/xtts-v2");
+        h.Get<AppSession>().Settings.AcceptedLicenses.ShouldContain("local/xtts-v2");
 
         var asked = confirm.Asked.Count;
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();

@@ -16,7 +16,7 @@ namespace TMConcept.Engines.Playback;
 /// Events come from background threads. The ffmpeg processes are handed to the <see cref="ChildProcessGuardBase"/> (they end with the app).
 /// </summary>
 public sealed class FfmpegPlayback(IAudioOutputFactory audio, ChildProcessGuardBase children, TimeProvider time, ILogger<FfmpegPlayback> logger)
-    : IDisposable
+    : IMediaPlayback
 {
     private readonly Lock _gate = new();
     private readonly Lock _frameLock = new();

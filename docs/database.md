@@ -70,6 +70,10 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    The saved templates (`video_styles`) are removed too: a template is now its identity and production parts, and the old flat documents
    are made again by the user. A made video's frozen copy (`videos.SettingsJson`, `style` until 0.1.62) is carried into the new
    `settings` shape, so a new version or a fix of an old video is made as before; a document that cannot be read is counted in the log.
+   `Version0165` (S3: the accepted licences become one set) changes no table; its data step rewrites the settings document: the models'
+   list `AcceptedModelLicenses` and the flags `RemotionLicenseAccepted` and `SupertonicLicenseAccepted` become `AcceptedLicenses`
+   (model keys and `terms/remotion`, `terms/supertonic`), so no licence the user accepted is asked again; a document that cannot be read
+   is left as it is and logged.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

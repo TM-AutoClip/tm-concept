@@ -51,9 +51,9 @@ public sealed class MusicGenerateFlowTests
         await page.ActivateAsync();
         confirm.Asked.Clear();
 
-        page.Model = page.Models.Single(m => m.Key == "local/ace-step-1.5");
-        page.Model.Ready.ShouldBeFalse();
-        page.Model.Label.ShouldContain(text["models.not_installed"]);
+        page.Generate.Model = page.Generate.Models.Single(m => m.Key == "local/ace-step-1.5");
+        page.Generate.Model.Ready.ShouldBeFalse();
+        page.Generate.Model.Label.ShouldContain(text["models.not_installed"]);
         typeof(MusicViewModel).GetProperty("InstallLocalCommand").ShouldBeNull("no install button under the model");
         typeof(MusicViewModel).GetProperty("NeedsLocalInstall").ShouldBeNull();
         page.Prompt = "calm sea";
@@ -84,7 +84,7 @@ public sealed class MusicGenerateFlowTests
         var text = h.Get<Localizer>();
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
-        page.Model = page.Models.Single(m => m.Key == "local/ace-step-1.5");
+        page.Generate.Model = page.Generate.Models.Single(m => m.Key == "local/ace-step-1.5");
         page.Prompt = "calm sea";
 
         await page.GenerateCommand.ExecuteAsync(null);
@@ -94,8 +94,8 @@ public sealed class MusicGenerateFlowTests
         generator.Requests.ShouldHaveSingleItem().Prompt.ShouldStartWith("calm sea");
         page.Pieces.ShouldHaveSingleItem();
         page.Status.ShouldBe(text.Format("music.made", "calm sea"));
-        page.Model.ShouldNotBeNull().Ready.ShouldBeTrue("the list no longer says \"not installed\"");
-        page.Model.Label.ShouldNotContain(text["models.not_installed"]);
+        page.Generate.Model.ShouldNotBeNull().Ready.ShouldBeTrue("the list no longer says \"not installed\"");
+        page.Generate.Model.Label.ShouldNotContain(text["models.not_installed"]);
 
         // Installed now: the next press asks nothing.
         var asked = confirm.Asked.Count;
@@ -115,7 +115,7 @@ public sealed class MusicGenerateFlowTests
         var text = h.Get<Localizer>();
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
-        page.Model = page.Models.Single(m => m.Key == "elevenlabs/music_v1");
+        page.Generate.Model = page.Generate.Models.Single(m => m.Key == "elevenlabs/music_v1");
         page.Prompt = "epic drums";
 
         await page.GenerateCommand.ExecuteAsync(null);

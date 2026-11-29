@@ -27,7 +27,7 @@ public sealed class PlayerTests
         var video = Path.Combine(h.Paths.DataDirectory, "video.mp4");
         File.WriteAllBytes(video, new byte[16]);
         var player = h.Get<PlayerViewModel>();
-        var playback = h.Get<FfmpegPlayback>();
+        var playback = h.Get<IMediaPlayback>();
         player.Load(video, string.Empty, 1080, 1920, 30, 10_000);
         player.HasVideo.ShouldBeTrue(player.Message);
 

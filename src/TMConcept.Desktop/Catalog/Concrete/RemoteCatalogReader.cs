@@ -103,7 +103,7 @@ public sealed partial class RemoteCatalogReader(EmbeddedModelCatalog catalog)
             var image = Image(entry ?? throw new RemoteCatalogException("an image model is empty (null)"));
             Unique(seen, ModelProviders.Local + "/" + image.Id);
             if (LocalImageModels.All.Any(m => SameName(m.Id, image.Id))
-                || catalog.FileModels.Any(m => m.Provider == ModelProviders.Local && SameName(m.Id, image.Id)))
+                || catalog.FileModels.Any(m => m.Origin == ModelOrigin.Local && SameName(m.Id, image.Id)))
             {
                 ignored++;
                 continue;
@@ -153,7 +153,7 @@ public sealed partial class RemoteCatalogReader(EmbeddedModelCatalog catalog)
     {
         var where = "provider model " + entry.Provider + "/" + entry.Id;
         var builtIn = catalog.FileModels.Where(m => m.Provider == entry.Provider).ToList();
-        if (entry.Provider is ModelProviders.Local or ModelProviders.AppOllama || builtIn.Count == 0)
+        if (ModelOrigins.Of(entry.Provider) is ModelOrigin.Local or ModelOrigin.AppOllama || builtIn.Count == 0)
         {
             throw new RemoteCatalogException(where + ": the provider is not one the app knows");
         }

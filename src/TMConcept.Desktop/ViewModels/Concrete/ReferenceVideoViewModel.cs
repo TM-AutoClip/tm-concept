@@ -17,16 +17,26 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposable
 {
-    private readonly ReferenceVideoServices _services;
+    private readonly IReferenceMeasurer _measurer;
+    private readonly Dialogs.IFilePicker _files;
+    private readonly Components.IReferenceToolsInstaller _tools;
+    private readonly IActivityLog _activity;
     private readonly Localizer _text;
     private CancellationTokenSource? _work;
 
-    /// <summary>Shows <paramref name="profile"/> (the profile's reference, or null).</summary>
-    public ReferenceVideoViewModel(ReferenceVideoServices services, Localizer text, ReferenceTempoProfile? profile)
+    /// <summary>Shows <paramref name="profile"/> (the profile's reference, or null); made by <see cref="IMusicFormFactory"/>.</summary>
+    public ReferenceVideoViewModel(IReferenceMeasurer measurer, Dialogs.IFilePicker files, Components.IReferenceToolsInstaller tools, IActivityLog activity,
+        Localizer text, ReferenceTempoProfile? profile)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(measurer);
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(tools);
+        ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(text);
-        _services = services;
+        _measurer = measurer;
+        _files = files;
+        _tools = tools;
+        _activity = activity;
         _text = text;
         Profile = profile;
     }
@@ -123,12 +133,12 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
     [RelayCommand(CanExecute = nameof(Idle))]
     public async Task MeasureFileAsync()
     {
-        if (await _services.PickFileAsync().ConfigureAwait(true) is not { Length: > 0 } file)
+        if (await _files.PickReferenceVideoAsync().ConfigureAwait(true) is not { Length: > 0 } file)
         {
             return;
         }
 
-        await RunAsync(false, (progress, token) => _services.Measurer.MeasureFileAsync(file, progress, token)).ConfigureAwait(true);
+        await RunAsync(false, (progress, token) => _measurer.MeasureFileAsync(file, progress, token)).ConfigureAwait(true);
     }
 
     /// <summary>Downloads (yt-dlp) and measures <see cref="Address"/>.</summary>
@@ -142,7 +152,7 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
             return;
         }
 
-        await RunAsync(true, (progress, token) => _services.Measurer.MeasureAddressAsync(address, progress, token)).ConfigureAwait(true);
+        await RunAsync(true, (progress, token) => _measurer.MeasureAddressAsync(address, progress, token)).ConfigureAwait(true);
     }
 
     /// <summary>Stops the running measure (a download is stopped too; its folder is deleted).</summary>
@@ -201,7 +211,7 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
         try
         {
             Status = _text["styles.reference.preparing"];
-            if (!await _services.EnsureAsync(address).ConfigureAwait(true))
+            if (!await _tools.EnsureAsync(address).ConfigureAwait(true))
             {
                 Status = _text[address ? "styles.reference.not_installed.address" : "styles.reference.not_installed"];
                 return;
@@ -213,7 +223,7 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
             Profile = profile;
             var suggestion = ReferenceTempoMapper.Suggest(profile);
             Status = _text.Format("styles.reference.measured", _text["style.tempo." + suggestion.Tempo.ToString().ToLowerInvariant()]);
-            _services.Activity.Add(ActivityLevel.Info, _text.Format("styles.reference.measured_log", profile.CutsPer10Seconds.ToString("0.#", _text.Culture)));
+            _activity.Add(ActivityLevel.Info, _text.Format("styles.reference.measured_log", profile.CutsPer10Seconds.ToString("0.#", _text.Culture)));
         }
         catch (OperationCanceledException) when (work.IsCancellationRequested)
         {
@@ -258,6 +268,6 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
     private void Fail(string message)
     {
         Status = message;
-        _services.Activity.Add(ActivityLevel.Error, _text["styles.reference.error.title"] + ": " + message);
+        _activity.Add(ActivityLevel.Error, _text["styles.reference.error.title"] + ": " + message);
     }
 }

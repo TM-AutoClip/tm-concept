@@ -775,7 +775,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, SpeechServi
         }
 
         var pictures = set.Prompts.Select((p, i) => new QualityPicture(i + 1, Path.Combine(set.Cache, SceneImageName(i + 1)), p)).Where(p => File.Exists(p.File)).ToList();
-        var loop = ModelLocality.RunsHere(imageModel.Model) && ModelLocality.RunsHere(reviewer.Model);
+        var loop = imageModel.Model.RunsHere && reviewer.Model.RunsHere;
 
         async Task<string?> SheetAsync(CancellationToken token)
         {

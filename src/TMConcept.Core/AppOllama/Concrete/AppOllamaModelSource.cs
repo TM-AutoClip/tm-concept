@@ -15,7 +15,7 @@ public sealed class AppOllamaModelSource(AppModelRegistry registry, IAppOllamaSe
     public ILocalModel? Create(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (!string.Equals(model.Provider, ModelProviders.AppOllama, StringComparison.Ordinal))
+        if (model.Origin != ModelOrigin.AppOllama)
         {
             return null;
         }

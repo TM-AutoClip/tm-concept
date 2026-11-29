@@ -32,7 +32,7 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelR
     public ISpeechEngine? EngineOf(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local
+        return model.Origin == ModelOrigin.Local
             ? Engines.FirstOrDefault(e => e.IsLocal && e.Code == model.Id)
             : Engines.FirstOrDefault(e => !e.IsLocal && e.Code == model.Provider);
     }

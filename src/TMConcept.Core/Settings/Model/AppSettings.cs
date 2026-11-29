@@ -15,17 +15,18 @@ public sealed class AppSettings
     /// <summary>The selected profile (channel) the pages are filtered by.</summary>
     public Guid? SelectedProfileId { get; set; }
 
-    /// <summary>Accepted the Remotion license notice (Remotion is source-available, not open source).</summary>
-    public bool RemotionLicenseAccepted { get; set; }
-
-    /// <summary>Accepted the Supertonic OpenRAIL-M use restrictions.</summary>
-    public bool SupertonicLicenseAccepted { get; set; }
+    /// <summary>
+    /// Every licence and set of terms the user accepted, asked once each (S3, B11: one set; before, Remotion and Supertonic had a flag of their
+    /// own and the models a list): a local model's licence that is not plainly commercial by its key (<c>provider/id</c>), other terms by
+    /// <see cref="LicenseTermKeys"/>. Which terms exist and when they are asked is the Desktop's <c>ILicenseTerms</c>.
+    /// </summary>
+    public List<string> AcceptedLicenses { get; set; } = [];
 
     /// <summary>
-    /// The local models ("provider/id") whose license (non-commercial, or commercial only under conditions) the user accepted before their
-    /// first download (asked once per model).
+    /// The music model last chosen on the "Müzik üret" page (its key, <c>provider/id</c>; 0.1.65): chosen again the next time. Empty = none
+    /// chosen yet: there is no default model, the user chooses (the developer, 28 Nov 2026, K12).
     /// </summary>
-    public List<string> AcceptedModelLicenses { get; set; } = [];
+    public string MusicPageModel { get; set; } = string.Empty;
 
     /// <summary>
     /// Answer limit (max_tokens, thinking included) of "Suggest topics" (default 16 000; Settings → General; kept within the topic limits and

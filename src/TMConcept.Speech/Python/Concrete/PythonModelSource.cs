@@ -12,7 +12,7 @@ public sealed class PythonModelSource(IEnumerable<ISpeechEngine> engines) : ILoc
     public ILocalModel? Create(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local && model.Capabilities.HasFlag(ModelCapability.Speech)
+        return model.Origin == ModelOrigin.Local && model.Capabilities.HasFlag(ModelCapability.Speech)
             && _engines.Value.FirstOrDefault(e => e.Code == model.Id) is { } engine
             ? new PythonLocalModel(model, engine)
             : null;

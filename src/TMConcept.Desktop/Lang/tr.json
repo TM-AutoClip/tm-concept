@@ -2011,6 +2011,7 @@
   "music.prompt.hint": "Örnek: antik Mısır'da disko, gizemli ama dans edilebilir, darbuka ve synth",
   "music.model": "Model",
   "music.model.tip": "Program besteler: ücretsiz, her bilgisayarda, model yok; notaları program senin kelimelerinden yazar (sakin, epik, hüzünlü, gergin, gizemli, neşeli gibi ruh hâllerini ve orkestra, elektronik, ambiyans, akustik, pop, etnik, ortaçağ gibi tarzları Türkçe ya da İngilizce tanır) ve General MIDI enstrümanlarıyla çalar; aynı kelimeler her basışta başka bir parça verir. ACE-Step 1.5: gerçek bir müzik modeli, ücretsiz, NVIDIA kartlar için. MusicGen, MAGNeT, AudioLDM 2, DiffRhythm, SongGeneration ve YuE: NVIDIA kartlar için başka ücretsiz yerel modeller, çoğu yalnız ticari olmayan kullanım için (turuncu etiket); her etiket gereken kart sınıfını söyler, kırmızı olan kartının üstündedir ya da bu bilgisayarda olmayan bir NVIDIA kart ister (yine de denenir; kırmızılar listenin sonundadır), sarı “sıkışık” olan tam kartının sınıfını ister: önce diğer programları kapat. SongGeneration ve YuE senin sözlerini de söyler. Google Lyria ve ElevenLabs Music: ücretli, kendi anahtarınla. Kurulu olmayan model Üret'e basınca tek onayla kurulur.",
+  "music.model.choose": "Bir model seç",
   "music.seconds": "Uzunluk (sn)",
   "music.instrumental": "Sözsüz",
   "music.lyrics": "Şarkı sözü",

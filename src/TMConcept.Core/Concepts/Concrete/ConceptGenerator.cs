@@ -3,6 +3,7 @@ using TMConcept.Core.Chat;
 using TMConcept.Core.Costs;
 using TMConcept.Core.Documents;
 using TMConcept.Core.Duplicates;
+using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Providers;
 using TMConcept.Core.Runs;
@@ -105,7 +106,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var embedded = (await embeddings.ListAsync(profile.Id, model.Id, cancellationToken).ConfigureAwait(false)).Select(e => e.ConceptId).ToHashSet();
         var missing = history.Count(h => !embedded.Contains(h.Id));
         var backfill = Math.Min(missing, BackfillLimit * Batches(count, batchSize).Count());
-        if (model.Provider == Models.ModelProviders.Local)
+        if (model.Origin == ModelOrigin.Local)
         {
             return (CostEstimate.Zero, backfill);
         }

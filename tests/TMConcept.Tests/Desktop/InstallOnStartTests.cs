@@ -35,7 +35,7 @@ public sealed class InstallOnStartTests
     {
         await FirstRunTests.CreateAsync(h);
         var settings = h.Get<AppSession>().Settings;
-        settings.SupertonicLicenseAccepted = true;
+        settings.AcceptedLicenses.Add(TMConcept.Core.Settings.LicenseTermKeys.Supertonic);
         await h.Get<AppSession>().SaveAsync(settings, CancellationToken.None);
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);

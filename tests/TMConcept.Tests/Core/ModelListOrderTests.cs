@@ -6,7 +6,7 @@ namespace TMConcept.Tests.Core;
 
 /// <summary>
 /// 0.1.60, the plan's step 2: the one order of every model list. What runs on this computer (local, the app's Ollama, a user-added server)
-/// first, online second, red (this computer cannot run it) always last; the given order inside each group; nothing chosen = the first that runs.
+/// first, online second, red (this computer cannot run it) always last; the given order inside each group. Nothing is chosen by the order (0.1.65, K12: no default model).
 /// </summary>
 public sealed class ModelListOrderTests
 {
@@ -38,16 +38,5 @@ public sealed class ModelListOrderTests
         var ordered = Order.Order([bigLocal, lyria, smallLocal, eleven, cpuLocal], m => Order.GroupOf(m, red.Contains(m)));
 
         ordered.ShouldBe([smallLocal, cpuLocal, lyria, eleven, bigLocal]);
-        Order.First(ordered, m => Order.GroupOf(m, red.Contains(m))).ShouldBe(smallLocal);
-    }
-
-    [Fact]
-    public void WhenEverythingIsRedTheFirstIsStillChosen()
-    {
-        var a = Model(ModelProviders.Local, "a");
-        var b = Model(ModelProviders.Local, "b");
-
-        Order.First([a, b], _ => ModelListGroup.CannotRun).ShouldBe(a, "never a block (rule 19): a red model is offered and tried");
-        Order.First(Array.Empty<CatalogModel>(), _ => ModelListGroup.Runs).ShouldBeNull();
     }
 }

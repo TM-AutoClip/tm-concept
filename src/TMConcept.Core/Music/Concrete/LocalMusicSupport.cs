@@ -23,6 +23,6 @@ public static class LocalMusicSupport
     public static bool NeedsCard(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local && model.MinVideoMemoryGb > 0;
+        return model.Origin == ModelOrigin.Local && model.MinVideoMemoryGb > 0;
     }
 }

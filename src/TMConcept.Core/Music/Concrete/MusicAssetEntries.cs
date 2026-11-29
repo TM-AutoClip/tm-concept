@@ -42,7 +42,7 @@ public static class MusicAssetEntries
     public static AssetEntry Generated(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var license = model.Provider == ModelProviders.Local
+        var license = model.Origin == ModelOrigin.Local
             ? (model.License.Length > 0 ? model.License.ToUpperInvariant() : "unknown")
             : model.Provider + " terms of use";
         return new AssetEntry

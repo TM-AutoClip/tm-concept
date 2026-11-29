@@ -8,7 +8,8 @@ namespace TMConcept.Storage.Stores;
 /// <summary><see cref="ISettingsStore"/>: one JSON document.</summary>
 public sealed class SettingsStore(ConceptDatabase database) : ISettingsStore
 {
-    private const string Key = "app";
+    /// <summary>The key of the settings document (the schema steps that carry its data read it too).</summary>
+    internal const string Key = "app";
 
     /// <inheritdoc />
     public async Task<AppSettings> GetAsync(CancellationToken cancellationToken)

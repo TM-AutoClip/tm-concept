@@ -23,6 +23,19 @@ public sealed class ModelNotesTests
     private static readonly string[] Judgements = ["best", "better", "recommended", "quality", "great", "en iyi", "daha iyi", "önerilen", "kalite", "harika"];
 
     [Fact]
+    public void OnlyTheEnginesThatSpeakWithTheUsersSamplesSayTheyCopyAVoice()
+    {
+        // S3 (B9): the engines say it themselves; the notes no longer know Pocket TTS and Chatterbox by name.
+        using var h = new DesktopHarness();
+        var engines = h.Get<IEnumerable<ISpeechEngine>>().ToList();
+        engines.Where(e => e.SpeaksOnlyWithSamples).Select(e => e.Code).ShouldBe([SpeechEngines.Pocket, SpeechEngines.Chatterbox], ignoreOrder: true);
+        var chatterbox = engines.Single(e => e.Code == SpeechEngines.Chatterbox);
+        var model = new CatalogModel { Provider = ModelProviders.Local, Id = SpeechEngines.Chatterbox, Name = "Chatterbox", Capabilities = ModelCapability.Speech };
+        ModelFactLookup.For(model, chatterbox, null, noCard: false).CopiesVoice.ShouldBe(true);
+        ModelFactLookup.For(model, new LanguageVoice([ContentLanguages.English]), null, noCard: false).CopiesVoice.ShouldBeNull();
+    }
+
+    [Fact]
     public void AVoiceSaysItsTurkishItsLicenceItsCardClassAndItsOwnVoices()
     {
         var text = Turkish();
@@ -223,6 +236,25 @@ public sealed class ModelNotesTests
         speech.ListTip.ShouldContain(text.Format("notes.tip.speaks", OutputLanguages.NameIn(ContentLanguages.Turkish, text.Language), string.Empty).Trim());
         var images = picker.Row(PipelineSteps.Images)!;
         images.Options.Where(o => o.Model is { Provider: ModelProviders.Local, MinVideoMemoryGb: > 0 }).ShouldAllBe(o => o.Notes.Contains(text.Format("notes.card.class", o.Model!.MinVideoMemoryGb)));
+    }
+
+    [Fact]
+    public void EveryOriginHasOneRowOfWhatTheListsSayAndItsKeysExist()
+    {
+        // 0.1.65 (B10): the label, the "where it runs" line and the unavailable reason come from one table, never an if-chain on the origin.
+        var text = Turkish();
+        foreach (var origin in Enum.GetValues<ModelOrigin>())
+        {
+            var look = ModelOriginLooks.Of(origin);
+            text.Has(look.WhereKey).ShouldBeTrue(origin.ToString());
+            (look.FreeKey is null || text.Has(look.FreeKey)).ShouldBeTrue(origin.ToString());
+            (look.UnavailableKey is null || text.Has(look.UnavailableKey)).ShouldBeTrue(origin.ToString());
+        }
+
+        ModelOriginLooks.Of(ModelOrigin.Online).FreeKey.ShouldBeNull("a paid provider shows its price");
+        new[] { ModelOrigin.Local, ModelOrigin.AppOllama, ModelOrigin.Endpoint }.ShouldAllBe(o => ModelOriginLooks.Of(o).FreeKey != null, "what runs here is free");
+        var server = new CatalogModel { Provider = "endpoint:" + Guid.NewGuid().ToString("N"), Id = "m", Name = "M · Sunucum", Capabilities = ModelCapability.Chat };
+        new ModelNotes(text).Lines(server, ModelFacts.None).ShouldContain(text["notes.where.endpoint"]);
     }
 
     private static Localizer Turkish()

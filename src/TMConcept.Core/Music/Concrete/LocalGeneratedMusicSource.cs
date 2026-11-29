@@ -21,7 +21,7 @@ public sealed class LocalGeneratedMusicSource(IMusicGenerators generators, IMusi
     protected override bool Fits(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local;
+        return model.Origin == ModelOrigin.Local;
     }
 
     /// <inheritdoc />

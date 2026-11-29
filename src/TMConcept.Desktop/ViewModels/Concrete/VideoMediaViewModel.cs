@@ -22,27 +22,33 @@ namespace TMConcept.Desktop.ViewModels;
 /// there is no install button of its own. The ready library is data, not a model: it is still installed from here before it can be chosen.
 /// S2 (28 Nov 2026): the sources are the DI handlers (<see cref="IMusicSourceCatalog"/>); the form shows the parts the chosen one asks for
 /// (<see cref="IMusicSourceHandler.Inputs"/>) and the choice is the handler's (<see cref="IMusicSourceHandler.Compose"/>), never a branch on the source.
+/// S3 (28 Nov 2026, B8): the music model choices are the same component as the music page's (<see cref="MusicGenerateViewModel"/>), the parts
+/// come from <see cref="IMusicFormFactory"/>, nothing is made with <c>new</c> here; the chosen local model's yellow note is the component's
+/// (<see cref="MusicGenerateViewModel.CardWarning"/>, shown with the local model's choice). No default model (K12): a profile without a
+/// chosen music model shows "choose a model" and the video asks for one (<see cref="VideoStyleProblem.MusicModelMissing"/>).
 /// </summary>
 public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoiceSection, IDisposable
 {
-    private readonly IVideoMediaServices _services;
+    private readonly IMusicFormFactory _forms;
+    private readonly Dialogs.IFilePicker _files;
     private readonly IProfileChoiceStore<VideoMedia> _store;
     private readonly IChoiceProblems<VideoMedia> _checks;
     private readonly IMyMusic _myMusic;
-    private readonly IMusicChoiceText _labels;
+    private readonly Music.IMusicChoiceText _labels;
     private readonly IMusicSourceCatalog _sources;
     private readonly Localizer _text;
     private readonly ILogger<VideoMediaViewModel> _logger;
-    private MusicGeneratorServices? _generators;
+    private bool _loaded;
     private VideoMusic _music = new();
     private bool _filling;
     private MusicSourceChoice? _lastSource;
 
     /// <summary>Creates the empty form (<see cref="LoadAsync"/> fills it).</summary>
-    public VideoMediaViewModel(IVideoMediaServices services, IMyMusic myMusic, IMusicChoiceText labels, Localizer text, IProfileChoiceStore<VideoMedia> store,
-        IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, ILogger<VideoMediaViewModel> logger)
+    public VideoMediaViewModel(IMusicFormFactory forms, Dialogs.IFilePicker files, IMyMusic myMusic, Music.IMusicChoiceText labels,
+        Localizer text, IProfileChoiceStore<VideoMedia> store, IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, ILogger<VideoMediaViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(forms);
+        ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(sources);
         _sources = sources;
         ArgumentNullException.ThrowIfNull(store);
@@ -52,14 +58,17 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
         ArgumentNullException.ThrowIfNull(myMusic);
         ArgumentNullException.ThrowIfNull(labels);
         ArgumentNullException.ThrowIfNull(text);
-        _services = services;
+        _forms = forms;
+        _files = files;
         _myMusic = myMusic;
         _labels = labels;
         _text = text;
         _logger = logger;
         MusicSources = [];
-        LocalMusicModels = [];
-        OnlineMusicModels = [];
+        LocalMusic = forms.Generate();
+        OnlineMusic = forms.Generate();
+        LocalMusic.Chosen += OnModelChosen;
+        OnlineMusic.Chosen += OnModelChosen;
         MyTracks = [];
         MusicSource = Choice(sources.All[0], true);
     }
@@ -95,29 +104,18 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     /// <summary>Where the background music comes from.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MusicOn), nameof(MusicOwnFile), nameof(MusicLibrary), nameof(MusicGenerateLocal), nameof(MusicGenerateOnline),
-        nameof(MusicGenerated), nameof(MusicCardWarning), nameof(MusicMine), nameof(MyMusicEmpty))]
+        nameof(MusicGenerated), nameof(MusicMine), nameof(MyMusicEmpty))]
     public partial MusicSourceChoice MusicSource { get; set; }
 
     /// <summary>A short note under the source: why a source cannot be chosen yet (empty = nothing to say).</summary>
     [ObservableProperty]
     public partial string MusicNote { get; set; } = string.Empty;
 
-    /// <summary>The local music models with their install state and card note.</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<MusicModelOption> LocalMusicModels { get; set; }
+    /// <summary>The local music models with their install state and card note, and the chosen one (the music page's component).</summary>
+    public MusicGenerateViewModel LocalMusic { get; }
 
-    /// <summary>The chosen local music model.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MusicCardWarning))]
-    public partial MusicModelOption? LocalMusicModel { get; set; }
-
-    /// <summary>The online music models with their prices.</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<MusicModelOption> OnlineMusicModels { get; set; }
-
-    /// <summary>The chosen online music model.</summary>
-    [ObservableProperty]
-    public partial MusicModelOption? OnlineMusicModel { get; set; }
+    /// <summary>The online music models with their prices, and the chosen one (the music page's component).</summary>
+    public MusicGenerateViewModel OnlineMusic { get; }
 
     /// <summary>The pieces of "Müziklerim".</summary>
     [ObservableProperty]
@@ -152,14 +150,11 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     /// <summary>The chosen source asks for the user's own file.</summary>
     public bool MusicOwnFile => Asks(MusicInputs.File);
 
-    /// <summary>The yellow note of the chosen local model on this computer (a card it is not made for; Linux). Never a block.</summary>
-    public string MusicCardWarning => MusicGenerateLocal && _generators is { } services ? _labels.CardWarning(GeneratedModel, services.Card) : string.Empty;
-
     /// <summary>
     /// The music model the profile's choice makes its music with (the chosen local or online model; null for any other source): a video
     /// makes it ready (licence, key, its downloads in the video's one confirmation) before it starts.
     /// </summary>
-    public CatalogModel? GeneratedModel => _generators is null || MusicSource is null ? null : MusicSource.Handler.Model(ToMedia().Music);
+    public CatalogModel? GeneratedModel => !_loaded || MusicSource is null ? null : MusicSource.Handler.Model(ToMedia().Music);
 
     /// <summary>The own music file's full path.</summary>
     [ObservableProperty]
@@ -189,12 +184,15 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     public async Task LoadAsync(VideoMedia media)
     {
         ArgumentNullException.ThrowIfNull(media);
-        _generators ??= await _services.GeneratorsAsync().ConfigureAwait(true);
         var mine = await ReadMineAsync().ConfigureAwait(true);
+        var music = media.Music ?? new VideoMusic();
+        await LocalMusic.LoadAsync(true, music.Generator).ConfigureAwait(true);
+        await OnlineMusic.LoadAsync(false, music.Generator).ConfigureAwait(true);
+        _loaded = true;
         _filling = true;
         try
         {
-            _music = media.Music ?? new VideoMusic();
+            _music = music;
             if (MusicPicker is { } oldPicker)
             {
                 oldPicker.PropertyChanged -= OnPickerChanged;
@@ -202,7 +200,7 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
             }
 
             var stored = _sources.Find(_music.Source);
-            MusicPicker = new MusicPickerViewModel(_services.Picker, _text, stored?.Inputs.HasFlag(MusicInputs.LibraryTrack) == true ? _music.Track : null);
+            MusicPicker = _forms.Picker(stored?.Inputs.HasFlag(MusicInputs.LibraryTrack) == true ? _music.Track : null);
             MusicPicker.PropertyChanged += OnPickerChanged;
             if (ReferenceVideo is { } oldReference)
             {
@@ -210,10 +208,8 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
                 oldReference.Dispose();
             }
 
-            ReferenceVideo = new ReferenceVideoViewModel(_services.Reference, _text, media.Reference);
+            ReferenceVideo = _forms.Reference(media.Reference);
             ReferenceVideo.PropertyChanged += OnReferenceChanged;
-            LocalMusicModels = Options(local: true);
-            OnlineMusicModels = Options(local: false);
             MyTracks = mine;
             MyTrack = stored?.Inputs.HasFlag(MusicInputs.MyTrack) == true
                 ? mine.FirstOrDefault(o => o.Track?.Id == _music.Track?.Id) ?? mine.FirstOrDefault()
@@ -222,8 +218,6 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
             MusicSource = MusicSources.FirstOrDefault(c => c.Handler == stored) ?? MusicSources[0];
             _lastSource = MusicSource;
             MusicFile = _music.File;
-            LocalMusicModel = Pick(LocalMusicModels, _music.Generator);
-            OnlineMusicModel = Pick(OnlineMusicModels, _music.Generator);
             MusicAttribution = _music.Attribution;
             MusicLevel = (decimal)Math.Round(_music.LevelDb, 1);
             MusicDuck = (decimal)Math.Round(_music.DuckDb, 1);
@@ -234,8 +228,6 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
         {
             _filling = false;
         }
-
-        OnPropertyChanged(nameof(MusicCardWarning));
     }
 
     /// <summary>
@@ -246,20 +238,17 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     {
         var mine = await ReadMineAsync().ConfigureAwait(true);
         var chosen = MyTrack?.Track?.Id;
-        var local = LocalMusicModel?.Key;
-        var online = OnlineMusicModel?.Key;
+        if (_loaded)
+        {
+            await LocalMusic.RefreshAsync().ConfigureAwait(true);
+            await OnlineMusic.RefreshAsync().ConfigureAwait(true);
+        }
+
         _filling = true;
         try
         {
             MyTracks = mine;
             MyTrack = mine.FirstOrDefault(o => o.Track?.Id == chosen) ?? mine.FirstOrDefault();
-            if (_generators is not null)
-            {
-                LocalMusicModels = Options(local: true);
-                OnlineMusicModels = Options(local: false);
-                LocalMusicModel = Pick(LocalMusicModels, local);
-                OnlineMusicModel = Pick(OnlineMusicModels, online);
-            }
         }
         finally
         {
@@ -322,8 +311,8 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
             FadeOutSeconds: (double)Math.Clamp(MusicFadeOut ?? (decimal)MusicMixDefaults.FadeOutSeconds, 0m, (decimal)MusicMixDefaults.MaxFadeOutSeconds),
             LibraryTrack: MusicPicker?.Track,
             MyTrack: MyTrack?.Track,
-            LocalModel: LocalMusicModel?.Key ?? _music.Generator,
-            OnlineModel: OnlineMusicModel?.Key ?? _music.Generator)),
+            LocalModel: LocalMusic.Model?.Key ?? string.Empty,
+            OnlineModel: OnlineMusic.Model?.Key ?? string.Empty)),
         Reference = ReferenceVideo?.Profile,
     };
 
@@ -331,7 +320,7 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     [RelayCommand]
     public async Task PickMusicAsync()
     {
-        if (await _services.PickMusicFileAsync().ConfigureAwait(true) is { Length: > 0 } file)
+        if (await _files.PickMusicFileAsync().ConfigureAwait(true) is { Length: > 0 } file)
         {
             MusicFile = file;
         }
@@ -350,7 +339,7 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
         ArgumentNullException.ThrowIfNull(e);
         base.OnPropertyChanged(e);
         if (_filling || e.PropertyName is not (nameof(MusicSource) or nameof(MusicFile) or nameof(MusicAttribution) or nameof(MusicLevel)
-            or nameof(MusicDuck) or nameof(MusicFadeOut) or nameof(LocalMusicModel) or nameof(OnlineMusicModel) or nameof(MyTrack)))
+            or nameof(MusicDuck) or nameof(MusicFadeOut) or nameof(MyTrack)))
         {
             return;
         }
@@ -376,23 +365,6 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     }
 
     private bool Asks(MusicInputs input) => MusicSource?.Handler.Inputs.HasFlag(input) ?? false;
-
-    private List<MusicModelOption> Options(bool local) => _generators is not { } services
-        ? []
-        : services.Models.Where(m => (m.Provider == ModelProviders.Local) == local).Select(m => Option(services, m)).ToList();
-
-    private MusicModelOption Option(MusicGeneratorServices services, CatalogModel model)
-    {
-        var group = services.Group(model);
-        var red = group == ModelListGroup.CannotRun;
-        var caution = !red && model.LicenseUse == LicenseUse.NonCommercial;
-        return new MusicModelOption(ModelBase.KeyOf(model), _labels.ModelLabel(model, services.Ready(model), services.Card), group, caution,
-            !red && !caution && services.Card.Tight(model));
-    }
-
-    // Nothing chosen (or the chosen one gone): the first model that runs here (0.1.60, the one order of the model lists).
-    private MusicModelOption? Pick(IReadOnlyList<MusicModelOption> options, string? key) =>
-        options.FirstOrDefault(o => o.Key == key) ?? _generators?.Order.First(options, o => o.Group) ?? options.FirstOrDefault();
 
     private async Task<IReadOnlyList<MusicTrackOption>> ReadMineAsync()
     {
@@ -434,6 +406,15 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
         }
     }
 
+    // A model the user chose saves the profile's music (filling the lists never does).
+    private void OnModelChosen(object? sender, EventArgs e)
+    {
+        if (!_filling)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     private void OnReferenceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ReferenceVideoViewModel.Profile) && !_filling)
@@ -445,8 +426,8 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     // A source that asks for a local (online) model is listed only when there is one; one that asks for a library track can be chosen only
     // once the library is installed.
     private List<MusicSourceChoice> SourceChoices() => _sources.All
-        .Where(h => !h.Inputs.HasFlag(MusicInputs.LocalModel) || LocalMusicModels.Count > 0)
-        .Where(h => !h.Inputs.HasFlag(MusicInputs.OnlineModel) || OnlineMusicModels.Count > 0)
+        .Where(h => !h.Inputs.HasFlag(MusicInputs.LocalModel) || LocalMusic.Models.Count > 0)
+        .Where(h => !h.Inputs.HasFlag(MusicInputs.OnlineModel) || OnlineMusic.Models.Count > 0)
         .Select(h => Choice(h, !h.Inputs.HasFlag(MusicInputs.LibraryTrack) || MusicPicker is { Ready: true }))
         .ToList();
 

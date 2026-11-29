@@ -10,6 +10,7 @@ using TMConcept.Core.Tools;
 using TMConcept.Desktop.Components;
 using TMConcept.Desktop.Dialogs;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.Music;
 
 namespace TMConcept.Desktop.ViewModels;
 
@@ -23,13 +24,56 @@ namespace TMConcept.Desktop.ViewModels;
 /// page's music choice picks from it. Making a piece is page work (the profile cannot be switched meanwhile, closing asks); Cancel stops it.
 /// Choosing a model per video in a batch is not offered (the developer: not now). While the piece is made, its bar (0.1.61,
 /// <see cref="Piece"/>) fills with a local model's stage and count, or moves with the time so far for a model that counts nothing.
+/// S3 (28 Nov 2026, B8): the model choice is the component the video page's music choice uses too (<see cref="MusicGenerateViewModel"/>).
+/// No default model (0.1.65, K12): the page opens with the model chosen last time (<see cref="Core.Settings.AppSettings.MusicPageModel"/>);
+/// the first time nothing is chosen and "Üret" waits for the user's choice.
 /// </summary>
-public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicMaker maker, IMyMusic myMusic, IModelStartGate gate, IMusicChoiceText labels,
-    IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, Localizer text, ILogger<MusicViewModel> logger)
-    : PageViewModelBase
+public sealed partial class MusicViewModel : PageViewModelBase
 {
+    private readonly IFilePicker _files;
+    private readonly IMusicMaker _maker;
+    private readonly IMyMusic _myMusic;
+    private readonly IModelStartGate _gate;
+    private readonly IMusicChoiceText _labels;
+    private readonly IActivityLog _activity;
+    private readonly IConfirmDialog _confirm;
+    private readonly Os.IShellLauncher _shell;
+    private readonly Localizer _text;
+    private readonly Startup.AppSession _session;
+    private readonly ILogger<MusicViewModel> _logger;
     private CancellationTokenSource? _work;
-    private MusicGeneratorServices? _generators;
+
+    /// <summary>Creates the page (its model choice from <paramref name="forms"/>; <see cref="ActivateAsync"/> fills it).</summary>
+    public MusicViewModel(IMusicFormFactory forms, IFilePicker files, IMusicMaker maker, IMyMusic myMusic, IModelStartGate gate, IMusicChoiceText labels,
+        IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, Localizer text, Startup.AppSession session,
+        ILogger<MusicViewModel> logger)
+    {
+        ArgumentNullException.ThrowIfNull(forms);
+        ArgumentNullException.ThrowIfNull(session);
+        _session = session;
+        _files = files;
+        _maker = maker;
+        _myMusic = myMusic;
+        _gate = gate;
+        _labels = labels;
+        _activity = activity;
+        _confirm = confirm;
+        _shell = shell;
+        _text = text;
+        _logger = logger;
+        Piece = new MusicProgressViewModel(progressText);
+        Generate = forms.Generate();
+        Generate.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MusicGenerateViewModel.Model))
+            {
+                OnPropertyChanged(nameof(EstimateText));
+                OnPropertyChanged(nameof(ShowLyrics));
+                GenerateCommand.NotifyCanExecuteChanged();
+            }
+        };
+        Generate.Chosen += (_, _) => _ = RememberModelAsync();
+    }
 
     /// <inheritdoc />
     public override string TitleKey => "nav.music";
@@ -70,7 +114,7 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     public partial string Lyrics { get; set; } = string.Empty;
 
     /// <summary>The lyrics field is shown: the chosen model sings words (SongGeneration, YuE) and "Instrumental" is off.</summary>
-    public bool ShowLyrics => !Instrumental && Model?.Model.MusicLyrics == true;
+    public bool ShowLyrics => !Instrumental && Generate.Model?.Model.MusicLyrics == true;
 
     /// <summary>The most characters of a song's words.</summary>
     public int MaxLyricsCharacters => MusicGenerationRules.MaxLyricsCharacters;
@@ -81,35 +125,29 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     public partial string ReferenceFile { get; set; } = string.Empty;
 
     /// <summary>The reference sound's name, or "none".</summary>
-    public string ReferenceName => ReferenceFile.Length > 0 ? Path.GetFileName(ReferenceFile) : text["music.reference.none"];
+    public string ReferenceName => ReferenceFile.Length > 0 ? Path.GetFileName(ReferenceFile) : _text["music.reference.none"];
 
     /// <summary>A reference sound is chosen.</summary>
     public bool HasReference => ReferenceFile.Length > 0;
 
-    /// <summary>The music models: the local ones (with their install state) and the online ones with their prices.</summary>
-    public ObservableCollection<MusicModelChoice> Models { get; } = [];
-
-    /// <summary>The chosen model.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EstimateText), nameof(CardWarning), nameof(ShowLyrics))]
-    [NotifyCanExecuteChangedFor(nameof(GenerateCommand))]
-    public partial MusicModelChoice? Model { get; set; }
-
-    /// <summary>The chosen model's yellow note on this computer (a card it is not made for, Linux); empty otherwise. Never a block.</summary>
-    public string CardWarning => _generators is { } g ? labels.CardWarning(Model?.Model, g.Card) : string.Empty;
+    /// <summary>
+    /// The music models (the local ones with their install state, the online ones with their prices) and the chosen one with its yellow note on
+    /// this computer: the component the video page's music choice uses too.
+    /// </summary>
+    public MusicGenerateViewModel Generate { get; }
 
     /// <summary>"About 0.08 $ for 120 s" (the local model: free).</summary>
     public string EstimateText
     {
         get
         {
-            if (Model is not { } choice)
+            if (Generate.Model is not { } choice)
             {
                 return string.Empty;
             }
 
-            var (usd, seconds) = maker.Estimate(choice.Model, (int)(Seconds ?? MusicGenerationRules.DefaultSeconds));
-            return usd == 0 ? text.Format("music.estimate.free", seconds) : text.Format("music.estimate", text.Usd(usd), seconds);
+            var (usd, seconds) = _maker.Estimate(choice.Model, (int)(Seconds ?? MusicGenerationRules.DefaultSeconds));
+            return usd == 0 ? _text.Format("music.estimate.free", seconds) : _text.Format("music.estimate", _text.Usd(usd), seconds);
         }
     }
 
@@ -123,7 +161,7 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     public bool Idle => !Busy;
 
     /// <summary>The bar of the piece being made (0.1.61).</summary>
-    public MusicProgressViewModel Piece { get; } = new(progressText);
+    public MusicProgressViewModel Piece { get; }
 
     /// <summary>"Müziklerim", newest first.</summary>
     public ObservableCollection<MyMusicRow> Pieces { get; } = [];
@@ -135,8 +173,8 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     /// <inheritdoc />
     public override async Task ActivateAsync()
     {
-        _generators ??= await services.GeneratorsAsync().ConfigureAwait(true);
-        LoadModels();
+        // No default model (K12): the model chosen last time (this session's, else the saved one); the first time the user chooses.
+        await Generate.LoadAsync(null, Generate.Model?.Key ?? _session.Settings.MusicPageModel).ConfigureAwait(true);
         await LoadPiecesAsync().ConfigureAwait(true);
     }
 
@@ -147,7 +185,7 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     [RelayCommand]
     public async Task PickReferenceAsync()
     {
-        if (await services.PickMusicFileAsync().ConfigureAwait(true) is { Length: > 0 } file)
+        if (await _files.PickMusicFileAsync().ConfigureAwait(true) is { Length: > 0 } file)
         {
             ReferenceFile = file;
         }
@@ -165,7 +203,7 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     [RelayCommand(CanExecute = nameof(CanGenerate))]
     public async Task GenerateAsync()
     {
-        if (Model is not { } choice)
+        if (Generate.Model is not { } choice)
         {
             return;
         }
@@ -176,48 +214,48 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
         Busy = true;
         Working = true;
         Status = string.Empty;
-        var progress = new Progress<string>(stage => Status = text["music.stage." + stage]);
+        var progress = new Progress<string>(stage => Status = _text["music.stage." + stage]);
         try
         {
             var components = HasReference ? new[] { ComponentCodes.Ffmpeg } : [];
-            var ready = await gate.PrepareAsync([choice.Model], components, "install.purpose.music_make", null, token).ConfigureAwait(true);
+            var ready = await _gate.PrepareAsync([choice.Model], components, "install.purpose.music_make", null, token).ConfigureAwait(true);
             if (!ready.Ready)
             {
-                logger.LogInformation("Music not made: {Model} is not ready ({Reason})", ModelBase.KeyOf(choice.Model), ready.Reason);
+                _logger.LogInformation("Music not made: {Model} is not ready ({Reason})", ModelBase.KeyOf(choice.Model), ready.Reason);
                 Status = ready.Reason;
-                activity.Add(ActivityLevel.Warning, ready.Reason);
+                _activity.Add(ActivityLevel.Warning, ready.Reason);
                 return;
             }
 
             if (!choice.Ready)
             {
                 // Installed just now: the list no longer says "not installed".
-                LoadModels();
+                await Generate.RefreshAsync().ConfigureAwait(true);
             }
 
-            Status = text["music.stage.generate"];
+            Status = _text["music.stage.generate"];
             var request = new MusicMakeRequest(choice.Model, Prompt, (int)(Seconds ?? MusicGenerationRules.DefaultSeconds), Instrumental,
                 HasReference ? ReferenceFile : null, PieceTitle, ShowLyrics ? Lyrics : string.Empty);
             Piece.Begin();
             var reporter = Piece.Reporter;
-            var entry = await Task.Run(() => maker.MakeAsync(request, progress, reporter, token), token).ConfigureAwait(true);
-            Status = entry.Usd > 0 ? text.Format("music.made.paid", entry.Track.Title, text.Usd(entry.Usd)) : text.Format("music.made", entry.Track.Title);
-            activity.Add(ActivityLevel.Info, Status);
+            var entry = await Task.Run(() => _maker.MakeAsync(request, progress, reporter, token), token).ConfigureAwait(true);
+            Status = entry.Usd > 0 ? _text.Format("music.made.paid", entry.Track.Title, _text.Usd(entry.Usd)) : _text.Format("music.made", entry.Track.Title);
+            _activity.Add(ActivityLevel.Info, Status);
             PieceTitle = string.Empty;
             await LoadPiecesAsync().ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
-            Status = text["music.cancelled"];
+            Status = _text["music.cancelled"];
         }
         catch (Exception ex) when (ex is MusicGenerationException or ToolInstallException or IOException or UnauthorizedAccessException
             or InvalidOperationException or HttpRequestException or System.ComponentModel.Win32Exception)
         {
             // Every failure of the model comes as a MusicGenerationException (the shared runner names stray ones). The rest happen around it:
             // the install (a download, a failed tool), the key test, the reference sound's ffmpeg not starting, the run not saved, the files.
-            logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "The music could not be made by {Model}", choice.Model.Name);
-            Status = text.Format("music.failed", ex.Message);
-            activity.Add(ActivityLevel.Error, Status);
+            _logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "The music could not be made by {Model}", choice.Model.Name);
+            Status = _text.Format("music.failed", ex.Message);
+            _activity.Add(ActivityLevel.Error, Status);
         }
         finally
         {
@@ -235,22 +273,22 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     [RelayCommand(CanExecute = nameof(Idle))]
     public async Task AddFileAsync()
     {
-        if (await services.PickMusicFileAsync().ConfigureAwait(true) is not { Length: > 0 } file)
+        if (await _files.PickMusicFileAsync().ConfigureAwait(true) is not { Length: > 0 } file)
         {
             return;
         }
 
         try
         {
-            var entry = await Task.Run(() => myMusic.AddFileAsync(file, CancellationToken.None)).ConfigureAwait(true);
-            Status = text.Format("music.added", entry.Track.Title);
+            var entry = await Task.Run(() => _myMusic.AddFileAsync(file, CancellationToken.None)).ConfigureAwait(true);
+            Status = _text.Format("music.added", entry.Track.Title);
             await LoadPiecesAsync().ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "A music file could not be added to My music");
-            Status = text.Format("music.add_failed", ex.Message);
-            activity.Add(ActivityLevel.Error, Status);
+            _logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "A music file could not be added to My music");
+            Status = _text.Format("music.add_failed", ex.Message);
+            _activity.Add(ActivityLevel.Error, Status);
         }
     }
 
@@ -260,7 +298,7 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
     {
         if (row is not null && File.Exists(row.Entry.Track.File))
         {
-            shell.OpenPath(row.Entry.Track.File);
+            _shell.OpenPath(row.Entry.Track.File);
         }
     }
 
@@ -273,7 +311,7 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
             return;
         }
 
-        var answer = await confirm.AskAsync(text["music.remove.title"], text.Format("music.remove.message", row.Title), text["common.delete"], danger: true)
+        var answer = await _confirm.AskAsync(_text["music.remove.title"], _text.Format("music.remove.message", row.Title), _text["common.delete"], danger: true)
             .ConfigureAwait(true);
         if (!answer.Confirmed)
         {
@@ -282,61 +320,56 @@ public sealed partial class MusicViewModel(IVideoMediaServices services, IMusicM
 
         try
         {
-            await Task.Run(() => myMusic.RemoveAsync(row.Entry.Track.Id, CancellationToken.None)).ConfigureAwait(true);
-            Status = text.Format("music.removed", row.Title);
+            await Task.Run(() => _myMusic.RemoveAsync(row.Entry.Track.Id, CancellationToken.None)).ConfigureAwait(true);
+            Status = _text.Format("music.removed", row.Title);
             await LoadPiecesAsync().ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "A piece of My music could not be removed");
-            Status = text.Format("music.remove_failed", ex.Message);
-            activity.Add(ActivityLevel.Error, Status);
+            _logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "A piece of My music could not be removed");
+            Status = _text.Format("music.remove_failed", ex.Message);
+            _activity.Add(ActivityLevel.Error, Status);
         }
     }
 
-    private bool CanGenerate() => !Busy && Model is not null && !string.IsNullOrWhiteSpace(Prompt);
-
-    private void LoadModels()
+    // The user's choice is kept for the next time the page opens (also after a restart).
+    private async Task RememberModelAsync()
     {
-        if (_generators is null)
+        if (Generate.Model is not { } choice || choice.Key == _session.Settings.MusicPageModel)
         {
             return;
         }
 
-        var chosen = Model?.Key;
-        Models.Clear();
-        foreach (var model in _generators.Models)
+        try
         {
-            var ready = _generators.Ready(model);
-            var group = _generators.Group(model);
-            var red = group == ModelListGroup.CannotRun;
-            var caution = !red && model.LicenseUse == LicenseUse.NonCommercial;
-            Models.Add(new MusicModelChoice(ModelBase.KeyOf(model), labels.ModelLabel(model, ready, _generators.Card), model,
-                model.Provider == ModelProviders.Local, ready, group, caution, !red && !caution && _generators.Card.Tight(model)));
+            _session.Settings.MusicPageModel = choice.Key;
+            await _session.SaveAsync(_session.Settings, CancellationToken.None).ConfigureAwait(true);
         }
-
-        // Nothing chosen: the first model that runs here (0.1.60; before, the first installed one, which could be a red one).
-        Model = Models.FirstOrDefault(m => m.Key == chosen) ?? _generators.Order.First(Models, m => m.Group);
-        OnPropertyChanged(nameof(CardWarning));
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "The chosen music model could not be remembered");
+        }
     }
+
+    private bool CanGenerate() => !Busy && Generate.Model is not null && !string.IsNullOrWhiteSpace(Prompt);
 
     private async Task LoadPiecesAsync()
     {
         IReadOnlyList<MyMusicEntry> entries;
         try
         {
-            entries = await Task.Run(() => myMusic.ListAsync(CancellationToken.None)).ConfigureAwait(true);
+            entries = await Task.Run(() => _myMusic.ListAsync(CancellationToken.None)).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(ex, "My music could not be read");
+            _logger.LogWarning(ex, "My music could not be read");
             entries = [];
         }
 
         Pieces.Clear();
         foreach (var entry in entries)
         {
-            Pieces.Add(new MyMusicRow(entry, labels.PieceDetail(entry, full: true)));
+            Pieces.Add(new MyMusicRow(entry, _labels.PieceDetail(entry, full: true)));
         }
 
         Empty = Pieces.Count == 0;

@@ -1,44 +1,29 @@
 using TMConcept.Core.Models;
 using TMConcept.Core.Music;
+using TMConcept.Desktop.Catalog;
 using TMConcept.Desktop.Localization;
 
-namespace TMConcept.Desktop.ViewModels;
+namespace TMConcept.Desktop.Music;
 
 /// <inheritdoc cref="IMusicChoiceText" />
-public sealed class MusicChoiceText(Localizer text) : IMusicChoiceText
+public sealed class MusicChoiceText(Localizer text, IModelOptionFactory options) : IMusicChoiceText
 {
     /// <inheritdoc />
     public string ModelLabel(CatalogModel model, bool ready, LocalMusicCard card)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(card);
-        if (model.Provider != ModelProviders.Local)
+        if (model.Origin != ModelOrigin.Local)
         {
             return model.MusicUsdPerPiece > 0
                 ? text.Format("styles.music.generate.price.piece", model.Name, text.Usd(model.MusicUsdPerPiece))
                 : text.Format("styles.music.generate.price.minute", model.Name, text.Usd(model.MusicUsdPerMinute));
         }
 
-        // Like every other model list: a model not installed yet is chosen as it is and installed (after one confirmation) when it starts.
-        var label = model.Name + (ready ? string.Empty : " · " + text["models.not_installed"]);
-        if (LocalMusicSupport.NeedsCard(model))
-        {
-            // 28 Nov 2026: its card class like every other local model, red "this card cannot run it" above this card's class.
-            label += " · " + text.Format("models.tier", model.MinVideoMemoryGb)
-                + (card.TooBig(model) ? " · " + text["models.tier.too_big"] : string.Empty)
-                + (card.Tight(model) ? " · " + text["models.tier.tight"] : string.Empty)
-                + (card.NvidiaOnly ? " " + text["style.music.generatelocal.nvidia_only"] : string.Empty)
-                + (card.Linux ? " " + text["style.music.generatelocal.unverified"] : string.Empty);
-        }
-
-        // The licence badge of the model pickers (orange for non-commercial, rule 19; asked once before the first use).
-        label += model.LicenseUse switch
-        {
-            LicenseUse.NonCommercial => " · " + text["models.license.badge.noncommercial"],
-            LicenseUse.Limited => " · " + text["models.license.badge.limited"],
-            _ => string.Empty,
-        };
-        return label;
+        // Like every other model list: a model not installed yet is chosen as it is and installed (after one confirmation) when it starts. Then
+        // the one look of every model list (S3, B9): a card model's class with "this card cannot run it" / "tight" / "NVIDIA only" / "not
+        // verified on Linux", and the licence badge (orange for non-commercial, rule 19; asked once before the first use).
+        return model.Name + (ready ? string.Empty : " · " + text["models.not_installed"]) + options.Look(model, new HardwareSnapshot(Music: card)).Note;
     }
 
     /// <inheritdoc />

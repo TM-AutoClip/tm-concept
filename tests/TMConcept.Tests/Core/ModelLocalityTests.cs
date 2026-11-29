@@ -16,17 +16,32 @@ public sealed class ModelLocalityTests
     {
         var server = new CatalogModel { Provider = EndpointCodes.For(Guid.NewGuid()), Id = "qwen3:8b", Name = "qwen3:8b" };
 
-        ModelLocality.RunsHere(server).ShouldBeTrue();
+        server.RunsHere.ShouldBeTrue();
+        server.Origin.ShouldBe(ModelOrigin.Endpoint);
         ModelSpeed.For(server, 0).Local.ShouldBeTrue("the user's own Ollama / LM Studio is not an online model");
         ModelSpeed.For(server, 0).LatencySeconds.ShouldBe(2);
         StepModelResolver.NeedsKey(server.Provider).ShouldBeFalse();
     }
 
     [Theory]
-    [InlineData(ModelProviders.Local, true)]
-    [InlineData(ModelProviders.AppOllama, true)]
-    [InlineData("anthropic", false)]
-    [InlineData(ModelProviders.Endpoint, false)]
-    [InlineData(null, false)]
-    public void OnlyTheAppsOwnModelsItsOllamaAndLocalServersRunHere(string? provider, bool here) => ModelLocality.RunsHere(provider).ShouldBe(here);
+    [InlineData(ModelProviders.Local, ModelOrigin.Local, true)]
+    [InlineData(ModelProviders.AppOllama, ModelOrigin.AppOllama, true)]
+    [InlineData("anthropic", ModelOrigin.Online, false)]
+    [InlineData(ModelProviders.Endpoint, ModelOrigin.Online, false)]
+    [InlineData(ModelProviders.Off, ModelOrigin.Off, false)]
+    [InlineData(null, ModelOrigin.Online, false)]
+    public void OnlyTheAppsOwnModelsItsOllamaAndLocalServersRunHere(string? provider, ModelOrigin origin, bool here)
+    {
+        // S3 (B10): the provider text is read once as an origin; every decision uses the origin.
+        ModelOrigins.Of(provider).ShouldBe(origin);
+        ModelOrigins.Of(provider).RunsHere().ShouldBe(here);
+    }
+
+    [Fact]
+    public void TheOriginIsNeverWrittenIntoACatalogFile()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new CatalogModel { Provider = ModelProviders.Local, Id = "kokoro" });
+        json.ShouldNotContain("Origin");
+        json.ShouldNotContain("RunsHere");
+    }
 }

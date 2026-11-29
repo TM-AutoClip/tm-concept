@@ -29,6 +29,11 @@ public interface ISpeechEngine
     /// </summary>
     bool HandlesSpeed => true;
 
+    /// <summary>
+    /// Whether the engine's voices are only the user's own voice samples (Pocket TTS, Chatterbox: it speaks only with a sample). The model
+    /// notes say "copies a voice" from this (S3, B9: before, the notes knew these engines by name).</summary>
+    bool SpeaksOnlyWithSamples => false;
+
     /// <summary>Whether the engine can speak now (a local model is installed).</summary>
     bool Ready { get; }
 

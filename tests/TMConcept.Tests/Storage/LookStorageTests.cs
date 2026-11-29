@@ -78,10 +78,10 @@ public sealed class LookStorageTests
         var steps = await h.QueryAsync(async db =>
         {
             var all = db.Database.GetMigrations().ToList();
-            all.Select(SchemaUpgrader.Name).TakeLast(2).ShouldBe(["Version0158", "Version0163"]);
+            all.Select(SchemaUpgrader.Name).ShouldContain("Version0163");
             var migrator = db.GetService<IMigrator>();
             await migrator.MigrateAsync("0", None);
-            await migrator.MigrateAsync(all[^2], None);
+            await migrator.MigrateAsync(all.Single(s => SchemaUpgrader.Name(s) == "Version0158"), None);
             return all;
         });
         await new ProfileStore(h.Database).SaveAsync(profile, None);

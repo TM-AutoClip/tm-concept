@@ -45,7 +45,7 @@ public sealed class ModelDirectory : IModelDirectory
     {
         foreach (var (key, model) in _models)
         {
-            if (!EndpointCodes.IsEndpoint(model.Provider))
+            if (model.Catalog.Origin != ModelOrigin.Endpoint)
             {
                 continue;
             }
@@ -71,8 +71,8 @@ public sealed class ModelDirectory : IModelDirectory
             }
         }
 
-        return model.Provider == ModelProviders.Local
+        return model.Origin == ModelOrigin.Local
             ? new ProcessorModel(model)
-            : new OnlineModel(model, StepModelResolver.NeedsKey(model.Provider) && model.Provider != ModelProviders.Off);
+            : new OnlineModel(model, StepModelResolver.NeedsKey(model.Provider) && model.Origin != ModelOrigin.Off);
     }
 }

@@ -28,6 +28,9 @@ public sealed class PocketSpeechEngine(SpeechModelInstaller installer, IToolLoca
     /// <summary>Pocket TTS has no speed setting: its clip is time-stretched afterwards.</summary>
     public override bool HandlesSpeed => false;
 
+    /// <summary>Pocket TTS speaks only with one of the user's voice samples (its voices are the samples).</summary>
+    public override bool SpeaksOnlyWithSamples => true;
+
     /// <inheritdoc />
     public override bool Supports(string language) => language == ContentLanguages.English;
 

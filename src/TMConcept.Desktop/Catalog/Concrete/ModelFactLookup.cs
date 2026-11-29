@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Catalog;
 
 /// <summary>
 /// Gathers the <see cref="ModelFacts"/> of a catalog model from the code's own catalogs: the voice engine's languages, the Python voices'
-/// own-voice support and pinned files, the engines that speak only with the user's samples (<see cref="SpeaksOnlyWithSamples"/>), the
+/// own-voice support and pinned files, the engines that speak only with the user's samples (<see cref="ISpeechEngine.SpeaksOnlyWithSamples"/>), the
 /// local image models' pinned files and the app's Ollama catalog (size, trained context, thinking).
 /// A model none of them knows gets no such facts.
 /// </summary>
@@ -25,12 +25,12 @@ public static class ModelFactLookup
         string? providerName = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var app = model.Provider == ModelProviders.AppOllama ? AppModelAdvisor.Find(model.Id) : null;
-        var voice = model.Provider == ModelProviders.Local ? PythonVoices.All.FirstOrDefault(v => v.Code == model.Id) : null;
+        var app = model.Origin == ModelOrigin.AppOllama ? AppModelAdvisor.Find(model.Id) : null;
+        var voice = model.Origin == ModelOrigin.Local ? PythonVoices.All.FirstOrDefault(v => v.Code == model.Id) : null;
         return new ModelFacts
         {
             Languages = engine is null ? null : ContentLanguages.All.Where(engine.Supports).ToList(),
-            CopiesVoice = voice?.CopiesVoice ?? (engine is not null && SpeaksOnlyWithSamples(engine.Code) ? true : null),
+            CopiesVoice = voice?.CopiesVoice ?? (engine is { SpeaksOnlyWithSamples: true } ? true : null),
             DownloadBytes = DownloadBytes(model, voice) ?? app?.Bytes,
             CardBytes = cardBytes,
             NoCard = noCard,
@@ -41,15 +41,9 @@ public static class ModelFactLookup
         };
     }
 
-    /// <summary>
-    /// The local engines (not the Python voices, which say so themselves) whose voices are the user's own voice samples: Pocket TTS and
-    /// Chatterbox speak only with a sample (their engines list the samples as their voices).
-    /// </summary>
-    public static bool SpeaksOnlyWithSamples(string engineCode) => engineCode is SpeechEngines.Pocket or SpeechEngines.Chatterbox;
-
     private static long? DownloadBytes(CatalogModel model, PythonVoice? voice)
     {
-        if (model.Provider != ModelProviders.Local)
+        if (model.Origin != ModelOrigin.Local)
         {
             return null;
         }

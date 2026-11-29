@@ -34,8 +34,7 @@ public sealed class ReferenceVideoPageTests
         var text = h.Get<Localizer>();
         var measurer = new FakeMeasurer { Result = Fast };
         var activity = new Lines();
-        var reference = new ReferenceVideoViewModel(new ReferenceVideoServices(measurer, () => Task.FromResult<string?>("C:/videos/clip.mp4"),
-            _ => Task.FromResult(true), activity), text, null);
+        var reference = new ReferenceVideoViewModel(measurer, new Files("C:/videos/clip.mp4"), new Tools(_ => Task.FromResult(true)), activity, text, null);
         reference.HasProfile.ShouldBeFalse();
         reference.RemoveCommand.CanExecute(null).ShouldBeFalse();
 
@@ -67,8 +66,7 @@ public sealed class ReferenceVideoPageTests
         var text = h.Get<Localizer>();
         var measurer = new FakeMeasurer { Error = new ReferenceMeasureException("x") { Code = "download", Detail = "HTTP Error 403" } };
         var activity = new Lines();
-        var reference = new ReferenceVideoViewModel(new ReferenceVideoServices(measurer, () => Task.FromResult<string?>(null), _ => Task.FromResult(true), activity),
-            text, Fast);
+        var reference = new ReferenceVideoViewModel(measurer, new Files(null), new Tools(_ => Task.FromResult(true)), activity, text, Fast);
         reference.HasProfile.ShouldBeTrue("the profile's reference is shown");
 
         reference.Address = "not an address";
@@ -102,8 +100,7 @@ public sealed class ReferenceVideoPageTests
         var measurer = new FakeMeasurer { Result = Fast };
         var activity = new Lines();
         var install = new TaskCompletionSource<bool>();
-        var reference = new ReferenceVideoViewModel(new ReferenceVideoServices(measurer, () => Task.FromResult<string?>("C:/videos/clip.mp4"),
-            _ => install.Task, activity), text, null);
+        var reference = new ReferenceVideoViewModel(measurer, new Files("C:/videos/clip.mp4"), new Tools(_ => install.Task), activity, text, null);
 
         var running = reference.MeasureFileCommand.ExecuteAsync(null);
         reference.Busy.ShouldBeTrue();
@@ -179,6 +176,20 @@ public sealed class ReferenceVideoPageTests
 
             return Error is { } error ? throw error : Result!;
         }
+    }
+
+    /// <summary>The video file window: always answers <paramref name="file"/> (null = canceled).</summary>
+    private sealed class Files(string? file) : IFilePicker
+    {
+        public Task<string?> PickMusicFileAsync() => Task.FromResult<string?>(null);
+
+        public Task<string?> PickReferenceVideoAsync() => Task.FromResult(file);
+    }
+
+    /// <summary>The install of the measure's tools, answered by <paramref name="ensure"/>.</summary>
+    private sealed class Tools(Func<bool, Task<bool>> ensure) : TMConcept.Desktop.Components.IReferenceToolsInstaller
+    {
+        public Task<bool> EnsureAsync(bool address) => ensure(address);
     }
 
     private sealed class Lines : IActivityLog

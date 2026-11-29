@@ -48,6 +48,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
 {
     private const int ProducedMax = 30;
 
+    private readonly IVideoStepSet _steps;
     private readonly AppSession _session;
     private readonly IConceptStore _concepts;
     private readonly IQueueStore _queue;
@@ -74,7 +75,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly IReadOnlyList<IVideoChoiceSection> _sections;
     private readonly IVideoSettingsProvider _settings;
     private readonly Core.Music.IMusicSourceCatalog _musicSources;
-    private readonly Components.IModelStartGate _gate;
     private Task _saves = Task.CompletedTask;
     private int _check;
     private CancellationTokenSource? _cancel;
@@ -90,8 +90,9 @@ public sealed partial class VideoViewModel : PageViewModelBase
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
         Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
         Core.Pronunciation.IPronunciationStore pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
-        Components.IModelStartGate gate, Core.Music.IMusicSourceCatalog musicSources, ILogger<VideoViewModel> logger)
+        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, ILogger<VideoViewModel> logger)
     {
+        _steps = steps;
         _session = session;
         _concepts = concepts;
         _queue = queue;
@@ -122,7 +123,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
         _musicSources = musicSources;
         BarSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Bar).ToList();
         ModelSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Models).ToList();
-        _gate = gate;
         Review = review;
         Review.Attach(() => NightMode);
         Checklist = checklist;
@@ -659,8 +659,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         {
             var style = _settings.Preview().Settings;
             var language = _session.Profile?.ContentLanguage ?? ContentLanguages.English;
-            var chosen = new[] { PipelineSteps.VideoCode, PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.QualityCheck, PipelineSteps.Speech }
-                .Select(s => Picker.Model(s)).OfType<CatalogModel>().ToList();
+            var chosen = _steps.Run.Select(s => Picker.Model(s)).OfType<CatalogModel>().ToList();
             var withoutKey = await _resolver.ProvidersWithoutKeyAsync(chosen, CancellationToken.None).ConfigureAwait(true);
             var ownMusic = style?.Music is { } chosenMusic && _musicSources.Find(chosenMusic.Source) is { UserFile: true };
             var file = style?.Music.File ?? string.Empty;
@@ -830,7 +829,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         {
             var profile = _session.Profile;
             var language = profile?.ContentLanguage ?? (_text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English);
-            await Picker.LoadAsync(profile?.Id, language, PipelineSteps.VideoPage).ConfigureAwait(true);
+            await Picker.LoadAsync(profile?.Id, language, _steps.Page).ConfigureAwait(true);
             foreach (var section in _sections)
             {
                 await section.LoadAsync(profile?.Id, CancellationToken.None).ConfigureAwait(true);
@@ -858,30 +857,15 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return true;
         }
 
-        var needed = new List<string> { PipelineSteps.VideoCode };
-        needed.AddRange(new[] { PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.Speech }.Where(s => Picker.Model(s) is not null));
-        if (QualityRules.Reviews(_settings.Preview().Settings) && Picker.Model(PipelineSteps.QualityCheck) is not null)
-        {
-            // F11 (0.1.50): the quality check model only when the chosen template reviews (a Fast template never loads it).
-            needed.Add(PipelineSteps.QualityCheck);
-        }
+        // The code model always; images, image points, narration when chosen; the quality check only when the template reviews (F11, 0.1.50).
+        var needed = _steps.Required(s => Picker.Model(s) is not null, _settings.Preview().Settings);
         bool ready;
-        string? musicReason = null;
         try
         {
-            var components = new List<string>(_media.RequiredComponents);
-            var chosen = _sections.SelectMany(s => s.RequiredModels).ToList();
-            if (chosen.Count > 0)
-            {
-                // The models the video choices need (the profile's music model, 0.1.55) are made ready like the step models: their licence
-                // and an online model's key are asked here, their downloads go into the same one confirmation as the others.
-                var allowed = await _gate.AllowAsync(chosen, cancellationToken).ConfigureAwait(true);
-                musicReason = allowed.Ready ? null : allowed.Reason;
-                components.AddRange(chosen.SelectMany(m => m.Requires));
-            }
-
-            ready = musicReason is null
-                && await Picker.PrepareAsync(needed, "install.purpose.video", cancellationToken, components).ConfigureAwait(true);
+            // The models the video choices need (the profile's music model, 0.1.55) are made ready with the step models (S3): their licence
+            // and an online model's key are asked, their downloads go into the same one confirmation as the others.
+            ready = await Picker.PrepareAsync(needed, "install.purpose.video", cancellationToken, _media.RequiredComponents,
+                _sections.SelectMany(s => s.RequiredModels).ToList()).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -895,7 +879,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return true;
         }
 
-        var reason = musicReason ?? (Picker.Status.Length > 0 ? Picker.Status : _text["install.cancelled"]);
+        var reason = Picker.Status.Length > 0 ? Picker.Status : _text["install.cancelled"];
         _logger.LogWarning("Videos not started: the chosen models are not ready");
         foreach (var row in Queue.Where(r => items.Any(i => i.Id == r.Item.Id)))
         {

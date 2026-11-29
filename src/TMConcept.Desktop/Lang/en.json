@@ -2011,6 +2011,7 @@
   "music.prompt.hint": "Example: disco in ancient Egypt, mysterious but danceable, darbuka and synth",
   "music.model": "Model",
   "music.model.tip": "Program composes: free, any computer, no model; the app writes the notes from your words (it knows moods such as calm, epic, sad, tense, mysterious, happy and styles such as orchestral, electronic, ambient, acoustic, pop, world, medieval, in English or Turkish) and plays them with General MIDI instruments; the same words give another piece each time. ACE-Step 1.5: a real music model, free, for NVIDIA cards. MusicGen, MAGNeT, AudioLDM 2, DiffRhythm, SongGeneration and YuE: more free local models for NVIDIA cards, most of them for non-commercial use only (orange label); each label names the card class it needs, a red one is above your card or needs an NVIDIA card this computer does not have (it is tried anyway; red ones are listed last), and a yellow \"tight\" one needs exactly your card's class: close other programs first. SongGeneration and YuE also sing your words. Google Lyria and ElevenLabs Music: paid, with your own key. A model that is not installed is installed after one confirmation when you press Make.",
+  "music.model.choose": "Choose a model",
   "music.seconds": "Length (s)",
   "music.instrumental": "Instrumental",
   "music.lyrics": "Lyrics",

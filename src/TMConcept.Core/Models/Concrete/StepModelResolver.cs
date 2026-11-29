@@ -51,12 +51,12 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
             logger.LogWarning("The saved options of the step {Step} are damaged; the defaults are used", step);
         }
 
-        if (model.Provider == ModelProviders.Local)
+        if (model.Origin == ModelOrigin.Local)
         {
             return new ResolvedModel(model, new ApiKey { Provider = ModelProviders.Local, Label = ModelProviders.Local }, options.Effort);
         }
 
-        if (model.Provider == ModelProviders.AppOllama)
+        if (model.Origin == ModelOrigin.AppOllama)
         {
             // The app's own Ollama copy: no key, no token, no effort levels; its name is the label a run keeps.
             return new ResolvedModel(model, new ApiKey { Provider = ModelProviders.AppOllama, Label = AppOllama.AppOllamaDefaults.Name }, string.Empty);
@@ -190,10 +190,10 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
     /// Whether models of <paramref name="provider"/> need an API key (not the app's own local models, not its own Ollama copy's, not a local
     /// server's).
     /// </summary>
-    public static bool NeedsKey(string provider) => !ModelLocality.RunsHere(provider);
+    public static bool NeedsKey(string provider) => !ModelOrigins.Of(provider).RunsHere();
 
     /// <summary>Whether a choice means "no model": none saved, an empty model, or an explicit off.</summary>
-    public static bool IsOff(StepModelChoice? choice) => choice is null || choice.Provider == ModelProviders.Off || choice.Model.Length == 0;
+    public static bool IsOff(StepModelChoice? choice) => choice is null || ModelOrigins.Of(choice.Provider) == ModelOrigin.Off || choice.Model.Length == 0;
 
     /// <summary>The options of a choice (defaults when the JSON is empty or damaged, or there is no choice).</summary>
     public static StepOptions Options(StepModelChoice? choice) => choice is null ? new StepOptions() : Options(choice, out _);

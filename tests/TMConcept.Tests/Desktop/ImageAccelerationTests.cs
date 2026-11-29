@@ -121,7 +121,7 @@ public sealed class ImageAccelerationTests
         (await picker.PrepareAsync([PipelineSteps.Images], "install.purpose.video", CancellationToken.None)).ShouldBeFalse();
         picker.Status.ShouldBe(text.Format("picker.not_started.memory", "FLUX.2 klein 9B (Q8)", 24, "15.8"));
         confirm.Asked.ShouldBeEmpty("no licence dialog for a model this card cannot run");
-        h.Get<TMConcept.Desktop.Startup.AppSession>().Settings.AcceptedModelLicenses.ShouldBeEmpty();
+        h.Get<TMConcept.Desktop.Startup.AppSession>().Settings.AcceptedLicenses.ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -156,7 +156,7 @@ public sealed class ImageAccelerationTests
         // Accepted: kept and never asked again; the download list is confirmed and the weights install.
         (await picker.PrepareAsync([PipelineSteps.Images], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         weights.Installs.ShouldBe(1);
-        h.Get<TMConcept.Desktop.Startup.AppSession>().Settings.AcceptedModelLicenses.ShouldBe(["local/flux2-klein-9b"]);
+        h.Get<TMConcept.Desktop.Startup.AppSession>().Settings.AcceptedLicenses.ShouldBe(["local/flux2-klein-9b"]);
         (await picker.PrepareAsync([PipelineSteps.Images], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         confirm.Asked.Count(t => t == text.Format("models.license.title", "FLUX.2 klein 9B")).ShouldBe(2, "asked at the decline and once more; never after it was accepted");
     }

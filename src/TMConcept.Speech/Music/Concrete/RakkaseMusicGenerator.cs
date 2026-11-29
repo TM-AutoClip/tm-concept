@@ -29,7 +29,7 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
     public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local && model.Id == ModelId;
+        return model.Origin == ModelOrigin.Local && model.Id == ModelId;
     }
 
     /// <inheritdoc />

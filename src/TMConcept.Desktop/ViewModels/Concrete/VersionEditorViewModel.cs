@@ -30,10 +30,8 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, VideoRemaker remaker, SpeechService speech, StepModelResolver resolver,
     VideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
     IActivityLog activity, Localizer text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
-    Core.Styles.IStyleResolver styles, ILogger<VersionEditorViewModel> logger) : ObservableObject
+    Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger) : ObservableObject
 {
-    private static readonly IReadOnlyList<string> Steps = [PipelineSteps.VideoCode, PipelineSteps.Speech];
-
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.ToList();
     private VersionSource? _source;
     private Profile? _profile;
@@ -127,7 +125,7 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, V
             Scenes.Add(edit);
         }
 
-        await Picker.LoadAsync(profile.Id, profile.ContentLanguage, Steps).ConfigureAwait(true);
+        await Picker.LoadAsync(profile.Id, profile.ContentLanguage, steps.Version).ConfigureAwait(true);
         CanEdit = true;
         Estimate();
     }
@@ -236,7 +234,7 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, V
         _cancel = cancel;
         try
         {
-            var needed = step == PipelineSteps.Speech && Picker.Model(step) is null ? Array.Empty<string>() : [step];
+            var needed = steps.RequiredForVersion(step, Picker.Model(step) is not null);
             var components = media.RequiredComponents.Append(EngineComponent.CodeOf(engine.Kind)).ToList();
             if (!await Picker.PrepareAsync(needed, "install.purpose.version", cancel.Token, components).ConfigureAwait(true))
             {

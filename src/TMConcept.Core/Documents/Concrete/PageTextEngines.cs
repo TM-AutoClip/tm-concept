@@ -26,7 +26,7 @@ public static class PageTextEngines
     public const double OcrSecondsPerPageOneThread = 6;
 
     /// <summary>Whether <paramref name="model"/> is the app's local OCR engine (reads text only: never offered to describe an image).</summary>
-    public static bool IsLocalOcr(CatalogModel? model) => model is not null && model.Provider == ModelProviders.Local && model.Id == LocalOcrId;
+    public static bool IsLocalOcr(CatalogModel? model) => model is not null && model.Origin == ModelOrigin.Local && model.Id == LocalOcrId;
 
     /// <summary>Processor threads the local OCR uses: a quarter of the processor's, 1 to 4, so the computer stays usable during a long book.</summary>
     public static int OcrThreads(int processors) => Math.Clamp(processors / 4, 1, 4);

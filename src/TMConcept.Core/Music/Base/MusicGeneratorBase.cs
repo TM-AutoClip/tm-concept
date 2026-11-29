@@ -55,7 +55,7 @@ public abstract class MusicGeneratorBase : IMusicGenerator
     /// <summary>What <paramref name="seconds"/> of <paramref name="model"/>'s music cost (rounded to a millionth of a dollar).</summary>
     private static decimal Usd(CatalogModel model, int seconds)
     {
-        if (model.Provider == ModelProviders.Local)
+        if (model.Origin == ModelOrigin.Local)
         {
             return 0;
         }
@@ -66,5 +66,5 @@ public abstract class MusicGeneratorBase : IMusicGenerator
     }
 
     /// <summary>Whether the price is exact (per piece) rather than worked out from the length (per minute; the provider's rounding unknown).</summary>
-    private static bool Exact(CatalogModel model) => model.Provider == ModelProviders.Local || model.MusicUsdPerPiece > 0;
+    private static bool Exact(CatalogModel model) => model.Origin == ModelOrigin.Local || model.MusicUsdPerPiece > 0;
 }

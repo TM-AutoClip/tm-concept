@@ -1,7 +1,7 @@
 using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 
-namespace TMConcept.Desktop.ViewModels;
+namespace TMConcept.Desktop.Music;
 
 /// <summary>
 /// How a music model and a piece of "Müziklerim" read on screen (0.1.55; the music page and the video page's music choice each had their own

@@ -114,7 +114,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
             var compare = costs.EstimateChat(reviewer, costs.Tokens(QualityPrompt.CharacterSystem, ContentLanguages.English) + (QualityLimits.ImageTokens * (scenes + 1)),
                 0, 0, QualityLimits.ReviewOutputTokens);
             check = check with { MaxUsd = check.MaxUsd + compare.MaxUsd };
-            var sheet = image.Provider == ModelProviders.Local ? 0 : image.ImageUsd;
+            var sheet = image.Origin == ModelOrigin.Local ? 0 : image.ImageUsd;
             lines.Add(new QualityCostLine(PipelineSteps.CharacterSheetCost, new CostEstimate(0, sheet, 0, 0, 0)));
         }
 
@@ -192,13 +192,13 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
                 }
             }
 
-            if (image is { Provider: not ModelProviders.Local })
+            if (image is { Origin: not ModelOrigin.Local })
             {
                 var images = image.ImageUsd * scenes.Count;
                 total = total.Plus(new CostEstimate(images, images, 0, 0, 0));
             }
 
-            if (speech is { Provider: not ModelProviders.Local })
+            if (speech is { Origin: not ModelOrigin.Local })
             {
                 var voice = Speech(speech, spoken.Sum(s => (long)s.Narration.Length));
                 total = total.Plus(new CostEstimate(voice, voice, 0, 0, 0));
@@ -256,7 +256,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
 
     /// <summary>What an online voice costs for <paramref name="characters"/> characters (a local voice nothing).</summary>
     public static decimal Speech(CatalogModel? speech, long characters) =>
-        speech is { Provider: not ModelProviders.Local } ? characters * speech.SpeechUsdPerMillionCharacters / 1_000_000m : 0;
+        speech is { Origin: not ModelOrigin.Local } ? characters * speech.SpeechUsdPerMillionCharacters / 1_000_000m : 0;
 
     /// <summary>How long a narration takes to say at the estimated speaking rate (a silent scene's length; the estimate's timing).</summary>
     public static long Milliseconds(string narration, string language)

@@ -121,7 +121,7 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
     private async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest piece, string prompt, decimal estimate, CancellationToken cancellationToken)
     {
         var model = piece.Model.Model;
-        if (model.Provider == ModelProviders.Local)
+        if (model.Origin == ModelOrigin.Local)
         {
             return await producer.ProduceAsync(piece, cancellationToken).ConfigureAwait(false);
         }

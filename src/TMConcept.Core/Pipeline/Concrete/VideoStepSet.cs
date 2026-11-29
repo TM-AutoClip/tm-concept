@@ -1,0 +1,36 @@
+using TMConcept.Core.Styles;
+using TMConcept.Core.Videos;
+
+namespace TMConcept.Core.Pipeline;
+
+/// <inheritdoc cref="IVideoStepSet" />
+public sealed class VideoStepSet : IVideoStepSet
+{
+    private static readonly IReadOnlyList<string> Optional = [PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.Speech];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Page => PipelineSteps.VideoPage;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Run { get; } = [PipelineSteps.VideoCode, PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.QualityCheck, PipelineSteps.Speech];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Version { get; } = [PipelineSteps.VideoCode, PipelineSteps.Speech];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Required(Func<string, bool> chosen, IProductionSettings? production)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var needed = new List<string> { PipelineSteps.VideoCode };
+        needed.AddRange(Optional.Where(chosen));
+        if (QualityRules.Reviews(production) && chosen(PipelineSteps.QualityCheck))
+        {
+            needed.Add(PipelineSteps.QualityCheck);
+        }
+
+        return needed;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> RequiredForVersion(string step, bool chosen) => step == PipelineSteps.Speech && !chosen ? [] : [step];
+}

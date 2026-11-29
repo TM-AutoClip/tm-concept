@@ -203,10 +203,10 @@ public sealed class ModelNotes(Localizer text)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(facts);
-        return model.Provider is ModelProviders.Local or ModelProviders.AppOllama && Fits(model, facts) == true;
+        return model.Origin is ModelOrigin.Local or ModelOrigin.AppOllama && Fits(model, facts) == true;
     }
 
-    private static bool IsFree(CatalogModel model) => model.Provider is ModelProviders.Local or ModelProviders.AppOllama;
+    private static bool IsFree(CatalogModel model) => model.Origin is ModelOrigin.Local or ModelOrigin.AppOllama;
 
     private void Add(List<string> lines, string key, IEnumerable<(CatalogModel Model, ModelFacts Facts)> entries, string? language = null)
     {
@@ -220,11 +220,9 @@ public sealed class ModelNotes(Localizer text)
         lines.Add(language is null ? text.Format(key, shown) : text.Format(key, language, shown));
     }
 
+    // One table per origin (B10); only an online provider's line uses the name.
     private string Where(CatalogModel model, ModelFacts facts) =>
-        model.Provider == ModelProviders.Local ? text["notes.where.local"]
-        : model.Provider == ModelProviders.AppOllama ? text["notes.where.app_ollama"]
-        : EndpointCodes.IsEndpoint(model.Provider) ? text["notes.where.endpoint"]
-        : text.Format("notes.where.online", facts.ProviderName is { Length: > 0 } name ? name : model.Provider);
+        text.Format(ModelOriginLooks.Of(model.Origin).WhereKey, facts.ProviderName is { Length: > 0 } name ? name : model.Provider);
 
     /// <summary>
     /// The licence lines: its name and whether commercial use is allowed; a Creative Commons Attribution licence (CC BY) also asks for credit

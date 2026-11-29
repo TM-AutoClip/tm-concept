@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.AppOllama;
+using TMConcept.Core.Models;
 using TMConcept.Core.Paths;
 using TMConcept.Desktop.Logging;
 using TMConcept.Desktop.Updates;
@@ -114,8 +115,8 @@ public sealed class RemoteCatalogUpdater(RemoteCatalogReader reader, EmbeddedMod
         ArgumentNullException.ThrowIfNull(remote);
         var added = LocalImageModelSet.Add(remote.Images);
         added += AppModelSet.Add(remote.Ollama, remote.Digests);
-        added += catalog.AddModels(remote.Models.Where(m => m.Provider != Core.Models.ModelProviders.Local).ToList());
-        catalog.AddModels(remote.Models.Where(m => m.Provider == Core.Models.ModelProviders.Local).ToList());
+        added += catalog.AddModels(remote.Models.Where(m => m.Origin != ModelOrigin.Local).ToList());
+        catalog.AddModels(remote.Models.Where(m => m.Origin == ModelOrigin.Local).ToList());
         return added;
     }
 

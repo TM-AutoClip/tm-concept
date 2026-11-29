@@ -287,6 +287,10 @@ public static class DesktopServices
         services.AddSingleton<Core.Components.ComponentPlanner>();
         services.AddSingleton<Components.ComponentInstallFlow>();
         services.AddSingleton<Components.IModelStartGate, Components.ModelStartGate>();
+        // S3 (B11): every set of terms asked once, in their order, through the gate only; the answers in one set (AppSettings.AcceptedLicenses).
+        services.AddSingleton<Components.ILicenseTerms, Components.RemotionLicenseTerms>();
+        services.AddSingleton<Components.ILicenseTerms, Components.ModelLicenseTerms>();
+        services.AddSingleton<Components.ILicenseTerms, Components.SupertonicLicenseTerms>();
         services.AddSingleton<Components.IComponentWorkGate, Components.ComponentWorkGate>();
         AddDocuments(services);
         AddDesktop(services);
@@ -446,8 +450,21 @@ public static class DesktopServices
         services.AddTransient<TimeNotesViewModel>();
         services.AddTransient<PlanReviewViewModel>();
         services.AddTransient<ProductionChecklistViewModel>();
-        services.AddSingleton<IVideoMediaServices, VideoMediaServices>();
-        services.AddSingleton<IMusicChoiceText, MusicChoiceText>();
+        // S3 (28 Nov 2026, B9): how every model list reads a model on this computer, one fit class per kind of model.
+        services.AddSingleton<Catalog.IModelFit, Catalog.ImageModelFit>();
+        services.AddSingleton<Catalog.IModelFit, Catalog.SpeechModelFit>();
+        services.AddSingleton<Catalog.IModelFit, Catalog.AppOllamaModelFit>();
+        services.AddSingleton<Catalog.IModelFit, Catalog.MusicModelFit>();
+        services.AddSingleton<Catalog.IModelOptionFactory, Catalog.ModelOptionFactory>();
+        services.AddSingleton<Core.Pipeline.IVideoStepSet, Core.Pipeline.VideoStepSet>();
+        // S3 (B8): the music forms' parts (the model choice shared by the music page and the video page, the library, the reference video).
+        services.AddSingleton<Music.IMusicChoiceText, Music.MusicChoiceText>();
+        services.AddSingleton<Music.IMusicModelList, Music.MusicModelList>();
+        services.AddSingleton<Dialogs.IFilePicker, Dialogs.FilePicker>();
+        services.AddSingleton<Components.MediaToolInstaller>();
+        services.AddSingleton<Components.IMusicLibraryInstaller>(s => s.GetRequiredService<Components.MediaToolInstaller>());
+        services.AddSingleton<Components.IReferenceToolsInstaller>(s => s.GetRequiredService<Components.MediaToolInstaller>());
+        services.AddSingleton<IMusicFormFactory, MusicFormFactory>();
         services.AddSingleton<IMusicProgressText, MusicProgressText>();
         // S1 (28 Nov 2026): the video page's choices that change the video, one section each (the page and the settings provider share them).
         AddVideoChoice<VideoTemplateChoiceViewModel, VideoTemplateChoiceView>(services);
@@ -525,7 +542,7 @@ public static class DesktopServices
         services.AddSingleton<Func<ReportProblemViewModel>>(s => () => s.GetRequiredService<ReportProblemViewModel>());
         services.AddSingleton<Dialogs.IReportDialog, Dialogs.ReportDialog>();
         AddChannelInspiration(services);
-        services.AddSingleton<Engines.Playback.FfmpegPlayback>();
+        services.AddSingleton<Engines.Playback.IMediaPlayback, Engines.Playback.FfmpegPlayback>();
 
         // One player for the pages that show made videos (Concept → video, Produced): one page is on screen at a time and each closes it
         // when it is left. The made-video rows and their files are one service for both; every running video gets its own stage list.

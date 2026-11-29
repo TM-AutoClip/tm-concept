@@ -13,7 +13,7 @@ public sealed class MusicGenerators(IModelCatalog catalog, IEnumerable<IMusicGen
 
     /// <inheritdoc />
     public IReadOnlyList<CatalogModel> Models => catalog.All.Where(m => m.Capabilities.HasFlag(ModelCapability.Music))
-        .OrderBy(m => m.Provider == ModelProviders.Local ? 0 : 1).ToList();
+        .OrderBy(m => m.Origin == ModelOrigin.Local ? 0 : 1).ToList();
 
     /// <inheritdoc />
     public CatalogModel? Find(string generator)

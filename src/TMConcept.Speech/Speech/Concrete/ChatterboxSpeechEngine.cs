@@ -31,6 +31,9 @@ public sealed class ChatterboxSpeechEngine(IAppPaths paths, IArchiveDownloader d
     /// <summary>Chatterbox has no speed setting: its clip is time-stretched afterwards.</summary>
     public override bool HandlesSpeed => false;
 
+    /// <summary>Chatterbox speaks only with one of the user's voice samples (its voices are the samples).</summary>
+    public override bool SpeaksOnlyWithSamples => true;
+
     /// <inheritdoc />
     public override string InstallFolder => Path.Combine(paths.ToolsDirectory, "speech", nameof(ToolKind.ChatterboxVoice).ToLowerInvariant());
 

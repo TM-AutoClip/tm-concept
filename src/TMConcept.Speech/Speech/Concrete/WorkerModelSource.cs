@@ -9,7 +9,7 @@ public sealed class WorkerModelSource(SpeechWorkerClient worker) : ILocalModelSo
     public ILocalModel? Create(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local && (model.Capabilities.HasFlag(ModelCapability.Speech) || model.Capabilities.HasFlag(ModelCapability.Embedding))
+        return model.Origin == ModelOrigin.Local && (model.Capabilities.HasFlag(ModelCapability.Speech) || model.Capabilities.HasFlag(ModelCapability.Embedding))
             ? new WorkerLocalModel(model, worker)
             : null;
     }

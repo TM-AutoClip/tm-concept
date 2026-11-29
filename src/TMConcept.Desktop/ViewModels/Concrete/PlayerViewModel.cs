@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>
 /// The in-app player of Produced Videos: a chosen video shows its thumbnail and does not start by itself; ▶/⏸, a seek bar, the time,
-/// the volume and full screen. Picture and sound come from <see cref="FfmpegPlayback"/> (the app's ffmpeg). Frames are copied into two
+/// the volume and full screen. Picture and sound come from <see cref="IMediaPlayback"/> (the app's ffmpeg). Frames are copied into two
 /// bitmaps used in turn (the binding sees a new object, nothing is allocated per frame); the position is read ten times a second while
 /// playing. Dragging the seek bar (or pressing on its track) holds the position updates until the pointer is released, then seeks once
 /// (<see cref="BeginSeek"/> / <see cref="EndSeek"/>): the 100 ms update would otherwise pull the thumb back under the hand. Other seek bar
@@ -27,7 +27,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     /// <summary>How long the seek bar must rest before the seek runs.</summary>
     public static readonly TimeSpan SeekDelay = TimeSpan.FromMilliseconds(150);
 
-    private readonly FfmpegPlayback _playback;
+    private readonly IMediaPlayback _playback;
     private readonly ToolInstaller _tools;
     private readonly Localizer _text;
     private readonly ILogger<PlayerViewModel> _logger;
@@ -43,7 +43,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _seek;
 
     /// <summary>Creates.</summary>
-    public PlayerViewModel(FfmpegPlayback playback, ToolInstaller tools, Localizer text, ILogger<PlayerViewModel> logger)
+    public PlayerViewModel(IMediaPlayback playback, ToolInstaller tools, Localizer text, ILogger<PlayerViewModel> logger)
     {
         _playback = playback;
         _tools = tools;

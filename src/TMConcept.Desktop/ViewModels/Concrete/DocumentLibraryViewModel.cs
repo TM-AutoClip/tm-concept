@@ -161,7 +161,7 @@ public sealed partial class DocumentLibraryViewModel(AppSession session, Documen
         }
 
         var pages = rows.Sum(r => r.MissingCount);
-        if (model.Provider != ModelProviders.Local)
+        if (model.Origin != ModelOrigin.Local)
         {
             var estimate = EstimateText.Extraction(text, model, reader.Estimate(model, pages, _card ?? 0));
             var answer = await confirm.AskAsync(text["documents.pages.online.title"], text.Format("documents.pages.online.message", pages, rows.Count, model.Name, estimate),

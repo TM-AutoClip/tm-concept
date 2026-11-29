@@ -159,7 +159,7 @@ public static class PriceCheck
         ArgumentNullException.ThrowIfNull(price);
         ArgumentNullException.ThrowIfNull(builtIn);
         // Compared with the app's own price, not with the one in use: a downloaded price cannot move the limit day after day.
-        if (price.Provider is null || price.Id is null || price.Provider == ModelProviders.Local || builtIn.BuiltIn(price.Provider, price.Id) is not { } model)
+        if (price.Provider is null || price.Id is null || ModelOrigins.Of(price.Provider) == ModelOrigin.Local || builtIn.BuiltIn(price.Provider, price.Id) is not { } model)
         {
             return false;
         }

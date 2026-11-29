@@ -36,8 +36,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// Anything declined, missing, unavailable or failed stops the process before anything is paid for, with the reason on the page and in the log.
 /// </summary>
 public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepModelStore steps, StepModelResolver resolver, IEnumerable<IVideoEngine> engines,
-    SpeechService speech, VoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, AppSession session, IConfirmDialog confirm, IApiKeyDialog keyDialog, Engines.Images.ImageBackendSelector backends, IGpuInfo gpu, IAppPaths paths,
-    ShellLauncher shell, Localizer text, ILogger<StepPickerViewModel> logger, LocalServerSync localServers, AccountVoiceLibrary accountVoices, IModelListOrder order) : ObservableObject
+    SpeechService speech, VoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Engines.Images.ImageBackendSelector backends, IGpuInfo gpu, IAppPaths paths,
+    ShellLauncher shell, Localizer text, ILogger<StepPickerViewModel> logger, LocalServerSync localServers, AccountVoiceLibrary accountVoices, IModelListOrder order,
+    Catalog.IModelOptionFactory options) : ObservableObject
 {
     /// <summary>The "saved" mark of a row whose saved choice is not offered any more: never equal to a row's key, so it is saved again.</summary>
     private const string StaleChoice = "\u0000stale";
@@ -56,10 +57,8 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     // Set while the voices of a row are listed again after an account read: the list change is not the user's choice and saves nothing.
     private bool _refilling;
 
-    // The image build chosen when the page was loaded (the graphics card and its class), for the colour of each local image model.
-    private ImageBackendChoice? _imageChoice;
-    private GpuReport? _speechCards;
-    private GpuReport? _appCards;
+    // What the last load saw of this computer, for the fit of every entry (S3, B9).
+    private Catalog.HardwareSnapshot _hardware = new();
 
     /// <summary>Raised when a choice changes (the page updates its estimate).</summary>
     public event EventHandler? Changed;
@@ -215,11 +214,13 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         var saved = profileId is { } id ? await steps.ListAsync(id, CancellationToken.None).ConfigureAwait(true) : [];
 
         // The graphics cards are looked at once per load (native calls; on Linux maybe a short nvidia-smi run): off the UI thread.
-        _imageChoice = stepCodes.Contains(PipelineSteps.Images) ? await Task.Run(backends.Choose).ConfigureAwait(true) : null;
-        _speechCards = stepCodes.Contains(PipelineSteps.Speech) ? await Task.Run(gpu.Detect).ConfigureAwait(true) : null;
+        // The image build chosen now (the graphics card and its class), for the colour of each local image model.
+        var imageChoice = stepCodes.Contains(PipelineSteps.Images) ? await Task.Run(backends.Choose).ConfigureAwait(true) : null;
+        var speechCards = stepCodes.Contains(PipelineSteps.Speech) ? await Task.Run(gpu.Detect).ConfigureAwait(true) : null;
 
         // The card the app's Ollama would use, for whether each of its models fits (only when the catalog has such models).
-        _appCards = catalog.All.Any(m => m.Provider == ModelProviders.AppOllama) ? _speechCards ?? await Task.Run(gpu.Detect).ConfigureAwait(true) : null;
+        var appCards = catalog.All.Any(m => m.Origin == ModelOrigin.AppOllama) ? speechCards ?? await Task.Run(gpu.Detect).ConfigureAwait(true) : null;
+        _hardware = new Catalog.HardwareSnapshot(imageChoice, speechCards, appCards);
         foreach (var old in Rows)
         {
             old.PropertyChanged -= OnRowChanged;
@@ -359,9 +360,12 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     /// without a model, a declined license, a provider without a working key (the user can add one in the dialog), a declined or failed
     /// install: false, with the reason in <see cref="Status"/> and the log; nothing was started or paid for. <paramref name="purposeKey"/>
     /// names what waits in the download confirmation; <paramref name="components"/> are installed in the same confirmation (ffmpeg for a video).
+    /// <paramref name="models"/> are the models the page's other choices need (the profile's music model, the video page's sections, S3: they
+    /// were a branch of their own on the page): their licences and an online model's key are asked after the rows', their downloads go into
+    /// the same one confirmation.
     /// </summary>
     public async Task<bool> PrepareAsync(IReadOnlyList<string> needed, string purposeKey, CancellationToken cancellationToken,
-        IReadOnlyList<string>? components = null)
+        IReadOnlyList<string>? components = null, IReadOnlyList<CatalogModel>? models = null)
     {
         ArgumentNullException.ThrowIfNull(needed);
         if (Busy)
@@ -441,7 +445,15 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
                 return false;
             }
 
-            var codes = (components ?? []).Concat(rows.SelectMany(Requirements)).Distinct(StringComparer.Ordinal).ToList();
+            if (models is { Count: > 0 } && await gate.AllowAsync(models, cancellationToken).ConfigureAwait(true) is { Ready: false } allowed)
+            {
+                logger.LogWarning("Process not started: a model of the page's other choices is not allowed ({Reason})", allowed.Reason);
+                Status = allowed.Reason;
+                return false;
+            }
+
+            var codes = (components ?? []).Concat(rows.SelectMany(Requirements)).Concat((models ?? []).SelectMany(m => m.Requires))
+                .Distinct(StringComparer.Ordinal).ToList();
             if (codes.Count > 0)
             {
                 Percent = 0;
@@ -527,7 +539,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         Listening = true;
         try
         {
-            if (speech.EngineOf(model) is { IsLocal: true, Ready: false } || model.Provider != ModelProviders.Local)
+            if (speech.EngineOf(model) is { IsLocal: true, Ready: false } || model.Origin != ModelOrigin.Local)
             {
                 // The same way as a process: the voice's terms, a key for an online voice, one confirmation listing the downloads.
                 if (!await PrepareRowAsync(row, "install.purpose.listen").ConfigureAwait(true))
@@ -649,7 +661,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         // The usual order (local, the app's Ollama, the user's servers, then the online providers by name), then the one order of every model
         // list (the developer, 18 Nov 2026 and 0.1.60): what runs here, online, what this card cannot run (red) always last.
         var options = catalog.With(step.Capability).Where(m => Usable(step, m))
-            .OrderBy(m => m.Provider == ModelProviders.Local ? 0 : m.Provider == ModelProviders.AppOllama ? 1 : EndpointCodes.IsEndpoint(m.Provider) ? 2 : 3).ThenBy(m => m.Provider, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.Ordinal)
+            .OrderBy(m => m.Origin).ThenBy(m => m.Provider, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.Ordinal)
             .Select(Option)
             .ToList();
         foreach (var option in order.Order(options, o => order.GroupOf(o.Model!, o.IsError)))
@@ -696,9 +708,8 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         // Never replaced on its own (0.1.17): the saved model stays chosen, shown as unavailable with the reason, and is saved back unchanged.
         stale = false;
         var known = catalog.All.FirstOrDefault(m => m.Provider == choice!.Provider && m.Id == choice.Model);
-        var reason = text[EndpointCodes.IsEndpoint(choice!.Provider) ? "models.unavailable.server"
-            : choice.Provider == ModelProviders.AppOllama ? "models.unavailable.app_ollama"
-            : known is not null ? "models.unavailable.language" : "models.unavailable.catalog"];
+        var reason = text[Catalog.ModelOriginLooks.Of(ModelOrigins.Of(choice!.Provider)).UnavailableKey
+            ?? (known is not null ? "models.unavailable.language" : "models.unavailable.catalog")];
         var unavailable = new StepOption(StepOptionKind.Unavailable, null, text.Format("models.unavailable.label", known?.Name ?? choice.Model), Clone(choice));
         row.Options.Insert(1, unavailable);
         row.Unavailable = reason;
@@ -722,163 +733,42 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         && (step.Capability != ModelCapability.Speech || speech.EngineOf(model) is { } engine && engine.Supports(_language));
 
     /// <summary>
-    /// A model's entry: a local model with a graphics card class shows its class, green when this card's class sees it (its own class and
-    /// every lower one), red with "this card cannot run it" above, yellow when the processor build runs it or the card's memory is unknown
-    /// (the same for a Python voice with a class: yellow "runs on the processor" without a usable NVIDIA card);
-    /// a license with conditions adds a yellow badge, a non-commercial one an orange badge (0.1.18: red only means "cannot run on this card").
+    /// A model's entry: its base label (<see cref="Label"/>) and the one look of every model list (S3, B9, <see cref="Catalog.IModelOptionFactory"/>):
+    /// the fit of its kind on this computer (a local model's card class green when this card sees it, red "this card cannot run it" above,
+    /// yellow on the processor or with the card's memory unknown; the app's Ollama models by their estimate) and the licence badge (yellow with
+    /// conditions, orange non-commercial; 0.1.18: red only means "cannot run on this card").
     /// </summary>
     private StepOption Option(CatalogModel model)
     {
-        var label = Label(model);
-        bool ok = false, warning = false, caution = false, error = false;
-        if (model.Provider == ModelProviders.Local && model.MinVideoMemoryGb > 0 && model.Capabilities.HasFlag(ModelCapability.Image))
+        var look = options.Look(model, _hardware);
+        return new StepOption(StepOptionKind.Model, model, Label(model) + look.Note)
         {
-            if (TooBig(model) is not null)
-            {
-                label += " · " + text["models.tier.too_big"];
-                error = true;
-            }
-            else if (_imageChoice is { Backend: not ImageBackend.Cpu, Device.VideoMemoryBytes: > 0 })
-            {
-                ok = true;
-            }
-            else
-            {
-                warning = true;
-            }
-        }
-        else if (model.Provider == ModelProviders.Local && model.MinVideoMemoryGb > 0 && model.Capabilities.HasFlag(ModelCapability.Speech)
-            && _speechCards is { } cards)
-        {
-            // The same rule as the voice's note (SpeechMemoryNote): no usable NVIDIA card → the processor (yellow); a card of a lower class →
-            // red; its own class or lower → green; the card's memory unknown → yellow.
-            if (SpeechDevices.CudaCard(cards) is not { } card)
-            {
-                label += " · " + text["models.tier.processor"];
-                warning = true;
-            }
-            else if (card.VideoMemoryBytes is not { } bytes)
-            {
-                warning = true;
-            }
-            else if (!VramTiers.Sees(VramTiers.ForCard(bytes), VramTiers.ForModel(model.MinVideoMemoryGb)))
-            {
-                label += " · " + text["models.tier.too_big"];
-                error = true;
-            }
-            else
-            {
-                ok = true;
-            }
-        }
-        else if (model.Provider == ModelProviders.AppOllama && _appCards is { } report)
-        {
-            // The same estimate as Settings → Local AI: weights and context on the card (green), larger than the card (red: Ollama puts the
-            // rest in main memory, much slower), no card it can use (yellow: the processor).
-            var info = AppModelAdvisor.Find(model.Id) ?? AppModelAdvisor.Unknown(model.Id, (long)model.MemoryGb * 1024 * 1024 * 1024);
-            var bytes = AppOllamaModelSource.OnCard(report) ? report.Largest()?.VideoMemoryBytes : null;
-            switch (AppModelAdvisor.Fit(info, bytes))
-            {
-                case AppModelFit.Fits:
-                    ok = true;
-                    break;
-                case AppModelFit.TooLarge:
-                    label += " · " + text["models.fit.too_large"];
-                    error = true;
-                    break;
-                default:
-                    label += " · " + text["models.tier.processor"];
-                    warning = true;
-                    break;
-            }
-        }
-
-        switch (model.LicenseUse)
-        {
-            case LicenseUse.NonCommercial:
-                label += " · " + text["models.license.badge.noncommercial"];
-                caution = true;
-                break;
-            case LicenseUse.Limited:
-                label += " · " + text["models.license.badge.limited"];
-                warning = true;
-                break;
-        }
-
-        return new StepOption(StepOptionKind.Model, model, label)
-        {
-            IsOk = ok && !warning && !caution && !error, IsWarning = warning && !caution && !error, IsCaution = caution && !error, IsError = error,
+            IsOk = look.IsOk, IsWarning = look.IsWarning, IsCaution = look.IsCaution, IsError = look.IsError,
             Notes = _notes.Text(model, Facts(model)),
         };
     }
 
-    /// <summary>
-    /// What the code knows about <paramref name="model"/> besides its catalog entry (<see cref="Catalog.ModelFactLookup"/>): a voice's languages
-    /// and own voices, the download size, and the card it would run on as this page load looked at it (the image build's card for an image
-    /// model, the NVIDIA card for a Python voice; nothing for other models).
-    /// </summary>
-    private Catalog.ModelFacts Facts(CatalogModel model)
-    {
-        var voice = model.Capabilities.HasFlag(ModelCapability.Speech) ? speech.EngineOf(model) : null;
-        long? card = null;
-        bool noCard = false, processorChosen = false;
-        if (model.Provider == ModelProviders.Local && model.Capabilities.HasFlag(ModelCapability.Image) && _imageChoice is { } images)
-        {
-            // The processor build: chosen by the user under Image acceleration (a card may be there), or no card it can use.
-            processorChosen = images.Backend == ImageBackend.Cpu && images.Setting == ImageAcceleration.Cpu;
-            noCard = images.Backend == ImageBackend.Cpu && !processorChosen;
-            card = images.Backend == ImageBackend.Cpu ? null : images.Device?.VideoMemoryBytes;
-        }
-        else if (model.Provider == ModelProviders.Local && model.Capabilities.HasFlag(ModelCapability.Speech) && model.MinVideoMemoryGb > 0
-            && _speechCards is { } cards)
-        {
-            var cuda = SpeechDevices.CudaCard(cards);
-            noCard = cuda is null;
-            card = cuda?.VideoMemoryBytes;
-        }
-
-        var provider = model.Provider is ModelProviders.Local or ModelProviders.AppOllama || EndpointCodes.IsEndpoint(model.Provider)
-            ? null
-            : ProviderName(model.Provider);
-        return Catalog.ModelFactLookup.For(model, voice, card, noCard, processorChosen, provider);
-    }
+    /// <summary>What the code knows about <paramref name="model"/> besides its catalog entry, with the card this page load looked at.</summary>
+    private Catalog.ModelFacts Facts(CatalogModel model) => options.Facts(model, _hardware);
 
     /// <summary>
-    /// The card's memory when <paramref name="model"/> is of a higher graphics card class than the card the image build runs on (it cannot run
-    /// here); null when it can, the build is the processor's, or the card's memory is unknown.
+    /// The card's memory when <paramref name="model"/> is a local image model of a higher graphics card class than the card the image build runs
+    /// on (it cannot run here; never downloaded); null when it can, the build is the processor's, or the card's memory is unknown.
     /// </summary>
-    private long? TooBig(CatalogModel model)
-    {
-        if (model.Provider != ModelProviders.Local || model.MinVideoMemoryGb <= 0 || !model.Capabilities.HasFlag(ModelCapability.Image)
-            || _imageChoice is not { Backend: not ImageBackend.Cpu, Device.VideoMemoryBytes: { } bytes } || bytes <= 0)
-        {
-            return null;
-        }
-
-        return VramTiers.Sees(VramTiers.ForCard(bytes), VramTiers.ForModel(model.MinVideoMemoryGb)) ? null : bytes;
-    }
+    private long? TooBig(CatalogModel model) =>
+        model.Capabilities.HasFlag(ModelCapability.Image) && options.Fit(model, _hardware) is { Verdict: Catalog.ModelFitVerdict.Error, Card: { } card } ? card : null;
 
     private string Gigabytes(long bytes) => Math.Round(bytes / (1024.0 * 1024 * 1024), 1).ToString("0.#", text.Culture);
 
     private string Label(CatalogModel model)
     {
-        if (model.Provider == ModelProviders.Local)
+        // What the label says per origin is one table (B10): free with its card class and install state, or the provider and its price.
+        var look = Catalog.ModelOriginLooks.Of(model.Origin);
+        if (look.FreeKey is { } free)
         {
-            return model.Name + " · " + text["models.local_free"] + (model.MinVideoMemoryGb > 0 ? " · " + text.Format("models.tier", model.MinVideoMemoryGb) : string.Empty);
-        }
-
-        if (model.Provider == ModelProviders.AppOllama)
-        {
-            // The app's own Ollama copy: the catalog name already says "model · Ollama (TM Concept)"; free, no key, its card class; one that is
-            // not installed yet says so (it is installed, after a confirmation, when a run starts).
-            return model.Name + " · " + text["models.local_free"] + (model.MinVideoMemoryGb > 0 ? " · " + text.Format("models.tier", model.MinVideoMemoryGb) : string.Empty)
-                + (installs.Planner.Find(ComponentCodes.AppOllamaModelPrefix + model.Id) is { Ready: false } ? " · " + text["models.not_installed"] : string.Empty);
-        }
-
-        if (EndpointCodes.IsEndpoint(model.Provider))
-        {
-            // A user-added local server: the catalog name already says "model · server name"; free, no key.
-            return model.Name + " · " + text["models.endpoint_free"];
+            return model.Name + " · " + text[free]
+                + (look.ShowsCardClass && model.MinVideoMemoryGb > 0 ? " · " + text.Format("models.tier", model.MinVideoMemoryGb) : string.Empty)
+                + (look.InstallPrefix is { } prefix && installs.Planner.Find(prefix + model.Id) is { Ready: false } ? " · " + text["models.not_installed"] : string.Empty);
         }
 
         var price = model.Capabilities.HasFlag(ModelCapability.Image)
@@ -1015,7 +905,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
 
         if (row.IsVoiceStep)
         {
-            parts.Add(text[model.Provider != ModelProviders.Local ? "speech.online.note" : "speech." + model.Id + ".note"]);
+            parts.Add(text[model.Origin != ModelOrigin.Local ? "speech.online.note" : "speech." + model.Id + ".note"]);
             if (row.Voices.Count == 0)
             {
                 parts.Add(text["speech.voices.none"]);
@@ -1045,7 +935,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
             MemoryNote(row, parts, model.MinVideoMemoryGb, choice);
         }
 
-        if (model.Provider != ModelProviders.Local && (await resolver.ProvidersWithoutKeyAsync([model], CancellationToken.None).ConfigureAwait(true)).Count > 0)
+        if (model.Origin != ModelOrigin.Local && (await resolver.ProvidersWithoutKeyAsync([model], CancellationToken.None).ConfigureAwait(true)).Count > 0)
         {
             parts.Add(text.Format("picker.key_asked", ProviderName(model.Provider)));
         }
@@ -1149,53 +1039,13 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     };
 
     /// <summary>
-    /// Asks for the licenses a row needs and has not got yet (Remotion; the Supertonic voice's OpenRAIL-M terms; a non-commercial model's
-    /// licence); false when declined.
+    /// Asks for the terms a row needs and has not got yet (the engine's licence: Remotion; a non-commercial model's licence; the Supertonic
+    /// voice's OpenRAIL-M terms), all through <see cref="IModelStartGate"/>; false when declined.
     /// </summary>
-    private async Task<bool> LicensesAsync(StepModelRowViewModel row)
-    {
-        var settings = session.Settings;
-        if (row.Selected?.Model is not { } model)
-        {
-            return true;
-        }
-
-        if (row.IsEngineStep && _engines.FirstOrDefault(e => e.Kind == row.Engine?.Kind) is { NeedsLicenseConsent: true } && !settings.RemotionLicenseAccepted)
-        {
-            var license = await confirm.AskAsync(text["engines.license.title"], text["engines.license.message"], text["engines.license.accept"], danger: false)
-                .ConfigureAwait(true);
-            if (!license.Confirmed)
-            {
-                return false;
-            }
-
-            settings.RemotionLicenseAccepted = true;
-            await session.SaveAsync(settings, CancellationToken.None).ConfigureAwait(true);
-            logger.LogInformation("Setting changed: the Remotion license was accepted");
-        }
-
-        // A non-commercial or conditional licence: asked once per model, the same way on every page.
-        if (!await gate.AcceptLicenseAsync(model).ConfigureAwait(true))
-        {
-            return false;
-        }
-
-        if (model.Provider == ModelProviders.Local && model.Id == SpeechEngines.Supertonic && !settings.SupertonicLicenseAccepted)
-        {
-            var license = await confirm.AskAsync(text["speech.supertonic.license.title"], text["speech.supertonic.license.message"], text["engines.license.accept"],
-                danger: false).ConfigureAwait(true);
-            if (!license.Confirmed)
-            {
-                return false;
-            }
-
-            settings.SupertonicLicenseAccepted = true;
-            await session.SaveAsync(settings, CancellationToken.None).ConfigureAwait(true);
-            logger.LogInformation("Setting changed: the Supertonic 3 terms were accepted");
-        }
-
-        return true;
-    }
+    private Task<bool> LicensesAsync(StepModelRowViewModel row) =>
+        row.Selected?.Model is not { } model
+            ? Task.FromResult(true)
+            : gate.AcceptLicensesAsync(model, row.IsEngineStep ? row.Engine?.Kind : null);
 
     /// <summary>The components a row needs: a local model's own, and the engine when a video code model is chosen.</summary>
     private static IReadOnlyList<string> Requirements(StepModelRowViewModel row)

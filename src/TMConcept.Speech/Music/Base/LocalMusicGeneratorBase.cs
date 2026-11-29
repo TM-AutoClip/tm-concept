@@ -34,14 +34,14 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     public override bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local && Variant(model.Id) is not null;
+        return model.Origin == ModelOrigin.Local && Variant(model.Id) is not null;
     }
 
     /// <inheritdoc />
     public override bool Ready(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return Variant(model.Id) is { } variant && model.Provider == ModelProviders.Local && python.EnvironmentReady(Family.Environment)
+        return Variant(model.Id) is { } variant && model.Origin == ModelOrigin.Local && python.EnvironmentReady(Family.Environment)
             && store.SourceReady(Family) && store.ModelReady(Family, variant);
     }
 

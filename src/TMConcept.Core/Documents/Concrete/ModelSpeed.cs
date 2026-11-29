@@ -19,7 +19,7 @@ public static class ModelSpeed
     public static ModelSpeedRates For(CatalogModel model, long cardBytes)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (!ModelLocality.RunsHere(model))
+        if (!model.RunsHere)
         {
             return new ModelSpeedRates(2, 4_000, 70, false, false);
         }

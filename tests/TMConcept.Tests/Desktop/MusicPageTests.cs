@@ -67,9 +67,9 @@ public sealed class MusicPageTests
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
 
-        page.Models.ShouldNotBeEmpty();
-        page.Model = page.Models.First(m => m.Local);
-        page.Model.Ready.ShouldBeTrue("the fake local model counts as installed");
+        page.Generate.Models.ShouldNotBeEmpty();
+        page.Generate.Model = page.Generate.Models.First(m => m.Local);
+        page.Generate.Model.Ready.ShouldBeTrue("the fake local model counts as installed");
         page.EstimateText.ShouldBe(text.Format("music.estimate.free", 60));
         page.GenerateCommand.CanExecute(null).ShouldBeFalse("nothing written yet");
         page.Prompt = "antik Mısır'da disko";
@@ -120,7 +120,7 @@ public sealed class MusicPageTests
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         page.Prompt = "upbeat pop";
-        page.Model = page.Models.Single(m => m.Model.Id == "yue-v1-exl2");
+        page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "yue-v1-exl2");
 
         page.ShowLyrics.ShouldBeFalse("instrumental is the default");
         page.Instrumental = false;
@@ -130,14 +130,14 @@ public sealed class MusicPageTests
         await page.GenerateCommand.ExecuteAsync(null);
         generator.Requests.ShouldHaveSingleItem().Lyrics.ShouldBe("[verse]\nla la la");
 
-        page.Model = page.Models.Single(m => m.Model.Id == "diffrhythm-1.2-base");
+        page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "diffrhythm-1.2-base");
         page.ShowLyrics.ShouldBeFalse("DiffRhythm makes instrumental pieces only");
-        page.Model = page.Models.Single(m => m.Model.Id == "yue-v1-exl2");
+        page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "yue-v1-exl2");
         page.Instrumental = true;
         page.ShowLyrics.ShouldBeFalse();
         await page.GenerateCommand.ExecuteAsync(null);
         generator.Requests[^1].Lyrics.ShouldBeEmpty("an instrumental piece gets no words");
-        MusicMaker.Lyrics(new MusicMakeRequest(page.Models.Single(m => m.Model.Id == "musicgen-small").Model, "x", 30, false, null, string.Empty, "la"))
+        MusicMaker.Lyrics(new MusicMakeRequest(page.Generate.Models.Single(m => m.Model.Id == "musicgen-small").Model, "x", 30, false, null, string.Empty, "la"))
             .ShouldBeEmpty("a model that does not sing gets no words");
     }
 
@@ -149,7 +149,7 @@ public sealed class MusicPageTests
         await FirstRunTests.CreateAsync(h);
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
-        page.Model = page.Models.First(m => m.Local);
+        page.Generate.Model = page.Generate.Models.First(m => m.Local);
         page.Prompt = "calm sea";
 
         await page.GenerateCommand.ExecuteAsync(null);

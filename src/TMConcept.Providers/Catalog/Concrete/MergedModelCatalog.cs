@@ -46,7 +46,7 @@ public sealed class MergedModelCatalog : IModelCatalog
 
     /// <inheritdoc />
     public CatalogModel? Find(string provider, string id) =>
-        EndpointCodes.IsEndpoint(provider) || provider == ModelProviders.AppOllama ? _local.FirstOrDefault(m => m.Provider == provider && m.Id == id) : _embedded.Find(provider, id);
+        ModelOrigins.Of(provider) is ModelOrigin.Endpoint or ModelOrigin.AppOllama ? _local.FirstOrDefault(m => m.Provider == provider && m.Id == id) : _embedded.Find(provider, id);
 
     /// <inheritdoc />
     public CatalogModel? BuiltIn(string provider, string id) => _embedded.BuiltIn(provider, id);

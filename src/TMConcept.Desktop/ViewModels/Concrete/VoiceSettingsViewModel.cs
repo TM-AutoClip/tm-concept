@@ -175,7 +175,7 @@ public sealed partial class VoiceSettingsViewModel(PronunciationService pronunci
 
         var sentence = ListenText.Trim().Length > 0 ? ListenText.Trim() : NewWord.Trim().TrimStart(PronunciationRule.ExactMark);
         var engine = speech.Engines.FirstOrDefault(e => e.IsLocal && e.Code == ListenVoice?.Value);
-        var model = catalog.All.FirstOrDefault(m => m.Provider == ModelProviders.Local && m.Id == engine?.Code);
+        var model = catalog.All.FirstOrDefault(m => m.Origin == ModelOrigin.Local && m.Id == engine?.Code);
         if (engine is null || model is null)
         {
             Status = text["voices.listen.no_voice"];

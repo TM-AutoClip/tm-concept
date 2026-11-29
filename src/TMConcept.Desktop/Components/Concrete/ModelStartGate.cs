@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Engines;
 using TMConcept.Core.Models;
 using TMConcept.Core.Tools;
 using TMConcept.Desktop.Dialogs;
@@ -9,34 +10,34 @@ namespace TMConcept.Desktop.Components;
 
 /// <inheritdoc cref="IModelStartGate" />
 public sealed class ModelStartGate(AppSession session, IConfirmDialog confirm, IApiKeyDialog keyDialog, StepModelResolver resolver,
-    ComponentInstallFlow installs, Localizer text, ILogger<ModelStartGate> logger) : IModelStartGate
+    ComponentInstallFlow installs, IEnumerable<ILicenseTerms> terms, Localizer text, ILogger<ModelStartGate> logger) : IModelStartGate
 {
+    private readonly IReadOnlyList<ILicenseTerms> _terms = terms.OrderBy(t => t.Order).ToList();
+
     /// <inheritdoc />
-    public async Task<bool> AcceptLicenseAsync(CatalogModel model)
+    public async Task<bool> AcceptLicensesAsync(CatalogModel? model, EngineKind? engine = null)
     {
-        ArgumentNullException.ThrowIfNull(model);
-        var settings = session.Settings;
-        var key = ModelBase.KeyOf(model);
-        if (model.LicenseUse == LicenseUse.Commercial || settings.AcceptedModelLicenses.Contains(key))
+        foreach (var question in _terms.Select(t => t.For(model, engine)).OfType<LicenseQuestion>())
         {
-            return true;
+            var settings = session.Settings;
+            if (settings.AcceptedLicenses.Contains(question.Key))
+            {
+                continue;
+            }
+
+            // Asked once (0.1.17); not a danger question (0.1.18): the terms limit the use, the model runs; red is only for "cannot run on this card".
+            var answer = await confirm.AskAsync(question.Title, question.Message, text["engines.license.accept"], danger: false).ConfigureAwait(true);
+            if (!answer.Confirmed)
+            {
+                logger.LogInformation("{Terms} declined", question.LogName);
+                return false;
+            }
+
+            settings.AcceptedLicenses.Add(question.Key);
+            await session.SaveAsync(settings, CancellationToken.None).ConfigureAwait(true);
+            logger.LogInformation("Setting changed: {Terms} accepted", question.LogName);
         }
 
-        // Asked once per model, before its first download (0.1.17: non-commercial and conditional licenses are offered with a clear warning).
-        var message = text.Format(model.LicenseUse == LicenseUse.NonCommercial ? "models.license.message.noncommercial" : "models.license.message.limited",
-            model.Name, text["license." + model.License], text["license." + model.License + ".terms"], model.LicenseUrl);
-        // Not a danger question (0.1.18): the license limits the use, the model runs; red is only for "cannot run on this card".
-        var answer = await confirm.AskAsync(text.Format("models.license.title", model.Name), message, text["engines.license.accept"], danger: false)
-            .ConfigureAwait(true);
-        if (!answer.Confirmed)
-        {
-            logger.LogInformation("The license of {Model} ({License}) was declined", key, model.License);
-            return false;
-        }
-
-        settings.AcceptedModelLicenses.Add(key);
-        await session.SaveAsync(settings, CancellationToken.None).ConfigureAwait(true);
-        logger.LogInformation("Setting changed: the license of {Model} ({License}) was accepted", key, model.License);
         return true;
     }
 
@@ -70,7 +71,7 @@ public sealed class ModelStartGate(AppSession session, IConfirmDialog confirm, I
         ArgumentNullException.ThrowIfNull(models);
         foreach (var model in models)
         {
-            if (!await AcceptLicenseAsync(model).ConfigureAwait(true))
+            if (!await AcceptLicensesAsync(model).ConfigureAwait(true))
             {
                 return new ModelStartOutcome(false, text.Format("picker.not_started.license", model.Name));
             }

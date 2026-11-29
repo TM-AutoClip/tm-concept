@@ -9,7 +9,7 @@ public sealed class SdCppModelSource(ImageBackendSelector backends) : ILocalMode
     public ILocalModel? Create(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == ModelProviders.Local && model.Capabilities.HasFlag(ModelCapability.Image)
+        return model.Origin == ModelOrigin.Local && model.Capabilities.HasFlag(ModelCapability.Image)
             && LocalImageModelSet.All.FirstOrDefault(m => m.Id == model.Id) is { } files
             ? For(model, files, backends)
             : null;

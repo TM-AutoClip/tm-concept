@@ -93,7 +93,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         NoFinish(input);
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
         var chat = chats.Create(codeModel.Model, codeModel.Key.Secret);
-        var local = ModelLocality.RunsHere(codeModel.Model);
+        var local = codeModel.Model.RunsHere;
         var system = codePrompt.System(engine, subtitles, style, input.Language, local);
         var repaired = false;
         var appCode = false;
