@@ -23,7 +23,7 @@ public sealed class ComponentUsage(IProfileStore profiles, IStepModelStore steps
     /// the local music model for the same reason (0.1.46), and whisper.cpp with its model, which every video's subtitles use once installed
     /// (0.1.48), and yt-dlp, which a template's reference video measure uses (0.1.52), and the composed music's synthesizer with its SoundFont,
     /// for the same reason as the local music model (0.1.55). Every other local music model (<see cref="ComponentCodes.MusicModelPrefix"/>,
-    /// 28 Nov 2026: the families of LocalMusicFamilies.All, MusicGen to YuE) is kept the same way, with its environment and source through their dependencies.
+    /// 28 Nov 2026: the local music families, MusicGen to YuE) is kept the same way, with its environment and source through their dependencies.
     /// </summary>
     public static readonly IReadOnlyList<string> FixedNeeds = [ComponentCodes.Ffmpeg, ComponentCodes.MusicLibrary, ComponentCodes.MusicModel,
         ComponentCodes.SpeechRecognizer, ComponentCodes.RecognizerModel, ComponentCodes.VideoDownloader, ComponentCodes.MusicSynth,

@@ -19,7 +19,9 @@ namespace TMConcept.Speech.Music;
 public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller python, PythonLayout pythonLayout, IToolLocator tools, IProcessRunner runner,
     IArchiveDownloader downloader, ILogger<RakkaseInstaller> logger)
 {
-    private PinnedFileInstaller Files => new(downloader, logger);
+    private PinnedSourceUnpacker Files => new(downloader, logger);
+
+    private RakkaseWeightStore WeightFiles => new(downloader);
     private IReadOnlyList<RakkaseWeight>? _weights;
 
     /// <summary>The fingerprint of the environment: both commits (a new pin installs it again).</summary>
@@ -50,7 +52,7 @@ public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller pytho
             try
             {
                 return File.Exists(layout.WeightsMarker) && File.ReadAllText(layout.WeightsMarker).Trim() == RakkasePins.WeightsRevision
-                    && Weights() is { Count: > 0 } weights && weights.All(Present);
+                    && Weights() is { Count: > 0 } weights && WeightFiles.Installed(weights);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
@@ -185,15 +187,10 @@ public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller pytho
             throw new ToolInstallException("The local music model's environment is not installed.") { Code = "missing" };
         }
 
-        var downloaded = await Files.DownloadMissingAsync(weights.Select(Download).ToList(), progress, cancellationToken).ConfigureAwait(false);
+        var downloaded = await WeightFiles.DownloadMissingAsync(weights, progress, cancellationToken).ConfigureAwait(false);
         await File.WriteAllTextAsync(layout.WeightsMarker, RakkasePins.WeightsRevision, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("The local music model's weights are installed ({Count} files, {Downloaded} downloaded)", weights.Count, downloaded);
     }
-
-    private static PinnedDownload Download(RakkaseWeight weight) => new(new ToolArchive(ToolKind.MusicWeights, RakkasePins.WeightsRevision[..12], "any",
-        weight.Url, weight.Sha256, string.Empty, weight.Target, weight.Bytes), weight.File);
-
-    private static bool Present(RakkaseWeight weight) => PinnedFileInstaller.Present(Download(weight));
 
     /// <summary>Copies a source archive's tree into <paramref name="to"/> (files there are replaced, others kept: the weights and the environment stay).</summary>
     private static void CopyTree(string from, string to)

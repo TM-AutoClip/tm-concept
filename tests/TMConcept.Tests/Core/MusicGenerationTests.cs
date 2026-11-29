@@ -118,7 +118,7 @@ public sealed class MusicGenerationTests : IDisposable
         var music = catalog.All.Where(m => m.Capabilities.HasFlag(ModelCapability.Music)).ToDictionary(m => ModelBase.KeyOf(m));
 
         // 28 Nov 2026: the MusicGen, MAGNeT and AudioLDM 2 families as well (one catalog row per pinned model, LocalMusicTests).
-        var families = TMConcept.Speech.Music.LocalMusicFamilies.All.SelectMany(f => f.Variants).Select(v => "local/" + v.Id);
+        var families = RegisteredMusicFamilies.All.SelectMany(f => f.Variants).Select(v => "local/" + v.Id);
         music.Keys.ShouldBe(["local/ace-step-1.5", "local/program-score", "google/lyria-3-clip-preview", "google/lyria-3.5", "elevenlabs/music_v1", .. families],
             ignoreOrder: true);
         music["google/lyria-3-clip-preview"].MusicUsdPerPiece.ShouldBe(0.04m);
@@ -359,18 +359,20 @@ public sealed class MusicGenerationTests : IDisposable
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
             Task.FromResult(new ResolvedModel(model, new ApiKey { Provider = model.Provider, Secret = "key" }, string.Empty));
 
-        public IMusicGenerator? For(CatalogModel model) => generator.Handles(model) ? generator : null;
+        public IAudioGenerator? For(CatalogModel model) => generator.Handles(model, AudioKind.Music) ? generator : null;
     }
 
     /// <summary>Only the shared length and price rules (no piece is made).</summary>
-    private sealed class PriceOnly : MusicGeneratorBase
+    private sealed class PriceOnly : AudioGeneratorBase
     {
-        public override bool Handles(CatalogModel model) => true;
+        public override AudioKind Kinds => AudioKind.Music;
 
         public override bool Ready(CatalogModel model) => true;
 
         public override Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("No piece is made in these tests.");
+
+        protected override bool Makes(CatalogModel model) => true;
     }
 
     /// <summary>The catalog's music models, each priced by the shared rules (the app registers a generator for every one).</summary>
@@ -387,11 +389,11 @@ public sealed class MusicGenerationTests : IDisposable
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("No key in these tests.");
 
-        public IMusicGenerator? For(CatalogModel model) => _price;
+        public IAudioGenerator? For(CatalogModel model) => _price;
     }
 
     /// <summary>Writes a small file as the piece (no model, no network); counts the requests; fails when told to.</summary>
-    private sealed class FakeGenerator(CatalogModel model) : MusicGeneratorBase
+    private sealed class FakeGenerator(CatalogModel model) : AudioGeneratorBase
     {
         public CatalogModel Model => model;
 
@@ -407,9 +409,11 @@ public sealed class MusicGenerationTests : IDisposable
 
         public List<int> HeldDuring { get; } = [];
 
-        public override bool Handles(CatalogModel other) => ModelBase.KeyOf(other) == ModelBase.KeyOf(model);
+        public override AudioKind Kinds => AudioKind.Music;
 
-        public override bool Ready(CatalogModel other) => Handles(other) && Installed;
+        public override bool Ready(CatalogModel other) => Makes(other) && Installed;
+
+        protected override bool Makes(CatalogModel other) => ModelBase.KeyOf(other) == ModelBase.KeyOf(model);
 
         public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
         {

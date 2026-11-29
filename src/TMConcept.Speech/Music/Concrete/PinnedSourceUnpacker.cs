@@ -5,44 +5,13 @@ using TMConcept.Core.Tools;
 namespace TMConcept.Speech.Music;
 
 /// <summary>
-/// The download steps the local music models' installs share (28 Nov 2026: ACE-Step 1.5 through rakkase, <see cref="RakkaseInstaller"/>, and
-/// the other families, <see cref="LocalMusicStore"/>; called only after the user agreed to the download list, rule 18): pinned files (a file
-/// counts when it is there with its size; the downloader checks the SHA-256 and deletes a broken download) and source archives (pinned by
-/// SHA-256, unpacked, their check file looked for, then put in place by the caller).
+/// The source archives of the local music models' installs (28 Nov 2026: ACE-Step 1.5 through rakkase, <see cref="RakkaseInstaller"/>, and
+/// the other families, <see cref="LocalMusicStore"/>; called only after the user agreed to the download list, rule 18): pinned by SHA-256,
+/// unpacked, their check file looked for, then put in place by the caller. The pinned weight files are downloaded by the stores themselves
+/// (<see cref="PinnedAssetStoreBase{TKey}"/>, S8; <c>PinnedFileInstaller</c> did both before).
 /// </summary>
-public sealed class PinnedFileInstaller(IArchiveDownloader downloader, ILogger logger)
+public sealed class PinnedSourceUnpacker(IArchiveDownloader downloader, ILogger logger)
 {
-    /// <summary>Whether <paramref name="download"/> is there with its size.</summary>
-    public static bool Present(PinnedDownload download)
-    {
-        ArgumentNullException.ThrowIfNull(download);
-        var file = new FileInfo(download.Target);
-        return file.Exists && file.Length == download.File.ApproximateBytes;
-    }
-
-    /// <summary>
-    /// Downloads every file of <paramref name="downloads"/> that is not there with its size (network); <paramref name="progress"/> gets the share
-    /// of the bytes. Returns how many were downloaded.
-    /// </summary>
-    public async Task<int> DownloadMissingAsync(IReadOnlyList<PinnedDownload> downloads, IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(downloads);
-        var missing = downloads.Where(d => !Present(d)).ToList();
-        var total = Math.Max(1, missing.Sum(d => d.File.ApproximateBytes));
-        long done = 0;
-        foreach (var download in missing)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(download.Target)!);
-            var before = done;
-            var bytes = download.File.ApproximateBytes;
-            var part = new Progress<ToolProgress>(p => progress?.Report(new ToolProgress((before + (p.Share * bytes)) / total, download.File.ExecutablePath)));
-            await downloader.DownloadAsync(download.File, download.Target, part, cancellationToken).ConfigureAwait(false);
-            done += bytes;
-        }
-
-        return missing.Count;
-    }
-
     /// <summary>
     /// Downloads the source archive <paramref name="archive"/> into <paramref name="downloads"/> (network), unpacks it there, checks that its
     /// root folder holds its check file (<see cref="ToolArchive.ExecutablePath"/>; otherwise <see cref="ToolInstallException"/> "archive"), hands

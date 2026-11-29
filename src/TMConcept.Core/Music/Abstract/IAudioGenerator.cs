@@ -3,14 +3,18 @@ using TMConcept.Core.Models;
 namespace TMConcept.Core.Music;
 
 /// <summary>
-/// Makes a piece of music for a concept (0.1.46, C5): the local ACE-Step 1.5 through rakkase, or an online model (Google Lyria, ElevenLabs
-/// Music). One per provider, registered in DI; <see cref="IMusicGenerators"/> picks the one of a template's model. Every generator derives from
-/// <see cref="MusicGeneratorBase"/> (the shared length and price rules).
+/// Makes sound for a concept (0.1.46, C5; one contract for music and sound effects since S8 of 29 Nov 2026): the local models (ACE-Step 1.5
+/// through rakkase, the local families, the app's own composer) or an online model (Google Lyria, ElevenLabs Music). One per provider or
+/// family, registered in DI; <see cref="IMusicGenerators"/> picks the one of a model. Every generator derives from
+/// <see cref="AudioGeneratorBase"/> (the shared length and price rules); the online ones from <see cref="OnlineAudioGeneratorBase"/>.
 /// </summary>
-public interface IMusicGenerator
+public interface IAudioGenerator
 {
-    /// <summary>Whether it makes the music of <paramref name="model"/> (a catalog entry with <see cref="ModelCapability.Music"/>).</summary>
-    bool Handles(CatalogModel model);
+    /// <summary>What it makes (music, sound effects or both).</summary>
+    AudioKind Kinds { get; }
+
+    /// <summary>Whether it makes <paramref name="kind"/> with <paramref name="model"/> (a catalog entry of that capability).</summary>
+    bool Handles(CatalogModel model, AudioKind kind);
 
     /// <summary>Whether <paramref name="model"/> can be used now (a local model: its components installed; files only, no process).</summary>
     bool Ready(CatalogModel model);

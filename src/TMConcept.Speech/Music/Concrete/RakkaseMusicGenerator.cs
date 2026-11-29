@@ -20,20 +20,23 @@ namespace TMConcept.Speech.Music;
 /// the time so far, like an online model.
 /// </summary>
 public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLayout layout, IProcessRunner runner, ILogger<RakkaseMusicGenerator> logger)
-    : MusicGeneratorBase
+    : AudioGeneratorBase
 {
     /// <summary>The catalog id of the model.</summary>
     public const string ModelId = "ace-step-1.5";
 
     /// <inheritdoc />
-    public override bool Handles(CatalogModel model)
+    public override AudioKind Kinds => AudioKind.Music;
+
+    /// <inheritdoc />
+    public override bool Ready(CatalogModel model) => Makes(model) && installer.EnvironmentReady && installer.WeightsReady;
+
+    /// <inheritdoc />
+    protected override bool Makes(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Origin == ModelOrigin.Local && model.Id == ModelId;
     }
-
-    /// <inheritdoc />
-    public override bool Ready(CatalogModel model) => Handles(model) && installer.EnvironmentReady && installer.WeightsReady;
 
     /// <summary>
     /// The plan of one piece (rakkase's plan file). Every field rakkase's check requires is written: a request without a tempo (the music page

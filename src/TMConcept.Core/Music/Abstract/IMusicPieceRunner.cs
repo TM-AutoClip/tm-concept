@@ -10,5 +10,5 @@ namespace TMConcept.Core.Music;
 public interface IMusicPieceRunner
 {
     /// <summary>Makes <paramref name="request"/> with <paramref name="generator"/>.</summary>
-    Task<GeneratedMusic> RunAsync(IMusicGenerator generator, MusicGenerationRequest request, CancellationToken cancellationToken);
+    Task<GeneratedMusic> RunAsync(IAudioGenerator generator, MusicGenerationRequest request, CancellationToken cancellationToken);
 }

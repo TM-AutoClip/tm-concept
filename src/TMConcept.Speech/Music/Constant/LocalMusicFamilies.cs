@@ -3,7 +3,8 @@ namespace TMConcept.Speech.Music;
 /// <summary>
 /// The local music families besides ACE-Step 1.5 (28 Nov 2026; ACE-Step runs through rakkase, <see cref="RakkaseMusicGenerator"/>): MusicGen,
 /// MAGNeT, AudioLDM 2, DiffRhythm (1.2 and 1.0, sharing their environment and their shared files), SongGeneration, YuE2 and YuE 1. The ones
-/// that sing take the user's words (<see cref="LocalMusicFamily.Lyrics"/>).
+/// that sing take the user's words (<see cref="LocalMusicFamily.Lyrics"/>). Catalog data only: which families the app offers is the list of
+/// their generators in DI (S8, 29 Nov 2026, <see cref="ILocalMusicFamilyGenerator"/>), not a list here.
 /// </summary>
 public static class LocalMusicFamilies
 {
@@ -37,7 +38,4 @@ public static class LocalMusicFamilies
     /// <summary>YuE 1 (its script: <c>music_yue.py</c>, through YuE-exllamav2; sings the user's words).</summary>
     public static readonly LocalMusicFamily Yue = new("yue", "YuE", LocalMusicEnvironments.Yue, "music_yue.py", YueModels.Yue1Models, YuePins.Exl2,
         "Apache-2.0", "yue-exllamav2", Lyrics: true);
-
-    /// <summary>Every family.</summary>
-    public static readonly IReadOnlyList<LocalMusicFamily> All = [MusicGen, Magnet, AudioLdm2, DiffRhythm, DiffRhythmLegacy, SongGeneration, Yue2, Yue];
 }

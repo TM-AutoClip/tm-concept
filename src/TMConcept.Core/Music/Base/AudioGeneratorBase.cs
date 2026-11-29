@@ -7,12 +7,20 @@ namespace TMConcept.Core.Music;
 /// prices come from the catalog, updated by <c>pricing/prices.json</c>. A model with a fixed piece length makes that (Lyria 3 Clip: 30 s,
 /// $0.04); a model billed per song makes one song (Lyria 3.5: $0.08); a model billed per minute makes the video's length up to
 /// <see cref="MusicGenerationRules.MaxSeconds"/> (ElevenLabs Music: $0.15 a minute). A shorter piece is looped (F8); no second piece is ever
-/// made. A local model costs nothing.
+/// made. A local model costs nothing. S8 (29 Nov 2026): the base of music and sound effect generators alike (<see cref="IAudioGenerator"/>);
+/// a generator names what it makes (<see cref="Kinds"/>) and which models (<see cref="Makes"/>), the base answers <see cref="Handles"/> from both.
 /// </summary>
-public abstract class MusicGeneratorBase : IMusicGenerator
+public abstract class AudioGeneratorBase : IAudioGenerator
 {
     /// <inheritdoc />
-    public abstract bool Handles(CatalogModel model);
+    public abstract AudioKind Kinds { get; }
+
+    /// <inheritdoc />
+    public bool Handles(CatalogModel model, AudioKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return kind != AudioKind.None && Kinds.HasFlag(kind) && Makes(model);
+    }
 
     /// <inheritdoc />
     public abstract bool Ready(CatalogModel model);
@@ -27,6 +35,9 @@ public abstract class MusicGeneratorBase : IMusicGenerator
         var asked = Seconds(model, seconds);
         return new MusicEstimate(asked, Usd(model, asked), Exact(model));
     }
+
+    /// <summary>Whether <paramref name="model"/> is one of the models it makes sound with (whatever the kind asked).</summary>
+    protected abstract bool Makes(CatalogModel model);
 
     /// <summary>The made piece of <paramref name="seconds"/> with its price (what the generator was asked, as it really asked it).</summary>
     protected static GeneratedMusic Made(string file, CatalogModel model, int seconds)

@@ -12,7 +12,7 @@ namespace TMConcept.Core.Music;
 public interface IMusicProducer
 {
     /// <summary>
-    /// The length asked of <paramref name="model"/> for <paramref name="seconds"/> and its price (<see cref="IMusicGenerator.Estimate"/>); a model
+    /// The length asked of <paramref name="model"/> for <paramref name="seconds"/> and its price (<see cref="IAudioGenerator.Estimate"/>); a model
     /// without a generator is <see cref="MusicEstimate"/> of the asked seconds at no price (it cannot be made, the start refuses it).
     /// </summary>
     MusicEstimate Estimate(CatalogModel model, double seconds);

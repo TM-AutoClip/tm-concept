@@ -144,7 +144,7 @@ public static class DesktopServices
         services.AddSingleton<Speech.Music.RakkaseInstaller>();
         services.AddSingleton<Core.Components.IComponentSource, Speech.Music.MusicComponentSource>();
         services.AddSingleton<ILocalModelSource, Speech.Music.MusicModelSource>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.RakkaseMusicGenerator>();
+        services.AddSingleton<Core.Music.IAudioGenerator, Speech.Music.RakkaseMusicGenerator>();
         // 28 Nov 2026: the MusicGen, MAGNeT, AudioLDM 2, DiffRhythm, SongGeneration and YuE families (most with non-commercial weights: the orange warning and a one-time question;
         // each family its own Python environment, each model its own weights component, all installed only after a yes).
         services.AddSingleton<Speech.Music.LocalMusicLayout>();
@@ -152,15 +152,16 @@ public static class DesktopServices
         services.AddSingleton<Core.Music.IMusicProgressParser, Speech.Music.MusicProgressLineParser>();
         services.AddSingleton<Speech.Music.LocalMusicStore>();
         services.AddSingleton<Core.Components.IComponentSource, Speech.Music.LocalMusicComponentSource>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.MusicGenGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.MagnetGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.AudioLdm2Generator>();
+        // S8 (29 Nov 2026): these registrations are the list of families; the components are made from them (ILocalMusicFamilyGenerator).
+        AddLocalMusicFamily<Speech.Music.MusicGenGenerator>(services);
+        AddLocalMusicFamily<Speech.Music.MagnetGenerator>(services);
+        AddLocalMusicFamily<Speech.Music.AudioLdm2Generator>(services);
         // DiffRhythm 1.2 and 1.0 (instrumental), SongGeneration, YuE2 and YuE 1 (these sing the user's words; YuE 1 is Apache-2.0).
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.DiffRhythmGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.DiffRhythmLegacyGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.SongGenerationGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.Yue2Generator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Speech.Music.YueGenerator>();
+        AddLocalMusicFamily<Speech.Music.DiffRhythmGenerator>(services);
+        AddLocalMusicFamily<Speech.Music.DiffRhythmLegacyGenerator>(services);
+        AddLocalMusicFamily<Speech.Music.SongGenerationGenerator>(services);
+        AddLocalMusicFamily<Speech.Music.Yue2Generator>(services);
+        AddLocalMusicFamily<Speech.Music.YueGenerator>(services);
 
         // "Program composes" (0.1.55): the app's own composer, played by spessasynth_core with the MuseScore General SoundFont on the processor.
         services.AddSingleton<Engines.Music.ISoundFontStore, Engines.Music.SoundFontStore>();
@@ -168,9 +169,9 @@ public static class DesktopServices
         services.AddSingleton<Core.Music.IMidiRenderer>(s => s.GetRequiredService<Engines.Music.SpessaSynthRenderer>());
         services.AddSingleton<Core.Components.IComponentSource, Engines.Music.MusicSynthComponentSource>();
         services.AddSingleton<Core.Music.IScoreWriter, Core.Music.ProgramScoreWriter>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Core.Music.ScoreMusicGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Providers.Music.LyriaMusicGenerator>();
-        services.AddSingleton<Core.Music.IMusicGenerator, Providers.Music.ElevenLabsMusicGenerator>();
+        services.AddSingleton<Core.Music.IAudioGenerator, Core.Music.ScoreMusicGenerator>();
+        services.AddSingleton<Core.Music.IAudioGenerator, Providers.Music.LyriaMusicGenerator>();
+        services.AddSingleton<Core.Music.IAudioGenerator, Providers.Music.ElevenLabsMusicGenerator>();
         services.AddSingleton<Core.Music.IMusicGenerators, Core.Music.MusicGenerators>();
         // 0.1.54: "Müziklerim" (made on the Müzik üret page or added there) and the page's maker.
         services.AddSingleton<Core.Music.MyMusicStore>();
@@ -709,6 +710,19 @@ public static class DesktopServices
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Registers a local music family's generator (S8): one instance, both the sound generator of its models and the family the components are
+    /// made for, so a family is offered exactly when its generator is registered.
+    /// </summary>
+    internal static void AddLocalMusicFamily<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TGenerator>(
+        IServiceCollection services)
+        where TGenerator : class, Core.Music.IAudioGenerator, Speech.Music.ILocalMusicFamilyGenerator
+    {
+        services.AddSingleton<TGenerator>();
+        services.AddSingleton<Core.Music.IAudioGenerator>(s => s.GetRequiredService<TGenerator>());
+        services.AddSingleton<Speech.Music.ILocalMusicFamilyGenerator>(s => s.GetRequiredService<TGenerator>());
     }
 
     /// <summary>Registers a page (a tab of the main window) and its view.</summary>

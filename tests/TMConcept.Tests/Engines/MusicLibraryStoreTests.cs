@@ -168,7 +168,7 @@ public sealed class MusicLibraryStoreTests : IDisposable
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("No music model in these tests.");
 
-        public IMusicGenerator? For(CatalogModel model) => null;
+        public IAudioGenerator? For(CatalogModel model) => null;
     }
 
     private sealed class FakeDownloader : IArchiveDownloader

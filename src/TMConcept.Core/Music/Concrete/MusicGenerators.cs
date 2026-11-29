@@ -7,9 +7,9 @@ namespace TMConcept.Core.Music;
 /// <see cref="IMusicGenerators"/> over the catalog, the registered generators and the step resolver (an online model's key the same way as a
 /// step's: the newest working one of its provider).
 /// </summary>
-public sealed class MusicGenerators(IModelCatalog catalog, IEnumerable<IMusicGenerator> generators, StepModelResolver resolver) : IMusicGenerators
+public sealed class MusicGenerators(IModelCatalog catalog, IEnumerable<IAudioGenerator> generators, StepModelResolver resolver) : IMusicGenerators
 {
-    private readonly IReadOnlyList<IMusicGenerator> _generators = generators.ToList();
+    private readonly IReadOnlyList<IAudioGenerator> _generators = generators.ToList();
 
     /// <inheritdoc />
     public IReadOnlyList<CatalogModel> Models => catalog.All.Where(m => m.Capabilities.HasFlag(ModelCapability.Music))
@@ -38,9 +38,9 @@ public sealed class MusicGenerators(IModelCatalog catalog, IEnumerable<IMusicGen
     }
 
     /// <inheritdoc />
-    public IMusicGenerator? For(CatalogModel model)
+    public IAudioGenerator? For(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return _generators.FirstOrDefault(g => g.Handles(model));
+        return _generators.FirstOrDefault(g => g.Handles(model, AudioKind.Music));
     }
 }

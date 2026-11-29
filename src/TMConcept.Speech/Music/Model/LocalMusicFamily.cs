@@ -4,7 +4,7 @@ using TMConcept.Speech.Python;
 namespace TMConcept.Speech.Music;
 
 /// <summary>
-/// A family of local music models that run the same way (28 Nov 2026: every family of <see cref="LocalMusicFamilies.All"/>, MusicGen to YuE): one Python environment of the app's
+/// A family of local music models that run the same way (28 Nov 2026: every family of <see cref="LocalMusicFamilies"/>, MusicGen to YuE): one Python environment of the app's
 /// own (a lock shipped with the app, <see cref="PythonEnvironment"/>), one script shipped with the app that makes one piece and writes a
 /// WAV, optionally a source archive the script runs from (MAGNeT: audiocraft; DiffRhythm, SongGeneration, YuE2, YuE: their own code; never installed as a package), and its catalog models.
 /// </summary>

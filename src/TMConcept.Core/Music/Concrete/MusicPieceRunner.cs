@@ -7,7 +7,7 @@ namespace TMConcept.Core.Music;
 public sealed class MusicPieceRunner(IGpuCoordinator gpu, ILogger<MusicPieceRunner> logger) : IMusicPieceRunner
 {
     /// <inheritdoc />
-    public async Task<GeneratedMusic> RunAsync(IMusicGenerator generator, MusicGenerationRequest request, CancellationToken cancellationToken)
+    public async Task<GeneratedMusic> RunAsync(IAudioGenerator generator, MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(generator);
         ArgumentNullException.ThrowIfNull(request);

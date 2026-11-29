@@ -10,11 +10,13 @@ namespace TMConcept.Speech.Music;
 /// A model: every pinned file it lacks (a file counts when it is there with its size; the downloader checks the SHA-256 and deletes a broken
 /// download), then its marker, which holds a fingerprint of its whole file list (a new pin makes it missing again). Files a model shares with
 /// others of its family (MAGNeT's T5) are downloaded once. A family's source (MAGNeT: audiocraft): the archive pinned by its SHA-256, unpacked,
-/// its check file looked for, then put in place of the old one, then its marker (the archive's address). Nothing is started here.
+/// its check file looked for, then put in place of the old one, then its marker (the archive's address). Nothing is started here. A model's
+/// files are a pinned file store (<see cref="PinnedAssetStoreBase{TKey}"/>, S8; the key is the family and the model).
 /// </summary>
 public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader downloader, ILogger<LocalMusicStore> logger)
+    : PinnedAssetStoreBase<(LocalMusicFamily Family, LocalMusicVariant Variant)>(downloader)
 {
-    private PinnedFileInstaller Files => new(downloader, logger);
+    private PinnedSourceUnpacker Files => new(Downloader, logger);
 
     /// <summary>The fingerprint of a model: its files' paths and SHA-256s.</summary>
     public static string Fingerprint(LocalMusicVariant variant)
@@ -24,11 +26,7 @@ public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader 
     }
 
     /// <summary>The files of <paramref name="variant"/> that are not there with their size.</summary>
-    public IReadOnlyList<ToolArchive> Missing(LocalMusicFamily family, LocalMusicVariant variant)
-    {
-        ArgumentNullException.ThrowIfNull(variant);
-        return variant.Files.Where(f => !Present(family, f)).ToList();
-    }
+    public IReadOnlyList<ToolArchive> Missing(LocalMusicFamily family, LocalMusicVariant variant) => Missing((family, variant));
 
     /// <summary>Whether every file of <paramref name="variant"/> is there and its marker names this file list (files only).</summary>
     public bool ModelReady(LocalMusicFamily family, LocalMusicVariant variant)
@@ -73,7 +71,7 @@ public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader 
         // Its own folder first: from now on it names its shared files as in use (LocalMusicWeightsComponent.SharedFolders), so a clean-up
         // during the download never takes them.
         Directory.CreateDirectory(layout.ModelFolder(family, variant));
-        var downloaded = await Files.DownloadMissingAsync(variant.Files.Select(f => Download(family, f)).ToList(), progress, cancellationToken).ConfigureAwait(false);
+        var downloaded = await DownloadMissingAsync((family, variant), progress, cancellationToken).ConfigureAwait(false);
         await File.WriteAllTextAsync(layout.ModelMarker(family, variant), Fingerprint(variant), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("The local music model {Model} is installed ({Count} files, {Downloaded} downloaded)", variant.Id, variant.Files.Count, downloaded);
     }
@@ -108,7 +106,21 @@ public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader 
         Directory.Move(from, to);
     }
 
-    private PinnedDownload Download(LocalMusicFamily family, ToolArchive file) => new(file, layout.FileOf(family, file));
+    /// <inheritdoc />
+    protected override IReadOnlyList<PinnedDownload> Downloads((LocalMusicFamily Family, LocalMusicVariant Variant) key)
+    {
+        ArgumentNullException.ThrowIfNull(key.Family);
+        ArgumentNullException.ThrowIfNull(key.Variant);
+        return key.Variant.Files.Select(f => new PinnedDownload(f, layout.FileOf(key.Family, f))).ToList();
+    }
 
-    private bool Present(LocalMusicFamily family, ToolArchive file) => PinnedFileInstaller.Present(Download(family, file));
+    /// <inheritdoc />
+    protected override bool Present(PinnedDownload download) => HasPinnedSize(download);
+
+    /// <inheritdoc />
+    protected override string ProgressText(PinnedDownload download, ToolProgress progress)
+    {
+        ArgumentNullException.ThrowIfNull(download);
+        return download.File.ExecutablePath;
+    }
 }

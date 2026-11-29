@@ -174,8 +174,8 @@ public sealed class ProgramScoreTests
         made.File.ShouldBe(Path.Combine(folder, ScoreMusicGenerator.WavName));
         renderer.Midi.ShouldBe(Path.Combine(folder, ScoreMusicGenerator.MidiName));
         File.ReadAllBytes(renderer.Midi!).AsSpan(0, 4).ToArray().ShouldBe("MThd"u8.ToArray());
-        generator.Handles(Model).ShouldBeTrue();
-        generator.Handles(new CatalogModel { Provider = ModelProviders.Local, Id = "ace-step-1.5", Capabilities = ModelCapability.Music }).ShouldBeFalse();
+        generator.Handles(Model, AudioKind.Music).ShouldBeTrue();
+        generator.Handles(new CatalogModel { Provider = ModelProviders.Local, Id = "ace-step-1.5", Capabilities = ModelCapability.Music }, AudioKind.Music).ShouldBeFalse();
         generator.Ready(Model).ShouldBeTrue();
     }
 

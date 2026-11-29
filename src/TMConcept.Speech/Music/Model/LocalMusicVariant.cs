@@ -3,7 +3,7 @@ using TMConcept.Core.Tools;
 namespace TMConcept.Speech.Music;
 
 /// <summary>
-/// One catalog model of a local music family (28 Nov 2026: a checkpoint of one of <see cref="LocalMusicFamilies.All"/>). Its files are pinned downloads whose
+/// One catalog model of a local music family (28 Nov 2026: a checkpoint of one of <see cref="LocalMusicFamilies"/>). Its files are pinned downloads whose
 /// <see cref="ToolArchive.ExecutablePath"/> is their path inside the family's model folder: its own files under <see cref="Folder"/>, files it
 /// shares with other models of its family (MAGNeT's T5 text encoder) under <see cref="SharedFolder"/>, downloaded once for all of them.
 /// </summary>

@@ -22,16 +22,19 @@ namespace TMConcept.Speech.Music;
 /// (<see cref="IMusicPieceRunner"/>). Never tried on a real card by the app's tests (no GPU work in tests).
 /// </summary>
 public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python,
-    PythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : MusicGeneratorBase
+    PythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : AudioGeneratorBase, ILocalMusicFamilyGenerator
 {
-    /// <summary>The family.</summary>
+    /// <inheritdoc />
     public LocalMusicFamily Family { get; } = family;
+
+    /// <inheritdoc />
+    public override AudioKind Kinds => AudioKind.Music;
 
     /// <summary>Where the family's files are.</summary>
     protected LocalMusicLayout Layout { get; } = layout;
 
     /// <inheritdoc />
-    public override bool Handles(CatalogModel model)
+    protected override bool Makes(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.Origin == ModelOrigin.Local && Variant(model.Id) is not null;

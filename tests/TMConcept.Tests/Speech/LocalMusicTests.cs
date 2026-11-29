@@ -31,7 +31,7 @@ public sealed class LocalMusicTests : IDisposable
 {
     private const long GiB = 1024L * 1024 * 1024;
 
-    private static readonly LocalMusicFamily[] Families = [.. LocalMusicFamilies.All];
+    private static IReadOnlyList<LocalMusicFamily> Families => RegisteredMusicFamilies.All;
 
     private readonly TempPaths _paths = new();
     private readonly LocalMusicLayout _layout;
@@ -237,7 +237,8 @@ public sealed class LocalMusicTests : IDisposable
     [Fact]
     public void TheComponentsAreEnvironmentSourceAndOneWeightsComponentPerModel()
     {
-        var source = new LocalMusicComponentSource(new EmbeddedModelCatalog(), Installer(new FakeGpu(6 * GiB)), _python, Store(new FakeDownloader()), _layout);
+        var source = new LocalMusicComponentSource(new EmbeddedModelCatalog(), Installer(new FakeGpu(6 * GiB)), _python, Store(new FakeDownloader()), _layout,
+            RegisteredMusicFamilies.Generators);
         var byCode = source.Components.ToDictionary(c => c.Code);
 
         byCode.Keys.ShouldContain("speech-env.musicgen");
@@ -422,7 +423,7 @@ public sealed class LocalMusicTests : IDisposable
             NullLogger<MusicGenGenerator>.Instance);
         var model = new EmbeddedModelCatalog().Find(ModelProviders.Local, "musicgen-small")!;
 
-        generator.Handles(model).ShouldBeTrue();
+        generator.Handles(model, AudioKind.Music).ShouldBeTrue();
         generator.Ready(model).ShouldBeFalse();
         var error = await Should.ThrowAsync<MusicGenerationException>(() => generator.GenerateAsync(Request(model, Path.Combine(_paths.WorkDirectory, "g"), "x", 10),
             CancellationToken.None));
@@ -441,12 +442,12 @@ public sealed class LocalMusicTests : IDisposable
         var audioLdm2 = new AudioLdm2Generator(store, _layout, installer, _python, runner, new MusicProgressLineParser(), NullLogger<AudioLdm2Generator>.Instance);
         var catalog = new EmbeddedModelCatalog();
 
-        musicGen.Handles(catalog.Find(ModelProviders.Local, "musicgen-stereo-large")!).ShouldBeTrue();
-        musicGen.Handles(catalog.Find(ModelProviders.Local, "magnet-small-10secs")!).ShouldBeFalse();
-        musicGen.Handles(catalog.Find(ModelProviders.Local, RakkaseMusicGenerator.ModelId)!).ShouldBeFalse();
-        magnet.Handles(catalog.Find(ModelProviders.Local, "audio-magnet-medium")!).ShouldBeTrue();
-        audioLdm2.Handles(catalog.Find(ModelProviders.Local, "audioldm2-large")!).ShouldBeTrue();
-        audioLdm2.Handles(new CatalogModel { Provider = "fal", Id = "audioldm2" }).ShouldBeFalse("only the local model");
+        musicGen.Handles(catalog.Find(ModelProviders.Local, "musicgen-stereo-large")!, AudioKind.Music).ShouldBeTrue();
+        musicGen.Handles(catalog.Find(ModelProviders.Local, "magnet-small-10secs")!, AudioKind.Music).ShouldBeFalse();
+        musicGen.Handles(catalog.Find(ModelProviders.Local, RakkaseMusicGenerator.ModelId)!, AudioKind.Music).ShouldBeFalse();
+        magnet.Handles(catalog.Find(ModelProviders.Local, "audio-magnet-medium")!, AudioKind.Music).ShouldBeTrue();
+        audioLdm2.Handles(catalog.Find(ModelProviders.Local, "audioldm2-large")!, AudioKind.Music).ShouldBeTrue();
+        audioLdm2.Handles(new CatalogModel { Provider = "fal", Id = "audioldm2" }, AudioKind.Music).ShouldBeFalse("only the local model");
 
         musicGen.Arguments(MusicGenModels.Small, "s.py", "p.txt", 30, 1, "o.wav").TakeLast(2).ShouldBe(["--guidance", "3.0"]);
         audioLdm2.Arguments(AudioLdm2Models.Large, "s.py", "p.txt", 20, 1, "o.wav").TakeLast(4).ShouldBe(["--steps", "50", "--guidance", "3.5"]);
@@ -498,9 +499,9 @@ public sealed class LocalMusicTests : IDisposable
         var yue = new YueGenerator(store, _layout, installer, _python, runner, new MusicProgressLineParser(), NullLogger<YueGenerator>.Instance);
         var catalog = new EmbeddedModelCatalog();
 
-        diffRhythm.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.2-full")!).ShouldBeTrue();
-        diffRhythm.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.0-full")!).ShouldBeFalse("the 1.0 models run with the 1.0 code");
-        legacy.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.0-full")!).ShouldBeTrue();
+        diffRhythm.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.2-full")!, AudioKind.Music).ShouldBeTrue();
+        diffRhythm.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.0-full")!, AudioKind.Music).ShouldBeFalse("the 1.0 models run with the 1.0 code");
+        legacy.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.0-full")!, AudioKind.Music).ShouldBeTrue();
 
         var run = diffRhythm.Arguments(DiffRhythmModels.Full12, "s.py", "p.txt", 120, 1, "o.wav", "l.txt").ToList();
         run.ShouldNotContain("--lyrics-file", "DiffRhythm makes instrumental pieces only");

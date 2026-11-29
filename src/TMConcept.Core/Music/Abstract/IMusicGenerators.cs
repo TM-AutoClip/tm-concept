@@ -20,6 +20,6 @@ public interface IMusicGenerators
     /// <summary>The model with the key to call it with (an online model's first working key); throws <see cref="ModelNotReadyException"/>.</summary>
     Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken);
 
-    /// <summary>The generator of <paramref name="model"/>; null when none is registered.</summary>
-    IMusicGenerator? For(CatalogModel model);
+    /// <summary>The generator that makes music with <paramref name="model"/>; null when none is registered.</summary>
+    IAudioGenerator? For(CatalogModel model);
 }

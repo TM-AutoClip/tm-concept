@@ -47,7 +47,7 @@ internal static class MusicSourcesFor
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("No music model in these tests.");
 
-        public IMusicGenerator? For(CatalogModel model) => null;
+        public IAudioGenerator? For(CatalogModel model) => null;
     }
 
     /// <summary>No library installed.</summary>

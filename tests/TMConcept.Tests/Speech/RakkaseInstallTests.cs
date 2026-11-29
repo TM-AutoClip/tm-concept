@@ -255,7 +255,7 @@ public sealed class RakkaseInstallTests : IDisposable
         var generator = new RakkaseMusicGenerator(Installer(runner, new FakeDownloader()), _layout, runner, NullLogger<RakkaseMusicGenerator>.Instance);
         var model = new CatalogModel { Provider = ModelProviders.Local, Id = RakkaseMusicGenerator.ModelId, Capabilities = ModelCapability.Music };
 
-        generator.Handles(model).ShouldBeTrue();
+        generator.Handles(model, AudioKind.Music).ShouldBeTrue();
         generator.Ready(model).ShouldBeFalse();
         await Should.ThrowAsync<MusicGenerationException>(() => generator.GenerateAsync(Request(Path.Combine(_paths.WorkDirectory, "g")), CancellationToken.None));
         runner.Runs.ShouldBeEmpty();

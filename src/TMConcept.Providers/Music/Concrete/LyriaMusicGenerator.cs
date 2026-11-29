@@ -17,20 +17,10 @@ namespace TMConcept.Providers.Music;
 /// (<see cref="MusicPromptBuilder"/>). Not verified against the live service (no request was sent while this was written): the header value
 /// and the answer shape are the page's.
 /// </summary>
-public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp http) : MusicGeneratorBase
+public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp http) : OnlineAudioGeneratorBase(provider.Code)
 {
     /// <summary>The API revision the page's examples send.</summary>
     public const string ApiRevision = "2026-05-20";
-
-    /// <inheritdoc />
-    public override bool Handles(CatalogModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == provider.Code && model.Capabilities.HasFlag(ModelCapability.Music);
-    }
-
-    /// <inheritdoc />
-    public override bool Ready(CatalogModel model) => Handles(model);
 
     /// <summary>The request body: the model and the prompt as plain text.</summary>
     public static string Body(string model, string prompt) => new JsonObject { ["model"] = model, ["input"] = prompt }.ToJsonString();

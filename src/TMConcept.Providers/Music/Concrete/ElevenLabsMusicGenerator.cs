@@ -13,7 +13,7 @@ namespace TMConcept.Providers.Music;
 /// 24 Nov 2026). The answer is the audio file itself. $0.15 a minute (elevenlabs.io/pricing/api); how the provider rounds a part of a minute
 /// is not stated, so the cost is marked as estimated. Not verified against the live service (no request was sent while this was written).
 /// </summary>
-public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, ProviderHttp http) : MusicGeneratorBase
+public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, ProviderHttp http) : OnlineAudioGeneratorBase(provider.Code)
 {
     /// <summary>The audio format asked for.</summary>
     public const string OutputFormat = "mp3_44100_128";
@@ -23,16 +23,6 @@ public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, Provid
 
     /// <summary>The longest length the API takes (ms).</summary>
     public const int MaxMs = 600_000;
-
-    /// <inheritdoc />
-    public override bool Handles(CatalogModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        return model.Provider == provider.Code && model.Capabilities.HasFlag(ModelCapability.Music);
-    }
-
-    /// <inheritdoc />
-    public override bool Ready(CatalogModel model) => Handles(model);
 
     /// <summary>The request body.</summary>
     public static string Body(string model, string prompt, int seconds, bool instrumental) => new JsonObject

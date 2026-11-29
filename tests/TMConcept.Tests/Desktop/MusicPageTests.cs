@@ -249,7 +249,7 @@ public sealed class MusicPageTests
     }
 
     /// <summary>A music model that writes a small WAV file (or fails).</summary>
-    internal sealed class FakeGenerator : MusicGeneratorBase
+    internal sealed class FakeGenerator : AudioGeneratorBase
     {
         public List<MusicGenerationRequest> Requests { get; } = [];
 
@@ -257,9 +257,11 @@ public sealed class MusicPageTests
 
         public decimal Usd { get; init; }
 
-        public override bool Handles(CatalogModel model) => true;
+        public override AudioKind Kinds => AudioKind.Music;
 
         public override bool Ready(CatalogModel model) => true;
+
+        protected override bool Makes(CatalogModel model) => true;
 
         public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
         {
@@ -288,7 +290,7 @@ public sealed class MusicPageTests
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
             Task.FromResult(new ResolvedModel(model, null!, string.Empty));
 
-        public IMusicGenerator? For(CatalogModel model) => generator;
+        public IAudioGenerator? For(CatalogModel model) => generator;
     }
 
     /// <summary>Audio that reads as the given samples.</summary>

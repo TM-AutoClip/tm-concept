@@ -349,6 +349,6 @@ public sealed class MusicGeneratePageTests
 
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) => inner.ResolveAsync(model, cancellationToken);
 
-        public IMusicGenerator? For(CatalogModel model) => null;
+        public IAudioGenerator? For(CatalogModel model) => null;
     }
 }

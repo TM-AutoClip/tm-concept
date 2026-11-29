@@ -148,6 +148,6 @@ public sealed class MusicGenerateFlowTests
         public Task<ResolvedModel> ResolveAsync(CatalogModel model, CancellationToken cancellationToken) =>
             Task.FromResult(new ResolvedModel(model, new ApiKey { Provider = model.Provider, Label = "test" }, string.Empty));
 
-        public IMusicGenerator? For(CatalogModel model) => generator;
+        public IAudioGenerator? For(CatalogModel model) => generator;
     }
 }
