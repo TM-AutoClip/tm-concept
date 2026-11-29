@@ -8,7 +8,8 @@ namespace TMConcept.Core.Render;
 /// orientation and a colour ramp for every palette colour. A ramp walks two steps darker and two lighter from the palette's colour; the
 /// darker steps drift toward blue-violet and gain a little saturation, the lighter ones drift toward warm yellow and lose some (the ramp
 /// rule of pixel art, as in ReelMimic's pixel-art engine, MIT; the steps and their numbers here are TM Concept's own). No model is asked and
-/// the same palette always gives the same ramps.
+/// the same palette always gives the same ramps. Pure; whether a video gets the layer is <see cref="PixelLayerContributor"/>'s decision (S6 of
+/// the code layout report).
 /// </summary>
 public static class RenderPixelBuilder
 {
@@ -23,18 +24,10 @@ public static class RenderPixelBuilder
 
     private const double LightHue = 50;
 
-    /// <summary>
-    /// The layer for <paramref name="style"/> on a <paramref name="width"/> × <paramref name="height"/> frame; <c>null</c> for every style but
-    /// <see cref="DrawStyle.PixelArt"/> (whatever its finishing: pixel art has none).
-    /// </summary>
-    public static RenderPixel? For(ILookSettings? style, RenderColors colors, int width, int height)
+    /// <summary>The layer for <paramref name="colors"/> on a <paramref name="width"/> × <paramref name="height"/> frame.</summary>
+    public static RenderPixel Of(RenderColors colors, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(colors);
-        if (style is not { DrawStyle: DrawStyle.PixelArt })
-        {
-            return null;
-        }
-
         var upright = height > width;
         var values = new[] { colors.Background, colors.Surface, colors.Accent, colors.Accent2, colors.Text, colors.Muted };
         var ramps = new Dictionary<string, List<string>>(StringComparer.Ordinal);

@@ -18,17 +18,17 @@ public sealed class ScenePlanTests
     [Fact]
     public void ThePromptFollowsTheMotionAndListsEverySentenceAndPicture()
     {
-        PlanPromptBuilder.System(MotionIntensity.Calm).ShouldContain("Motion: calm");
-        PlanPromptBuilder.System(MotionIntensity.Lively).ShouldContain("walkers travelling");
-        PlanPromptBuilder.System(MotionIntensity.Normal).ShouldContain("no walkers");
-        var user = PlanPromptBuilder.User("Greek fire", "tr", Styled.Of(new VideoStyle(), draw: DrawStyle.Blueprint),
+        Styled.PlanSystem(MotionIntensity.Calm).ShouldContain("Motion: calm");
+        Styled.PlanSystem(MotionIntensity.Lively).ShouldContain("walkers travelling");
+        Styled.PlanSystem(MotionIntensity.Normal).ShouldContain("no walkers");
+        var user = Styled.PlanPrompt.User("Greek fire", "tr", Styled.Of(new VideoStyle(), draw: DrawStyle.Blueprint),
             [new PlanScene(1, 6.2, "a map", ["İlk cümle.", "İkinci «cümle»."], "a fleet in the lower left"), new PlanScene(2, 4, "ships", ["Son."], "")]);
         user.ShouldContain("language Turkish (tr)");
         user.ShouldContain("Scene 1 (6.2 s): picture «a fleet in the lower left»");
         user.ShouldContain("1) «İlk cümle.» 2) «İkinci \"cümle\".»", Case.Sensitive, "guillemets inside the data cannot close it");
         user.ShouldContain("Scene 2 (4 s): no picture");
         user.ShouldContain(DrawStyles.Of(DrawStyle.Blueprint).ImagePrompt);
-        PlanPromptBuilder.Schema()["required"]!.AsArray().Select(n => n!.GetValue<string>()).ShouldBe(["scenes"]);
+        Styled.PlanPrompt.Schema()["required"]!.AsArray().Select(n => n!.GetValue<string>()).ShouldBe(["scenes"]);
     }
 
     [Fact]
@@ -41,12 +41,12 @@ public sealed class ScenePlanTests
             "{\"scene\":2,\"base\":\"hologram\",\"title\":\"Sonuç\",\"beats\":[]}," +
             "{\"scene\":3,\"base\":\"map\",\"anchors\":[{\"id\":\"a\",\"lon\":28,\"lat\":41},{\"id\":\"b\",\"lon\":33,\"lat\":39}],\"beats\":[{\"sentence\":1,\"actions\":[" +
             Action("path", from: "a", to: "b") + "," + Action("country", country: "tur") + "]}]}]}\n```";
-        var items = PlanReader.Read(answer);
+        var items = Styled.PlanReader.Read(answer);
         items.Count.ShouldBe(3);
-        PlanReader.Problems(items, 4).ShouldBe(["3 scene plans for 4 scenes", "scene 4 has no plan"]);
-        PlanReader.Problems(items, 3).ShouldBeEmpty();
+        Styled.PlanReader.Problems(items, 4).ShouldBe(["3 scene plans for 4 scenes", "scene 4 has no plan"]);
+        Styled.PlanReader.Problems(items, 3).ShouldBeEmpty();
 
-        var plans = PlanReader.Clean(items, [2, 1, 1, 1], [true, false, false, true]);
+        var plans = Styled.PlanReader.Clean(items, [2, 1, 1, 1], [true, false, false, true]);
         plans.Count.ShouldBe(4);
         var first = plans[0].Plan;
         first.Anchors.Select(a => a.Id).ShouldBe(["bridge"], "a point without coordinates is dropped");
@@ -63,7 +63,7 @@ public sealed class ScenePlanTests
         map.Beats[0].Actions[1].Country.ShouldBe("TUR");
         plans[3].Plan.Base.ShouldBe(PlanBases.Image, "a scene left out shows its picture");
         plans[3].Plan.Beats.ShouldBeEmpty();
-        PlanReader.Read("no json").ShouldBeEmpty();
+        Styled.PlanReader.Read("no json").ShouldBeEmpty();
     }
 
     [Fact]

@@ -1,18 +1,24 @@
 using TMConcept.Core.Concepts;
+using TMConcept.Core.Scenes;
 using TMConcept.Desktop.Localization;
 
 namespace TMConcept.Desktop.Concepts;
 
 /// <summary>
-/// The findings of <see cref="ConceptSceneCheck"/> in the user's language ("2 scenes, at least 4 needed; scene 1 has no on-screen line"), for
-/// the yellow line of a concept and the question before approving it. Empty when the concept has none.
+/// The findings of the scene check (<see cref="ISceneFormat.Check"/>) in the user's language ("2 scenes, at least 4 needed; scene 1 has no
+/// on-screen line"), for the yellow line of a concept and the question before approving it. Empty when the concept has none. A DI service
+/// since S6 of the code layout report (it reads the script through the scene format).
 /// </summary>
-public static class SceneWarnings
+public sealed class SceneWarnings(ISceneFormat format, Localizer text) : ISceneWarnings
 {
-    /// <summary>The findings joined; empty = none.</summary>
-    public static string Text(Localizer text, IReadOnlyList<SceneProblem> problems)
+    /// <inheritdoc />
+    public IReadOnlyList<SceneProblem> Problems(string? content, string language, Core.Profiles.Profile? profile) => profile is null
+        ? []
+        : format.Check(content, (language ?? string.Empty).Length > 0 ? language! : profile.ContentLanguage, profile.TargetSeconds);
+
+    /// <inheritdoc />
+    public string Text(IReadOnlyList<SceneProblem> problems)
     {
-        ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(problems);
         return string.Join("; ", problems.Select(p => p.Kind switch
         {
@@ -22,16 +28,15 @@ public static class SceneWarnings
         }));
     }
 
-    /// <summary>The yellow line of a concept whose scenes fail the check (empty when they pass or no profile is open).</summary>
-    public static string Line(Localizer text, string? content, string language, Core.Profiles.Profile? profile)
+    /// <inheritdoc />
+    public string Line(string? content, string language, Core.Profiles.Profile? profile)
     {
-        ArgumentNullException.ThrowIfNull(text);
         if (profile is null)
         {
             return string.Empty;
         }
 
-        var found = Text(text, ConceptSceneCheck.Check(content, language.Length > 0 ? language : profile.ContentLanguage, profile.TargetSeconds));
+        var found = Text(Problems(content, language, profile));
         return found.Length == 0 ? string.Empty : text.Format("concepts.scenes.warning", found);
     }
 }

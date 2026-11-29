@@ -3,30 +3,27 @@ using TMConcept.Core.Speech;
 namespace TMConcept.Core.Plans;
 
 /// <summary>
-/// The tempo targets of the plan (F9, 0.1.42; <see cref="NarrationTempos.Targets"/>): a tight video needs at least half of its changes (beats
+/// The tempo targets of the plan (F9, 0.1.42; <see cref="ITempoProfile.Target"/>): a tight video needs at least half of its changes (beats
 /// with a camera move or an action, about 4 in 10 s, never more than it has sentences) and, from three such beats on, at least half of its
 /// camera share; a relaxed one at most twice its changes. A natural video is not checked (every plan before 0.1.42 was made for it), nor
-/// a tempo the video's motion (the profile's look) contradicts (<see cref="Applies"/>: a calm motion asks for one or two beats per scene and few camera moves,
-/// a lively one for a beat on every sentence; the motion wins, otherwise every such video would pay a repair it cannot pass). S1 (0.1.52):
+/// a tempo the video's motion (the profile's look) contradicts (<see cref="Styles.IMotionProfile.AllowsTargetsOf"/>: a calm motion asks for one or two beats per
+/// scene and few camera moves, a lively one for a beat on every sentence; the motion wins, otherwise every such video would pay a repair it
+/// cannot pass). S6: which way a tempo is checked and how a finding names it are the tempo's own (<see cref="ITempoProfile.ChecksTooFew"/>,
+/// <see cref="ITempoProfile.ChecksTooMany"/>, <see cref="ITempoProfile.RuleName"/>). S1 (0.1.52):
 /// with a reference video (<see cref="PlanCheck.Target"/>) its own numbers are the targets, at every tempo, checked both ways.
 /// </summary>
 public sealed class TempoTargetRule : PlanRuleBase
 {
-    /// <summary>
-    /// Whether the beat and camera targets of <paramref name="tempo"/> are asked for and checked with <paramref name="motion"/>: not a tight
-    /// tempo with a calm motion, not a relaxed one with a lively motion.
-    /// </summary>
-    public static bool Applies(NarrationTempo tempo, Styles.MotionIntensity motion) =>
-        !(tempo == NarrationTempo.Tight && motion == Styles.MotionIntensity.Calm)
-        && !(tempo == NarrationTempo.Relaxed && motion == Styles.MotionIntensity.Lively);
+    /// <inheritdoc />
+    public override int Order => 70;
 
     /// <inheritdoc />
     protected override IEnumerable<string> Find(IReadOnlyList<PlanItem> items, PlanCheck check)
     {
         // S1 (0.1.52): a reference video's targets replace the tempo's and are checked both ways (too few and too many changes).
         var reference = check.Target is not null;
-        var target = check.Target ?? NarrationTempos.Targets(check.Tempo);
-        if (!target.Checked || !Applies(check.Tempo, check.Motion))
+        var target = check.Target ?? check.Tempo.Target;
+        if (!target.Checked || !check.Motion.AllowsTargetsOf(check.Tempo))
         {
             yield break;
         }
@@ -36,8 +33,8 @@ public sealed class TempoTargetRule : PlanRuleBase
         var beats = Scenes(items, check).SelectMany(p => p.Plan.Beats.Where(b => b.Camera is not null || b.Actions.Count > 0)
             .GroupBy(b => b.Sentence).Select(g => g.First())).ToList();
         var wanted = Math.Min(sentences, Math.Max(1, (int)Math.Round(target.BeatsPer10Seconds * seconds / 10, MidpointRounding.AwayFromZero)));
-        var who = reference ? "the reference video's tempo" : check.Tempo == NarrationTempo.Tight ? "the tight tempo" : "the relaxed tempo";
-        if (reference || check.Tempo == NarrationTempo.Tight)
+        var who = reference ? "the reference video's tempo" : check.Tempo.RuleName;
+        if (reference || check.Tempo.ChecksTooFew)
         {
             if (beats.Count < wanted * NarrationTempoTargets.Shortfall)
             {
@@ -53,7 +50,7 @@ public sealed class TempoTargetRule : PlanRuleBase
             }
         }
 
-        if ((reference || check.Tempo == NarrationTempo.Relaxed) && beats.Count > wanted * NarrationTempoTargets.Excess)
+        if ((reference || check.Tempo.ChecksTooMany) && beats.Count > wanted * NarrationTempoTargets.Excess)
         {
             yield return string.Create(C,
                 $"{who} wants something new only about {target.BeatsPer10Seconds:0.#} times every 10 seconds (about {wanted} beats), the plan has {beats.Count}: leave more sentences without a beat");

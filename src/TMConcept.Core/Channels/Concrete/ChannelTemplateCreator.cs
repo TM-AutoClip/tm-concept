@@ -10,10 +10,18 @@ namespace TMConcept.Core.Channels;
 /// the profile's choice on the video page since 0.1.54, never the template's) and the defaults of a new template (drawn by the app; the look with its finishing layer is the profile's choice on the video page). It is added only while there are
 /// fewer than <see cref="VideoStyleLimits.Max"/> templates (rule 20); an existing template is never touched, also when an id would clash.
 /// </summary>
-public sealed class ChannelTemplateCreator(IVideoStyleStore store, TimeProvider clock, ILogger<ChannelTemplateCreator> logger) : IChannelTemplateCreator
+public sealed class ChannelTemplateCreator(IVideoStyleStore store, TimeProvider clock, IReferenceTempoMapper references, ILogger<ChannelTemplateCreator> logger)
+    : IChannelTemplateCreator
 {
-    /// <summary>The draft of a template named <paramref name="name"/> (cut to <see cref="VideoStyleLimits.NameMax"/>) with <paramref name="tempo"/>.</summary>
-    public static VideoStyle Draft(string name, ReferenceTempoProfile tempo, DateTimeOffset now)
+    /// <inheritdoc />
+    public Speech.NarrationTempo TempoOf(ReferenceTempoProfile tempo)
+    {
+        ArgumentNullException.ThrowIfNull(tempo);
+        return references.Suggest(tempo).Tempo;
+    }
+
+    /// <inheritdoc />
+    public VideoStyle Draft(string name, ReferenceTempoProfile tempo, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(tempo);
         var trimmed = (name ?? string.Empty).Trim();
@@ -22,7 +30,7 @@ public sealed class ChannelTemplateCreator(IVideoStyleStore store, TimeProvider 
             Name = trimmed.Length <= VideoStyleLimits.NameMax ? trimmed : trimmed[..VideoStyleLimits.NameMax].TrimEnd(),
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
-            Production = { Drawer = SceneDrawer.App, Tempo = ReferenceTempoMapper.Suggest(tempo).Tempo },
+            Production = { Drawer = SceneDrawer.App, Tempo = TempoOf(tempo) },
         };
     }
 

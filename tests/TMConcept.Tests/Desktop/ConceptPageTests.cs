@@ -1532,7 +1532,7 @@ public sealed class ConceptPageTests
         var saved = (await h.Get<IConceptStore>().GetAsync(approved.Id, CancellationToken.None))!;
         saved.Content.ShouldBe("[on screen: walls]\nThe walls held.\n[on screen: ships]\n[soft transition] The fleet came.");
         saved.Status.ShouldBe(ConceptStatus.Approved);
-        TMConcept.Core.Scenes.SceneSplitter.Split(saved.Content).Scenes[1].Transition.ShouldBe(TMConcept.Core.Scenes.SceneTransitions.Fade);
+        Styled.SceneFormat.Split(saved.Content).Scenes[1].Transition.ShouldBe(TMConcept.Core.Scenes.SceneTransitions.Fade);
 
         // A text with nothing to narrate is not saved; Cancel leaves the stored text as it was.
         page.ShowNewList();

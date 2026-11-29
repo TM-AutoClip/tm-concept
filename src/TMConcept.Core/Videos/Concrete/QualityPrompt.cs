@@ -128,7 +128,7 @@ public static class QualityPrompt
 
     /// <summary>
     /// The repair of one scene's plan (careful mode, the app's drawer): the scene as the plan call sees it (<paramref name="sceneUser"/>, from
-    /// <see cref="Plans.PlanPromptBuilder.User"/> without its last line), its plan as it was drawn and the findings; one scene comes back.
+    /// <see cref="Plans.IPlanPrompt.User"/> without its last line), its plan as it was drawn and the findings; one scene comes back.
     /// </summary>
     public static string RepairUser(string sceneUser, int scene, RenderPlan? plan, IReadOnlyList<QualityFinding> findings)
     {

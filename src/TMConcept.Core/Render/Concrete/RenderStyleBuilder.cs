@@ -8,9 +8,13 @@ namespace TMConcept.Core.Render;
 /// only <c>theme</c> follows the template too) and <see cref="RenderInput.Style"/>, the resolved tokens the code and the app's helpers read. A
 /// video without a template (made before templates) is left exactly as it is. A DI service (S1, 28 Nov 2026: it decides palette, font and
 /// closing through <see cref="IStyleResolver"/>, so it is not static); the token names and font faces are pure helpers and stay static.
+/// S6 (code layout report, B20): the motion's token is the motion's own (<see cref="IMotionCatalog"/>) and the layers after the tokens
+/// (finishing, pixel grid) are contributors from DI (<see cref="IRenderStyleContributor"/>).
 /// </summary>
-public sealed class RenderStyleBuilder(IStyleResolver resolver) : IRenderStyleBuilder
+public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog motions, IEnumerable<IRenderStyleContributor> contributors) : IRenderStyleBuilder
 {
+    private readonly IReadOnlyList<IRenderStyleContributor> _contributors = contributors.OrderBy(c => c.Order).ToList();
+
     /// <inheritdoc />
     public void Apply(RenderInput input, IVideoSettings? style)
     {
@@ -22,8 +26,10 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver) : IRenderStyleBu
 
         input.Theme = VideoStyleRules.Theme(resolver.Palette(style));
         input.Style = Tokens(style, input.Language);
-        input.Style.Finish = RenderFinishBuilder.For(style, input.Title);
-        input.Style.Pixel = RenderPixelBuilder.For(style, input.Style.Colors, input.Width, input.Height);
+        foreach (var contributor in _contributors)
+        {
+            contributor.Contribute(input, style);
+        }
     }
 
     /// <inheritdoc />
@@ -57,7 +63,7 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver) : IRenderStyleBu
             TitleY = anchor.Y,
             DrawStyle = Name(style.DrawStyle),
             Texture = Texture(DrawStyles.Of(style.DrawStyle).Texture),
-            Motion = Name(style.Motion),
+            Motion = motions.Of(style.Motion).Token,
             Subtitles = style.Subtitles,
             ProgressBar = style.ProgressBar,
             SafeMargin = StyleLayout.SafeMargin,
@@ -143,14 +149,6 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver) : IRenderStyleBu
         StyleTexture.Halftone => "halftone",
         StyleTexture.Grid => "grid",
         _ => string.Empty,
-    };
-
-    /// <summary>The token name of a motion intensity (an unknown value reads as normal).</summary>
-    public static string Name(MotionIntensity value) => value switch
-    {
-        MotionIntensity.Calm => "calm",
-        MotionIntensity.Lively => "lively",
-        _ => "normal",
     };
 
     /// <summary>A position in words for the prompt ("top centre").</summary>

@@ -119,7 +119,7 @@ public sealed class PlanReviewTests
     [Fact]
     public void AllTheNotesGoIntoOneRevisePromptWithThePlanTheUserSaw()
     {
-        var user = PlanPromptBuilder.Revise("SCENES", "{\"scenes\":[]}", [new SceneNote(2, "show the fleet"), new SceneNote(1, "closer «map»"), new SceneNote(3, " ")]);
+        var user = Styled.PlanPrompt.Revise("SCENES", "{\"scenes\":[]}", [new SceneNote(2, "show the fleet"), new SceneNote(1, "closer «map»"), new SceneNote(3, " ")]);
         user.ShouldStartWith("SCENES");
         user.ShouldContain("{\"scenes\":[]}");
         user.IndexOf("Scene 1: «closer \"map\"»", StringComparison.Ordinal).ShouldBeLessThan(user.IndexOf("Scene 2: «show the fleet»", StringComparison.Ordinal));

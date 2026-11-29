@@ -3,8 +3,8 @@ namespace TMConcept.Core.Plans;
 /// <summary>
 /// The plan of one scene (0.1.33, the app's drawer): what the scene stands on (<see cref="Base"/>: its generated image, a map drawn from
 /// Natural Earth, a diagram of boxes and links, or a title), its named points and its beats (one per narration sentence at most, with the
-/// camera and the overlay actions of that moment). The code model writes it (<see cref="PlanPromptBuilder"/>), the app cleans it
-/// (<see cref="PlanReader"/>), places the image points (<see cref="ImagePointPrompt"/>), times the beats from the spoken sentences
+/// camera and the overlay actions of that moment). The code model writes it (<see cref="IPlanPrompt"/>), the app cleans it
+/// (<see cref="IPlanReader"/>), places the image points (<see cref="ImagePointPrompt"/>), times the beats from the spoken sentences
 /// (<see cref="PlanTiming"/>) and its drawer (<see cref="PlanDrawer"/>, <c>plan.js</c>) draws it. Kept in the render input, so a new
 /// version is drawn the same way.
 /// </summary>
@@ -50,7 +50,7 @@ public sealed class RenderPlan
 
     /// <summary>
     /// The music this scene asks for (0.1.45, C4): written by the same plan call when the template's library music is chosen by the concept,
-    /// cleaned by <see cref="PlanReader"/> (words outside <see cref="Music.MusicTags"/> are dropped); null otherwise and in a plan made before.
+    /// cleaned by <see cref="IPlanReader"/> (words outside <see cref="Music.MusicTags"/> are dropped); null otherwise and in a plan made before.
     /// </summary>
     public Music.MusicHint? Music { get; set; }
 }

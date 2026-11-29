@@ -47,12 +47,12 @@ public sealed class ConceptSceneTests
 
     [Fact]
     public void AConceptWithEnoughScenesPasses() =>
-        ConceptSceneCheck.Check(Scenes(4), ContentLanguages.English, 60).ShouldBeEmpty();
+        Styled.SceneFormat.Check(Scenes(4), ContentLanguages.English, 60).ShouldBeEmpty();
 
     [Fact]
     public void AConceptWithoutSceneLinesFailsWithTooFewAndAnEmptyScreen()
     {
-        var problems = ConceptSceneCheck.Check("The whole story told in one go, without any scene line.", ContentLanguages.English, 60);
+        var problems = Styled.SceneFormat.Check("The whole story told in one go, without any scene line.", ContentLanguages.English, 60);
 
         problems.ShouldBe([new SceneProblem(SceneProblemKind.TooFew, 0, 1, 3, 4), new SceneProblem(SceneProblemKind.EmptyVisual, 1, 0, 0)]);
         problems[0].ToString().ShouldBe("1 scenes, at least 3 needed");
@@ -64,7 +64,7 @@ public sealed class ConceptSceneTests
         var talk = string.Join(" ", Enumerable.Repeat("word", 80));
         var content = "[on screen: walls]\nShort.\n[on screen: ]\nAlso short.\n[on screen: fleet]\n" + talk;
 
-        var problems = ConceptSceneCheck.Check(content, ContentLanguages.English, 30);
+        var problems = Styled.SceneFormat.Check(content, ContentLanguages.English, 30);
 
         problems.ShouldBe([new SceneProblem(SceneProblemKind.EmptyVisual, 2, 0, 0), new SceneProblem(SceneProblemKind.LongNarration, 3, 31, 25)],
             "80 words at 2.6 words a second are about 31 s");

@@ -282,10 +282,10 @@ public sealed class ChannelInspirationTests
         var store = new MemoryStyles();
         var first = new VideoStyle { Name = "Mine", Production = { Tempo = NarrationTempo.Relaxed } };
         await store.SaveAsync(first, ct);
-        var creator = new ChannelTemplateCreator(store, TimeProvider.System, NullLogger<ChannelTemplateCreator>.Instance);
+        var creator = new ChannelTemplateCreator(store, TimeProvider.System, Styled.References, NullLogger<ChannelTemplateCreator>.Instance);
         var tempo = Profile(6.5, 0.7, CameraDirection.Left, 128, ["#202830"]);
 
-        var draft = ChannelTemplateCreator.Draft("Tarih Kutusu esinli " + new string('x', 80), tempo, DateTimeOffset.UnixEpoch);
+        var draft = creator.Draft("Tarih Kutusu esinli " + new string('x', 80), tempo, DateTimeOffset.UnixEpoch);
         draft.Name.Length.ShouldBe(VideoStyleLimits.NameMax);
         draft.Production.Tempo.ShouldBe(NarrationTempo.Tight, "6.5 cuts every 10 s is nearest to tight");
         draft.Production.Drawer.ShouldBe(SceneDrawer.App);
@@ -305,7 +305,7 @@ public sealed class ChannelInspirationTests
         }
 
         (await creator.HasRoomAsync(ct)).ShouldBeFalse();
-        (await creator.CreateAsync(ChannelTemplateCreator.Draft("Another", tempo, DateTimeOffset.UnixEpoch), ct)).ShouldBe(ChannelTemplateOutcome.LimitReached);
+        (await creator.CreateAsync(creator.Draft("Another", tempo, DateTimeOffset.UnixEpoch), ct)).ShouldBe(ChannelTemplateOutcome.LimitReached);
         store.Styles.Count.ShouldBe(VideoStyleLimits.Max, "nothing written at the limit");
     }
 

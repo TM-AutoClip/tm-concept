@@ -1,6 +1,6 @@
 namespace TMConcept.Core.Plans;
 
-/// <summary>The overlay actions the drawer knows (anything else is dropped by <see cref="PlanReader"/>).</summary>
+/// <summary>The overlay actions the drawer knows (anything else is dropped by <see cref="IPlanReader"/>).</summary>
 public static class PlanActions
 {
     /// <summary>A route drawn on progressively, with an arrow head.</summary>

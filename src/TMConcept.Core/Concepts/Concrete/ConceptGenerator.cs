@@ -24,7 +24,7 @@ namespace TMConcept.Core.Concepts;
 /// tells how many are missing. What is written comes from the <see cref="ConceptBrief"/> alone (0.1.13): a <see cref="TopicBrief"/> gives
 /// one concept per ticked topic, in order, each batch its own slice and no extra request; an <see cref="IdeaBrief"/> gives its count and its
 /// idea as the extra request, never topics. Every batch reports the topics that got a concept (<see cref="ConceptBatch.TopicsMade"/>).
-/// 20 Nov 2026: every concept of a batch goes through <see cref="ConceptSceneCheck"/> before the duplicate check; the ones that fail get ONE
+/// 20 Nov 2026: every concept of a batch goes through <see cref="Scenes.ISceneFormat.Check"/> before the duplicate check; the ones that fail get ONE
 /// repair request together, with their concrete findings (<see cref="ConceptPromptBuilder.BuildRepair"/>, paid and counted like the batch;
 /// its answers are matched to the concepts by title, <see cref="ConceptRepairMatch"/>). A
 /// concept that still fails is kept (it was paid for) and counted in <see cref="ConceptRunResult.ScenesMissing"/>: the page warns, and
@@ -32,7 +32,7 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, ICostCalculator costs,
     IPromptMemorySource memory, IEmbeddingStore embeddings, IEmbeddingService embedder, IEnumerable<IConceptSource> sources, TimeProvider clock,
-    ILogger<ConceptGenerator> logger)
+    Scenes.ISceneFormat format, ILogger<ConceptGenerator> logger)
 {
     private readonly List<ConceptEmbedding> _pendingEmbeddings = [];
     private readonly IReadOnlyList<IConceptSource> _sources = [.. sources];
@@ -297,7 +297,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         continue;
                     }
 
-                    if (ConceptSceneCheck.Check(candidate.Parsed.Content, profile.ContentLanguage, profile.TargetSeconds).Count > 0)
+                    if (format.Check(candidate.Parsed.Content, profile.ContentLanguage, profile.TargetSeconds).Count > 0)
                     {
                         scenesMissing++;
                     }
@@ -380,7 +380,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
     }
 
     /// <summary>
-    /// The scene check of a batch's concepts (<see cref="ConceptSceneCheck"/>) and its one repair: the concepts that fail are sent back together
+    /// The scene check of a batch's concepts (<see cref="Scenes.ISceneFormat.Check"/>) and its one repair: the concepts that fail are sent back together
     /// with their findings (the batch's own system part, so the cache is read; a documents run gets its documents and passages again,
     /// <paramref name="grounding"/>), streamed like the batch so a slow model is not cut by a single time limit. The answers are matched to
     /// the concepts by title (<see cref="ConceptRepairMatch"/>, never by position alone), and a repaired concept replaces its original when it
@@ -392,7 +392,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         ConceptPrompt prompt, List<ParsedConcept> concepts, DocumentGrounding? grounding, int maxTokens, string label, CancellationToken cancellationToken)
     {
         var profile = request.Profile;
-        IReadOnlyList<SceneProblem> Check(ParsedConcept concept) => ConceptSceneCheck.Check(concept.Content, profile.ContentLanguage, profile.TargetSeconds);
+        IReadOnlyList<SceneProblem> Check(ParsedConcept concept) => format.Check(concept.Content, profile.ContentLanguage, profile.TargetSeconds);
         var failing = concepts.Select((c, i) => (Index: i, Problems: Check(c))).Where(f => f.Problems.Count > 0).ToList();
         if (failing.Count == 0)
         {

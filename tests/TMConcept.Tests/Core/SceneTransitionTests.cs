@@ -23,9 +23,9 @@ public sealed class SceneTransitionTests
     [Fact]
     public void TheTempoSetsTheEnergyAndTheEnergyTheTransitionsAllowed()
     {
-        TransitionCatalog.EnergyOf(NarrationTempo.Relaxed).ShouldBe(TransitionEnergy.Calm);
-        TransitionCatalog.EnergyOf(NarrationTempo.Natural).ShouldBe(TransitionEnergy.Medium);
-        TransitionCatalog.EnergyOf(NarrationTempo.Tight).ShouldBe(TransitionEnergy.High);
+        Styled.Tempos.Of(NarrationTempo.Relaxed).Energy.ShouldBe(TransitionEnergy.Calm);
+        Styled.Tempos.Of(NarrationTempo.Natural).Energy.ShouldBe(TransitionEnergy.Medium);
+        Styled.Tempos.Of(NarrationTempo.Tight).Energy.ShouldBe(TransitionEnergy.High);
 
         var calm = TransitionCatalog.Names(TransitionEnergy.Calm);
         calm.ShouldContain(SceneTransitions.Crossfade);
@@ -50,34 +50,34 @@ public sealed class SceneTransitionTests
     public void ThePlansChoiceIsKeptWhenItFitsTheEnergyOtherwiseTheDefaultOfTheEnergyOrTheStyle()
     {
         var tight = Plans("", "zoom-through", "crossfade", "spin");
-        PlanMotion.Apply(tight, None(4), NarrationTempo.Tight, string.Empty);
+        PlanMotion.Apply(tight, None(4), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
         tight.Select(p => p.Plan.Transition).ShouldBe(["", "zoom-through", "push-left", "push-left"], "a calm crossfade does not fit a tight video");
         tight[1].Plan.TransitionSeconds.ShouldBe(SceneTransitions.ZoomThroughSeconds);
         tight[2].Plan.TransitionSeconds.ShouldBe(SceneTransitions.HighSeconds);
         tight[0].Plan.TransitionSeconds.ShouldBe(0, "the first scene has no transition");
 
         var natural = Plans("push-left", "", "crossfade");
-        PlanMotion.Apply(natural, None(3), NarrationTempo.Natural, string.Empty);
+        PlanMotion.Apply(natural, None(3), Styled.Tempos.Of(NarrationTempo.Natural), string.Empty);
         natural.Select(p => p.Plan.Transition).ShouldBe(["", "slide-left", "crossfade"]);
 
         var relaxed = Plans("", "zoom-through");
-        PlanMotion.Apply(relaxed, None(2), NarrationTempo.Relaxed, string.Empty);
+        PlanMotion.Apply(relaxed, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), string.Empty);
         relaxed[1].Plan.Transition.ShouldBe(SceneTransitions.Crossfade);
 
         // A style with a family uses only it (a terminal cuts, paper slides); a family that does not fit the energy leaves the tempo's own.
         var terminal = Plans("", "push-left", "zoom-through");
-        PlanMotion.Apply(terminal, None(3), NarrationTempo.Tight, DrawStyles.Of(DrawStyle.Terminal).Transition);
+        PlanMotion.Apply(terminal, None(3), Styled.Tempos.Of(NarrationTempo.Tight), DrawStyles.Of(DrawStyle.Terminal).Transition);
         terminal.Skip(1).Select(p => p.Plan.Transition).ShouldBe([SceneTransitions.Cut, SceneTransitions.Cut]);
         var paper = Plans("", "crossfade");
-        PlanMotion.Apply(paper, None(2), NarrationTempo.Natural, DrawStyles.Of(DrawStyle.PaperCut).Transition);
+        PlanMotion.Apply(paper, None(2), Styled.Tempos.Of(NarrationTempo.Natural), DrawStyles.Of(DrawStyle.PaperCut).Transition);
         paper[1].Plan.Transition.ShouldBe("slide-left");
         var board = Plans("", "");
-        PlanMotion.Apply(board, None(2), NarrationTempo.Relaxed, DrawStyles.Of(DrawStyle.Blueprint).Transition);
+        PlanMotion.Apply(board, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), DrawStyles.Of(DrawStyle.Blueprint).Transition);
         board[1].Plan.Transition.ShouldBe(SceneTransitions.Crossfade, "a wipe is not calm");
 
         // A placeholder of the text wins: its scene gets no transition of the plan.
         var asked = Plans("", "push-left", "push-left");
-        PlanMotion.Apply(asked, ["", SceneTransitions.Fade, ""], NarrationTempo.Tight, string.Empty);
+        PlanMotion.Apply(asked, ["", SceneTransitions.Fade, ""], Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
         asked.Select(p => p.Plan.Transition).ShouldBe(["", "", "push-left"]);
     }
 
@@ -85,7 +85,7 @@ public sealed class SceneTransitionTests
     public void EveryDirectionalTransitionOfAFilmGoesTheOneDirection()
     {
         var plans = Plans("", "push-right", "slide-left", "wipe-right", "zoom-through");
-        PlanMotion.Apply(plans, None(5), NarrationTempo.Tight, string.Empty);
+        PlanMotion.Apply(plans, None(5), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
         plans.Select(p => p.Plan.Transition).ShouldBe(["", "push-right", "slide-right", "wipe-right", "zoom-through"],
             "the way a scene leaves is the way the next one enters");
 
@@ -93,22 +93,22 @@ public sealed class SceneTransitionTests
         PlanMotion.Direction(["crossfade", "", "spin-left"]).ShouldBe(SceneTransitions.Left, "the default direction");
 
         var defaults = Plans("", "", "");
-        PlanMotion.Apply(defaults, None(3), NarrationTempo.Natural, string.Empty);
+        PlanMotion.Apply(defaults, None(3), Styled.Tempos.Of(NarrationTempo.Natural), string.Empty);
         defaults.Skip(1).Select(p => p.Plan.Transition).Distinct().ShouldHaveSingleItem().ShouldBe("slide-left");
     }
 
     [Fact]
     public void AnUnknownEaseIsRefusedAndFallsBackToTheTemposDefault()
     {
-        PlanMotion.Ease("bounce.out", NarrationTempos.Targets(NarrationTempo.Tight)).ShouldBe("expo.out", "a camera never bounces");
-        PlanMotion.Ease("power9.in", NarrationTempos.Targets(NarrationTempo.Natural)).ShouldBe(PlanEases.Classic);
-        PlanMotion.Ease("", NarrationTempos.Targets(NarrationTempo.Relaxed)).ShouldBe("sine.inOut");
-        PlanMotion.Ease(" Back.OUT ", NarrationTempos.Targets(NarrationTempo.Relaxed)).ShouldBe("back.out", "written as GSAP spells it");
-        NarrationTempos.Targets(NarrationTempo.Natural).DefaultEase.ShouldBe(PlanEases.Classic, "natural moves as every camera did before");
+        PlanMotion.Ease("bounce.out", Styled.Tempos.Of(NarrationTempo.Tight).Target).ShouldBe("expo.out", "a camera never bounces");
+        PlanMotion.Ease("power9.in", Styled.Tempos.Of(NarrationTempo.Natural).Target).ShouldBe(PlanEases.Classic);
+        PlanMotion.Ease("", Styled.Tempos.Of(NarrationTempo.Relaxed).Target).ShouldBe("sine.inOut");
+        PlanMotion.Ease(" Back.OUT ", Styled.Tempos.Of(NarrationTempo.Relaxed).Target).ShouldBe("back.out", "written as GSAP spells it");
+        Styled.Tempos.Of(NarrationTempo.Natural).Target.DefaultEase.ShouldBe(PlanEases.Classic, "natural moves as every camera did before");
 
         var plans = Plans("", "");
         plans[1].Plan.Beats = [new PlanBeat { Sentence = 1, Camera = new PlanCamera { Zoom = 1.5, Ease = "elastic.out" } }, new PlanBeat { Sentence = 2 }];
-        PlanMotion.Apply(plans, None(2), NarrationTempo.Tight, string.Empty);
+        PlanMotion.Apply(plans, None(2), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
         plans[1].Plan.Beats[0].Camera!.Ease.ShouldBe("expo.out");
         plans[1].Plan.Beats[1].Camera.ShouldBeNull("a beat without a camera gets none");
     }
@@ -117,17 +117,17 @@ public sealed class SceneTransitionTests
     public void OnlyTheTightTempoMovesAStillPictureTheFilmsWay()
     {
         var tight = Plans("", "wipe-down");
-        PlanMotion.Apply(tight, None(2), NarrationTempo.Tight, string.Empty);
+        PlanMotion.Apply(tight, None(2), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
         tight.Select(p => p.Plan.Drift).ShouldBe([SceneTransitions.Down, SceneTransitions.Down]);
 
         var through = Plans("", "zoom-through");
-        PlanMotion.Apply(through, None(2), NarrationTempo.Tight, string.Empty);
+        PlanMotion.Apply(through, None(2), Styled.Tempos.Of(NarrationTempo.Tight), string.Empty);
         through.Select(p => p.Plan.Drift).ShouldBe([PlanDrifts.In, PlanDrifts.In], "no directional transition: a push in");
 
         foreach (var tempo in new[] { NarrationTempo.Natural, NarrationTempo.Relaxed })
         {
             var plans = Plans("", "slide-left");
-            PlanMotion.Apply(plans, None(2), tempo, string.Empty);
+            PlanMotion.Apply(plans, None(2), Styled.Tempos.Of(tempo), string.Empty);
             plans.Select(p => p.Plan.Drift).ShouldBe([PlanDrifts.Zoom, PlanDrifts.Zoom], "natural and relaxed keep the slight zoom");
         }
     }
@@ -135,20 +135,20 @@ public sealed class SceneTransitionTests
     [Fact]
     public void ThePlanFormatAsksForTheNewFieldsAndAnAnswerWithoutThemReadsAsBefore()
     {
-        var schema = PlanPromptBuilder.Schema();
+        var schema = Styled.PlanPrompt.Schema();
         var scene = schema["properties"]!["scenes"]!["items"]!;
         scene["required"]!.AsArray().Select(n => n!.GetValue<string>()).ShouldContain("transition");
         scene["properties"]!["beats"]!["items"]!["required"]!.AsArray().Select(n => n!.GetValue<string>()).ShouldContain("ease");
 
         var answer = """{"scenes":[{"scene":1,"base":"title","title":"A","transition":"","beats":[]},{"scene":2,"base":"title","title":"B","transition":"PUSH-LEFT","beats":[{"sentence":1,"focus":"","zoom":1.4,"ease":"back.out","actions":[]}]}]}""";
-        var items = PlanReader.Read(answer);
+        var items = Styled.PlanReader.Read(answer);
         items[1].Plan.Transition.ShouldBe("push-left");
         items[1].Plan.Beats[0].Camera.ShouldNotBeNull().Ease.ShouldBe("back.out");
 
-        var old = PlanReader.Read("""{"scenes":[{"scene":1,"base":"title","title":"A","beats":[{"sentence":1,"focus":"","zoom":1.4,"actions":[]}]}]}""");
+        var old = Styled.PlanReader.Read("""{"scenes":[{"scene":1,"base":"title","title":"A","beats":[{"sentence":1,"focus":"","zoom":1.4,"actions":[]}]}]}""");
         old[0].Plan.Transition.ShouldBeEmpty();
         old[0].Plan.Beats[0].Camera!.Ease.ShouldBeEmpty();
-        PlanReader.Clean(old, [1], [false])[0].Plan.Transition.ShouldBeEmpty("cleaning leaves the motion to PlanMotion");
+        Styled.PlanReader.Clean(old, [1], [false])[0].Plan.Transition.ShouldBeEmpty("cleaning leaves the motion to PlanMotion");
 
         // A kept input of a video made before 0.1.42 has no transition, seconds, drift or ease: the drawer draws it as it did.
         var input = JsonSerializer.Deserialize("""{"scenes":[{"number":2,"plan":{"base":"title","beats":[{"sentence":1,"camera":{"focus":"","zoom":1.4}}]}}]}""",
@@ -160,17 +160,17 @@ public sealed class SceneTransitionTests
     [Fact]
     public void ThePromptNamesTheEnergysTransitionsTheEasesAndTheTargets()
     {
-        var tight = PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Tight);
+        var tight = Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Tight);
         tight.ShouldContain("zoom-through");
         tight.ShouldContain("Tempo: tight");
         tight.ShouldContain("expo.out or back.out");
         tight.ShouldContain("power3.inOut", Case.Sensitive, "the allowed eases are listed");
         tight.ShouldNotContain("bounce");
-        var relaxed = PlanPromptBuilder.System(MotionIntensity.Calm, NarrationTempo.Relaxed);
+        var relaxed = Styled.PlanSystem(MotionIntensity.Calm, NarrationTempo.Relaxed);
         relaxed.ShouldNotContain("zoom-through");
         relaxed.ShouldContain("sine.inOut");
-        PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Tight, SceneTransitions.Cut).ShouldContain("one of: cut. This look uses only these");
-        PlanPromptBuilder.System(MotionIntensity.Normal).ShouldContain("Tempo: natural", Case.Sensitive, "a video without a template is natural");
+        Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Tight, SceneTransitions.Cut).ShouldContain("one of: cut. This look uses only these");
+        Styled.PlanSystem(MotionIntensity.Normal).ShouldContain("Tempo: natural", Case.Sensitive, "a video without a template is natural");
         PlanDrawer.Code.ShouldContain("plan.transition");
         PlanDrawer.Code.ShouldContain("cam.ease || \"power2.inOut\"", Case.Sensitive, "a plan without an ease moves as before");
     }
@@ -186,9 +186,9 @@ public sealed class SceneTransitionTests
             Plan = new RenderPlan { Base = PlanBases.Title, Title = "T" + n, Beats = [new PlanBeat { Sentence = 1, Actions = [new PlanAction { Type = PlanActions.Text, Text = "x" }] }] },
         }).ToList();
         var rule = new TempoTargetRule();
-        rule.Problems(bare, new PlanCheck(scenes, pictures, true, NarrationTempo.Tight)).ShouldContain(p => p.Contains("the plan has 3", StringComparison.Ordinal));
-        rule.Problems(bare, new PlanCheck(scenes, pictures, true, NarrationTempo.Natural)).ShouldBeEmpty();
-        rule.Problems(bare, new PlanCheck(scenes, pictures, true)).ShouldBeEmpty("a check without a tempo is natural, as before");
+        rule.Problems(bare, Styled.Check(scenes, pictures, true, NarrationTempo.Tight)).ShouldContain(p => p.Contains("the plan has 3", StringComparison.Ordinal));
+        rule.Problems(bare, Styled.Check(scenes, pictures, true, NarrationTempo.Natural)).ShouldBeEmpty();
+        rule.Problems(bare, Styled.Check(scenes, pictures, true)).ShouldBeEmpty("a check without a tempo is natural, as before");
 
         var busy = Enumerable.Range(1, 3).Select(n => new PlanItem
         {
@@ -200,9 +200,9 @@ public sealed class SceneTransitionTests
                 Beats = [.. Enumerable.Range(1, 4).Select(s => new PlanBeat { Sentence = s, Camera = new PlanCamera { Zoom = 1 + (s / 10.0) } })],
             },
         }).ToList();
-        rule.Problems(busy, new PlanCheck(scenes, pictures, true, NarrationTempo.Tight)).ShouldBeEmpty("12 changes in 30 s, every one with the camera");
-        rule.Problems(busy, new PlanCheck(scenes, pictures, true, NarrationTempo.Relaxed)).ShouldHaveSingleItem().ShouldContain("leave more sentences without a beat");
-        rule.Problems(bare, new PlanCheck(scenes, pictures, true, NarrationTempo.Relaxed)).ShouldBeEmpty();
+        rule.Problems(busy, Styled.Check(scenes, pictures, true, NarrationTempo.Tight)).ShouldBeEmpty("12 changes in 30 s, every one with the camera");
+        rule.Problems(busy, Styled.Check(scenes, pictures, true, NarrationTempo.Relaxed)).ShouldHaveSingleItem().ShouldContain("leave more sentences without a beat");
+        rule.Problems(bare, Styled.Check(scenes, pictures, true, NarrationTempo.Relaxed)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -226,15 +226,15 @@ public sealed class SceneTransitionTests
             },
         }).ToList();
         var rule = new TempoTargetRule();
-        rule.Problems(bare, new PlanCheck(scenes, pictures, true, NarrationTempo.Tight, MotionIntensity.Calm)).ShouldBeEmpty("a calm motion asks for one or two beats");
-        rule.Problems(busy, new PlanCheck(scenes, pictures, true, NarrationTempo.Relaxed, MotionIntensity.Lively)).ShouldBeEmpty("a lively motion asks for a beat on every sentence");
-        rule.Problems(bare, new PlanCheck(scenes, pictures, true, NarrationTempo.Tight, MotionIntensity.Lively)).ShouldNotBeEmpty();
+        rule.Problems(bare, Styled.Check(scenes, pictures, true, NarrationTempo.Tight, MotionIntensity.Calm)).ShouldBeEmpty("a calm motion asks for one or two beats");
+        rule.Problems(busy, Styled.Check(scenes, pictures, true, NarrationTempo.Relaxed, MotionIntensity.Lively)).ShouldBeEmpty("a lively motion asks for a beat on every sentence");
+        rule.Problems(bare, Styled.Check(scenes, pictures, true, NarrationTempo.Tight, MotionIntensity.Lively)).ShouldNotBeEmpty();
 
-        var calm = PlanPromptBuilder.System(MotionIntensity.Calm, NarrationTempo.Tight);
+        var calm = Styled.PlanSystem(MotionIntensity.Calm, NarrationTempo.Tight);
         calm.ShouldContain("Tempo: tight");
         calm.ShouldNotContain("times every 10 seconds");
         calm.ShouldContain("expo.out or back.out");
-        PlanPromptBuilder.System(MotionIntensity.Lively, NarrationTempo.Relaxed).ShouldNotContain("times every 10 seconds");
-        PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Tight).ShouldContain("about 4 times every 10 seconds");
+        Styled.PlanSystem(MotionIntensity.Lively, NarrationTempo.Relaxed).ShouldNotContain("times every 10 seconds");
+        Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Tight).ShouldContain("about 4 times every 10 seconds");
     }
 }

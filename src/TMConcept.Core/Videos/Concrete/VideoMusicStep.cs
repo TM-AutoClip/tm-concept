@@ -25,7 +25,7 @@ namespace TMConcept.Core.Videos;
 /// <see cref="MusicSource"/>, nothing here branches on the source); the piece is made by the <see cref="IMusicProducer"/> the music page uses too.
 /// </summary>
 public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
-    IMusicProducer producer, IMusicFileCopier copier)
+    IMusicProducer producer, IMusicFileCopier copier, ITempoCatalog tempos)
 {
     /// <summary>The laid-out track's name in the work folder's music folder.</summary>
     public const string BedName = "bed.flac";
@@ -76,7 +76,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         }
 
         var hints = input.Scenes.Select(s => s.Plan?.Music).ToList();
-        var tempo = style?.Tempo ?? NarrationTempos.Default;
+        var tempo = tempos.Of(style);
         if (music.Generate is { } generate)
         {
             music = await GenerateAsync(generate, style?.Music ?? new VideoMusic(), hints, tempo, input.DurationSeconds, work, spend, progress,
@@ -143,7 +143,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     /// Makes the piece with the hints in its prompt (the local model under the graphics card lock), spends its price and copies it into the
     /// work folder like any other track. Any failure stops the video with <c>music</c>.
     /// </summary>
-    private async Task<PreparedMusic> GenerateAsync(ResolvedModel model, VideoMusic settings, IReadOnlyList<MusicHint?> hints, NarrationTempo tempo,
+    private async Task<PreparedMusic> GenerateAsync(ResolvedModel model, VideoMusic settings, IReadOnlyList<MusicHint?> hints, ITempoProfile tempo,
         double videoSeconds, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
     {
         var seconds = producer.Estimate(model.Model, videoSeconds).Seconds;
@@ -185,7 +185,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     }
 
     /// <summary>The library track for the hints (only installed tracks); stops the video when there is none.</summary>
-    private async Task<PreparedMusic> ChooseAsync(IReadOnlyList<MusicHint?> hints, NarrationTempo tempo, string work, CancellationToken cancellationToken)
+    private async Task<PreparedMusic> ChooseAsync(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo, string work, CancellationToken cancellationToken)
     {
         var installed = library.Tracks.Where(t => library.FileOf(t) is not null).ToList();
         if (MusicMatcher.Choose(installed, hints, tempo) is not { } choice)
@@ -201,11 +201,11 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     }
 
     /// <summary>Moves the scene changes inside the music onto its beats; returns how many moved.</summary>
-    private static int Align(RenderInput input, IReadOnlyList<SpeechClip?> clips, MusicWindow window, BeatGrid grid, double startSeconds, NarrationTempo tempo)
+    private static int Align(RenderInput input, IReadOnlyList<SpeechClip?> clips, MusicWindow window, BeatGrid grid, double startSeconds, ITempoProfile tempo)
     {
         var frames = input.Scenes.Select(s => s.FrameCount).ToList();
         var slack = input.Scenes.Select((s, i) => Slack(s, i < clips.Count ? clips[i] : null, input.Fps)).ToList();
-        var aligned = BeatAligner.Align(frames, slack, input.Fps, startSeconds, grid, BeatAligner.Tolerance(tempo), window.FirstScene, window.LastScene);
+        var aligned = BeatAligner.Align(frames, slack, input.Fps, startSeconds, grid, tempo.BeatTolerance, window.FirstScene, window.LastScene);
         var moved = aligned.Where((f, i) => f != frames[i]).Count();
         if (moved > 0)
         {

@@ -30,6 +30,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class ConceptsViewModel : PageViewModelBase
 {
     private readonly AppSession _session;
+    private readonly Core.Scenes.ISceneFormat _format;
     private readonly IConceptStore _concepts;
     private readonly ConceptActions _actions;
     private readonly ConceptEvents _events;
@@ -54,8 +55,9 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptsViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, ConceptEvents events, Localizer text,
         ConceptSettingsViewModel settings, ConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
-        EndpointRegistry endpoints, AppModelRegistry appModels)
+        EndpointRegistry endpoints, AppModelRegistry appModels, Core.Scenes.ISceneFormat format)
     {
+        _format = format;
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(appModels);
         _timer = timer;
@@ -517,7 +519,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     {
         foreach (var concept in accepted.Where(c => NewConcepts.All(n => n.Id != c.Id)))
         {
-            var card = new ConceptCardViewModel(concept, _text);
+            var card = new ConceptCardViewModel(concept, _text, _format);
             NewConcepts.Insert(Place(NewConcepts, card), card);
         }
 
@@ -581,7 +583,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         {
             if (!cards.TryGetValue(concept.Id, out var card))
             {
-                return new ConceptCardViewModel(concept, _text);
+                return new ConceptCardViewModel(concept, _text, _format);
             }
 
             card.Concept.Status = concept.Status;

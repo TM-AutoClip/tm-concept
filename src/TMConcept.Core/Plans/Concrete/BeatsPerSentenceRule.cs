@@ -7,6 +7,9 @@ namespace TMConcept.Core.Plans;
 public sealed class BeatsPerSentenceRule : PlanRuleBase
 {
     /// <inheritdoc />
+    public override int Order => 30;
+
+    /// <inheritdoc />
     protected override IEnumerable<string> Find(IReadOnlyList<PlanItem> items, PlanCheck check)
     {
         foreach (var (scene, plan) in Scenes(items, check))

@@ -225,7 +225,7 @@ public sealed class PageSwitchTests
 
         // Items (many short-lived view models) are not kept.
         var items = new ViewLocator(h.Get<IStepTimer>()).Register<ConceptCardViewModel, TextBlock>();
-        var card = new ConceptCardViewModel(new Concept { Title = "x" }, h.Get<TMConcept.Desktop.Localization.Localizer>());
+        var card = new ConceptCardViewModel(new Concept { Title = "x" }, h.Get<TMConcept.Desktop.Localization.Localizer>(), Styled.SceneFormat);
         items.Build(card).ShouldNotBeSameAs(items.Build(card));
     }
 

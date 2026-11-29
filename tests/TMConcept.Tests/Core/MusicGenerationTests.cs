@@ -136,7 +136,7 @@ public sealed class MusicGenerationTests : IDisposable
         MusicHint Hint(string mood, string style, string tempo) => new() { Mood = mood, Style = style, Tempo = tempo };
         var hints = new MusicHint?[] { Hint("dark", "orchestral", "slow"), null, Hint("tense", "orchestral", "slow"), Hint("dark", "made up words", "fast") };
 
-        var prompt = MusicPromptBuilder.Build(hints, NarrationTempo.Natural, instrumental: true, 30);
+        var prompt = MusicPromptBuilder.Build(hints, Styled.Tempos.Of(NarrationTempo.Natural), instrumental: true, 30);
 
         prompt.ShouldStartWith("dark orchestral background music");
         prompt.ShouldContain("slow tempo");
@@ -145,7 +145,7 @@ public sealed class MusicGenerationTests : IDisposable
         prompt.ShouldNotContain("made up", Case.Insensitive, "only the app's own tag words reach the model");
         MusicPromptBuilder.Bpm("slow").ShouldBe(72);
 
-        var plain = MusicPromptBuilder.Build([], NarrationTempo.Tight, instrumental: true, 30);
+        var plain = MusicPromptBuilder.Build([], Styled.Tempos.Of(NarrationTempo.Tight), instrumental: true, 30);
         plain.ShouldStartWith(MusicPromptBuilder.DefaultMood + " " + MusicPromptBuilder.DefaultStyle);
         plain.ShouldContain("fast tempo", Case.Sensitive, "without hints the template's tempo decides");
     }
@@ -328,7 +328,7 @@ public sealed class MusicGenerationTests : IDisposable
         var pieces = new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance);
         return new(new EmptyLibrary(), new UnreadableAudio(), NullLogger<VideoMusicStep>.Instance,
             MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), MusicSourcesFor.Producer(generators, pieces),
-            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance));
+            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos);
     }
 
     private string Work()

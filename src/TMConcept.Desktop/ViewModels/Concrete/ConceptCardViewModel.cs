@@ -8,7 +8,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A concept card: title and summary; the full text is loaded when the card is opened.</summary>
-public sealed partial class ConceptCardViewModel(Concept concept, Localizer text) : ObservableObject
+public sealed partial class ConceptCardViewModel(Concept concept, Localizer text, ISceneFormat format) : ObservableObject
 {
     /// <summary>The concept (without its text until opened).</summary>
     public Concept Concept { get; } = concept;
@@ -59,7 +59,7 @@ public sealed partial class ConceptCardViewModel(Concept concept, Localizer text
         {
             if (line.Trim().Length > 0)
             {
-                Lines.Add(new ContentLine(line.Trim(), SceneSplitter.IsSceneLine(line)));
+                Lines.Add(new ContentLine(line.Trim(), format.IsSceneLine(line)));
             }
         }
     }

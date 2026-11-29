@@ -45,7 +45,7 @@ public sealed class SilentFailureTests
         // No profile.
         await page.ProduceAllAsync();
         page.Status.ShouldBe(text["profile.needed"]);
-        await page.EnqueueAsync(new ConceptCardViewModel(new TMConcept.Core.Concepts.Concept { Title = "x" }, text));
+        await page.EnqueueAsync(new ConceptCardViewModel(new TMConcept.Core.Concepts.Concept { Title = "x" }, text, Styled.SceneFormat));
         h.Get<IActivityFeed>().Recent()[^1].Text.ShouldBe(text["profile.needed"]);
 
         // A profile with an empty queue.

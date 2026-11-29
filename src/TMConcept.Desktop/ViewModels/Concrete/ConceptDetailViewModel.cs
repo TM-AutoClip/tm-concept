@@ -30,7 +30,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ConceptDetailViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, ConceptEditor editor,
     StepModelResolver resolver, ConceptEvents events, IActivityLog activity, IConfirmDialog confirm, WorkStatus work, SpendingMeter spending,
-    Localizer text, ILogger<ConceptDetailViewModel> logger) : ObservableObject
+    Localizer text, ISceneFormat format, ISceneWarnings warnings, ILogger<ConceptDetailViewModel> logger) : ObservableObject
 {
     private StepPickerViewModel? _picker;
     private object _owner = new();
@@ -232,7 +232,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
 
         card.Concept.Status = full.Status;
         card.ShowContent(full.Content);
-        SceneWarning = SceneWarnings.Line(text, full.Content, full.Language, session.Profile);
+        SceneWarning = warnings.Line(full.Content, full.Language, session.Profile);
         MetaLine = Meta(full);
         Notify();
     }
@@ -338,7 +338,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
             return;
         }
 
-        if (!SceneSplitter.Split(content).IsValid)
+        if (!format.Split(content).IsValid)
         {
             EditStatus = text["concepts.edit.invalid"];
             return;
@@ -368,7 +368,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
 
         card.ShowContent(content);
         card.Concept.Content = content;
-        SceneWarning = SceneWarnings.Line(text, content, card.Concept.Language, session.Profile);
+        SceneWarning = warnings.Line(content, card.Concept.Language, session.Profile);
         var notice = string.Empty;
         if (retitled)
         {
@@ -728,7 +728,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
     private string Meta(Concept concept)
     {
         var words = (concept.Content ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n')
-            .Where(l => l.Trim().Length > 0 && !SceneSplitter.IsSceneLine(l))
+            .Where(l => l.Trim().Length > 0 && !format.IsSceneLine(l))
             .Sum(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         var seconds = (int)Math.Round(words / OutputLanguages.Of(concept.Language).WordsPerSecond);
         var length = TimeSpan.FromSeconds(seconds).ToString(@"m\:ss", text.Culture);

@@ -8,15 +8,15 @@ using TMConcept.Core.Videos;
 namespace TMConcept.Core.Plans;
 
 /// <summary>
-/// Writes the plans of a video drawn by the app (0.1.33): one paid call to the video code model (<see cref="PlanPromptBuilder"/>; an
-/// unreadable answer is asked again as it was, an answer that does not fit the scenes or breaks a plan rule (<see cref="PlanReader.Rules"/>,
+/// Writes the plans of a video drawn by the app (0.1.33): one paid call to the video code model (<see cref="IPlanPrompt"/>; an
+/// unreadable answer is asked again as it was, an answer that does not fit the scenes or breaks a plan rule (<see cref="IPlanReader.Rules"/>,
 /// 0.1.41) gets ONE repair request), cleaned
-/// (<see cref="PlanReader"/>); then, when an image points model is chosen, every image scene's points are placed where that model sees them
+/// (<see cref="IPlanReader"/>); then, when an image points model is chosen, every image scene's points are placed where that model sees them
 /// (<see cref="ImagePointPrompt"/>, one call per picture, a failure keeps the plan's guesses); then the beats are timed from the spoken
 /// sentences (<see cref="PlanTiming"/>). The transitions, eases and drifts are settled without a call (<see cref="PlanMotion"/>, 0.1.42). A plan that still does not fit after the repair is used as far as it goes: a scene without a plan
 /// shows its picture or its title (never a stopped video for an overlay). Every call is counted.
 /// </summary>
-public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs, ILogger<ScenePlanner> logger)
+public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs, IPlanPrompt prompt, IPlanReader reader, ILogger<ScenePlanner> logger)
 {
     /// <summary>Plans every scene of <paramref name="request"/>'s input (sets <see cref="Render.RenderScene.Plan"/>); returns the scenes without a plan of their own.</summary>
     public async Task<int> PlanAsync(PlanRequest request, VideoStepProgress steps, CancellationToken cancellationToken) =>
@@ -37,16 +37,13 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             var prompt = s.Image.Length == 0 ? string.Empty : request.ImagePrompts.ElementAtOrDefault(i) is { Length: > 0 } p ? p : s.Visual;
             return new PlanScene(s.Number, s.DurationSeconds, s.Visual, PlanTiming.Sentences(s.Caption, spans), prompt);
         }).ToList();
-        var motion = request.Style?.Motion ?? Styles.MotionIntensity.Normal;
-        var tempo = request.Style?.Tempo ?? Speech.NarrationTempos.Default;
-        var family = request.Style is { DrawStyle: not Styles.DrawStyle.Auto } style ? Styles.DrawStyles.Of(style.DrawStyle).Families : [];
-        var target = References.ReferenceTempoMapper.Target(request.Style);
-        var system = PlanPromptBuilder.System(motion, tempo, family, request.MusicHints, target);
-        var user = PlanPromptBuilder.User(input.Title, input.Language, request.Style, scenes);
+        var context = prompt.ContextOf(request.Style, request.MusicHints);
+        var system = prompt.System(context);
+        var user = prompt.User(input.Title, input.Language, request.Style, scenes);
         if (request.Notes is { Count: > 0 } notes)
         {
             // F10: all the notes of a preview go into this one call, with the plan they are about.
-            user = PlanPromptBuilder.Revise(user, request.Previous, notes);
+            user = prompt.Revise(user, request.Previous, notes);
             logger.LogInformation("The scene plan is made again with {Count} notes of the user", notes.Count);
         }
 
@@ -57,7 +54,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         {
             try
             {
-                var answer = await chat.SendAsync(new ChatRequest(system, text, CacheSystem: true, Schema: PlanPromptBuilder.Schema(request.MusicHints), MaxOutputTokens: 16000,
+                var answer = await chat.SendAsync(new ChatRequest(system, text, CacheSystem: true, Schema: prompt.Schema(request.MusicHints), MaxOutputTokens: 16000,
                     Effort: model.Effort, Stream: true), token).ConfigureAwait(false);
                 Spend(steps, request.VideoId, PipelineSteps.ScenePlanCost, model, answer.Usage, answer.ReportedCostUsd);
                 return answer.Text;
@@ -83,25 +80,25 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         var first = await JsonAnswerRetry.RunAsync("Scene plan", async (_, token) =>
         {
             var text = await AskAsync(user, token).ConfigureAwait(false);
-            return PlanReader.Read(text).Count > 0 ? new[] { text } : null;
+            return reader.Read(text).Count > 0 ? new[] { text } : null;
         }, logger, cancellationToken).ConfigureAwait(false);
-        var items = PlanReader.Read(first[0]);
+        var items = reader.Read(first[0]);
         var answer = first[0];
 
         // The structure and the plan rules (0.1.41) share the single repair; a repair that still breaks a rule is used as far as it goes.
-        var check = new PlanCheck(scenes, input.Scenes.Select(s => s.Image.Length > 0).ToList(), request.Subtitles, tempo, motion, target);
-        var problems = PlanReader.Problems(items, check);
+        var check = new PlanCheck(scenes, input.Scenes.Select(s => s.Image.Length > 0).ToList(), request.Subtitles, context.Tempo, context.Motion, context.Target);
+        var problems = reader.Problems(items, check);
         if (problems.Count > 0)
         {
             logger.LogWarning("The scene plan does not fit the {Count} scenes or the plan rules ({Problems}); asking for one repair", scenes.Count,
                 string.Join("; ", problems));
-            var repairText = await AskAsync(PlanPromptBuilder.Repair(user, problems), cancellationToken).ConfigureAwait(false);
-            var repaired = (Items: PlanReader.Read(repairText), Text: repairText);
-            if (PlanReader.Better(repaired.Items, items, check))
+            var repairText = await AskAsync(prompt.Repair(user, problems), cancellationToken).ConfigureAwait(false);
+            var repaired = (Items: reader.Read(repairText), Text: repairText);
+            if (reader.Better(repaired.Items, items, check))
             {
                 items = repaired.Items;
                 answer = repaired.Text;
-                var left = PlanReader.Problems(items, check);
+                var left = reader.Problems(items, check);
                 if (left.Count > 0)
                 {
                     logger.LogInformation("The repaired scene plan still has {Count} findings ({Problems}); it is used as far as it goes", left.Count,
@@ -116,8 +113,8 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             logger.LogWarning("{Missing} of {Count} scenes have no plan; they show their picture or their title", missing, scenes.Count);
         }
 
-        var cleaned = PlanReader.Clean(items, scenes.Select(s => s.Sentences.Count).ToList(), input.Scenes.Select(s => s.Image.Length > 0).ToList());
-        PlanMotion.Apply(cleaned, input.Scenes.Select(s => s.Transition).ToList(), tempo, family, target);
+        var cleaned = reader.Clean(items, scenes.Select(s => s.Sentences.Count).ToList(), input.Scenes.Select(s => s.Image.Length > 0).ToList());
+        PlanMotion.Apply(cleaned, input.Scenes.Select(s => s.Transition).ToList(), context.Tempo, context.StyleFamilies, context.Target);
         steps.Report(VideoStepKind.Code, 0.7);
         if (request.PointsModel is { } points)
         {

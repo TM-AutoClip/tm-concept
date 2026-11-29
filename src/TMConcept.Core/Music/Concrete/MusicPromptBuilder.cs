@@ -18,7 +18,7 @@ public static class MusicPromptBuilder
     public const string DefaultStyle = "cinematic";
 
     /// <summary>The prompt for <paramref name="seconds"/> of music.</summary>
-    public static string Build(IReadOnlyList<MusicHint?> hints, NarrationTempo tempo, bool instrumental, int seconds)
+    public static string Build(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo, bool instrumental, int seconds)
     {
         ArgumentNullException.ThrowIfNull(hints);
         var (mood, style, pace) = Choose(hints, tempo);
@@ -37,18 +37,14 @@ public static class MusicPromptBuilder
     };
 
     /// <summary>The mood, style and tempo of the hints (each the most asked known word; the defaults without one).</summary>
-    public static (string Mood, string Style, string Tempo) Choose(IReadOnlyList<MusicHint?> hints, NarrationTempo tempo)
+    public static (string Mood, string Style, string Tempo) Choose(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo)
     {
         ArgumentNullException.ThrowIfNull(hints);
+        ArgumentNullException.ThrowIfNull(tempo);
         var given = hints.OfType<MusicHint>().ToList();
         var mood = Most(given.Select(h => h.Mood), MusicTags.Moods) ?? DefaultMood;
         var style = Most(given.Select(h => h.Style), MusicTags.Styles) ?? DefaultStyle;
-        var pace = Most(given.Select(h => h.Tempo), MusicTags.Tempos) ?? tempo switch
-        {
-            NarrationTempo.Tight => MusicTags.Fast,
-            NarrationTempo.Relaxed => MusicTags.Slow,
-            _ => MusicTags.Medium,
-        };
+        var pace = Most(given.Select(h => h.Tempo), MusicTags.Tempos) ?? tempo.MusicTag;
         return (mood, style, pace);
     }
 

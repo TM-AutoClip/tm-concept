@@ -198,7 +198,7 @@ public sealed class QualityModeTests : IDisposable
             steps, Guid.NewGuid(), report), engine);
     }
 
-    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, NullLogger<QualityStep>.Instance);
+    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), NullLogger<QualityStep>.Instance);
 
     [Fact]
     public async Task FastModeCallsNothingAndChangesNothing()
@@ -379,7 +379,7 @@ public sealed class QualityModeTests : IDisposable
     {
         var (job, engine) = Job(QualityMode.Careful, SceneDrawer.App);
         var reviewer = new FailingReviewer();
-        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
+        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
 
         outcome.ShouldBeSameAs(job.Render, "the rendered video is kept");
         reviewer.Calls.ShouldBe(2, "one frame review and the critic, both failed");
@@ -391,7 +391,7 @@ public sealed class QualityModeTests : IDisposable
         var repairs = new FakeReviewer().Frames([Blocker(2)]);
         var (second, secondEngine) = Job(QualityMode.Careful, SceneDrawer.App);
         var failingRepair = new RepairFailingReviewer(repairs);
-        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
+        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
             .ShouldBeSameAs(second.Render);
         secondEngine.Renders.ShouldBe(0);
         second.Report.FrameStop.ShouldBe(QualityStops.NoRepair);
@@ -458,7 +458,7 @@ public sealed class QualityModeTests : IDisposable
         var chat = new FakeChat()
             .Answer(_ => new ChatResponse(RecordedReview, new ChatUsage(2000, 0, 0, 300), null, "end_turn", "r1"))
             .Answer(_ => new ChatResponse(RecordedCritic, new ChatUsage(2000, 0, 0, 200), null, "end_turn", "r2"));
-        var reviewer = new QualityReviewer(chat, new CostCalculator(), NullLogger<QualityReviewer>.Instance);
+        var reviewer = new QualityReviewer(chat, new CostCalculator(), Styled.PlanPrompt, Styled.PlanReader, NullLogger<QualityReviewer>.Instance);
         var steps = new VideoStepProgress([(VideoStepKind.Quality, 1)], null);
         var call = new QualityCall(Model(), steps, Guid.NewGuid());
         var input = Input();

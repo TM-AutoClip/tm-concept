@@ -7,7 +7,7 @@ namespace TMConcept.Core.Speech;
 /// 0.1.62 (the developer: "1-second breaths are not needed ... at commas and full stops I may stop a little, but 0.25 s is enough; and it must
 /// not cut off all at once"): the margins and the longest inner pause got shorter, and every cut fades in and out over <see cref="FadeMs"/>.
 /// What a listener hears between two clips is <see cref="LeadKeepMs"/> + <see cref="TailKeepMs"/> + the tempo's added silence
-/// (<see cref="NarrationTempos"/> sets its totals with these margins in).
+/// (<see cref="TempoProfileBase"/> sets the added silence with these margins in).
 /// </summary>
 public static class NarrationGaps
 {

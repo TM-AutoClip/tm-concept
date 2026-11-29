@@ -1021,7 +1021,7 @@ public sealed class VideoPageTests
         var clips = Directory.GetFiles(Path.Combine(folder, VideoFolders.Audio), "*.wav");
         // Every sentence is one second spoken at 1.5 times its speed (about 667 ms); the natural tempo adds its sentence silence between the
         // sentences of a scene and its scene silence after each scene (0.1.31).
-        var pacing = TMConcept.Core.Speech.NarrationTempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural);
+        var pacing = Styled.Tempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural).Pacing;
         var sentences = voice.Requests.Count;
         var expected = (sentences * 667) + ((sentences - clips.Length) * pacing.SentenceGapMs) + (clips.Length * pacing.SceneGapMs);
         clips.Sum(TMConcept.Core.Speech.WaveFile.DurationMs).ShouldBeInRange(expected - (25 * sentences), expected + (25 * sentences));

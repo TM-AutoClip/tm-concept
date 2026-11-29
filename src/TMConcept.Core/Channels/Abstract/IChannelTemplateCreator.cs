@@ -1,3 +1,4 @@
+using TMConcept.Core.References;
 using TMConcept.Core.Styles;
 
 namespace TMConcept.Core.Channels;
@@ -8,6 +9,12 @@ namespace TMConcept.Core.Channels;
 /// </summary>
 public interface IChannelTemplateCreator
 {
+    /// <summary>The narration tempo the draft of <paramref name="tempo"/> gets (the nearest preset to the channel's measured tempo).</summary>
+    Speech.NarrationTempo TempoOf(ReferenceTempoProfile tempo);
+
+    /// <summary>The draft of a template named <paramref name="name"/> (cut to <see cref="VideoStyleLimits.NameMax"/>) with <paramref name="tempo"/>.</summary>
+    VideoStyle Draft(string name, ReferenceTempoProfile tempo, DateTimeOffset now);
+
     /// <summary>Whether one more template fits (fewer than <see cref="VideoStyleLimits.Max"/>).</summary>
     Task<bool> HasRoomAsync(CancellationToken cancellationToken);
 

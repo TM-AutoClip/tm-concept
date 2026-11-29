@@ -120,14 +120,14 @@ public sealed class DrawStyleCatalogTests
         var narrator = Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.StickFigure);
         var scenes = new[] { new PlanScene(1, 6, "a map of the route", ["The army marched."], string.Empty) };
 
-        PlanPromptBuilder.User("Siege", "en", narrator, scenes).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
+        Styled.PlanPrompt.User("Siege", "en", narrator, scenes).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
         VideoCodePrompt.User(Input("stick-figure")).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
         Styled.StylePrompt.Block(TMConcept.Core.Engines.EngineKind.HyperFrames, narrator, "en").ShouldNotContain("Adapt the scenes",
             customMessage: "the block stays small for local models; the guidance goes with the scenes");
         foreach (var plain in new[] { DrawStyle.Auto, DrawStyle.Blueprint })
         {
             var style = Styled.Of(new VideoStyle { Name = "t" }, draw: plain);
-            PlanPromptBuilder.User("Siege", "en", style, scenes).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
+            Styled.PlanPrompt.User("Siege", "en", style, scenes).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
             VideoCodePrompt.User(Input(DrawStyles.Of(plain).Key)).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
         }
 

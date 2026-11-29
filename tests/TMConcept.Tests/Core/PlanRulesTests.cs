@@ -17,7 +17,7 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed class PlanRulesTests
 {
-    private static PlanCheck Check(int scenes, bool subtitles = true, double seconds = 10, int sentences = 2, bool pictures = true) => new(
+    private static PlanCheck Check(int scenes, bool subtitles = true, double seconds = 10, int sentences = 2, bool pictures = true) => Styled.Check(
         Enumerable.Range(1, scenes).Select(n => new PlanScene(n, seconds, "visual " + n, Enumerable.Range(1, sentences).Select(s => "Sentence " + s + ".").ToList(),
             pictures ? "picture " + n : string.Empty)).ToList(),
         Enumerable.Repeat(pictures, scenes).ToList(), subtitles);
@@ -143,22 +143,22 @@ public sealed class PlanRulesTests
     [Fact]
     public void TheStructureComesFirstThenTheRulesInOrderAndARepairThatLosesASceneIsNotUsed()
     {
-        PlanReader.Rules.Select(r => r.GetType()).ShouldBe([typeof(BackgroundShareRule), typeof(RepeatedShotRule), typeof(BeatsPerSentenceRule),
+        Styled.PlanReader.Rules.Select(r => r.GetType()).ShouldBe([typeof(BackgroundShareRule), typeof(RepeatedShotRule), typeof(BeatsPerSentenceRule),
             typeof(LabelWordsRule), typeof(SubtitleAreaRule), typeof(ActionPointsRule), typeof(TempoTargetRule)]);
         var check = Check(3);
         var first = new[] { Item(1, Title()), Item(2, Title("Two")), Item(3, Map(20, Beat(1, actions: [Pin("a", "A very long label here")]))) };
-        var problems = PlanReader.Problems(first, check);
+        var problems = Styled.PlanReader.Problems(first, check);
         problems.Count.ShouldBe(3);
         problems[0].ShouldStartWith("one background (title cards) fills 67%");
         problems[1].ShouldStartWith("scene 2 opens on the shot scene 1 ends on", Case.Sensitive, "two title cards in a row are the same shot");
         problems[2].ShouldContain("has 5 words");
-        PlanReader.Problems([first[0], first[1]], check)[0].ShouldBe("2 scene plans for 3 scenes", "the structure is named first");
+        Styled.PlanReader.Problems([first[0], first[1]], check)[0].ShouldBe("2 scene plans for 3 scenes", "the structure is named first");
 
         var lost = new[] { Item(1, Title()), Item(2, Map(-100)) };
-        PlanReader.Better(lost, first, check).ShouldBeFalse("a lost scene weighs more than any rule");
+        Styled.PlanReader.Better(lost, first, check).ShouldBeFalse("a lost scene weighs more than any rule");
         var kept = new[] { Item(1, Title()), Item(2, Map(-100)), Item(3, Map(20, Beat(1, actions: [Pin("a", "Harbour")]))) };
-        PlanReader.Better(kept, first, check).ShouldBeTrue();
-        PlanReader.Better([], first, check).ShouldBeFalse();
+        Styled.PlanReader.Better(kept, first, check).ShouldBeTrue();
+        Styled.PlanReader.Better([], first, check).ShouldBeFalse();
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class PlanRulesTests
 
     private static ChatResponse Answer(string text) => new(text, new ChatUsage(100, 0, 0, 100), null, "end_turn", "r");
 
-    private static ScenePlanner Planner(FakeChat chat) => new(chat, new CostCalculator(), NullLogger<ScenePlanner>.Instance);
+    private static ScenePlanner Planner(FakeChat chat) => new(chat, new CostCalculator(), Styled.PlanPrompt, Styled.PlanReader, NullLogger<ScenePlanner>.Instance);
 
     private static VideoStepProgress Steps() => new([(VideoStepKind.Code, 1)], null);
 

@@ -10,7 +10,7 @@ namespace TMConcept.Core.Concepts;
 /// once more after <see cref="Chat.ModelJson.Repair"/> (0.1.17: small local models write raw line breaks inside the content).
 /// 20 Nov 2026: a generated concept comes with its scenes as a list (<c>"sahneler":[{"ekranda":"…","seslendirme":"…"}]</c>, English
 /// <c>scenes</c> / <c>on_screen</c> / <c>narration</c>); the program writes the stored text itself, one <c>[ekranda: …]</c> line (the scene
-/// label of the prompt's language, <see cref="SceneLabel"/>) before each scene's narration, so <see cref="TMConcept.Core.Scenes.SceneSplitter"/>, the editor
+/// label of the prompt's language, <see cref="SceneLabel"/>) before each scene's narration, so <see cref="TMConcept.Core.Scenes.ISceneFormat"/>, the editor
 /// and the storage stay as they were. An item without the list (an AI edit) still gives its <c>icerik</c>. Square brackets inside a scene's
 /// text become round ones: only the program writes scene lines.
 /// </summary>
@@ -146,8 +146,8 @@ public static class ConceptResponseParser
             var text = new System.Text.StringBuilder();
             foreach (var scene in list.EnumerateArray())
             {
-                var visual = Unbracket(Text.TextClean.OneLine(Read(scene, VisualKeys), TMConcept.Core.Scenes.SceneSplitter.MaxVisual));
-                var narration = Unbracket(Text.TextClean.Clean(Read(scene, NarrationKeys), TMConcept.Core.Scenes.SceneSplitter.MaxNarration));
+                var visual = Unbracket(Text.TextClean.OneLine(Read(scene, VisualKeys), TMConcept.Core.Scenes.SceneLimits.MaxVisual));
+                var narration = Unbracket(Text.TextClean.Clean(Read(scene, NarrationKeys), TMConcept.Core.Scenes.SceneLimits.MaxNarration));
                 if (visual.Length == 0 && narration.Length == 0)
                 {
                     continue;

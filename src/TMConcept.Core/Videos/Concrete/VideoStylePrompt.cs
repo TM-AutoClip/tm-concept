@@ -13,7 +13,7 @@ namespace TMConcept.Core.Videos;
 /// only says what the code must do and which ready helpers save it from writing layout code. A DI service (S1, 28 Nov 2026: the tokens
 /// come from <see cref="IRenderStyleBuilder"/>); the word lists are pure helpers and stay static.
 /// </summary>
-public sealed class VideoStylePrompt(IRenderStyleBuilder render) : IVideoStylePrompt
+public sealed class VideoStylePrompt(IRenderStyleBuilder render, IMotionCatalog motions) : IVideoStylePrompt
 {
     /// <inheritdoc />
     public string Block(EngineKind engine, IVideoSettings style, string language)
@@ -33,7 +33,7 @@ public sealed class VideoStylePrompt(IRenderStyleBuilder render) : IVideoStylePr
             .Append(c, $"- Titles: {tokens.TitleStyle} ({TitleWords(style.TitleStyle)}), at the {RenderStyleBuilder.Words(style.TitlePosition)} of the safe area")
             .Append(" (input.style.titleX / titleY, 0–1).\n")
             .Append(Look(style))
-            .Append(c, $"- Motion: {tokens.Motion}, {MotionWords(style.Motion)}.\n")
+            .Append(c, $"- Motion: {tokens.Motion}, {motions.Of(style.Motion).CodeWords}.\n")
             .Append(c, $"- Safe area: {StyleLayout.SafeMargin * 100:0} % margin on every side")
             .Append(style.Subtitles ? string.Create(c, $"; the bottom {StyleLayout.SubtitleBottom * 100:0} % stays free for the subtitles.\n") : ".\n")
             .Append("- NEVER draw a progress bar, timeline bar, timer, countdown or scene counter (\"2/7\")");
@@ -131,12 +131,5 @@ public sealed class VideoStylePrompt(IRenderStyleBuilder render) : IVideoStylePr
         TitleStyle.Underline => "text with a short accent line under it",
         TitleStyle.Boxed => "text in a rounded box in the accent colour, the text in the background colour",
         _ => "plain text in the text colour",
-    };
-
-    private static string MotionWords(MotionIntensity motion) => motion switch
-    {
-        MotionIntensity.Calm => "few, slow movements with gentle easing (about 1.5× longer animations)",
-        MotionIntensity.Lively => "more movement and quicker entrances (about 0.7× the usual length), a little overshoot",
-        _ => "a steady, unhurried pace",
     };
 }

@@ -4,21 +4,13 @@ namespace TMConcept.Core.Music;
 
 /// <summary>
 /// Scene changes on the music's beats (F7, 0.1.45). The narration decides how long a scene is, so the grid cannot lock it: a scene change
-/// moves only by the pause between sentences, longer by up to the tempo's tolerance (<see cref="Tolerance"/>; tight is narrow) or shorter by
+/// moves only by the pause between sentences, longer by up to the tempo's tolerance (<see cref="ITempoProfile.BeatTolerance"/>; tight is narrow) or shorter by
 /// at most the clip's silence after its last word (<see cref="MusicLibraryRules.KeepSilenceSeconds"/> of it stays). The nearest beat is taken
 /// when it can be reached, else the next one when it is within the tolerance, else the change stays where it was. The music starts on a bar
 /// line at the start of its first scene, so its beats fall at that time plus whole beats. Pure; frames in, frames out.
 /// </summary>
 public static class BeatAligner
 {
-    /// <summary>How far a scene change may move to a beat: tight 0.12 s, natural 0.25 s, relaxed 0.35 s.</summary>
-    public static double Tolerance(NarrationTempo tempo) => tempo switch
-    {
-        NarrationTempo.Tight => 0.12,
-        NarrationTempo.Relaxed => 0.35,
-        _ => 0.25,
-    };
-
     /// <summary>
     /// The scene lengths in frames with every change after <paramref name="firstScene"/> up to <paramref name="lastScene"/> (0-based,
     /// inclusive) moved onto a beat of <paramref name="grid"/> placed from <paramref name="musicStartSeconds"/>. <paramref name="slackFrames"/>:

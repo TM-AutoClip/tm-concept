@@ -11,7 +11,7 @@ namespace TMConcept.Core.Videos;
 /// The one call of "Fix" (F16, 0.1.49): the scenes the user left notes on, with their narration (placeholders included), what they show
 /// and, for a video drawn by the app, their scene plan; every note in one request. The answer names, per noted scene, its new narration
 /// (empty = keep), a new image prompt (empty = keep the picture) and, for a drawn video, its new plan in the plan's own format
-/// (<see cref="Plans.PlanPromptBuilder.Schema"/>). Scenes without a note are not sent and never changed.
+/// (<see cref="Plans.PlanSchema.Of"/>). Scenes without a note are not sent and never changed.
 /// </summary>
 public static class SceneFixPrompt
 {
@@ -67,7 +67,7 @@ public static class SceneFixPrompt
     {
         if (plans)
         {
-            var schema = Plans.PlanPromptBuilder.Schema();
+            var schema = Plans.PlanSchema.Of();
             var scene = (JsonObject)schema["properties"]!["scenes"]!["items"]!;
             ((JsonObject)scene["properties"]!)["narration"] = new JsonObject { ["type"] = "string" };
             ((JsonObject)scene["properties"]!)["image"] = new JsonObject { ["type"] = "string" };

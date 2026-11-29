@@ -23,7 +23,8 @@ namespace TMConcept.Core.Videos;
 /// parts of a video (code, plan notes, image prompts, images, narration, music) are lines from DI (<see cref="IVideoCostLine"/>), added up
 /// by their order for every concept; a new paid step is a new line.
 /// </summary>
-public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResolver styles, IVideoCodeCost codeCost, IEnumerable<IVideoCostLine> lines)
+public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResolver styles, IVideoCodeCost codeCost, IEnumerable<IVideoCostLine> lines,
+    ISceneFormat format, Plans.IPlanPrompt plans, Speech.ITempoCatalog tempos, Styles.IMotionCatalog motions)
     : IVideoCostEstimator
 {
     private readonly IReadOnlyList<IVideoCostLine> _lines = lines.OrderBy(l => l.Order).ToList();
@@ -119,9 +120,8 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
         lines.Add(new QualityCostLine(PipelineSteps.QualityCheck, check));
         if (code is not null && engine is not null && Plans.PlanDrawer.Draws(engine.Kind, style))
         {
-            var motion = style?.Motion ?? Styles.MotionIntensity.Normal;
-            var tempo = style?.Tempo ?? Core.Speech.NarrationTempos.Default;
-            var system = costs.Tokens(Plans.PlanPromptBuilder.System(motion, tempo), ContentLanguages.English);
+            // The repair's system text as the estimate always counted it: the motion and the tempo in effect, no style family, no music hint.
+            var system = costs.Tokens(plans.System(new Plans.PlanPromptContext(motions.Of(style), tempos.Of(style), [])), ContentLanguages.English);
             var one = costs.EstimateChat(code, system + QualityLimits.RepairPromptTokens, 0, 0, QualityLimits.RepairOutputTokens);
             lines.Add(new QualityCostLine(PipelineSteps.QualityRepairCost, new CostEstimate(0, one.MaxUsd * scenes * (QualityLimits.MaxRounds - 1), 0, 0, 0)));
         }
@@ -136,7 +136,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
     /// <summary>The timed input of a concept as the estimate sees it (its spoken closing added); null when it has no scenes.</summary>
     private RenderInput? Input(Concept concept, Profile profile, Styles.IVideoSettings? style)
     {
-        var scenes = SceneSplitter.Split(concept.Content).Scenes;
+        var scenes = format.Split(concept.Content).Scenes;
         if (scenes.Count == 0)
         {
             return null;
@@ -165,7 +165,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
         var total = CostEstimate.Zero;
         foreach (var concept in concepts)
         {
-            var scenes = SceneSplitter.Split(concept.Content).Scenes;
+            var scenes = format.Split(concept.Content).Scenes;
             if (scenes.Count == 0)
             {
                 continue;

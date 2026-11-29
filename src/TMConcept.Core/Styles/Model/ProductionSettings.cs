@@ -15,10 +15,10 @@ public sealed class ProductionSettings : IProductionSettings
     public SceneDrawer Drawer { get; set; } = SceneDrawer.FreeCode;
 
     /// <summary>
-    /// The narration's breathing room (0.1.31): the silence after every sentence and between scenes (<see cref="Speech.NarrationTempos"/>). A
-    /// template saved before has none in its JSON and reads as the default. With a reference video the video uses the tempo it suggests (<see cref="VideoSettings.Tempo"/>).
+    /// The narration's breathing room (0.1.31): the silence after every sentence and between scenes (<see cref="Speech.ITempoProfile.Pacing"/>). A
+    /// template saved before has none in its JSON and reads as the default. With a reference video the video uses the tempo it suggests (<see cref="Speech.ITempoCatalog.Of(ITempoSettings)"/>).
     /// </summary>
-    public Speech.NarrationTempo Tempo { get; set; } = Speech.NarrationTempos.Default;
+    public Speech.NarrationTempo Tempo { get; set; } = Speech.ITempoCatalog.DefaultTempo;
 
     /// <summary>
     /// "Show the plan and wait for approval" (F10, 0.1.49; the app's drawer only, <see cref="Plans.PlanDrawer.Draws"/>): after the scene plan the

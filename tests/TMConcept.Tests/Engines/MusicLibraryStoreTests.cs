@@ -152,7 +152,7 @@ public sealed class MusicLibraryStoreTests : IDisposable
     {
         var models = new NoMusicModels();
         return new(store, audio ?? new SilentAudio(), NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
-            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance));
+            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos);
     }
 
     /// <summary>Writes a file of the pinned size (no network).</summary>

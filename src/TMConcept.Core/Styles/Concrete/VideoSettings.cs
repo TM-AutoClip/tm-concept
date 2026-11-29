@@ -108,9 +108,8 @@ public sealed class VideoSettings : IVideoSettings
     public References.ReferenceTempoProfile? Reference => Media.Reference;
 
     /// <inheritdoc />
-    /// <remarks>A reference sets the narration tempo it suggests, as measuring it in the template did before 0.1.54.</remarks>
     [JsonIgnore]
-    public Speech.NarrationTempo Tempo => Media.Reference is { } reference ? References.ReferenceTempoMapper.Suggest(reference).Tempo : Template.Production.Tempo;
+    public Speech.NarrationTempo TemplateTempo => Template.Production.Tempo;
 
     /// <inheritdoc />
     [JsonIgnore]

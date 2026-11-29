@@ -115,7 +115,7 @@ public sealed class VersionTests
         Directory.GetFiles(Path.Combine(v2, VideoFolders.Audio)).Select(Path.GetFileName).ShouldBe(["1.wav", "2.wav"], ignoreOrder: true);
         // Two parts of 100 ms, the 2 s pause with the natural tempo's added sentence silence on top and its scene silence at the end (0.1.62:
         // 130 + 180 ms; the clips' kept margins make them the heard 0.25 s / 0.3 s).
-        var natural = TMConcept.Core.Speech.NarrationTempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural);
+        var natural = Styled.Tempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural).Pacing;
         WaveFile.DurationMs(Path.Combine(v2, VideoFolders.Audio, "1.wav")).ShouldBe(200 + 2000 + natural.SentenceGapMs + natural.SceneGapMs);
         remaker.Load(second).Texts[0].ShouldContain("[pause 2 s]");
         second.ConceptId.ShouldBe(first.ConceptId);
@@ -139,7 +139,7 @@ public sealed class VersionTests
         voice.Requests[2].Speed.ShouldBe(Math.Clamp(voice.Requests[0].Speed * TMConcept.Core.Markers.MarkerCatalog.SlowSpeed, ProfileLimits.SpeedMin,
             ProfileLimits.SpeedMax), 0.001);
         var v1 = Folder(h, first);
-        var natural = TMConcept.Core.Speech.NarrationTempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural);
+        var natural = Styled.Tempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural).Pacing;
         WaveFile.DurationMs(Path.Combine(v1, VideoFolders.Audio, "1.wav")).ShouldBe(200 + 1000 + natural.SentenceGapMs + natural.SceneGapMs,
             "two parts of 100 ms, the 1 s pause + the sentence silence, the scene silence");
 

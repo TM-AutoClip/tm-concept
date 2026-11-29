@@ -4,12 +4,15 @@ namespace TMConcept.Core.Plans;
 
 /// <summary>
 /// The common part of the plan rules: each scene's plan as answered (the first one of a scene number; a doubled or missing scene is the
-/// structure check's finding), the base it will really get (as <see cref="PlanReader.Clean"/> decides it), its background and its points.
+/// structure check's finding), the base it will really get (as <see cref="IPlanReader.Clean"/> decides it), its background and its points.
 /// </summary>
 public abstract class PlanRuleBase : IPlanRule
 {
     /// <summary>Numbers in findings are written the same in every culture.</summary>
     protected static CultureInfo C => CultureInfo.InvariantCulture;
+
+    /// <inheritdoc />
+    public abstract int Order { get; }
 
     /// <inheritdoc />
     public IEnumerable<string> Problems(IReadOnlyList<PlanItem> items, PlanCheck check)

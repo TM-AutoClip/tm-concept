@@ -4,8 +4,9 @@ namespace TMConcept.Core.Styles;
 
 /// <summary>
 /// <see cref="IStyleResolver"/>: the rules the static <see cref="VideoStyleRules"/> held until S1 (28 Nov 2026), unchanged, now one service.
+/// The narration's silences come from the tempo in effect (<see cref="Speech.ITempoCatalog"/>, S6).
 /// </summary>
-public sealed class StyleResolver : IStyleResolver
+public sealed class StyleResolver(Speech.ITempoCatalog tempos) : IStyleResolver
 {
     /// <inheritdoc />
     public VideoPalette Palette(IIdentitySettings? style) =>
@@ -48,7 +49,7 @@ public sealed class StyleResolver : IStyleResolver
         Closing(style, language) is { Screen: true } ? (long)Math.Round(StyleLayout.EndCardSeconds * 1000) : 0;
 
     /// <inheritdoc />
-    public Speech.NarrationPacing Pacing(ITempoSettings? style) => Speech.NarrationTempos.Of(style?.Tempo ?? Speech.NarrationTempos.Default);
+    public Speech.NarrationPacing Pacing(ITempoSettings? style) => tempos.Of(style).Pacing;
 
     /// <inheritdoc />
     public bool SubtitlesOn(Videos.VideoOptions options)

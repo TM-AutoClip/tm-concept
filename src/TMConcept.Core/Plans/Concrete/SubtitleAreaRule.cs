@@ -7,6 +7,9 @@ namespace TMConcept.Core.Plans;
 public sealed class SubtitleAreaRule : PlanRuleBase
 {
     /// <inheritdoc />
+    public override int Order => 50;
+
+    /// <inheritdoc />
     protected override IEnumerable<string> Find(IReadOnlyList<PlanItem> items, PlanCheck check)
     {
         if (!check.Subtitles)

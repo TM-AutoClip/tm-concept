@@ -16,7 +16,8 @@ namespace TMConcept.Core.Videos;
 /// (<see cref="PipelineSteps.QualityCheck"/>, <see cref="PipelineSteps.QualityCriticCost"/>, <see cref="PipelineSteps.QualityRepairCost"/>),
 /// also a cut-off one. A provider's error goes up as it is; an answer that cannot be read is logged and returns nothing.
 /// </summary>
-public sealed class QualityReviewer(IChatClientFactory chats, ICostCalculator costs, ILogger<QualityReviewer> logger) : IQualityReviewer
+public sealed class QualityReviewer(IChatClientFactory chats, ICostCalculator costs, Plans.IPlanPrompt prompt, Plans.IPlanReader reader,
+    ILogger<QualityReviewer> logger) : IQualityReviewer
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<QualityFinding>?> FramesAsync(QualityCall call, string sheet, RenderInput input, IReadOnlyList<QualityFrame> frames,
@@ -76,16 +77,12 @@ public sealed class QualityReviewer(IChatClientFactory chats, ICostCalculator co
 
         var scene = input.Scenes[request.Scene - 1];
         var style = request.Style;
-        var motion = style?.Motion ?? Styles.MotionIntensity.Normal;
-        var tempo = style?.Tempo ?? Speech.NarrationTempos.Default;
-        var family = style is { DrawStyle: not Styles.DrawStyle.Auto } drawn ? Styles.DrawStyles.Of(drawn.DrawStyle).Families : [];
         var planScene = new PlanScene(scene.Number, scene.DurationSeconds, scene.Visual, PlanTiming.Sentences(scene.Caption, request.Spans),
             scene.Image.Length == 0 ? string.Empty : request.ImagePrompt.Length > 0 ? request.ImagePrompt : scene.Visual);
-        var user = QualityPrompt.RepairUser(PlanPromptBuilder.User(input.Title, input.Language, style, [planScene]), scene.Number, scene.Plan, request.Findings);
-        var answer = await AskAsync(request.Call, PipelineSteps.QualityRepairCost, PlanPromptBuilder.System(motion, tempo, family, false,
-            References.ReferenceTempoMapper.Target(style)), user,
-            PlanPromptBuilder.Schema(), QualityLimits.RepairOutputTokens, [], cancellationToken).ConfigureAwait(false);
-        var items = PlanReader.Read(answer);
+        var user = QualityPrompt.RepairUser(prompt.User(input.Title, input.Language, style, [planScene]), scene.Number, scene.Plan, request.Findings);
+        var answer = await AskAsync(request.Call, PipelineSteps.QualityRepairCost, prompt.System(prompt.ContextOf(style, music: false)), user,
+            prompt.Schema(), QualityLimits.RepairOutputTokens, [], cancellationToken).ConfigureAwait(false);
+        var items = reader.Read(answer);
         var item = items.FirstOrDefault(i => i.Scene == scene.Number) ?? (items.Count == 1 ? items[0] : null);
         if (item is null)
         {

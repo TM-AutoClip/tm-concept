@@ -27,7 +27,7 @@ namespace TMConcept.Core.Concepts;
 /// 20 Nov 2026 (the developer: "get the scenes from the prompt as JSON so they can be checked"): a generated concept's answer gives its scenes
 /// as a list (<see cref="SceneSchema"/>); the scene count comes from the target length (<see cref="ConceptSceneCheck.Target"/>) and is stated in
 /// the fixed part (it depends on the profile only, so the cache holds). The count stays in the prompt, never in the schema (no minItems:
-/// Anthropic's structured outputs accept no minItems other than 0 or 1); <see cref="ConceptSceneCheck"/> checks it in code and a concept that
+/// Anthropic's structured outputs accept no minItems other than 0 or 1); <see cref="Scenes.ISceneFormat.Check"/> checks it in code and a concept that
 /// fails gets one repair request (<see cref="BuildRepair"/>). An AI edit keeps its free text (<see cref="Schema"/>): the user's placeholders
 /// stay where they stand in it.
 /// </summary>
@@ -66,7 +66,7 @@ public static partial class ConceptPromptBuilder
 
     /// <summary>
     /// The user part of the one repair request of a concept batch (Prompts/&lt;lang&gt;/concept-repair.txt; the system part is the batch's own,
-    /// so the cache is read): every concept that failed <see cref="ConceptSceneCheck"/> with its concrete findings ("3 scenes, at least 5
+    /// so the cache is read): every concept that failed <see cref="Scenes.ISceneFormat.Check"/> with its concrete findings ("3 scenes, at least 5
     /// needed; scene 2 has an empty on-screen line") and its current text as data, and the answer format of the batch. A documents run
     /// (<paramref name="grounding"/>) gets the batch's documents and passages again with the rule to use only their facts and "kaynaklar" in
     /// the format: they are in the batch's user part, which the repair does not repeat, and a concept split into more scenes must not be padded

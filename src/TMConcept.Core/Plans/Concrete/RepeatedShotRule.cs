@@ -8,6 +8,9 @@ namespace TMConcept.Core.Plans;
 public sealed class RepeatedShotRule : PlanRuleBase
 {
     /// <inheritdoc />
+    public override int Order => 20;
+
+    /// <inheritdoc />
     protected override IEnumerable<string> Find(IReadOnlyList<PlanItem> items, PlanCheck check)
     {
         Shot? last = null;

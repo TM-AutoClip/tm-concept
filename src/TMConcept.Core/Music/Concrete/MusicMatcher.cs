@@ -12,10 +12,11 @@ namespace TMConcept.Core.Music;
 public static class MusicMatcher
 {
     /// <summary>The best track of <paramref name="tracks"/>; <c>null</c> when there is none.</summary>
-    public static MusicChoice? Choose(IReadOnlyList<MusicTrack> tracks, IEnumerable<MusicHint?> hints, NarrationTempo tempo)
+    public static MusicChoice? Choose(IReadOnlyList<MusicTrack> tracks, IEnumerable<MusicHint?> hints, ITempoProfile tempo)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         ArgumentNullException.ThrowIfNull(hints);
+        ArgumentNullException.ThrowIfNull(tempo);
         if (tracks.Count == 0)
         {
             return null;
@@ -24,8 +25,8 @@ public static class MusicMatcher
         var given = hints.OfType<MusicHint>().ToList();
         var moods = Count(given.Select(h => h.Mood), MusicTags.Moods);
         var style = Count(given.Select(h => h.Style), MusicTags.Styles).FirstOrDefault() ?? string.Empty;
-        var pace = Count(given.Select(h => h.Tempo), MusicTags.Tempos).FirstOrDefault() ?? TempoOf(tempo);
-        var mood = moods.FirstOrDefault() ?? (tempo == NarrationTempo.Relaxed ? "calm" : "uplifting");
+        var pace = Count(given.Select(h => h.Tempo), MusicTags.Tempos).FirstOrDefault() ?? tempo.MusicTag;
+        var mood = moods.FirstOrDefault() ?? tempo.DefaultMood;
         var nearest = style.Length > 0 && !tracks.Any(t => t.Styles.Contains(style, StringComparer.Ordinal));
         return tracks
             .Select(t => new MusicChoice(t, Score(t, mood, moods, style, pace), nearest))
@@ -40,14 +41,6 @@ public static class MusicMatcher
         <= 0 => string.Empty,
         < MusicTags.SlowBelowBpm => MusicTags.Slow,
         > MusicTags.FastAboveBpm => MusicTags.Fast,
-        _ => MusicTags.Medium,
-    };
-
-    /// <summary>The tempo word of a narration tempo.</summary>
-    public static string TempoOf(NarrationTempo tempo) => tempo switch
-    {
-        NarrationTempo.Tight => MusicTags.Fast,
-        NarrationTempo.Relaxed => MusicTags.Slow,
         _ => MusicTags.Medium,
     };
 

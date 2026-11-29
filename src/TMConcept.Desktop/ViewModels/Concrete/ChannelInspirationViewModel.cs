@@ -430,8 +430,8 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
             return;
         }
 
-        var suggestion = ReferenceTempoMapper.Suggest(tempo);
-        TemplateSummary = _text.Format("inspire.template.summary", _text["style.tempo." + suggestion.Tempo.ToString().ToLowerInvariant()],
+        var suggested = _services.Templates.TempoOf(tempo);
+        TemplateSummary = _text.Format("inspire.template.summary", _text["style.tempo." + suggested.ToString().ToLowerInvariant()],
             tempo.CutsPer10Seconds.ToString("0.#", _text.Culture), Math.Round(tempo.CameraShare * 100).ToString("0", _text.Culture));
         bool room;
         try
@@ -486,7 +486,7 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
         var name = TemplateName.Trim().Length > 0 ? TemplateName.Trim() : Cut(_text.Format("inspire.template.name", Name.Trim()), Core.Styles.VideoStyleLimits.NameMax);
         try
         {
-            var outcome = await _services.Templates.CreateAsync(ChannelTemplateCreator.Draft(name, tempo, _services.Clock.GetUtcNow()), CancellationToken.None)
+            var outcome = await _services.Templates.CreateAsync(_services.Templates.Draft(name, tempo, _services.Clock.GetUtcNow()), CancellationToken.None)
                 .ConfigureAwait(true);
             if (outcome == ChannelTemplateOutcome.LimitReached)
             {

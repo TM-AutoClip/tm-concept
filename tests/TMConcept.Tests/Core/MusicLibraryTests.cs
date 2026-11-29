@@ -80,16 +80,16 @@ public sealed class MusicLibraryTests
         ];
         MusicHint Hint(string mood, string style, string tempo) => new() { Mood = mood, Style = style, Tempo = tempo };
 
-        var epic = MusicMatcher.Choose(tracks, [Hint("epic", "orchestral", "fast"), Hint("action", "orchestral", "fast"), null], NarrationTempo.Natural)
+        var epic = MusicMatcher.Choose(tracks, [Hint("epic", "orchestral", "fast"), Hint("action", "orchestral", "fast"), null], Styled.Tempos.Of(NarrationTempo.Natural))
             .ShouldNotBeNull();
         epic.Track.Id.ShouldBe("b-epic");
         epic.Nearest.ShouldBeFalse();
 
-        MusicMatcher.Choose(tracks, [Hint("mysterious", "world", "slow")], NarrationTempo.Natural)!.Track.Id.ShouldBe("c-mystery");
+        MusicMatcher.Choose(tracks, [Hint("mysterious", "world", "slow")], Styled.Tempos.Of(NarrationTempo.Natural))!.Track.Id.ShouldBe("c-mystery");
 
         // Without hints the narration tempo decides: relaxed = slow and calm.
-        MusicMatcher.Choose(tracks, [], NarrationTempo.Relaxed)!.Track.Id.ShouldBe("a-calm");
-        MusicMatcher.Choose([], [Hint("calm", "", "")], NarrationTempo.Natural).ShouldBeNull();
+        MusicMatcher.Choose(tracks, [], Styled.Tempos.Of(NarrationTempo.Relaxed))!.Track.Id.ShouldBe("a-calm");
+        MusicMatcher.Choose([], [Hint("calm", "", "")], Styled.Tempos.Of(NarrationTempo.Natural)).ShouldBeNull();
     }
 
     [Fact]
@@ -101,13 +101,13 @@ public sealed class MusicLibraryTests
         ];
 
         // Orchestral: its nearest style is cinematic.
-        var choice = MusicMatcher.Choose(tracks, [new MusicHint { Mood = "uplifting", Style = "orchestral", Tempo = "medium" }], NarrationTempo.Natural)
+        var choice = MusicMatcher.Choose(tracks, [new MusicHint { Mood = "uplifting", Style = "orchestral", Tempo = "medium" }], Styled.Tempos.Of(NarrationTempo.Natural))
             .ShouldNotBeNull();
         choice.Track.Id.ShouldBe("b-cinematic");
         choice.Nearest.ShouldBeTrue();
 
         // Medieval: its nearest style is world (before acoustic).
-        MusicMatcher.Choose(tracks, [new MusicHint { Style = "medieval" }], NarrationTempo.Natural)!.Track.Id.ShouldBe("c-world");
+        MusicMatcher.Choose(tracks, [new MusicHint { Style = "medieval" }], Styled.Tempos.Of(NarrationTempo.Natural))!.Track.Id.ShouldBe("c-world");
         MusicMatcher.TempoOf(89).ShouldBe(MusicTags.Slow);
         MusicMatcher.TempoOf(126).ShouldBe(MusicTags.Fast);
         MusicMatcher.TempoOf(110).ShouldBe(MusicTags.Medium);
@@ -194,7 +194,7 @@ public sealed class MusicLibraryTests
         var grid = new BeatGrid(120, 0);
         int[] frames = [100, 120, 110, 90];
 
-        var natural = BeatAligner.Align(frames, [20, 20, 20, 0], 30, 0, grid, BeatAligner.Tolerance(NarrationTempo.Natural), 0, 3);
+        var natural = BeatAligner.Align(frames, [20, 20, 20, 0], 30, 0, grid, Styled.Tempos.Of(NarrationTempo.Natural).BeatTolerance, 0, 3);
         var starts = natural.Take(3).Select((_, i) => natural.Take(i + 1).Sum()).ToList();
         starts.ShouldAllBe(s => s % 15 == 0, string.Join(",", starts));
         natural.Sum().ShouldBe(frames.Sum() + (starts[^1] - 330), "the last scene keeps its length");
@@ -206,13 +206,13 @@ public sealed class MusicLibraryTests
 
         // 90 bpm (a beat every 20 frames): tight allows 0.12 s = 3 frames, so a change 5 frames from a beat stays; natural moves it.
         var slow = new BeatGrid(90, 0);
-        BeatAligner.Align([105, 50], [20, 0], 30, 0, slow, BeatAligner.Tolerance(NarrationTempo.Tight), 0, 1).ShouldBe([105, 50]);
-        BeatAligner.Align([105, 50], [20, 0], 30, 0, slow, BeatAligner.Tolerance(NarrationTempo.Natural), 0, 1).ShouldBe([100, 50]);
+        BeatAligner.Align([105, 50], [20, 0], 30, 0, slow, Styled.Tempos.Of(NarrationTempo.Tight).BeatTolerance, 0, 1).ShouldBe([105, 50]);
+        BeatAligner.Align([105, 50], [20, 0], 30, 0, slow, Styled.Tempos.Of(NarrationTempo.Natural).BeatTolerance, 0, 1).ShouldBe([100, 50]);
 
         // Outside the music's scenes nothing moves.
         BeatAligner.Align(frames, [20, 20, 20, 0], 30, 0, grid, 0.25, 2, 3).Take(2).ShouldBe([100, 120]);
-        BeatAligner.Tolerance(NarrationTempo.Tight).ShouldBeLessThan(BeatAligner.Tolerance(NarrationTempo.Natural));
-        BeatAligner.Tolerance(NarrationTempo.Natural).ShouldBeLessThan(BeatAligner.Tolerance(NarrationTempo.Relaxed));
+        Styled.Tempos.Of(NarrationTempo.Tight).BeatTolerance.ShouldBeLessThan(Styled.Tempos.Of(NarrationTempo.Natural).BeatTolerance);
+        Styled.Tempos.Of(NarrationTempo.Natural).BeatTolerance.ShouldBeLessThan(Styled.Tempos.Of(NarrationTempo.Relaxed).BeatTolerance);
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class MusicLibraryTests
     [Fact]
     public void TheSceneSaysItsMusicOnlyWithTheAppsWords()
     {
-        var plans = PlanReader.Read("""
+        var plans = Styled.PlanReader.Read("""
             {"scenes": [
               {"scene": 1, "base": "title", "music": {"mood": "Epic", "style": "orchestral", "tempo": "fast", "start": true, "end": false, "transition": "fade"}},
               {"scene": 2, "base": "title", "music": {"mood": "angry", "style": "dubstep", "tempo": "", "start": false, "end": true, "transition": "swoosh"}},
@@ -261,10 +261,10 @@ public sealed class MusicLibraryTests
         plans[1].Plan.Music!.End.ShouldBeTrue();
         plans[2].Plan.Music.ShouldBeNull("nothing usable");
 
-        PlanPromptBuilder.Schema().ToJsonString().ShouldNotContain("music", Case.Insensitive);
-        PlanPromptBuilder.Schema(music: true).ToJsonString().ShouldContain("\"music\"");
-        PlanPromptBuilder.System(MotionIntensity.Normal).ShouldNotContain("Music:");
-        PlanPromptBuilder.System(MotionIntensity.Normal, music: true).ShouldContain("orchestral");
+        Styled.PlanPrompt.Schema().ToJsonString().ShouldNotContain("music", Case.Insensitive);
+        Styled.PlanPrompt.Schema(music: true).ToJsonString().ShouldContain("\"music\"");
+        Styled.PlanSystem(MotionIntensity.Normal).ShouldNotContain("Music:");
+        Styled.PlanSystem(MotionIntensity.Normal, music: true).ShouldContain("orchestral");
     }
 
     [Fact]

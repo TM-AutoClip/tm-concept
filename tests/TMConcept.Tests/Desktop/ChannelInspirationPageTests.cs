@@ -84,7 +84,7 @@ public sealed class ChannelInspirationPageTests
         h.Get<AppSession>().Profile!.Id.ShouldBe(made.Id);
         var style = (await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).Single();
         style.Name.ShouldBe(text.Format("inspire.template.name", "Tarih Kutusu"));
-        style.Production.Tempo.ShouldBe(TMConcept.Core.References.ReferenceTempoMapper.NearestTempo(4), "the template takes the channel's tempo");
+        style.Production.Tempo.ShouldBe(Styled.References.NearestTempo(4), "the template takes the channel's tempo");
         activity.Entries.ShouldContain(e => e.Level == ActivityLevel.Info);
 
         model.Dispose();

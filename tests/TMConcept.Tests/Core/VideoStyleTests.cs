@@ -193,9 +193,9 @@ public sealed class VideoStyleTests
         var template = new VideoStyle { Name = "T", Production = { Tempo = TMConcept.Core.Speech.NarrationTempo.Relaxed } };
         var settings = Styled.Of(template, reference: reference);
 
-        settings.Tempo.ShouldBe(TMConcept.Core.References.ReferenceTempoMapper.Suggest(reference).Tempo);
+        Styled.Tempos.Of(settings).Kind.ShouldBe(Styled.References.Suggest(reference).Tempo);
         settings.Template.Production.Tempo.ShouldBe(TMConcept.Core.Speech.NarrationTempo.Relaxed);
-        Styled.Of(template).Tempo.ShouldBe(TMConcept.Core.Speech.NarrationTempo.Relaxed, "without a reference the template's tempo");
+        Styled.Tempos.Of(Styled.Of(template)).Kind.ShouldBe(TMConcept.Core.Speech.NarrationTempo.Relaxed, "without a reference the template's tempo");
     }
 
     [Fact]

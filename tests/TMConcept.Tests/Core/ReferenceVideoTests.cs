@@ -256,7 +256,7 @@ public sealed class ReferenceVideoTests
     [InlineData(1.8, NarrationTempo.Relaxed)]
     [InlineData(0, NarrationTempo.Relaxed)]
     public void TheNearestTempoIsChosenOnALogScale(double cuts, NarrationTempo expected) =>
-        ReferenceTempoMapper.NearestTempo(cuts).ShouldBe(expected);
+        Styled.References.NearestTempo(cuts).ShouldBe(expected);
 
     [Fact]
     public void AProfileBecomesTheTemplatesTempoTargetsEaseEnergyAndPalette()
@@ -266,7 +266,7 @@ public sealed class ReferenceVideoTests
             CutsPer10Seconds = 9.3, CameraShare = 0.97, Ease = EaseShape.Out, LabL = 72, Palette = ["#808080", "#D03020", "#203040"], Peaks = [0.2, 0.8],
         };
 
-        var suggestion = ReferenceTempoMapper.Suggest(profile);
+        var suggestion = Styled.References.Suggest(profile);
 
         suggestion.Tempo.ShouldBe(NarrationTempo.Tight);
         suggestion.Energy.ShouldBe(TransitionEnergy.High);
@@ -281,19 +281,19 @@ public sealed class ReferenceVideoTests
         palette.Light.ShouldBeTrue("a bright reference");
         PaletteDesigner.Check(palette).Errors.ShouldBeEmpty();
 
-        ReferenceTempoMapper.Suggest(new ReferenceTempoProfile()).Palette.ShouldBeNull("no colour measured");
+        Styled.References.Suggest(new ReferenceTempoProfile()).Palette.ShouldBeNull("no colour measured");
         foreach (var shape in Enum.GetValues<EaseShape>())
         {
             foreach (var tempo in Enum.GetValues<NarrationTempo>())
             {
-                PlanEases.All.ShouldContain(ReferenceTempoMapper.Ease(shape, tempo));
+                PlanEases.All.ShouldContain(Styled.References.Ease(shape, Styled.Tempos.Of(tempo)));
             }
         }
 
-        ReferenceTempoMapper.Target(Styled.Of()).ShouldBeNull("a template without a reference keeps the tempo's targets");
+        Styled.References.Target(Styled.Of()).ShouldBeNull("a template without a reference keeps the tempo's targets");
         var style = Styled.Of(new VideoStyle { Production = { Tempo = NarrationTempo.Relaxed } }, reference: profile);
-        style.Tempo.ShouldBe(ReferenceTempoMapper.Suggest(profile).Tempo, "a reference sets the video's tempo, the template's own is not used");
-        ReferenceTempoMapper.Target(style).ShouldNotBeNull().Eases.ShouldBe(ReferenceTempoMapper.Target(profile, style.Tempo).Eases,
+        Styled.Tempos.Of(style).Kind.ShouldBe(Styled.References.Suggest(profile).Tempo, "a reference sets the video's tempo, the template's own is not used");
+        Styled.References.Target(style).ShouldNotBeNull().Eases.ShouldBe(Styled.References.Target(profile, Styled.Tempos.Of(style)).Eases,
             "the eases follow the video's tempo");
     }
 
@@ -301,24 +301,24 @@ public sealed class ReferenceVideoTests
     public void ThePeaksBecomeEmphasisMomentsByScene()
     {
         var profile = new ReferenceTempoProfile { Peaks = [0.1, 0.12, 0.55, 0.95] };
-        var moments = ReferenceTempoMapper.Moments(profile, [10, 10, 10, 10]);
+        var moments = Styled.References.Moments(profile, [10, 10, 10, 10]);
         moments.Select(m => m.Scene).ShouldBe([1, 3, 4], "two peaks in scene 1 are one moment");
-        ReferenceTempoMapper.Moments(null, [10]).ShouldBeEmpty();
+        Styled.References.Moments(null, [10]).ShouldBeEmpty();
 
         var style = Styled.Of(new VideoStyle(), reference: new ReferenceTempoProfile { Peaks = [0.55], CameraDirection = CameraDirection.Left, CutsPer10Seconds = 5 });
         var scenes = new[] { Scene(1, 10), Scene(2, 10) };
-        var user = PlanPromptBuilder.User("T", "en", style, scenes);
+        var user = Styled.PlanPrompt.User("T", "en", style, scenes);
         user.ShouldContain("Reference video:");
         user.ShouldContain("scene 2 (at 55% of the video)");
         user.ShouldContain("mostly moves left");
-        PlanPromptBuilder.User("T", "en", Styled.Of(), scenes).ShouldNotContain("Reference video");
-        PlanPromptBuilder.User("T", "en", style, [Scene(5, 10)]).Contains("Emphasis", StringComparison.Ordinal)
+        Styled.PlanPrompt.User("T", "en", Styled.Of(), scenes).ShouldNotContain("Reference video");
+        Styled.PlanPrompt.User("T", "en", style, [Scene(5, 10)]).Contains("Emphasis", StringComparison.Ordinal)
             .ShouldBeFalse("a single scene asked again has no place in the whole");
 
-        var system = PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Natural, [], false, ReferenceTempoMapper.Target(style));
+        var system = Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, [], false, Styled.References.Target(style));
         system.ShouldContain("measured from a reference video");
         system.ShouldContain("about 5 times every 10 seconds");
-        PlanPromptBuilder.System(MotionIntensity.Normal).ShouldNotContain("reference");
+        Styled.PlanSystem(MotionIntensity.Normal).ShouldNotContain("reference");
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public sealed class ReferenceVideoTests
         // 30 s, natural tempo: without a reference nothing is checked.
         var scenes = Enumerable.Range(1, 3).Select(n => new PlanScene(n, 10, "v", [.. Enumerable.Range(0, 6).Select(i => "Sentence " + i)], string.Empty)).ToList();
         var few = Enumerable.Range(1, 3).Select(n => Item(n, beats: 1)).ToList();
-        var check = new PlanCheck(scenes, [false, false, false], true);
+        var check = Styled.Check(scenes, [false, false, false], true);
         new TempoTargetRule().Problems(few, check).ShouldBeEmpty();
 
         var fast = new TempoTarget(5, 0.6, ["power2.inOut"], Checked: true);
@@ -337,7 +337,7 @@ public sealed class ReferenceVideoTests
         var slow = new TempoTarget(1, 0.2, ["sine.inOut"], Checked: true);
         var many = Enumerable.Range(1, 3).Select(n => Item(n, beats: 6)).ToList();
         new TempoTargetRule().Problems(many, check with { Target = slow }).ShouldContain(f => f.Contains("leave more sentences without a beat", StringComparison.Ordinal));
-        new TempoTargetRule().Problems(many, check with { Target = slow, Tempo = NarrationTempo.Relaxed, Motion = MotionIntensity.Lively })
+        new TempoTargetRule().Problems(many, check with { Target = slow, Tempo = Styled.Tempos.Of(NarrationTempo.Relaxed), Motion = Styled.Motions.Of(MotionIntensity.Lively) })
             .ShouldBeEmpty("a lively motion still wins over a relaxed tempo");
     }
 

@@ -7,6 +7,9 @@ namespace TMConcept.Core.Plans;
 public sealed class BackgroundShareRule : PlanRuleBase
 {
     /// <inheritdoc />
+    public override int Order => 10;
+
+    /// <inheritdoc />
     protected override IEnumerable<string> Find(IReadOnlyList<PlanItem> items, PlanCheck check)
     {
         var total = check.Scenes.Sum(s => Math.Max(0, s.Seconds));

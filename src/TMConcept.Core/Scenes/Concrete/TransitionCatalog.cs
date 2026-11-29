@@ -3,19 +3,12 @@ using TMConcept.Core.Speech;
 namespace TMConcept.Core.Scenes;
 
 /// <summary>
-/// Reads the drawer's transition catalog (F1, 0.1.42, <see cref="SceneTransitions.Catalog"/>): the energy of a tempo, the names allowed at an
+/// Reads the drawer's transition catalog (F1, 0.1.42, <see cref="SceneTransitions.Catalog"/>; the energy of a tempo is the tempo's own,
+/// <see cref="ITempoProfile.Energy"/>, S6): the names allowed at an
 /// energy, what a name means, how long it lasts and the default of an energy or a drawing style's transition family.
 /// </summary>
 public static class TransitionCatalog
 {
-    /// <summary>The energy of a narration tempo: relaxed = calm, natural = medium, tight = high (an unknown value reads as medium).</summary>
-    public static TransitionEnergy EnergyOf(NarrationTempo tempo) => tempo switch
-    {
-        NarrationTempo.Relaxed => TransitionEnergy.Calm,
-        NarrationTempo.Tight => TransitionEnergy.High,
-        _ => TransitionEnergy.Medium,
-    };
-
     /// <summary>
     /// Every full name allowed at <paramref name="energy"/> for a video without a style family, in catalog order (a directional one once per
     /// direction; the style-only families, <see cref="TransitionDefinition.StyleOnly"/>, are left out).

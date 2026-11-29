@@ -22,7 +22,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// search) are acted on. A storage error is shown and logged, never a crash.
 /// </summary>
 public sealed partial class TrashViewModel(AppSession session, IConceptStore concepts, IConfirmDialog confirm, ConceptEvents events, IActivityLog activity,
-    BackupService backup, Core.Deletion.ConceptDeletion deletion, Localizer text, ILogger<TrashViewModel> logger) : PageViewModelBase
+    BackupService backup, Core.Deletion.ConceptDeletion deletion, Localizer text, Core.Scenes.ISceneFormat format, ILogger<TrashViewModel> logger)
+    : PageViewModelBase
 {
     private readonly List<ConceptCardViewModel> _all = [];
     private bool _attached;
@@ -229,7 +230,7 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
         var cards = _all.ToDictionary(c => c.Id);
         var selected = Selected?.Id;
         _all.Clear();
-        _all.AddRange(list.Select(c => cards.TryGetValue(c.Id, out var card) ? card : new ConceptCardViewModel(c, text)));
+        _all.AddRange(list.Select(c => cards.TryGetValue(c.Id, out var card) ? card : new ConceptCardViewModel(c, text, format)));
 
         Badge = _all.Count == 0 ? string.Empty : _all.Count.ToString(CultureInfo.InvariantCulture);
         Header = text.Format("trash.header", _all.Count);

@@ -34,7 +34,7 @@ public sealed class ReferenceVideoPageTests
         var text = h.Get<Localizer>();
         var measurer = new FakeMeasurer { Result = Fast };
         var activity = new Lines();
-        var reference = new ReferenceVideoViewModel(measurer, new Files("C:/videos/clip.mp4"), new Tools(_ => Task.FromResult(true)), activity, text, null);
+        var reference = new ReferenceVideoViewModel(measurer, Styled.References, new Files("C:/videos/clip.mp4"), new Tools(_ => Task.FromResult(true)), activity, text, null);
         reference.HasProfile.ShouldBeFalse();
         reference.RemoveCommand.CanExecute(null).ShouldBeFalse();
 
@@ -51,12 +51,12 @@ public sealed class ReferenceVideoPageTests
         var template = new VideoStyle { Name = "A", Production = { Tempo = NarrationTempo.Relaxed } };
         var video = Styled.Of(template, reference: reference.Profile);
         video.Reference.ShouldNotBeNull().CutsPer10Seconds.ShouldBe(6.3);
-        video.Tempo.ShouldBe(NarrationTempo.Tight, "6.3 cuts every 10 s is nearest to tight");
+        Styled.Tempos.Of(video).Kind.ShouldBe(NarrationTempo.Tight, "6.3 cuts every 10 s is nearest to tight");
         video.PaletteId.ShouldNotBe(VideoPalettes.CustomId, "the colours are the template's");
         template.Production.Tempo.ShouldBe(NarrationTempo.Relaxed);
 
         reference.RemoveCommand.Execute(null);
-        Styled.Of(template, reference: reference.Profile).Tempo.ShouldBe(NarrationTempo.Relaxed, "the template's own tempo");
+        Styled.Tempos.Of(Styled.Of(template, reference: reference.Profile)).Kind.ShouldBe(NarrationTempo.Relaxed, "the template's own tempo");
     }
 
     [AvaloniaFact]
@@ -66,7 +66,7 @@ public sealed class ReferenceVideoPageTests
         var text = h.Get<Localizer>();
         var measurer = new FakeMeasurer { Error = new ReferenceMeasureException("x") { Code = "download", Detail = "HTTP Error 403" } };
         var activity = new Lines();
-        var reference = new ReferenceVideoViewModel(measurer, new Files(null), new Tools(_ => Task.FromResult(true)), activity, text, Fast);
+        var reference = new ReferenceVideoViewModel(measurer, Styled.References, new Files(null), new Tools(_ => Task.FromResult(true)), activity, text, Fast);
         reference.HasProfile.ShouldBeTrue("the profile's reference is shown");
 
         reference.Address = "not an address";
@@ -100,7 +100,7 @@ public sealed class ReferenceVideoPageTests
         var measurer = new FakeMeasurer { Result = Fast };
         var activity = new Lines();
         var install = new TaskCompletionSource<bool>();
-        var reference = new ReferenceVideoViewModel(measurer, new Files("C:/videos/clip.mp4"), new Tools(_ => install.Task), activity, text, null);
+        var reference = new ReferenceVideoViewModel(measurer, Styled.References, new Files("C:/videos/clip.mp4"), new Tools(_ => install.Task), activity, text, null);
 
         var running = reference.MeasureFileCommand.ExecuteAsync(null);
         reference.Busy.ShouldBeTrue();

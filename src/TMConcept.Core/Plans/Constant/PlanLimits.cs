@@ -2,7 +2,7 @@ namespace TMConcept.Core.Plans;
 
 /// <summary>
 /// The numbers of the plan rules (F2, 0.1.41). The 40 % background share is the variety rule of ReelMimic's storyboard format (an idea, no
-/// code taken); the others repeat what the plan prompt already asks (<see cref="PlanPromptBuilder.System"/>), now checked by the code.
+/// code taken); the others repeat what the plan prompt already asks (<see cref="IPlanPrompt.System"/>), now checked by the code.
 /// </summary>
 public static class PlanLimits
 {

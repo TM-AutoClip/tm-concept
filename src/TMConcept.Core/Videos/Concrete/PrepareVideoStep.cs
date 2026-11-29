@@ -17,7 +17,7 @@ namespace TMConcept.Core.Videos;
 /// the background music copied and read, the template's spoken closing added to the last scene.
 /// </summary>
 public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver resolver, IEnumerable<IImageEngine> images, VideoAssembler assembler,
-    Styles.IStyleResolver styles, ILogger<PrepareVideoStep> logger) : IVideoStep
+    Styles.IStyleResolver styles, Scenes.ISceneFormat format, ILogger<PrepareVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 100;
@@ -87,7 +87,7 @@ public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver res
             options.Settings = shown;
         }
 
-        var split = SceneSplitter.Split(job.Concept.Content);
+        var split = format.Split(job.Concept.Content);
         if (split.Scenes.Count == 0 || split.Scenes.All(s => s.Narration.Length == 0))
         {
             throw new VideoException("The concept has no scenes: " + string.Join(" ", split.Problems)) { Code = "scenes" };

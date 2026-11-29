@@ -18,6 +18,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposable
 {
     private readonly IReferenceMeasurer _measurer;
+    private readonly IReferenceTempoMapper _references;
     private readonly Dialogs.IFilePicker _files;
     private readonly Components.IReferenceToolsInstaller _tools;
     private readonly IActivityLog _activity;
@@ -25,15 +26,17 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
     private CancellationTokenSource? _work;
 
     /// <summary>Shows <paramref name="profile"/> (the profile's reference, or null); made by <see cref="IMusicFormFactory"/>.</summary>
-    public ReferenceVideoViewModel(IReferenceMeasurer measurer, Dialogs.IFilePicker files, Components.IReferenceToolsInstaller tools, IActivityLog activity,
+    public ReferenceVideoViewModel(IReferenceMeasurer measurer, IReferenceTempoMapper references, Dialogs.IFilePicker files, Components.IReferenceToolsInstaller tools, IActivityLog activity,
         Localizer text, ReferenceTempoProfile? profile)
     {
         ArgumentNullException.ThrowIfNull(measurer);
+        ArgumentNullException.ThrowIfNull(references);
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(text);
         _measurer = measurer;
+        _references = references;
         _files = files;
         _tools = tools;
         _activity = activity;
@@ -65,7 +68,7 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
                 return string.Empty;
             }
 
-            var suggestion = ReferenceTempoMapper.Suggest(p);
+            var suggestion = _references.Suggest(p);
             var direction = p.CameraDirection == CameraDirection.None ? string.Empty
                 : _text.Format("styles.reference.direction", _text["styles.reference.direction." + p.CameraDirection.ToString().ToLowerInvariant()]);
             return _text.Format("styles.reference.tempo_line", p.CutsPer10Seconds.ToString("0.#", _text.Culture), p.AverageShotSeconds.ToString("0.#", _text.Culture),
@@ -221,7 +224,7 @@ public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposa
             var progress = new Progress<ReferenceProgress>(Show);
             var profile = await Task.Run(() => measure(progress, work.Token), work.Token).ConfigureAwait(true);
             Profile = profile;
-            var suggestion = ReferenceTempoMapper.Suggest(profile);
+            var suggestion = _references.Suggest(profile);
             Status = _text.Format("styles.reference.measured", _text["style.tempo." + suggestion.Tempo.ToString().ToLowerInvariant()]);
             _activity.Add(ActivityLevel.Info, _text.Format("styles.reference.measured_log", profile.CutsPer10Seconds.ToString("0.#", _text.Culture)));
         }

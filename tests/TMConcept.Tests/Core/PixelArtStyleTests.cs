@@ -97,39 +97,39 @@ public sealed class PixelArtStyleTests
         TransitionCatalog.Find("dissolve").ShouldNotBeNull().Definition.StyleOnly.ShouldBeTrue();
         TransitionCatalog.DefaultFamily(TransitionEnergy.High, Pixel).ShouldBe(SceneTransitions.Dissolve);
 
-        var natural = PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Natural, Pixel);
+        var natural = Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, Pixel);
         natural.ShouldContain("one of: dissolve, iris, blocks-left, blocks-right, blocks-up, blocks-down. This look uses only these");
-        PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Relaxed, Pixel).ShouldContain("one of: dissolve. This look uses only these");
-        var plain = PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Natural);
+        Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Relaxed, Pixel).ShouldContain("one of: dissolve. This look uses only these");
+        var plain = Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural);
         plain.ShouldNotContain("iris");
         plain.ShouldNotContain("blocks-");
         plain.ShouldNotContain(" dissolve,", Case.Sensitive, "blur-dissolve stays, the pixel dissolve is not offered");
-        PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Natural, DrawStyles.Of(DrawStyle.PaperCut).Families)
-            .ShouldBe(PlanPromptBuilder.System(MotionIntensity.Normal, NarrationTempo.Natural, SceneTransitions.Slide), "a single family reads as before");
+        Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, DrawStyles.Of(DrawStyle.PaperCut).Families)
+            .ShouldBe(Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, SceneTransitions.Slide), "a single family reads as before");
     }
 
     [Fact]
     public void TheMotionKeepsAPixelTransitionOnlyForPixelArt()
     {
         var pixel = Plans("", "blocks-right", "push-left", "iris");
-        PlanMotion.Apply(pixel, None(4), NarrationTempo.Natural, Pixel);
+        PlanMotion.Apply(pixel, None(4), Styled.Tempos.Of(NarrationTempo.Natural), Pixel);
         pixel.Select(p => p.Plan.Transition).ShouldBe(["", "blocks-right", SceneTransitions.Dissolve, SceneTransitions.Iris],
             "a transition of another family becomes the style's first");
         pixel[1].Plan.TransitionSeconds.ShouldBe(SceneTransitions.MediumSeconds);
 
         var calm = Plans("", "iris");
-        PlanMotion.Apply(calm, None(2), NarrationTempo.Relaxed, Pixel);
+        PlanMotion.Apply(calm, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Pixel);
         calm[1].Plan.Transition.ShouldBe(SceneTransitions.Dissolve, "an iris is not calm");
 
         var other = Plans("", "iris", "dissolve", "blocks-left");
-        PlanMotion.Apply(other, None(4), NarrationTempo.Natural, string.Empty);
+        PlanMotion.Apply(other, None(4), Styled.Tempos.Of(NarrationTempo.Natural), string.Empty);
         other.Skip(1).Select(p => p.Plan.Transition).ShouldAllBe(t => t == "slide-left", "a video without pixel art never gets a pixel transition");
     }
 
     [Fact]
     public void ChoosingPixelArtPutsItsRulesAndPitfallsIntoThePlanPrompt()
     {
-        var user = PlanPromptBuilder.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PixelArt), Scenes);
+        var user = Styled.PlanPrompt.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PixelArt), Scenes);
         user.ShouldContain("Look: " + DrawStyles.Of(DrawStyle.PixelArt).ImagePrompt);
         user.ShouldContain("Known pitfalls of this look");
         foreach (var pitfall in DrawStyles.Of(DrawStyle.PixelArt).Pitfalls)
@@ -139,7 +139,7 @@ public sealed class PixelArtStyleTests
 
         var look = VideoStylePrompt.Look(Styled.Of(new VideoStyle(), draw: DrawStyle.PixelArt));
         look.ShouldContain("Craft: Everything snaps to whole pixels");
-        PlanPromptBuilder.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Blueprint), Scenes).ShouldNotContain("blink");
+        Styled.PlanPrompt.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Blueprint), Scenes).ShouldNotContain("blink");
     }
 
     [Fact]
@@ -188,7 +188,9 @@ public sealed class PixelArtStyleTests
         }
 
         RenderPixelBuilder.Ramp("not a colour")[2].ShouldBe("#808080");
-        RenderPixelBuilder.For(Styled.Of(new VideoStyle(), draw: DrawStyle.Flat), new RenderColors(), 1920, 1080).ShouldBeNull();
+        var flat = Input(1920, 1080);
+        Styled.Render.Apply(flat, Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Flat));
+        flat.Style.ShouldNotBeNull().Pixel.ShouldBeNull("every style but pixel art has no pixel layer");
     }
 
     [Fact]

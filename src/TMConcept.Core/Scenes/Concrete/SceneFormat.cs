@@ -1,11 +1,14 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using TMConcept.Core.Markers;
+using TMConcept.Core.Concepts;
+using TMConcept.Core.Profiles;
 
 namespace TMConcept.Core.Scenes;
 
 /// <summary>
-/// Splits a concept's script into scenes locally (no model call). A line in square brackets — <c>[on screen: …]</c>,
+/// The scene format of a concept's script (a DI service since S6 of the code layout report, B20; before, the static <c>SceneSplitter</c> and
+/// the scene part of <c>ConceptSceneCheck</c>): splits a script into scenes locally (no model call) and checks them. A line in square brackets — <c>[on screen: …]</c>,
 /// <c>[ekranda: …]</c> or just <c>[…]</c> — starts a new scene and is its visual; the other lines until the next bracket line are its
 /// narration. Text before the first bracket line becomes a scene with an empty visual. Bracket text inside a sentence is removed from the
 /// narration (the model is told not to use brackets elsewhere). The placeholders of <see cref="MarkerCatalog"/> are not scenes: a pause or
@@ -13,29 +16,20 @@ namespace TMConcept.Core.Scenes;
 /// placeholder (<c>[sert geçiş]</c>, <c>[yumuşak geçiş]</c>) sets how a scene begins: the scene whose text it is in (its narration or its
 /// scene line), or, on a line of its own, the next scene (one on a line of its own after the last scene begins nothing and is ignored; it is
 /// not a problem, so the text can still be saved). The first scene has no transition. The script (with its placeholders) is cut where its
-/// spoken text reaches <see cref="MaxNarration"/>, like the narration, so voice and subtitles say the same.
+/// spoken text reaches <see cref="SceneLimits.MaxNarration"/>, like the narration, so voice and subtitles say the same.
 /// </summary>
-public static partial class SceneSplitter
+public sealed partial class SceneFormat : ISceneFormat
 {
-    /// <summary>Most scenes in one video.</summary>
-    public const int MaxScenes = 40;
-
-    /// <summary>Longest narration of one scene.</summary>
-    public const int MaxNarration = 2000;
-
-    /// <summary>Longest visual description.</summary>
-    public const int MaxVisual = 600;
-
-    /// <summary>Whether a line is only a scene description ("[on screen: …]" / "[ekranda: …]"), not only placeholders.</summary>
-    public static bool IsSceneLine(string? line)
+    /// <inheritdoc />
+    public bool IsSceneLine(string? line)
     {
         var text = (line ?? string.Empty).Trim();
         return text.Length > 0 && Bracket().IsMatch(text) && Bracket().Replace(text, string.Empty).Trim().Length == 0
             && Bracket().Matches(text).Any(m => MarkerText.Find(m.Value) is null);
     }
 
-    /// <summary>Splits.</summary>
-    public static SceneSplit Split(string? content)
+    /// <inheritdoc />
+    public SceneSplit Split(string? content)
     {
         var scenes = new List<Draft>();
         var transition = SceneTransitions.None;
@@ -54,7 +48,7 @@ public static partial class SceneSplitter
             if (bracketsOnly && visual is not null)
             {
                 // A scene line: a transition on it, or on a line of its own before it, is how it begins.
-                scenes.Add(new Draft(Cut(StripPrefix(visual.Groups[1].Value), MaxVisual)) { Transition = asked.Length > 0 ? asked : transition });
+                scenes.Add(new Draft(Cut(StripPrefix(visual.Groups[1].Value), SceneLimits.MaxVisual)) { Transition = asked.Length > 0 ? asked : transition });
                 transition = SceneTransitions.None;
                 continue;
             }
@@ -86,10 +80,10 @@ public static partial class SceneSplitter
         var problems = new List<string>();
         var result = scenes
             .Where(s => s.Visual.Length > 0 || s.Narration.Length > 0)
-            .Take(MaxScenes)
-            .Select((s, i) => new Scene(i + 1, s.Visual, Cut(s.Narration.ToString(), MaxNarration))
+            .Take(SceneLimits.MaxScenes)
+            .Select((s, i) => new Scene(i + 1, s.Visual, Cut(s.Narration.ToString(), SceneLimits.MaxNarration))
             {
-                Script = CutSpoken(s.Script.ToString(), MaxNarration),
+                Script = CutSpoken(s.Script.ToString(), SceneLimits.MaxNarration),
                 Transition = i == 0 ? SceneTransitions.None : s.Transition,
             })
             .ToList();
@@ -102,12 +96,41 @@ public static partial class SceneSplitter
             problems.Add("The script has no narration.");
         }
 
-        if (scenes.Count > MaxScenes)
+        if (scenes.Count > SceneLimits.MaxScenes)
         {
-            problems.Add($"The script has {scenes.Count} scenes; at most {MaxScenes} are used.");
+            problems.Add($"The script has {scenes.Count} scenes; at most {SceneLimits.MaxScenes} are used.");
         }
 
         return new SceneSplit(result, problems);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SceneProblem> Check(string? content, string language, int seconds)
+    {
+        var scenes = Split(content).Scenes;
+        var problems = new List<SceneProblem>();
+        var minimum = ConceptSceneCheck.Minimum(seconds);
+        if (scenes.Count < minimum)
+        {
+            problems.Add(new SceneProblem(SceneProblemKind.TooFew, 0, scenes.Count, minimum, ConceptSceneCheck.Target(seconds)));
+        }
+
+        var rate = OutputLanguages.Of(language).WordsPerSecond;
+        foreach (var scene in scenes)
+        {
+            if (scene.Visual.Trim().Length == 0)
+            {
+                problems.Add(new SceneProblem(SceneProblemKind.EmptyVisual, scene.Number, 0, 0));
+            }
+
+            var spoken = scene.Narration.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length / rate;
+            if (spoken > SceneTargets.MaxSceneSeconds)
+            {
+                problems.Add(new SceneProblem(SceneProblemKind.LongNarration, scene.Number, (int)Math.Round(spoken), (int)SceneTargets.MaxSceneSeconds));
+            }
+        }
+
+        return problems;
     }
 
     private static void Append(StringBuilder to, string text)

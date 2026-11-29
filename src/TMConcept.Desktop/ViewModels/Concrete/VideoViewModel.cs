@@ -48,6 +48,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
 {
     private const int ProducedMax = 30;
 
+    private readonly Core.Scenes.ISceneFormat _format;
     private readonly IVideoStepSet _steps;
     private readonly AppSession _session;
     private readonly IConceptStore _concepts;
@@ -90,8 +91,9 @@ public sealed partial class VideoViewModel : PageViewModelBase
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
         Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
         Core.Pronunciation.IPronunciationStore pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
-        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, ILogger<VideoViewModel> logger)
+        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, ILogger<VideoViewModel> logger)
     {
+        _format = format;
         _steps = steps;
         _session = session;
         _concepts = concepts;
@@ -743,7 +745,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     {
         if (value is not null && !_choosing && _queued.TryGetValue(value.Item.ConceptId, out var concept))
         {
-            _ = SafeAsync(() => ChooseAsync(new ConceptCardViewModel(concept, _text)));
+            _ = SafeAsync(() => ChooseAsync(new ConceptCardViewModel(concept, _text, _format)));
         }
     }
 
@@ -1285,7 +1287,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         {
             if (!cards.TryGetValue(c.Id, out var card))
             {
-                return new ConceptCardViewModel(c, _text);
+                return new ConceptCardViewModel(c, _text, _format);
             }
 
             card.Concept.Status = c.Status;

@@ -86,6 +86,33 @@ public static class DesktopServices
         services.AddSingleton<Core.Media.IMediaTools, Engines.Media.FfmpegMedia>();
         services.AddSingleton<Core.Media.IMotionFrames, Engines.Media.FfmpegMotionFrames>();
         services.AddSingleton<Core.Media.IPlanSheet, Engines.Media.FfmpegPlanSheet>();
+        // S6 (code layout report, B20 + B16): the scene format, the plan rules and the plan prompt's parts from DI, the tempos and motions as
+        // one class each (a new rule, prompt part, tempo or motion is a new registration here).
+        services.AddSingleton<Core.Scenes.ISceneFormat, Core.Scenes.SceneFormat>();
+        services.AddSingleton<Concepts.ISceneWarnings, Concepts.SceneWarnings>();
+        services.AddSingleton<Core.Speech.ITempoProfile, Core.Speech.TightTempo>();
+        services.AddSingleton<Core.Speech.ITempoProfile, Core.Speech.NaturalTempo>();
+        services.AddSingleton<Core.Speech.ITempoProfile, Core.Speech.RelaxedTempo>();
+        services.AddSingleton<Core.Speech.ITempoCatalog, Core.Speech.TempoCatalog>();
+        services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.CalmMotion>();
+        services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.NormalMotion>();
+        services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.LivelyMotion>();
+        services.AddSingleton<Core.Styles.IMotionCatalog, Core.Styles.MotionCatalog>();
+        services.AddSingleton<Core.References.IReferenceTempoMapper, Core.References.ReferenceTempoMapper>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.BackgroundShareRule>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.RepeatedShotRule>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.BeatsPerSentenceRule>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.LabelWordsRule>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.SubtitleAreaRule>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.ActionPointsRule>();
+        services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.TempoTargetRule>();
+        services.AddSingleton<Core.Plans.IPlanReader, Core.Plans.PlanReader>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanBasicsSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMotionSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanPaceSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMusicSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanFormatSection>();
+        services.AddSingleton<Core.Plans.IPlanPrompt, Core.Plans.PlanPrompt>();
         services.AddSingleton<Core.Plans.ScenePlanner>();
 
         // 0.1.45 (C4, F7, F8, S6): the ready music library (a component, downloaded after a confirmation), the music analysis with the app's
@@ -171,6 +198,8 @@ public static class DesktopServices
         services.AddSingleton<Core.Styles.IVideoSettingsProvider, Core.Styles.VideoSettingsProvider>();
         // The services that turn a video's settings into its tokens, prompt, code check and overlay (S1: no longer static with the resolver as
         // a parameter).
+        services.AddSingleton<Core.Render.IRenderStyleContributor, Core.Render.FinishLayerContributor>();
+        services.AddSingleton<Core.Render.IRenderStyleContributor, Core.Render.PixelLayerContributor>();
         services.AddSingleton<Core.Render.IRenderStyleBuilder, Core.Render.RenderStyleBuilder>();
         services.AddSingleton<Core.Videos.IVideoStylePrompt, Core.Videos.VideoStylePrompt>();
         services.AddSingleton<Core.Videos.IVideoCodePrompt, Core.Videos.VideoCodePrompt>();
@@ -198,6 +227,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.IVideoQueueRunner, Core.Videos.VideoQueueRunner>();
         services.AddSingleton<Core.Videos.SceneNarrator>();
         services.AddSingleton<Core.Videos.VideoRemaker>();
+        services.AddSingleton<Core.Videos.IScenePlanUpdater, Core.Videos.ScenePlanUpdater>();
         services.AddSingleton<Core.Videos.SceneFixer>();
         services.AddSingleton<Core.Videos.IVideoCodeCost, Core.Videos.VideoCodeCost>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.CodeCallCostLine>();

@@ -12,11 +12,56 @@ namespace TMConcept.Tests;
 /// </summary>
 internal static class Styled
 {
+    /// <summary>The narration tempos (S6), as DI makes them.</summary>
+    public static TMConcept.Core.Speech.ITempoCatalog Tempos { get; } =
+        new TMConcept.Core.Speech.TempoCatalog([new TMConcept.Core.Speech.TightTempo(), new TMConcept.Core.Speech.NaturalTempo(), new TMConcept.Core.Speech.RelaxedTempo()]);
+
+    /// <summary>The motion intensities (S6), as DI makes them.</summary>
+    public static IMotionCatalog Motions { get; } = new MotionCatalog([new CalmMotion(), new NormalMotion(), new LivelyMotion()]);
+
+    /// <summary>What a reference video means for a template and a plan.</summary>
+    public static TMConcept.Core.References.IReferenceTempoMapper References { get; } = new TMConcept.Core.References.ReferenceTempoMapper(Tempos);
+
+    /// <summary>The scene format of a concept's script (S6).</summary>
+    public static TMConcept.Core.Scenes.ISceneFormat SceneFormat { get; } = new TMConcept.Core.Scenes.SceneFormat();
+
+    /// <summary>The plan rules in the app's order (S6: from DI).</summary>
+    public static IReadOnlyList<TMConcept.Core.Plans.IPlanRule> PlanRules { get; } =
+    [
+        new TMConcept.Core.Plans.TempoTargetRule(), new TMConcept.Core.Plans.BackgroundShareRule(), new TMConcept.Core.Plans.RepeatedShotRule(),
+        new TMConcept.Core.Plans.BeatsPerSentenceRule(), new TMConcept.Core.Plans.LabelWordsRule(), new TMConcept.Core.Plans.SubtitleAreaRule(),
+        new TMConcept.Core.Plans.ActionPointsRule(),
+    ];
+
+    /// <summary>The plan reader with every rule.</summary>
+    public static TMConcept.Core.Plans.IPlanReader PlanReader { get; } = new TMConcept.Core.Plans.PlanReader(PlanRules);
+
+    /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
+    public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
+        [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
+            new TMConcept.Core.Plans.PlanPaceSection(), new TMConcept.Core.Plans.PlanMusicSection()], Tempos, Motions, References);
+
+    /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
+    public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
+        string styleFamily = "", bool music = false) =>
+        PlanSystem(motion, tempo, string.IsNullOrEmpty(styleFamily) ? [] : [styleFamily], music);
+
+    /// <summary>The same for a style with several transition families and a reference video's targets.</summary>
+    public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo, IReadOnlyList<string> styleFamilies, bool music = false,
+        TMConcept.Core.Speech.TempoTarget? target = null) =>
+        PlanPrompt.System(new TMConcept.Core.Plans.PlanPromptContext(Motions.Of(motion), Tempos.Of(tempo), styleFamilies, music, target));
+
+    /// <summary>What the plan rules check, with a tempo and a motion (natural and normal when not given).</summary>
+    public static TMConcept.Core.Plans.PlanCheck Check(IReadOnlyList<TMConcept.Core.Plans.PlanScene> scenes, IReadOnlyList<bool> pictures, bool subtitles,
+        TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo, MotionIntensity motion = MotionIntensity.Normal,
+        TMConcept.Core.Speech.TempoTarget? target = null) =>
+        new(scenes, pictures, subtitles, Tempos.Of(tempo), Motions.Of(motion), target);
+
     /// <summary>The resolver every video uses.</summary>
-    public static IStyleResolver Resolver { get; } = new StyleResolver();
+    public static IStyleResolver Resolver { get; } = new StyleResolver(Tempos);
 
     /// <summary>The render tokens of a video's settings.</summary>
-    public static IRenderStyleBuilder Render { get; } = new RenderStyleBuilder(Resolver);
+    public static IRenderStyleBuilder Render { get; } = new RenderStyleBuilder(Resolver, Motions, [new PixelLayerContributor(), new FinishLayerContributor()]);
 
     /// <summary>The overlay the app draws.</summary>
     public static IStyleOverlay Overlay { get; } = new StyleOverlay(Resolver);
@@ -25,7 +70,7 @@ internal static class Styled
     public static IVideoStyleCheck StyleCheck { get; } = new VideoStyleCheck(Resolver);
 
     /// <summary>The template block of the code prompt.</summary>
-    public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render);
+    public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions);
 
     /// <summary>The code model's system text.</summary>
     public static IVideoCodePrompt CodePrompt { get; } = new VideoCodePrompt(StylePrompt);
@@ -55,7 +100,7 @@ internal static class Styled
             lines.Add(new MusicCostLine(music));
         }
 
-        return new VideoCostEstimator(costs, Resolver, code, lines);
+        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions);
     }
 
     /// <summary>The music checks.</summary>

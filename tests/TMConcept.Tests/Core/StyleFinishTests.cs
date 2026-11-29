@@ -40,7 +40,7 @@ public sealed class StyleFinishTests
     [Fact]
     public void ThePlanPromptListsTheChosenStylesPitfallsOnly()
     {
-        var terminal = PlanPromptBuilder.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Terminal), Scenes);
+        var terminal = Styled.PlanPrompt.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Terminal), Scenes);
         terminal.ShouldContain("Known pitfalls of this look");
         foreach (var pitfall in DrawStyles.Of(DrawStyle.Terminal).Pitfalls)
         {
@@ -52,9 +52,9 @@ public sealed class StyleFinishTests
             terminal.ShouldNotContain(pitfall);
         }
 
-        PlanPromptBuilder.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Auto), Scenes).ShouldNotContain("Known pitfalls");
-        PlanPromptBuilder.User("Silk Road", "en", null, Scenes).ShouldNotContain("Known pitfalls");
-        PlanPromptBuilder.Version.ShouldBe("6", "3: transitions and eases; 4: the style's pitfalls; 5: a reference video's targets and emphasis moments; 6: the look's scene guidance");
+        Styled.PlanPrompt.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Auto), Scenes).ShouldNotContain("Known pitfalls");
+        Styled.PlanPrompt.User("Silk Road", "en", null, Scenes).ShouldNotContain("Known pitfalls");
+        PlanPrompt.Version.ShouldBe("6", "3: transitions and eases; 4: the style's pitfalls; 5: a reference video's targets and emphasis moments; 6: the look's scene guidance");
     }
 
     [Fact]

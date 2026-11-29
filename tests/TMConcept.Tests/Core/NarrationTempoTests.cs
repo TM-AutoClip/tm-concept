@@ -54,16 +54,16 @@ public sealed class NarrationTempoTests
     [Fact]
     public void TemposGrowFromTightToRelaxedAndNaturalIsTheDefault()
     {
-        var tight = NarrationTempos.Of(NarrationTempo.Tight);
-        var natural = NarrationTempos.Of(NarrationTempo.Natural);
-        var relaxed = NarrationTempos.Of(NarrationTempo.Relaxed);
+        var tight = Styled.Tempos.Of(NarrationTempo.Tight).Pacing;
+        var natural = Styled.Tempos.Of(NarrationTempo.Natural).Pacing;
+        var relaxed = Styled.Tempos.Of(NarrationTempo.Relaxed).Pacing;
         tight.SentenceGapMs.ShouldBeLessThan(natural.SentenceGapMs);
         natural.SentenceGapMs.ShouldBeLessThan(relaxed.SentenceGapMs);
         tight.SceneGapMs.ShouldBeLessThan(natural.SceneGapMs);
         natural.SceneGapMs.ShouldBeLessThan(relaxed.SceneGapMs);
         new VideoStyle().Production.Tempo.ShouldBe(NarrationTempo.Natural);
         Styled.Resolver.Pacing(null).ShouldBe(natural);
-        NarrationTempos.Of((NarrationTempo)99).ShouldBe(natural);
+        Styled.Tempos.Of((NarrationTempo)99).Pacing.ShouldBe(natural);
     }
 
     [Theory]
@@ -74,8 +74,8 @@ public sealed class NarrationTempoTests
     {
         // 0.1.62, the developer: "0.25 s is enough". The added silence plus the margins every trimmed clip keeps (the tail of one clip, the
         // lead of the next) is exactly the heard total.
-        NarrationTempos.Heard(tempo).ShouldBe(new NarrationPacing(sentenceMs, sceneMs));
-        var added = NarrationTempos.Of(tempo);
+        Styled.Tempos.Of(tempo).Heard.ShouldBe(new NarrationPacing(sentenceMs, sceneMs));
+        var added = Styled.Tempos.Of(tempo).Pacing;
         const int margins = NarrationGaps.TailKeepMs + NarrationGaps.LeadKeepMs;
         (added.SentenceGapMs + margins).ShouldBe(sentenceMs);
         (added.SceneGapMs + margins).ShouldBe(sceneMs);
