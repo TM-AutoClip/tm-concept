@@ -193,7 +193,7 @@ public sealed class QualityModeTests : IDisposable
         var options = new VideoOptions { Settings = Styled.Of(new VideoStyle { Production = { Drawer = drawer, Quality = mode } }) };
         var render = new RenderOutcome(new EngineRenderRequest(project, PlanDrawer.Code, input, output, 1), false, input);
         var report = new QualityReport { Mode = mode };
-        var steps = new VideoStepProgress([(VideoSteps.Render, 1), (VideoSteps.Quality, 1), (VideoSteps.Mux, 1)], null);
+        var steps = new VideoStepProgress([(VideoStepKind.Render, 1), (VideoStepKind.Quality, 1), (VideoStepKind.Mux, 1)], null);
         return (new RenderQualityJob(reviewer ?? Model(), Model("anthropic", "claude-sonnet-5-5"), engine, options, render, work, [null, null], ["a map", string.Empty],
             steps, Guid.NewGuid(), report), engine);
     }
@@ -398,7 +398,7 @@ public sealed class QualityModeTests : IDisposable
 
         var report = new QualityReport { Mode = QualityMode.Careful };
         var pictures = new PictureQualityJob(Model(), Loop: true, [new QualityPicture(1, "scene-1.png", "a map")], 1, string.Empty, null,
-            (_, _) => throw new VideoException("the image model failed") { Code = "images" }, new VideoStepProgress([(VideoSteps.Images, 1)], null),
+            (_, _) => throw new VideoException("the image model failed") { Code = "images" }, new VideoStepProgress([(VideoStepKind.Images, 1)], null),
             Guid.NewGuid(), report);
         await Step(new FakeReviewer().Pictures([Blocker(1)])).PicturesAsync(pictures, CancellationToken.None);
         report.PictureStop.ShouldBe(QualityStops.NoRepair);
@@ -459,7 +459,7 @@ public sealed class QualityModeTests : IDisposable
             .Answer(_ => new ChatResponse(RecordedReview, new ChatUsage(2000, 0, 0, 300), null, "end_turn", "r1"))
             .Answer(_ => new ChatResponse(RecordedCritic, new ChatUsage(2000, 0, 0, 200), null, "end_turn", "r2"));
         var reviewer = new QualityReviewer(chat, new CostCalculator(), NullLogger<QualityReviewer>.Instance);
-        var steps = new VideoStepProgress([(VideoSteps.Quality, 1)], null);
+        var steps = new VideoStepProgress([(VideoStepKind.Quality, 1)], null);
         var call = new QualityCall(Model(), steps, Guid.NewGuid());
         var input = Input();
         var frames = QualityRules.Moments(input);
@@ -501,7 +501,7 @@ public sealed class QualityModeTests : IDisposable
         var reviewer = new FakeReviewer { Character = [Blocker(2, "other coat")] }.Pictures([Blocker(1, "garbled text")], []);
         var redrawn = new List<IReadOnlyList<int>>();
         var report = new QualityReport { Mode = QualityMode.Careful };
-        var steps = new VideoStepProgress([(VideoSteps.Images, 1)], null);
+        var steps = new VideoStepProgress([(VideoStepKind.Images, 1)], null);
         Directory.CreateDirectory(_folder);
         var sheet = Path.Combine(_folder, "character-sheet.png");
         var job = new PictureQualityJob(Model(), Loop: true,
@@ -539,7 +539,7 @@ public sealed class QualityModeTests : IDisposable
             {
                 redraws++;
                 return Task.FromResult<IReadOnlyList<int>>([]);
-            }, new VideoStepProgress([(VideoSteps.Images, 1)], null), Guid.NewGuid(), report);
+            }, new VideoStepProgress([(VideoStepKind.Images, 1)], null), Guid.NewGuid(), report);
 
         await Step(reviewer).PicturesAsync(job, CancellationToken.None);
         reviewer.PictureCalls.ShouldBe(0);
@@ -617,7 +617,7 @@ public sealed class QualityModeTests : IDisposable
             Content = "[on screen: a map]\nIn 672 the city was under siege.\n[on screen: ships]\nA strange fire burned on the water.",
             Language = "en",
         };
-        return (new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, Styled.MusicSources), concept, profile, new VideoPageTests.FakeEngine(),
+        return (Styled.Estimator(Styled.MusicSources), concept, profile, new VideoPageTests.FakeEngine(),
             catalog.Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull(), catalog.Find("fal", "fal-ai/flux-2/flash").ShouldNotBeNull());
     }
 

@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TMConcept.Core.Videos;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.Videos;
 using TMConcept.Desktop.Work;
 
 namespace TMConcept.Desktop.ViewModels;
@@ -17,7 +18,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// while it makes the video's music (0.1.61: "Müzik: Aşama 2/3 · blok 16/40 · %40", <see cref="IMusicProgressText"/>) and the engine's line
 /// while it renders; on top the whole share, the time since the start and what the run has paid so far. The money also goes to the
 /// spending pill while the run lasts (<see cref="SpendingMeter"/>), and the current step to the strip at the bottom (<see cref="WorkStatus"/>).
-/// The times count on by themselves once a second.
+/// The times count on by themselves once a second. S5 of the code layout report (B19): each row is drawn as its step's descriptor says
+/// (<see cref="IVideoStepView"/>, from DI), no if on the step's name.
 /// </summary>
 public sealed partial class ProductionProgressViewModel : ObservableObject
 {
@@ -25,15 +27,17 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
     private readonly SpendingMeter _spending;
     private readonly WorkStatus _work;
     private readonly IMusicProgressText _music;
-    private readonly HashSet<string> _musicRows = new(StringComparer.Ordinal);
+    private readonly IReadOnlyList<IVideoStepView> _views;
+    private readonly HashSet<VideoStepKind> _musicRows = [];
     private readonly DispatcherTimer _timer;
     private long _started;
     private string _workKey = "work.video";
     private string _model = string.Empty;
 
     /// <summary>Creates (one per running video).</summary>
-    public ProductionProgressViewModel(Localizer text, SpendingMeter spending, WorkStatus work, IMusicProgressText music)
+    public ProductionProgressViewModel(Localizer text, SpendingMeter spending, WorkStatus work, IMusicProgressText music, IEnumerable<IVideoStepView> views)
     {
+        _views = views.OrderBy(v => v.Step).ToList();
         _text = text;
         _spending = spending;
         _work = work;
@@ -41,9 +45,12 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
         Call = new CallStatusViewModel(text);
         Call.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(CallStatusViewModel.Text) && Call.Active && Row(VideoSteps.Code) is { } code)
+            if (e.PropertyName == nameof(CallStatusViewModel.Text) && Call.Active)
             {
-                code.Detail = Call.Text;
+                foreach (var row in Stages.Where(r => r.View.ShowsCall))
+                {
+                    row.Detail = Call.Text;
+                }
             }
         };
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Tick());
@@ -107,9 +114,9 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
         Call.Stop();
         Stages.Clear();
         _musicRows.Clear();
-        foreach (var step in VideoSteps.All)
+        foreach (var view in _views)
         {
-            Stages.Add(new StageRowViewModel(step, _text["video.step." + step]));
+            Stages.Add(new StageRowViewModel(view, _text[view.TitleKey]));
         }
 
         Percent = 0;
@@ -132,10 +139,10 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
         Percent = Math.Round(progress.Share * 100);
         SpentUsd = progress.SpentUsd;
         _spending.Live(this, progress.SpentUsd);
-        var current = progress.Step.Length == 0 ? progress.Plan.Count : IndexOf(progress.Plan, progress.Step);
+        var current = progress.Step is { } running ? IndexOf(progress.Plan, running) : progress.Plan.Count;
         foreach (var row in Stages)
         {
-            var at = IndexOf(progress.Plan, row.Code);
+            var at = IndexOf(progress.Plan, row.Step);
             var state = at < 0 ? StageState.Skipped : at < current ? StageState.Done : at == current ? StageState.Running : StageState.Waiting;
             Move(row, state, now, progress.SpentUsd);
             if (state == StageState.Running)
@@ -144,7 +151,7 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
             }
         }
 
-        var step = progress.Step.Length == 0 ? string.Empty : _text["video.step." + progress.Step];
+        var step = progress.Step is { } shown && _views.FirstOrDefault(v => v.Step == shown) is { } view ? _text[view.TitleKey] : string.Empty;
         _work.Show(this, _text.Format(_workKey, Percent, step));
         Tick();
     }
@@ -174,11 +181,11 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
         await _spending.EndAsync(this).ConfigureAwait(true);
     }
 
-    private static int IndexOf(IReadOnlyList<string> plan, string step)
+    private static int IndexOf(IReadOnlyList<VideoStepKind> plan, VideoStepKind step)
     {
         for (var i = 0; i < plan.Count; i++)
         {
-            if (string.Equals(plan[i], step, StringComparison.Ordinal))
+            if (plan[i] == step)
             {
                 return i;
             }
@@ -188,8 +195,6 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
     }
 
     private static string Time(TimeSpan elapsed) => elapsed.ToString(@"m\:ss", CultureInfo.InvariantCulture);
-
-    private StageRowViewModel? Row(string code) => Stages.FirstOrDefault(r => r.Code == code);
 
     /// <summary>A step changes state: its start and end times and the money it took are kept with it.</summary>
     private void Move(StageRowViewModel row, StageState state, long now, decimal spent)
@@ -211,7 +216,7 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
             // A step that was over before a report named it (a quick one) starts and ends at once.
             row.StartedAt = now;
             row.SpentAtStart = spent;
-            if (row.Code == VideoSteps.Code && state == StageState.Running && _model.Length > 0)
+            if (row.View.ShowsCall && state == StageState.Running && _model.Length > 0)
             {
                 Call.Begin(_model);
             }
@@ -222,13 +227,13 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
             row.EndedAt = now;
             var cost = spent - row.SpentAtStart;
             row.CostText = cost > 0 ? _text.Usd(cost) : string.Empty;
-            if (row.Code == VideoSteps.Code && Call.Active)
+            if (row.View.ShowsCall && Call.Active)
             {
                 // The code call's last line ("Answer received (21 s)") stays under the step.
                 row.Detail = Call.Text;
                 Call.Stop();
             }
-            else if (row.Code == VideoSteps.Render || _musicRows.Remove(row.Code))
+            else if (row.View.ClearsDetail || _musicRows.Remove(row.Step))
             {
                 // The engine's last line and the music model's (its piece is made) do not stay under a finished step.
                 row.Detail = string.Empty;
@@ -243,21 +248,19 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
     {
         if (progress.Total > 0)
         {
-            row.CountText = row.Code == VideoSteps.Speech
-                ? _text.Format("video.stage.scenes", progress.Done, progress.Total)
-                : _text.Format("video.stage.count", progress.Done, progress.Total);
+            row.CountText = _text.Format(row.View.CountKey, progress.Done, progress.Total);
         }
 
-        if (row.Code == VideoSteps.Code && progress.Call is { } call)
+        if (row.View.ShowsCall && progress.Call is { } call)
         {
             Call.Report(call);
         }
         else if (progress.Music is { } music)
         {
             row.Detail = _music.Video(music);
-            _musicRows.Add(row.Code);
+            _musicRows.Add(row.Step);
         }
-        else if (row.Code != VideoSteps.Code && progress.Detail.Length > 0)
+        else if (!row.View.ShowsCall && progress.Detail.Length > 0)
         {
             row.Detail = progress.Detail;
         }

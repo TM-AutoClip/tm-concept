@@ -81,16 +81,16 @@ public sealed class MusicProgressDisplayTests
         using var h = new DesktopHarness();
         h.Get<Localizer>().Use("tr");
         var progress = h.Get<Func<ProductionProgressViewModel>>()();
-        IReadOnlyList<string> plan = [VideoSteps.Prepare, VideoSteps.Timing, VideoSteps.Code];
+        IReadOnlyList<VideoStepKind> plan = [VideoStepKind.Prepare, VideoStepKind.Timing, VideoStepKind.Code];
         progress.Begin("work.video", string.Empty);
 
-        progress.Report(new VideoProgress(0.2, VideoSteps.Timing, string.Empty, 0, plan, Music: MusicProgress.Unknown));
-        var timing = progress.Stages.Single(s => s.Code == VideoSteps.Timing);
+        progress.Report(new VideoProgress(0.2, VideoStepKind.Timing, string.Empty, 0, plan, Music: MusicProgress.Unknown));
+        var timing = progress.Stages.Single(s => s.Step == VideoStepKind.Timing);
         timing.Detail.ShouldBe("Müzik üretiliyor");
-        progress.Report(new VideoProgress(0.3, VideoSteps.Timing, string.Empty, 0, plan, Music: Blocks));
+        progress.Report(new VideoProgress(0.3, VideoStepKind.Timing, string.Empty, 0, plan, Music: Blocks));
         timing.Detail.ShouldBe("Müzik: Aşama 2/3 · blok 16/40 · %40");
 
-        progress.Report(new VideoProgress(0.5, VideoSteps.Code, string.Empty, 0, plan));
+        progress.Report(new VideoProgress(0.5, VideoStepKind.Code, string.Empty, 0, plan));
         timing.Detail.ShouldBeEmpty("the piece is made: its line does not stay under the finished step");
         await progress.FinishAsync(ok: true);
     }

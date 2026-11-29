@@ -26,11 +26,11 @@ namespace TMConcept.Core.Videos;
 public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrator narrator, VideoAssembler assembler, IAppPaths paths,
     Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, ILogger<VideoRemaker> logger)
 {
-    private static readonly (string Step, double Weight)[] RevoiceWeights =
-        [(VideoSteps.Prepare, 2), (VideoSteps.Speech, 30), (VideoSteps.Timing, 1), (VideoSteps.Render, 55), (VideoSteps.Mux, 10), (VideoSteps.Save, 2)];
+    private static readonly (VideoStepKind Step, double Weight)[] RevoiceWeights =
+        [(VideoStepKind.Prepare, 2), (VideoStepKind.Speech, 30), (VideoStepKind.Timing, 1), (VideoStepKind.Render, 55), (VideoStepKind.Mux, 10), (VideoStepKind.Save, 2)];
 
-    private static readonly (string Step, double Weight)[] RecodeWeights =
-        [(VideoSteps.Prepare, 2), (VideoSteps.Code, 25), (VideoSteps.Render, 60), (VideoSteps.Mux, 10), (VideoSteps.Save, 3)];
+    private static readonly (VideoStepKind Step, double Weight)[] RecodeWeights =
+        [(VideoStepKind.Prepare, 2), (VideoStepKind.Code, 25), (VideoStepKind.Render, 60), (VideoStepKind.Mux, 10), (VideoStepKind.Save, 3)];
 
     /// <summary>
     /// What a new version starts from: the version's folder, its engine (from its settings), the kept code and <c>input.json</c>. A version
@@ -73,12 +73,12 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
         var work = assembler.WorkFolder(id);
         var target = new VersionTarget();
         var voice = job.Voice;
-        var steps = new VideoStepProgress(RevoiceWeights.Where(w => w.Step != VideoSteps.Speech || voice is not null).ToList(), progress);
+        var steps = new VideoStepProgress(RevoiceWeights.Where(w => w.Step != VideoStepKind.Speech || voice is not null).ToList(), progress);
         logger.LogInformation("New version {Id} with a new voice started: {Engine}, voice {Voice}", id, source.Engine.Name,
             voice is null ? "off" : voice.Model.Provider + "/" + voice.Model.Id);
         return await assembler.GuardAsync(job.Profile.Id, voice?.Online, work, target, steps, watch, async () =>
         {
-            steps.Report(VideoSteps.Prepare, 0);
+            steps.Report(VideoStepKind.Prepare, 0);
             VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), Path.Combine(work, "project"));
 
             // One read of what the version was made with (S1): its music, tempo, closing hold and render all come from it.
@@ -86,7 +86,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
 
             // The version's music (0.1.44): the track kept with the video is used again, nothing is made or paid for it.
             var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
-            steps.Finish(VideoSteps.Prepare);
+            steps.Finish(VideoStepKind.Prepare);
 
             var warnings = new List<string>();
             var clips = new List<SpeechClip?>();
@@ -100,14 +100,14 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
                 var skipped = 0;
                 var count = input.Scenes.Count;
                 var pacing = styles.Pacing(options.Settings);
-                steps.Report(VideoSteps.Speech, 0, done: 0, total: count);
+                steps.Report(VideoStepKind.Speech, 0, done: 0, total: count);
                 for (var i = 0; i < count; i++)
                 {
                     var (clip, words) = await SceneVoiceAsync(voice, job.Profile.ContentLanguage, i + 1, job.SceneTexts[i], work, pacing, steps, id, cancellationToken)
                         .ConfigureAwait(false);
                     skipped += words;
                     clips.Add(clip);
-                    steps.Report(VideoSteps.Speech, (i + 1.0) / count, done: i + 1, total: count);
+                    steps.Report(VideoStepKind.Speech, (i + 1.0) / count, done: i + 1, total: count);
                 }
 
                 warnings.Add(VideoWarnings.AiVoice);
@@ -117,11 +117,11 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
                     logger.LogWarning("The voice left out {Count} words it does not know; the subtitles still show them", skipped);
                 }
 
-                steps.Finish(VideoSteps.Speech);
+                steps.Finish(VideoStepKind.Speech);
             }
 
             // C. timing: each scene lasts as long as its new clip (pauses included); a silent scene as long as its text takes to say.
-            steps.Report(VideoSteps.Timing, 0);
+            steps.Report(VideoStepKind.Timing, 0);
             var sources = input.Scenes.Select((s, i) =>
             {
                 var script = job.SceneTexts[i];
@@ -140,7 +140,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             music = await assembler.Music.SettleAsync(music, options.Settings, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter)
                 .ConfigureAwait(false);
-            steps.Finish(VideoSteps.Timing);
+            steps.Finish(VideoStepKind.Timing);
             var rendered = await assembler.RenderKeptAsync(source.Engine, source.Code, options, timed, work, steps, cancellationToken)
                 .ConfigureAwait(false);
             options.Speech = voice is not null;
@@ -175,13 +175,13 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             job.CodeModel.Model.Id);
         return await assembler.GuardAsync(job.Profile.Id, job.CodeModel, work, target, steps, watch, async () =>
         {
-            steps.Report(VideoSteps.Prepare, 0);
+            steps.Report(VideoStepKind.Prepare, 0);
             PlaceImages(source, Path.Combine(work, "project"));
             var clips = input.Scenes.Select(s => VersionFolders.Clip(source.Folder, s.Number))
                 .Select(f => File.Exists(f) ? new SpeechClip(f, WaveFile.DurationMs(f), 0, 0, "kept") : null).ToList();
             var options = settings.ForVersion(source.Record);
             var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
-            steps.Finish(VideoSteps.Prepare);
+            steps.Finish(VideoStepKind.Prepare);
 
             // 0.1.45: the kept timing stays (its scene changes were on the beats already); only the track is laid out again.
             music = await assembler.Music.SettleAsync(music, options.Settings, input, clips, work, align: false, cancellationToken, VideoMusicStep.Spender(steps, id),

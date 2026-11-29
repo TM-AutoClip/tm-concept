@@ -180,6 +180,17 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.IQualityReviewer, Core.Videos.QualityReviewer>();
         services.AddSingleton<Core.Videos.QualityStep>();
         services.AddSingleton<Core.Videos.VideoPipeline>();
+
+        // The first make's steps in the order of the work (S5 of the code layout report, B19): a new step is a new registration here.
+        services.AddSingleton<Core.Videos.ISceneImageMaker, Core.Videos.SceneImageMaker>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.PrepareVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.SpeechVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.ImagesVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.TimingVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.PlanReviewVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.CodeRenderVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.QualityVideoStep>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.SaveVideoStep>();
         // 0.1.28: deleting something deletes everything it generated, for good (files first, the record after).
         services.AddSingleton<Core.Deletion.VideoDeletion>();
         services.AddSingleton<Core.Deletion.ConceptDeletion>();
@@ -188,7 +199,14 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.SceneNarrator>();
         services.AddSingleton<Core.Videos.VideoRemaker>();
         services.AddSingleton<Core.Videos.SceneFixer>();
-        services.AddSingleton<Core.Videos.VideoCostEstimator>();
+        services.AddSingleton<Core.Videos.IVideoCodeCost, Core.Videos.VideoCodeCost>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.CodeCallCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.PlanNotesCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.ImagePromptsCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.SceneImagesCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.NarrationCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.MusicCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostEstimator, Core.Videos.VideoCostEstimator>();
         services.AddSingleton<Speech.Speech.SpeechModelInstaller>();
         services.AddSingleton(s => new Speech.Speech.SpeechWorkerClient(s.GetRequiredService<Core.Processes.IChildProcessGuard>(),
             s.GetRequiredService<ILogger<Speech.Speech.SpeechWorkerClient>>()) { LogDirectory = paths.LogDirectory });
@@ -558,6 +576,16 @@ public static class DesktopServices
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<Videos.VideoRows>();
         services.AddSingleton<Videos.VideoFiles>();
+        // How each step of a video run is drawn in the stage list (S5 of the code layout report, B19), one descriptor per step.
+        services.AddSingleton<Videos.IVideoStepView, Videos.PrepareStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.SpeechStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.ImagesStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.TimingStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.CodeStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.RenderStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.QualityStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.MuxStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.SaveStepView>();
         services.AddTransient<ProductionProgressViewModel>();
         services.AddSingleton<Func<ProductionProgressViewModel>>(s => () => s.GetRequiredService<ProductionProgressViewModel>());
         AddPage<ConceptsViewModel, ConceptsView>(services);

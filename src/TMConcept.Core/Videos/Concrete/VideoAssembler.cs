@@ -97,7 +97,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         var system = codePrompt.System(engine, subtitles, style, input.Language, local);
         var repaired = false;
         var appCode = false;
-        steps.Report(VideoSteps.Code, 0.1);
+        steps.Report(VideoStepKind.Code, 0.1);
         var engineInput = RenderInputBuilder.ForEngine(input, subtitles);
         PlaceFonts(Path.Combine(work, "project"), style, input.Language);
         var code = await CodeAsync(chat, codeModel, system, VideoCodePrompt.User(engineInput), steps, id, cancellationToken).ConfigureAwait(false);
@@ -143,10 +143,10 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             }
         }
 
-        steps.Finish(VideoSteps.Code);
+        steps.Finish(VideoStepKind.Code);
 
         // F. render (+ one repair with the error text)
-        var engineProgress = new ForwardProgress<EngineEvent>(e => steps.Report(VideoSteps.Render, e.Ratio ?? 0, e.Message));
+        var engineProgress = new ForwardProgress<EngineEvent>(e => steps.Report(VideoStepKind.Render, e.Ratio ?? 0, e.Message));
         try
         {
             await engine.RenderAsync(request, engineProgress, cancellationToken).ConfigureAwait(false);
@@ -224,7 +224,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             frameWeak = true;
         }
 
-        steps.Finish(VideoSteps.Render);
+        steps.Finish(VideoStepKind.Render);
         return new RenderOutcome(request, repaired, input) { AppCode = appCode, FrameFallback = frameFallback, FrameWeak = frameWeak };
     }
 
@@ -246,7 +246,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
         var project = Path.Combine(work, "project");
         PlaceFonts(project, style, input.Language);
-        steps.Report(VideoSteps.Code, 0.1);
+        steps.Report(VideoStepKind.Code, 0.1);
         var planRequest = new Plans.PlanRequest(codeModel, context.PointsModel, input, style, context.Spans, context.ImagePrompts, project, id,
             styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true });
         if (context.Planned)
@@ -266,10 +266,10 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
                 steps.MusicReporter)
                 .ConfigureAwait(false)
             : null;
-        steps.Finish(VideoSteps.Code);
+        steps.Finish(VideoStepKind.Code);
         var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
             Path.Combine(work, "silent.mp4"), Workers());
-        var engineProgress = new ForwardProgress<EngineEvent>(e => steps.Report(VideoSteps.Render, e.Ratio ?? 0, e.Message));
+        var engineProgress = new ForwardProgress<EngineEvent>(e => steps.Report(VideoStepKind.Render, e.Ratio ?? 0, e.Message));
         var appCode = false;
         var finish = input.Style?.Finish;
         var renderWatch = System.Diagnostics.Stopwatch.StartNew();
@@ -302,7 +302,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
                 findings.Count, string.Join(" · ", findings));
         }
 
-        steps.Finish(VideoSteps.Render);
+        steps.Finish(VideoStepKind.Render);
         return new RenderOutcome(request, false, input) { AppCode = appCode, FrameWeak = findings.Count > 0, Music = chosen };
     }
 
@@ -322,7 +322,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         renderStyle.Apply(input, style);
         var project = Path.Combine(work, "project");
         PlaceFonts(project, style, input.Language);
-        steps.Report(VideoSteps.Code, 0.1);
+        steps.Report(VideoStepKind.Code, 0.1);
         var (_, answer) = await planner.DraftAsync(new Plans.PlanRequest(codeModel, null, input, style, context.Spans, context.ImagePrompts, project, id,
             styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous), steps,
             cancellationToken).ConfigureAwait(false);
@@ -489,7 +489,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         try
         {
             engine.WriteProject(request);
-            await engine.RenderAsync(request, new ForwardProgress<EngineEvent>(e => steps.Report(VideoSteps.Render, e.Ratio ?? 0, e.Message)), cancellationToken)
+            await engine.RenderAsync(request, new ForwardProgress<EngineEvent>(e => steps.Report(VideoStepKind.Render, e.Ratio ?? 0, e.Message)), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (EngineException ex)
@@ -497,7 +497,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             throw new VideoException("Render of the kept code failed: " + ex.Message, ex) { Code = ex.Code == "check" ? "code" : "render" };
         }
 
-        steps.Finish(VideoSteps.Render);
+        steps.Finish(VideoStepKind.Render);
         return new RenderOutcome(request, false, input);
     }
 
@@ -527,7 +527,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         var narration = clips.Select((c, i) => (Clip: c, Start: (long)Math.Round(input.Scenes[i].StartSeconds * 1000))).Where(x => x.Clip is not null)
             .Select(x => new MuxClip(x.Clip!.File, x.Start)).ToList();
         var muxed = Path.Combine(save.Work, "video.partial.mp4");
-        steps.Report(VideoSteps.Mux, 0.1);
+        steps.Report(VideoStepKind.Mux, 0.1);
         try
         {
             await media.MuxAsync(save.Work, new MuxRequest(save.Render.Request.Output, narration, overlay, music, Fades(input), muxed), cancellationToken)
@@ -562,7 +562,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
 
         var output = Path.Combine(folder, VideoFolders.VideoFile);
         File.Move(muxed, output, overwrite: true);
-        steps.Finish(VideoSteps.Mux);
+        steps.Finish(VideoStepKind.Mux);
         var moved = await MotionAsync(output, input, folder, save.Work, cancellationToken).ConfigureAwait(false);
         await KeepSubtitleCheckAsync(timing, folder, cancellationToken).ConfigureAwait(false);
         await KeepQualityAsync(save.Quality, folder, cancellationToken).ConfigureAwait(false);
@@ -598,7 +598,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             CreatedAtUtc = clock.GetUtcNow(),
         };
         await videos.AddAsync(record, [.. save.ExtraCosts, .. save.Spent], CancellationToken.None).ConfigureAwait(false);
-        steps.Finish(VideoSteps.Save);
+        steps.Finish(VideoStepKind.Save);
         return record;
     }
 

@@ -192,7 +192,7 @@ public sealed class PlanRulesTests
 
     private static ScenePlanner Planner(FakeChat chat) => new(chat, new CostCalculator(), NullLogger<ScenePlanner>.Instance);
 
-    private static VideoStepProgress Steps() => new([(VideoSteps.Code, 1)], null);
+    private static VideoStepProgress Steps() => new([(VideoStepKind.Code, 1)], null);
 
     private static RenderInput Input() => new()
     {

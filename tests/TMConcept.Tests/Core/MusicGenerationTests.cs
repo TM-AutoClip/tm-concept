@@ -92,7 +92,7 @@ public sealed class MusicGenerationTests : IDisposable
     public void TheEstimateCountsOnePieceOfTheTemplatesMusicModel()
     {
         var catalog = new EmbeddedModelCatalog();
-        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, MusicSourcesFor.Of(new CatalogGenerators(catalog)));
+        var estimator = Styled.Estimator(MusicSourcesFor.Of(new CatalogGenerators(catalog)));
         var profile = new Profile { Name = "P" };
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "The story of the siege of 672 in a few words.", Language = "en" };
         VideoSettings Style(MusicSource source, string generator) => Styled.Of(new VideoStyle { Name = "S" }, music: new VideoMusic { Source = source, Generator = generator });
@@ -107,7 +107,7 @@ public sealed class MusicGenerationTests : IDisposable
         clip.MaxUsd.ShouldBe(0.04m);
         eleven.MinUsd.ShouldBe(0.025m, "the shortest piece, 10 s at $0.15 a minute");
         local.MaxUsd.ShouldBe(0);
-        new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt).Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.GenerateOnline,
+        Styled.Estimator().Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.GenerateOnline,
             "google/lyria-3-clip-preview")).MinUsd.ShouldBe(0, "without the music sources the music is not counted");
     }
 

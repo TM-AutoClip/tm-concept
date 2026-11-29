@@ -57,7 +57,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly IReadOnlyList<IVideoEngine> _engines;
     private readonly StepModelResolver _resolver;
     private readonly Core.Media.IMediaTools _media;
-    private readonly VideoCostEstimator _estimator;
+    private readonly IVideoCostEstimator _estimator;
     private readonly ConceptActions _actions;
     private readonly VideoRows _rows;
     private readonly VideoFiles _files;
@@ -85,7 +85,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
     /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
     public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, VideoPipeline pipeline,
-        IEnumerable<IVideoEngine> engines, StepModelResolver resolver, Core.Media.IMediaTools media, VideoCostEstimator estimator, StepPickerViewModel picker,
+        IEnumerable<IVideoEngine> engines, StepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
         ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player,
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
         Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,

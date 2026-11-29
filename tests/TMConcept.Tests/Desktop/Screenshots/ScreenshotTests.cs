@@ -104,14 +104,14 @@ public sealed class ScreenshotTests
         row.Progress = progress;
         row.Busy = true;
         progress.Begin("work.video", "Claude Sonnet 5.5");
-        IReadOnlyList<string> plan = [TMConcept.Core.Videos.VideoSteps.Prepare, TMConcept.Core.Videos.VideoSteps.Speech, TMConcept.Core.Videos.VideoSteps.Images,
-            TMConcept.Core.Videos.VideoSteps.Timing, TMConcept.Core.Videos.VideoSteps.Code, TMConcept.Core.Videos.VideoSteps.Render,
-            TMConcept.Core.Videos.VideoSteps.Mux, TMConcept.Core.Videos.VideoSteps.Save];
-        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.02, TMConcept.Core.Videos.VideoSteps.Speech, string.Empty, 0, plan, 0, 8));
-        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.2, TMConcept.Core.Videos.VideoSteps.Speech, string.Empty, 0.012m, plan, 8, 8));
-        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.2, TMConcept.Core.Videos.VideoSteps.Images, string.Empty, 0.012m, plan, 0, 8));
-        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.3, TMConcept.Core.Videos.VideoSteps.Images, string.Empty, 0.092m, plan, 8, 8));
-        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.37, TMConcept.Core.Videos.VideoSteps.Code, string.Empty, 0.102m, plan, 0, 0,
+        IReadOnlyList<TMConcept.Core.Videos.VideoStepKind> plan = [TMConcept.Core.Videos.VideoStepKind.Prepare, TMConcept.Core.Videos.VideoStepKind.Speech, TMConcept.Core.Videos.VideoStepKind.Images,
+            TMConcept.Core.Videos.VideoStepKind.Timing, TMConcept.Core.Videos.VideoStepKind.Code, TMConcept.Core.Videos.VideoStepKind.Render,
+            TMConcept.Core.Videos.VideoStepKind.Mux, TMConcept.Core.Videos.VideoStepKind.Save];
+        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.02, TMConcept.Core.Videos.VideoStepKind.Speech, string.Empty, 0, plan, 0, 8));
+        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.2, TMConcept.Core.Videos.VideoStepKind.Speech, string.Empty, 0.012m, plan, 8, 8));
+        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.2, TMConcept.Core.Videos.VideoStepKind.Images, string.Empty, 0.012m, plan, 0, 8));
+        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.3, TMConcept.Core.Videos.VideoStepKind.Images, string.Empty, 0.092m, plan, 8, 8));
+        progress.Report(new TMConcept.Core.Videos.VideoProgress(0.37, TMConcept.Core.Videos.VideoStepKind.Code, string.Empty, 0.102m, plan, 0, 0,
             new TMConcept.Core.Chat.ChatProgress(TMConcept.Core.Chat.ChatPhase.Writing, TimeSpan.FromSeconds(154), 12_400, string.Empty)));
         await page.ChooseAsync(page.Approved[0]);
         page.SelectedProduced = page.Produced.FirstOrDefault();

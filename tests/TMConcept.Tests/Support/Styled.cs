@@ -41,6 +41,23 @@ internal static class Styled
     /// <summary>The music sources (S2) with no music model and no library.</summary>
     public static TMConcept.Core.Music.IMusicSourceCatalog MusicSources { get; } = MusicSourcesFor.Of();
 
+    /// <summary>
+    /// The estimate of making videos with the app's cost lines (S5); <paramref name="music"/> null = no music line (its music is not counted).
+    /// </summary>
+    public static VideoCostEstimator Estimator(TMConcept.Core.Music.IMusicSourceCatalog? music = null)
+    {
+        var costs = new TMConcept.Core.Costs.CostCalculator();
+        var code = new VideoCodeCost(costs, CodePrompt);
+        List<IVideoCostLine> lines = [new CodeCallCostLine(code), new PlanNotesCostLine(code), new ImagePromptsCostLine(costs), new SceneImagesCostLine(),
+            new NarrationCostLine()];
+        if (music is not null)
+        {
+            lines.Add(new MusicCostLine(music));
+        }
+
+        return new VideoCostEstimator(costs, Resolver, code, lines);
+    }
+
     /// <summary>The music checks.</summary>
     public static IChoiceProblems<VideoMedia> MediaChecks { get; } = new ChoiceProblems<VideoMedia>([new MusicChoiceCheck(MusicSources)]);
 

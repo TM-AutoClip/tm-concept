@@ -132,7 +132,7 @@ public sealed class PlanReviewTests
     {
         var catalog = new EmbeddedModelCatalog();
         var code = catalog.Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
-        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt, Styled.MusicSources);
+        var estimator = Styled.Estimator(Styled.MusicSources);
         var profile = new Profile { Name = "P" };
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "[on screen: a map]\nIn 672 the city was under siege.", Language = "en" };
         var engine = new VideoPageTests.FakeEngine();

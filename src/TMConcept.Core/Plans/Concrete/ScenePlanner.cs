@@ -79,7 +79,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             }
         }
 
-        steps.Report(VideoSteps.Code, 0.2);
+        steps.Report(VideoStepKind.Code, 0.2);
         var first = await JsonAnswerRetry.RunAsync("Scene plan", async (_, token) =>
         {
             var text = await AskAsync(user, token).ConfigureAwait(false);
@@ -118,7 +118,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
 
         var cleaned = PlanReader.Clean(items, scenes.Select(s => s.Sentences.Count).ToList(), input.Scenes.Select(s => s.Image.Length > 0).ToList());
         PlanMotion.Apply(cleaned, input.Scenes.Select(s => s.Transition).ToList(), tempo, family, target);
-        steps.Report(VideoSteps.Code, 0.7);
+        steps.Report(VideoStepKind.Code, 0.7);
         if (request.PointsModel is { } points)
         {
             await PointsAsync(request, points, cleaned.Select(c => (RenderPlan?)c.Plan).ToList(), steps, cancellationToken).ConfigureAwait(false);

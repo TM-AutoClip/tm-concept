@@ -1,0 +1,24 @@
+namespace TMConcept.Core.Videos;
+
+/// <summary>
+/// F10 (0.1.49): notes on a previewed plan cost one more plan call (all the notes together): at the high end only, when the app draws the
+/// video and the template shows the plan first.
+/// </summary>
+public sealed class PlanNotesCostLine(IVideoCodeCost code) : IVideoCostLine
+{
+    /// <inheritdoc />
+    public int Order => 200;
+
+    /// <inheritdoc />
+    public Costs.CostEstimate Estimate(VideoCostInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (input.Code is null || input.Engine is null || !Plans.PlanDrawer.Draws(input.Engine.Kind, input.Style) || input.Style is not { PlanReview: true })
+        {
+            return Costs.CostEstimate.Zero;
+        }
+
+        var again = code.Call(input.Input, input.Profile.ContentLanguage, input.Engine, input.Code, input.Subtitles, input.Style);
+        return new Costs.CostEstimate(0, again.MaxUsd, 0, 0, 0);
+    }
+}

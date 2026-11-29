@@ -38,7 +38,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
             if (QualityRules.Reviews(style))
             {
                 // The step was planned (a reviewer was chosen) but could not be made ready: its row ends here, not left waiting.
-                job.Steps.Finish(VideoSteps.Quality);
+                job.Steps.Finish(VideoStepKind.Quality);
             }
 
             return job.Render;
@@ -56,14 +56,14 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         Directory.CreateDirectory(folder);
         string? lastSheet = null;
         IReadOnlyList<QualityFrame> lastFrames = [];
-        steps.Report(VideoSteps.Quality, 0.05);
+        steps.Report(VideoStepKind.Quality, 0.05);
 
         async Task<IReadOnlyList<QualityFinding>?> ReviewAsync(int round, CancellationToken token)
         {
             var frames = QualityRules.Moments(input);
             var sheet = Path.Combine(folder, "sheet-" + round.ToString(CultureInfo.InvariantCulture) + ".png");
             var columns = input.Width > input.Height ? PlanPreviewLimits.ColumnsLandscape : PlanPreviewLimits.ColumnsPortrait;
-            steps.Report(VideoSteps.Quality, Math.Min(0.9, 0.1 + ((round - 1) * 0.25)), "review " + round.ToString(CultureInfo.InvariantCulture));
+            steps.Report(VideoStepKind.Quality, Math.Min(0.9, 0.1 + ((round - 1) * 0.25)), "review " + round.ToString(CultureInfo.InvariantCulture));
             try
             {
                 if (!await sheets.SheetAsync(outcome.Request.Output, frames.Select(f => f.Seconds).ToList(), columns, sheet, token).ConfigureAwait(false)
@@ -121,7 +121,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
             };
             try
             {
-                steps.Report(VideoSteps.Quality, Math.Min(0.9, 0.2 + ((round - 1) * 0.25)), "repair " + round.ToString(CultureInfo.InvariantCulture));
+                steps.Report(VideoStepKind.Quality, Math.Min(0.9, 0.2 + ((round - 1) * 0.25)), "repair " + round.ToString(CultureInfo.InvariantCulture));
                 job.Engine.WriteProject(repaired);
                 await job.Engine.RenderAsync(repaired, null, token).ConfigureAwait(false);
             }
@@ -158,7 +158,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
 
         if (lastSheet is { } final)
         {
-            steps.Report(VideoSteps.Quality, 0.95, "critic");
+            steps.Report(VideoStepKind.Quality, 0.95, "critic");
             report.Critic = [.. await SafeAsync("final critic", () => reviewer.CriticAsync(call, final, input, lastFrames, subtitles, cancellationToken),
                 (IReadOnlyList<CriticScore>)[]).ConfigureAwait(false)];
             report.Files.Add(final);
@@ -175,7 +175,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         }
 
         logger.LogInformation("Quality check ({Mode}): {Rounds} rounds, ended {Stop}", QualityRules.Mode(style), rounds.Count, report.FrameStop);
-        steps.Finish(VideoSteps.Quality);
+        steps.Finish(VideoStepKind.Quality);
         return outcome;
     }
 
@@ -198,7 +198,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         IReadOnlyList<QualityFinding> different = [];
         if (job.Character.Length > 0 && job.CharacterSheet is { } draw)
         {
-            job.Steps.Report(VideoSteps.Images, 1, "character sheet");
+            job.Steps.Report(VideoStepKind.Images, 1, "character sheet");
             if (await draw(cancellationToken).ConfigureAwait(false) is { } sheet && File.Exists(sheet))
             {
                 report.CharacterSheet = true;
@@ -223,7 +223,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
 
         async Task<IReadOnlyList<QualityFinding>?> ReviewAsync(int round, CancellationToken token)
         {
-            job.Steps.Report(VideoSteps.Images, 1, "picture review " + round.ToString(CultureInfo.InvariantCulture));
+            job.Steps.Report(VideoStepKind.Images, 1, "picture review " + round.ToString(CultureInfo.InvariantCulture));
             var found = await SafeAsync("picture review", () => reviewer.PicturesAsync(call, job.Pictures, job.Scenes, token), null).ConfigureAwait(false);
             if (found is null)
             {

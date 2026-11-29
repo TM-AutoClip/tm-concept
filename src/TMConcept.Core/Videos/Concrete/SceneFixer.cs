@@ -26,9 +26,9 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
     IEnumerable<IImageEngine> images, IGpuCoordinator gpu, Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings,
     ILogger<SceneFixer> logger)
 {
-    private static readonly (string Step, double Weight)[] Weights =
-        [(VideoSteps.Prepare, 2), (VideoSteps.Code, 10), (VideoSteps.Images, 10), (VideoSteps.Speech, 15), (VideoSteps.Timing, 1), (VideoSteps.Render, 50),
-            (VideoSteps.Mux, 10), (VideoSteps.Save, 2)];
+    private static readonly (VideoStepKind Step, double Weight)[] Weights =
+        [(VideoStepKind.Prepare, 2), (VideoStepKind.Code, 10), (VideoStepKind.Images, 10), (VideoStepKind.Speech, 15), (VideoStepKind.Timing, 1), (VideoStepKind.Render, 50),
+            (VideoStepKind.Mux, 10), (VideoStepKind.Save, 2)];
 
     /// <summary>Output tokens of the fix answer per noted scene (narration and image prompt; a plan needs the high end).</summary>
     public const long TokensPerScene = 300;
@@ -85,19 +85,19 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             string.Join(", ", notes.Select(n => n.Scene)), source.Engine.Name, job.CodeModel.Model.Provider, job.CodeModel.Model.Id);
         return await assembler.GuardAsync(job.Profile.Id, job.CodeModel, work, target, steps, watch, async () =>
         {
-            steps.Report(VideoSteps.Prepare, 0);
+            steps.Report(VideoStepKind.Prepare, 0);
             var project = Path.Combine(work, "project");
             VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), project);
             var options = settings.ForVersion(source.Record);
             var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
-            steps.Finish(VideoSteps.Prepare);
+            steps.Finish(VideoStepKind.Prepare);
 
             // The one call for all the notes.
-            steps.Report(VideoSteps.Code, 0.1);
+            steps.Report(VideoStepKind.Code, 0.1);
             var answer = await AskAsync(job, input, source.Texts, notes, plans, steps, id, cancellationToken).ConfigureAwait(false);
             var fixes = SceneFixPrompt.Read(answer);
             var planItems = plans ? PlanReader.Read(answer).Where(p => notes.Any(n => n.Scene == p.Scene)).ToList() : [];
-            steps.Finish(VideoSteps.Code);
+            steps.Finish(VideoStepKind.Code);
 
             var texts = source.Texts.ToList();
             var changed = new HashSet<int>();
@@ -114,7 +114,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             var clips = await ClipsAsync(job, input, texts, changed, options, work, steps, id, cancellationToken).ConfigureAwait(false);
 
             // Timing as for a new voice; the kept plans follow their scenes, the noted scenes of a drawn video take their new plans.
-            steps.Report(VideoSteps.Timing, 0);
+            steps.Report(VideoStepKind.Timing, 0);
             var sources = input.Scenes.Select((s, i) =>
             {
                 var script = texts[i];
@@ -133,7 +133,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             music = await assembler.Music.SettleAsync(music, options.Settings, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter)
                 .ConfigureAwait(false);
-            steps.Finish(VideoSteps.Timing);
+            steps.Finish(VideoStepKind.Timing);
             var rendered = await assembler.RenderKeptAsync(source.Engine, source.Code, options, timed, work, steps, cancellationToken).ConfigureAwait(false);
             var warnings = source.Record.Warnings.Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Where(w => w != VideoWarnings.NoThumbnail && !RenderOutcome.Codes.Contains(w) && !VideoWarnings.Motion.Contains(w)
@@ -200,7 +200,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                 logger.LogInformation("{Count} new pictures were asked for, but no image model is chosen; the pictures are kept", wanted.Count);
             }
 
-            steps.Finish(VideoSteps.Images);
+            steps.Finish(VideoStepKind.Images);
             return;
         }
 
@@ -208,7 +208,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             ?? throw new VideoException(model.Model.Provider + " has no image engine.") { Code = "images" };
         try
         {
-            steps.Report(VideoSteps.Images, 0, done: 0, total: wanted.Count);
+            steps.Report(VideoStepKind.Images, 0, done: 0, total: wanted.Count);
             var lease = await gpu.AcquireAsync(model.Model, cancellationToken).ConfigureAwait(false);
             await using var leaseScope = lease.ConfigureAwait(false);
             for (var i = 0; i < wanted.Count; i++)
@@ -232,7 +232,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                 Directory.CreateDirectory(publicFolder);
                 File.Copy(file, Path.Combine(publicFolder, scene.Image), overwrite: true);
                 File.Delete(file);
-                steps.Report(VideoSteps.Images, (i + 1.0) / wanted.Count, done: i + 1, total: wanted.Count);
+                steps.Report(VideoStepKind.Images, (i + 1.0) / wanted.Count, done: i + 1, total: wanted.Count);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not Providers.ProviderException and not VideoException)
@@ -241,7 +241,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             throw new VideoException(ex.Message, ex) { Code = ex is MemoryShortfallException ? "memory" : "images" };
         }
 
-        steps.Finish(VideoSteps.Images);
+        steps.Finish(VideoStepKind.Images);
     }
 
     /// <summary>The clips: a changed narration voiced again (or silent without a voice), every other scene its kept clip.</summary>
@@ -258,7 +258,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                 clips.Add(job.Voice is null ? null : await VoiceAsync(job.Voice, input.Language, scene.Number, texts[scene.Number - 1], work, pacing, steps, id,
                     cancellationToken).ConfigureAwait(false));
                 done++;
-                steps.Report(VideoSteps.Speech, done / (double)changed.Count, done: done, total: changed.Count);
+                steps.Report(VideoStepKind.Speech, done / (double)changed.Count, done: done, total: changed.Count);
                 continue;
             }
 
@@ -266,7 +266,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             clips.Add(File.Exists(kept) ? new SpeechClip(kept, WaveFile.DurationMs(kept), 0, 0, "kept") : null);
         }
 
-        steps.Finish(VideoSteps.Speech);
+        steps.Finish(VideoStepKind.Speech);
         return clips;
     }
 

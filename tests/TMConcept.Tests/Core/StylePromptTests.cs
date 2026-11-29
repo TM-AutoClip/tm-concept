@@ -89,7 +89,7 @@ public sealed class StylePromptTests
     [Fact]
     public void TheEstimateCountsTheBlock()
     {
-        var estimator = new VideoCostEstimator(new CostCalculator(), Styled.Resolver, Styled.CodePrompt);
+        var estimator = Styled.Estimator();
         var input = RenderInputBuilder.Build("Greek fire", "en", [new RenderSceneSource("a map", "In 672 the city was under siege.", string.Empty, 2000)], 1080, 1920, 30);
         var model = new CatalogModel { Provider = "anthropic", Id = "m", Name = "m", InputUsd = 3, OutputUsd = 15, MaxOutputTokens = 64_000 };
         var engine = new VideoPageTests.FakeEngine();

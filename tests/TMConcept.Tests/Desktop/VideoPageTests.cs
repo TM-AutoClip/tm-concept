@@ -695,25 +695,25 @@ public sealed class VideoPageTests
 
         await page.ProduceAllAsync();
 
-        var steps = TMConcept.Core.Videos.VideoSteps.All.ToList();
-        (StageState State, string Count, string Cost, string Detail) At(string step) => during[steps.IndexOf(step)];
-        At(VideoSteps.Prepare).State.ShouldBe(StageState.Done);
-        At(VideoSteps.Speech).State.ShouldBe(StageState.Skipped, "narration is off");
-        At(VideoSteps.Speech).Count.ShouldBe(text["video.stage.skipped"]);
-        At(VideoSteps.Images).State.ShouldBe(StageState.Done);
-        At(VideoSteps.Images).Count.ShouldBe(text.Format("video.stage.count", 2, 2));
-        At(VideoSteps.Images).Cost.ShouldNotBeEmpty("the image prompts and the two images were paid");
-        At(VideoSteps.Code).State.ShouldBe(StageState.Running);
-        At(VideoSteps.Code).Detail.ShouldContain(4321.ToString("N0", text.Culture));
-        At(VideoSteps.Render).State.ShouldBe(StageState.Waiting);
+        var steps = Enum.GetValues<VideoStepKind>().ToList();
+        (StageState State, string Count, string Cost, string Detail) At(VideoStepKind step) => during[steps.IndexOf(step)];
+        At(VideoStepKind.Prepare).State.ShouldBe(StageState.Done);
+        At(VideoStepKind.Speech).State.ShouldBe(StageState.Skipped, "narration is off");
+        At(VideoStepKind.Speech).Count.ShouldBe(text["video.stage.skipped"]);
+        At(VideoStepKind.Images).State.ShouldBe(StageState.Done);
+        At(VideoStepKind.Images).Count.ShouldBe(text.Format("video.stage.count", 2, 2));
+        At(VideoStepKind.Images).Cost.ShouldNotBeEmpty("the image prompts and the two images were paid");
+        At(VideoStepKind.Code).State.ShouldBe(StageState.Running);
+        At(VideoStepKind.Code).Detail.ShouldContain(4321.ToString("N0", text.Culture));
+        At(VideoStepKind.Render).State.ShouldBe(StageState.Waiting);
         spentDuring.ShouldBeGreaterThan(0.02m - 0.0000001m);
 
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
         row.Progress!.SpentUsd.ShouldBe(video.TotalUsd, "the stages show the same money as the record");
         row.Progress.SpentUsd.ShouldBeGreaterThan(spentDuring, "the code call was paid after it");
-        row.Progress.Stages.Where(s => s.Code != VideoSteps.Speech && s.Code != VideoSteps.Quality).ShouldAllBe(s => s.State == StageState.Done);
-        At(VideoSteps.Quality).State.ShouldBe(StageState.Skipped, "a template without a quality mode is not reviewed (0.1.50)");
-        row.Progress.Stages.Single(s => s.Code == VideoSteps.Code).CostText.ShouldNotBeEmpty();
+        row.Progress.Stages.Where(s => s.Step != VideoStepKind.Speech && s.Step != VideoStepKind.Quality).ShouldAllBe(s => s.State == StageState.Done);
+        At(VideoStepKind.Quality).State.ShouldBe(StageState.Skipped, "a template without a quality mode is not reviewed (0.1.50)");
+        row.Progress.Stages.Single(s => s.Step == VideoStepKind.Code).CostText.ShouldNotBeEmpty();
         page.LastLine.ShouldContain(text.Usd(video.TotalUsd));
     }
 
@@ -833,8 +833,8 @@ public sealed class VideoPageTests
         row.Error.ShouldContain(text.Usd(paid));
         page.LastLine.ShouldBe(text.Format("video.last.failed", row.Title, text.Usd(paid)));
         row.Progress!.SpentUsd.ShouldBe(paid);
-        row.Progress.Stages.Single(s => s.Code == VideoSteps.Render).State.ShouldBe(StageState.Failed);
-        row.Progress.Stages.Single(s => s.Code == VideoSteps.Code).State.ShouldBe(StageState.Done);
+        row.Progress.Stages.Single(s => s.Step == VideoStepKind.Render).State.ShouldBe(StageState.Failed);
+        row.Progress.Stages.Single(s => s.Step == VideoStepKind.Code).State.ShouldBe(StageState.Done);
     }
 
     [AvaloniaFact]
@@ -930,8 +930,8 @@ public sealed class VideoPageTests
         record.TotalUsd.ShouldBeGreaterThan(0);
         reports.Last().SpentUsd.ShouldBe(record.TotalUsd);
         reports.Select(r => r.Share).ShouldBeInOrder();
-        reports.Last().Step.ShouldBeEmpty("after the last step nothing runs");
-        reports.Last().Plan.ShouldBe([VideoSteps.Prepare, VideoSteps.Timing, VideoSteps.Code, VideoSteps.Render, VideoSteps.Mux, VideoSteps.Save]);
+        reports.Last().Step.ShouldBeNull("after the last step nothing runs");
+        reports.Last().Plan.ShouldBe([VideoStepKind.Prepare, VideoStepKind.Timing, VideoStepKind.Code, VideoStepKind.Render, VideoStepKind.Mux, VideoStepKind.Save]);
 
         var second = new Concept { ProfileId = concept.ProfileId, Title = "Iconoclasm", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Queued };
         await h.Get<IConceptStore>().AddAsync([second], CancellationToken.None);
@@ -1290,8 +1290,8 @@ public sealed class VideoPageTests
         row.Failed.ShouldBeTrue();
         row.Error.ShouldContain(text["video.error.images"]);
         row.Error.ShouldContain("sd-cli -1073741515");
-        row.Progress!.Stages.Single(s => s.Code == VideoSteps.Images).State.ShouldBe(StageState.Failed);
-        row.Progress.Stages.Single(s => s.Code == VideoSteps.Code).State.ShouldBe(StageState.Waiting);
+        row.Progress!.Stages.Single(s => s.Step == VideoStepKind.Images).State.ShouldBe(StageState.Failed);
+        row.Progress.Stages.Single(s => s.Step == VideoStepKind.Code).State.ShouldBe(StageState.Waiting);
         (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).ShouldBeEmpty();
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Queued);
 
@@ -1367,7 +1367,7 @@ public sealed class VideoPageTests
         row.Failed.ShouldBeTrue();
         row.Error.ShouldContain(text["video.error.image_runtime"]);
         row.Error.ShouldContain("vcruntime140_1.dll, msvcp140.dll");
-        row.Progress!.Stages.Single(s => s.Code == VideoSteps.Prepare).State.ShouldBe(StageState.Failed);
+        row.Progress!.Stages.Single(s => s.Step == VideoStepKind.Prepare).State.ShouldBe(StageState.Failed);
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Queued);
 
         // One red line in the user's language, not the pipeline's and the assembler's log lines as well (the 0.1.16 review).
@@ -1431,7 +1431,7 @@ public sealed class VideoPageTests
 
         failure.Code.ShouldBe("images");
         chat.Requests.ShouldBeEmpty();
-        reports.Last().Step.ShouldBe(VideoSteps.Prepare, "the Prepare row shows the failure");
+        reports.Last().Step.ShouldBe(VideoStepKind.Prepare, "the Prepare row shows the failure");
     }
 
     [AvaloniaFact]

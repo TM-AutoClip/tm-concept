@@ -28,7 +28,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// its steps show with their time and cost (<see cref="Progress"/>, the same list as a video in the queue).
 /// </summary>
 public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, VideoRemaker remaker, SpeechService speech, StepModelResolver resolver,
-    VideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
+    IVideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
     IActivityLog activity, Localizer text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
     Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger) : ObservableObject
 {

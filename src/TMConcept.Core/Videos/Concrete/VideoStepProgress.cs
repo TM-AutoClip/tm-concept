@@ -14,14 +14,14 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoStepProgress
 {
-    private readonly IReadOnlyList<(string Step, double Weight)> _steps;
+    private readonly IReadOnlyList<(VideoStepKind Step, double Weight)> _steps;
     private readonly IProgress<VideoProgress>? _progress;
     private readonly double _total;
     private readonly List<VideoCost> _spent = [];
-    private readonly List<string> _plan;
+    private readonly List<VideoStepKind> _plan;
     private readonly Lock _lock = new();
     private double _done;
-    private string _step = string.Empty;
+    private VideoStepKind? _step;
     private double _inside;
     private string _detail = string.Empty;
     private int _count;
@@ -30,7 +30,7 @@ public sealed class VideoStepProgress
     private MusicProgress? _music;
 
     /// <summary>A run of <paramref name="steps"/> (in order, with their weights) that reports to <paramref name="progress"/>.</summary>
-    public VideoStepProgress(IReadOnlyList<(string Step, double Weight)> steps, IProgress<VideoProgress>? progress)
+    public VideoStepProgress(IReadOnlyList<(VideoStepKind Step, double Weight)> steps, IProgress<VideoProgress>? progress)
     {
         ArgumentNullException.ThrowIfNull(steps);
         _steps = steps;
@@ -40,7 +40,7 @@ public sealed class VideoStepProgress
     }
 
     /// <summary>The steps this run does, in order.</summary>
-    public IReadOnlyList<string> Plan => _plan;
+    public IReadOnlyList<VideoStepKind> Plan => _plan;
 
     /// <summary>Every cost line paid so far (a copy).</summary>
     public IReadOnlyList<VideoCost> Spent
@@ -67,11 +67,11 @@ public sealed class VideoStepProgress
     }
 
     /// <summary>A share 0–1 inside <paramref name="step"/>, with the engine's line or the scenes done of all (narration, images).</summary>
-    public void Report(string step, double inside, string detail = "", int done = 0, int total = 0)
+    public void Report(VideoStepKind step, double inside, string detail = "", int done = 0, int total = 0)
     {
         lock (_lock)
         {
-            if (!string.Equals(step, _step, StringComparison.Ordinal))
+            if (step != _step)
             {
                 _call = null;
                 _music = null;
@@ -88,13 +88,13 @@ public sealed class VideoStepProgress
     }
 
     /// <summary>The step is done; the next step of the plan runs now (none after the last one).</summary>
-    public void Finish(string step)
+    public void Finish(VideoStepKind step)
     {
         lock (_lock)
         {
             _done += Weight(step);
             var at = _plan.IndexOf(step);
-            _step = at >= 0 && at + 1 < _plan.Count ? _plan[at + 1] : string.Empty;
+            _step = at >= 0 && at + 1 < _plan.Count ? _plan[at + 1] : null;
             _inside = 0;
             _detail = string.Empty;
             _count = 0;
@@ -148,7 +148,7 @@ public sealed class VideoStepProgress
     /// <summary>Where the music model reports to (<see cref="Music"/>; the generator's lines come from the process reader's thread).</summary>
     public IProgress<MusicProgress> MusicReporter => new ForwardProgress<MusicProgress>(Music);
 
-    private double Weight(string step) => _steps.FirstOrDefault(w => string.Equals(w.Step, step, StringComparison.Ordinal)).Weight;
+    private double Weight(VideoStepKind? step) => _steps.FirstOrDefault(w => w.Step == step).Weight;
 
     private void Send()
     {
