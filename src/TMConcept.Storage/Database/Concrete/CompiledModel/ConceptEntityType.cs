@@ -20,7 +20,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Concepts.Concept",
                 typeof(Concept),
                 baseEntityType,
-                propertyCount: 16,
+                propertyCount: 17,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -82,6 +82,12 @@ namespace TMConcept.Storage.Database
                 fieldInfo: typeof(Concept).GetField("<ProfileId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 valueConverter: new StoredIdConverter());
             profileId.SetSentinelFromProviderValue("00000000-0000-0000-0000-000000000000");
+
+            var promptVersion = runtimeEntityType.AddProperty(
+                "PromptVersion",
+                typeof(string),
+                propertyInfo: typeof(Concept).GetProperty("PromptVersion", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Concept).GetField("<PromptVersion>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var runId = runtimeEntityType.AddProperty(
                 "RunId",

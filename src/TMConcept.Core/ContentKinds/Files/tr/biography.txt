@@ -1,0 +1,4 @@
+@examples=- Konular: bir kişinin bütün hayatı yerine tek bir dönüm noktası, kararı, rekabeti, başarısızlığı ya da az bilinen bir bölümü.
+@hooks=- İşe yarayan kancalar: her şeyin değiştiği an, beklenmedik bir gençlik, ona her şeyini kaybettiren bir karar, kişideki bir çelişki.
+@accuracy=- Doğruluk: alıntı, düşünce ya da sahne uydurma; tarihleri yalnız eminsen ver; belgelenmiş bilgiyi anekdot ve söylentiden ayır; kişiye karşı adil ol.
+@drawable=- İyi çizilenler: siluetler, yaşadığı ve çalıştığı yerler, hayatının zaman çizelgesi, ona bağlı eşyalar, yolculuklarının haritası; asla gerçek bir yüz değil.

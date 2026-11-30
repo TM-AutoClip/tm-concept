@@ -1,0 +1,4 @@
+@examples=- Konular: tek bir somut makine, cihaz, icat, mühendislik sorunu ya da "nasıl çalışır" sorusu (jet motoru nasıl çalışır, köprü neden sallanır); asla koca bir sektör değil.
+@hooks=- İşe yarayan kancalar: her gün kullanılan ama kimsenin anlamadığı bir şey, mühendislere ders veren bir başarısızlık, akıl almaz bir sayı (hız, boyut, hassasiyet), arkasındaki zekice hile.
+@accuracy=- Doğruluk: gerçek işleyişi adım adım anlat; teknik değerleri yalnız eminsen ver; var olanı prototip ve vaatlerden ayır; marka tanıtımı yapma.
+@drawable=- İyi çizilenler: patlatılmış görünümler, etiketli parçalar, adım adım akışlar, önce/sonra, kesit çizimleri, basit şemalar, sayılar.

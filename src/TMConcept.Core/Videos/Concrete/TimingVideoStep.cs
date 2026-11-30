@@ -33,7 +33,7 @@ public sealed class TimingVideoStep(VideoAssembler assembler, Styles.IStyleResol
         if (!planChooses)
         {
             run.Music = await assembler.Music.SettleAsync(run.Music, options.Settings, input, run.Clips, run.Work, align: true, cancellationToken,
-                    VideoMusicStep.Spender(run.Steps, run.Id), run.Steps.MusicReporter)
+                    VideoMusicStep.Spender(run.Steps, run.Id), run.Steps.MusicReporter, run.MusicHint)
                 .ConfigureAwait(false);
         }
 
@@ -42,6 +42,7 @@ public sealed class TimingVideoStep(VideoAssembler assembler, Styles.IStyleResol
         {
             Music = planChooses ? run.Music : null,
             Clips = run.Clips,
+            ContentKind = profile.ContentKind,
         };
         run.Steps.Finish(VideoStepKind.Timing);
     }

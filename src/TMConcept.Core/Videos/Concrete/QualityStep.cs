@@ -97,7 +97,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
             foreach (var scene in QualityRules.Scenes(counted))
             {
                 var request = new QualityRepairRequest(codeCall, input, style, scene, job.Spans.ElementAtOrDefault(scene - 1),
-                    job.ImagePrompts.ElementAtOrDefault(scene - 1) ?? string.Empty, counted.Where(f => f.Scene == scene).ToList());
+                    job.ImagePrompts.ElementAtOrDefault(scene - 1) ?? string.Empty, counted.Where(f => f.Scene == scene).ToList(), job.ContentKind);
                 var item = await SafeAsync("repair of scene " + scene.ToString(CultureInfo.InvariantCulture), () => reviewer.RepairAsync(request, token), null)
                     .ConfigureAwait(false);
                 if (item is not null)

@@ -5,13 +5,14 @@ namespace TMConcept.Core.Templates;
 /// <summary>Copies a template's texts into a profile in the profile's content language (the template is not changed).</summary>
 public static class TemplateApplier
 {
-    /// <summary>Fills name, concept, format and target length; the speech settings and images of the profile stay.</summary>
+    /// <summary>Fills name, concept, content kind, format and target length; the speech settings and images of the profile stay.</summary>
     public static void Apply(ChannelTemplate template, Profile profile)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(profile);
         profile.Name = Pick(template.ChannelName, profile.ContentLanguage);
         profile.ConceptText = Pick(template.Concept, profile.ContentLanguage);
+        profile.ContentKind = template.ContentKind;
         profile.Format = template.Format == "horizontal" ? VideoFormat.Horizontal : VideoFormat.Vertical;
         profile.TargetSeconds = Math.Clamp(template.TargetSeconds, ProfileLimits.SecondsMin, ProfileLimits.SecondsMax);
         profile.TemplateId = template.Id;

@@ -1,0 +1,4 @@
+@examples=- Konular: tek bir somut hayvan, bitki, davranış, yaşam alanı ya da doğa olayı (ahtapot nasıl saklanır, somonlar neden akıntıya karşı yüzer); asla koca bir ekosistem değil.
+@hooks=- İşe yarayan kancalar: imkansız gibi görünen bir hayvan yeteneği, açıklanan tuhaf bir davranış, şaşırtıcı bir sayı, doğada ölüm kalım anı.
+@accuracy=- Doğruluk: uydurma hayvan davranışı yok; boyut ve sayıları yalnız eminsen ver; hayvanlara insan düşüncesini bilgi gibi yükleme; açık soruları açık diye anlat.
+@drawable=- İyi çizilenler: hayvanın ya da bitkinin kendisi, yaşam alanı, yaşam döngüsü halkaları, göç haritaları, boyut karşılaştırmaları, etiketli vücut parçaları.

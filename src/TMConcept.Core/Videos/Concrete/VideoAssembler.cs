@@ -248,7 +248,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         PlaceFonts(project, style, input.Language);
         steps.Report(VideoStepKind.Code, 0.1);
         var planRequest = new Plans.PlanRequest(codeModel, context.PointsModel, input, style, context.Spans, context.ImagePrompts, project, id,
-            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true });
+            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, ContentKind: context.ContentKind);
         if (context.Planned)
         {
             // F10 (0.1.49): the plan was made and approved before the images; only its image points are placed now that they are there.
@@ -324,7 +324,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         PlaceFonts(project, style, input.Language);
         steps.Report(VideoStepKind.Code, 0.1);
         var (_, answer) = await planner.DraftAsync(new Plans.PlanRequest(codeModel, null, input, style, context.Spans, context.ImagePrompts, project, id,
-            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous), steps,
+            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous, ContentKind: context.ContentKind), steps,
             cancellationToken).ConfigureAwait(false);
         return answer;
     }

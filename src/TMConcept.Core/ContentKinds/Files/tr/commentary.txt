@@ -1,0 +1,4 @@
+@examples=- Konular: tek bir somut güncel olay, karar ya da eğilim ve doğurduğu soru; asla belirsiz bir mesele değil.
+@hooks=- İşe yarayan kancalar: ne değişti ve izleyiciyi neden ilgilendiriyor, ölçeği gösteren bir sayı, herkesin sorduğu soru.
+@accuracy=- Doğruluk: kullandığın bilgilerin tarihini ver, bilgiyi görüşten ayır ve hangisi olduğunu söyle, birden çok tarafı göster; gerçek kişiler hakkında doğrulanmamış iddia yok.
+@drawable=- İyi çizilenler: kısa yazı olarak başlıklar, tek sayılık grafikler, olayların zaman çizelgesi, haritalar, simgeler; gerçek yüz yok.

@@ -30,7 +30,7 @@ namespace TMConcept.Core.Concepts;
 /// the profile's suggestions.
 /// </summary>
 public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
-    ISettingsStore settings, ILogger<TopicSuggester> logger)
+    ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ILogger<TopicSuggester> logger)
 {
     /// <summary>The concept statuses whose titles are sent: all of them (a trashed or produced concept is no new topic either).</summary>
     private static readonly ConceptStatus[] AllStatuses = Enum.GetValues<ConceptStatus>();
@@ -110,7 +110,7 @@ public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore
     {
         ArgumentNullException.ThrowIfNull(model);
         count = Clamp(count);
-        var (system, user, _) = await PromptAsync(profile, focus, count, language, cancellationToken).ConfigureAwait(false);
+        var (system, user, _) = await PromptAsync(profile, model, focus, count, language, cancellationToken).ConfigureAwait(false);
         var roof = OutputFor(model, await OutputMaxAsync(cancellationToken).ConfigureAwait(false));
         return costs.EstimateChat(model, costs.Tokens(system + user, language), 0, Math.Min(OutputMinFor(count), roof), Math.Min(OutputExpectedFor(count), roof));
     }
@@ -125,7 +125,7 @@ public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(model);
         count = Clamp(count);
-        var (system, user, earlier) = await PromptAsync(profile, focus, count, language, cancellationToken).ConfigureAwait(false);
+        var (system, user, earlier) = await PromptAsync(profile, model.Model, focus, count, language, cancellationToken).ConfigureAwait(false);
         var started = clock.GetUtcNow();
         var run = new Run
         {
@@ -420,7 +420,7 @@ public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore
     /// The prompt, and the folded texts a new topic must not equal: every concept title of the profile and every picked suggestion. A
     /// suggestion that was only shown is not blocked; the newest of them go to the prompt as "recently shown".
     /// </summary>
-    private async Task<(string System, string User, HashSet<string> Earlier)> PromptAsync(Profile profile, string focus, int count,
+    private async Task<(string System, string User, HashSet<string> Earlier)> PromptAsync(Profile profile, CatalogModel model, string focus, int count,
         string language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -436,7 +436,10 @@ public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore
             .Select(s => s.Text)
             .ToList();
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
-        var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, focus ?? string.Empty, past, shown, count));
+        // 0.1.72: the content kind's topic lines and the model's prompt mode (a small model on this computer gets the short prompt).
+        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English);
+        var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, focus ?? string.Empty, past, shown, count, guide));
+        logger.LogDebug("Topic prompt {Version}", prompt.Version);
         return (prompt.System, prompt.User, earlier);
     }
 }

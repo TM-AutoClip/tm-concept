@@ -45,7 +45,7 @@ public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver res
         {
             try
             {
-                run.Voice = await speech.SetupAsync(run.Choices.Speech!, profile.ContentLanguage, cancellationToken).ConfigureAwait(false);
+                run.Voice = await speech.SetupAsync(run.Choices.Speech!, profile, cancellationToken).ConfigureAwait(false);
             }
             catch (SpeechException ex)
             {

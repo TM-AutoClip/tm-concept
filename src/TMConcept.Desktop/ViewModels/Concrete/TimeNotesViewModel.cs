@@ -233,7 +233,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
             SpeechSetup? voice = null;
             if (voiceChoice is not null)
             {
-                voice = await speech.SetupAsync(voiceChoice, profile.ContentLanguage, cancel.Token).ConfigureAwait(true);
+                voice = await speech.SetupAsync(voiceChoice, profile, cancel.Token).ConfigureAwait(true);
             }
 
             VideoRecord record;

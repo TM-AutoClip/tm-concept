@@ -99,6 +99,27 @@ public static class DesktopServices
         services.AddSingleton<Core.Frames.IFrameShape, Core.Frames.PortraitFrame>();
         services.AddSingleton<Core.Frames.IFrameShape, Core.Frames.LandscapeFrame>();
         services.AddSingleton<Core.Frames.IFrameShapeCatalog, Core.Frames.FrameShapeCatalog>();
+
+        // 0.1.72 (report "concept-konu-istem-yatay" §4): the content kinds (a new kind is a new class and its fragment files here), the prompt
+        // modes chosen by model family (a new family is a new rule here) and the one provider every prompt asks.
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.InferredContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.HistoryContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.ScienceContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.TechnologyContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.NatureContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.BiographyContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.MysteryContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.ListContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.CommentaryContentKind>();
+        services.AddSingleton<Core.ContentKinds.IContentKindCatalog, Core.ContentKinds.ContentKindCatalog>();
+        services.AddSingleton<Core.PromptStyles.FullPromptStyle>();
+        services.AddSingleton<Core.PromptStyles.SmallModelPromptStyle>();
+        services.AddSingleton<Core.PromptStyles.IPromptStyleRule, Core.PromptStyles.ParameterSizeRule>();
+        services.AddSingleton<Core.PromptStyles.IPromptStyleRule, Core.PromptStyles.SmallFamilyRule>();
+        services.AddSingleton<Core.PromptStyles.IPromptStyleSelector, Core.PromptStyles.PromptStyleSelector>();
+        services.AddSingleton<Core.PromptStyles.IPromptGuidance, Core.PromptStyles.PromptGuidance>();
+        services.AddSingleton<Core.Images.IImagePromptContext, Core.Images.ImagePromptContext>();
+        services.AddSingleton<Core.Speech.IVoiceTone, Core.Speech.ChannelVoiceTone>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.CalmMotion>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.NormalMotion>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.LivelyMotion>();
@@ -130,6 +151,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Plans.IPlanReader, Core.Plans.PlanReader>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanBasicsSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanFrameSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanKindSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMotionSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanPaceSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMusicSection>();

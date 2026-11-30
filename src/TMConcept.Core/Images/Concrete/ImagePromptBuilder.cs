@@ -18,9 +18,11 @@ public static partial class ImagePromptBuilder
     /// <summary>
     /// The version of the prompt format, part of the key of a concept's kept prompts and images (<c>VideoPipeline</c>): kept prompts of another
     /// format are not reused, so they always went through this format's check (2: numbered prompts, checked and repaired once, 20 Nov 2026; 3: a template without a style lets this step choose
-    /// one, 0.1.32; 4, 0.1.71: the frame's composition, a wide shot for a landscape video and one centred subject for a portrait one).
+    /// one, 0.1.32; 4, 0.1.71: the frame's composition, a wide shot for a landscape video and one centred subject for a portrait one; 5, 0.1.72:
+    /// each scene's narration sentence, the channel content, the content kind's image line (what to show; its look only without a style), the
+    /// palette and the music of an unplanned video).
     /// </summary>
-    public const string Version = "4";
+    public const string Version = "5";
 
     /// <summary>Longest prompt kept.</summary>
     public const int PromptMax = 400;
@@ -38,16 +40,43 @@ public static partial class ImagePromptBuilder
     /// The user text. With a template, its drawing style is the one illustration style of every image (<paramref name="style"/>), so the
     /// images match what the video code draws in scenes without one. <paramref name="frame"/> (0.1.71): the frame's composition line
     /// (<see cref="Frames.IFrameShape.ImageLine"/>; empty = none): the image model gets the right size, but a prompt written without the shape
-    /// composed a tall picture for a wide video.
+    /// composed a tall picture for a wide video. <paramref name="extras"/> (0.1.72, <see cref="ImagePromptExtras"/>): the channel content and the
+    /// content kind's setting line, the palette, each scene's narration sentence next to its on-screen line, and the music choice of an unplanned
+    /// video; until 0.1.71 the step saw only the channel's name and the on-screen lines, so a picture missed the period and what the scene says.
     /// </summary>
-    public static string User(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style = null, bool character = false, string frame = "")
+    public static string User(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style = null, bool character = false, string frame = "",
+        ImagePromptExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(visuals);
         ArgumentNullException.ThrowIfNull(frame);
+        var more = extras ?? ImagePromptExtras.None;
         var text = new StringBuilder("Channel: «").Append(Clean(channel)).Append("»\n");
+        if (more.Channel.Length > 0)
+        {
+            text.Append("Channel content (its subject, period, region and world; information only): «").Append(Clean(more.Channel)).Append("»\n");
+        }
+
+        if (more.Kind.Length > 0)
+        {
+            text.Append(more.Kind).Append('\n');
+        }
+
         if (frame.Length > 0)
         {
             text.Append(frame).Append('\n');
+        }
+
+        if (more.Palette.Length > 0)
+        {
+            text.Append("Colours: keep every picture in harmony with the video's ").Append(more.Palette).Append(" (describe them as colour words, no colour codes).\n");
+        }
+
+        if (more.Music)
+        {
+            // 0.1.72: a video the app does not plan (Remotion, free code) had "calm cinematic" music whatever it told; this same call now picks it.
+            text.Append("Also choose the background music of the whole video in \"music\": \"mood\" one of ").Append(string.Join(", ", Music.MusicTags.Moods))
+                .Append("; \"style\" one of ").Append(string.Join(", ", Music.MusicTags.Styles)).Append("; \"tempo\" one of ")
+                .Append(string.Join(", ", Music.MusicTags.Tempos)).Append(". Fit the story's feeling, not only its subject.\n");
         }
 
         if (style is { } open && Styles.DrawStyles.Of(open).ChosenPerVideo)
@@ -57,10 +86,16 @@ public static partial class ImagePromptBuilder
             text.Append("No illustration style was chosen: choose ONE that fits this channel and these scenes and use it in every prompt. Prefer one ")
                 .Append("of these keys when it fits: ").Append(string.Join(", ", Styles.DrawStyles.Choosable.Select(d => d.Key)))
                 .Append("; otherwise describe your own style in at most 120 characters. Put the key or your description in \"style\".\n");
+            if (more.Look.Length > 0)
+            {
+                // The kind's look is only a suggestion, and only here: next to a template's style it competed with it (review of 0.1.72).
+                text.Append("A look that often suits this kind of channel: ").Append(more.Look).Append(".\n");
+            }
         }
         else if (style is { } drawn)
         {
-            text.Append("Illustration style of every image: ").Append(Videos.VideoStylePrompt.ImageStyle(drawn)).Append(".\n");
+            text.Append("Illustration style of every image: ").Append(Videos.VideoStylePrompt.ImageStyle(drawn))
+                .Append(". This style decides the look; the content lines above only say what to show.\n");
         }
 
         if (character)
@@ -71,10 +106,16 @@ public static partial class ImagePromptBuilder
                 .Append(" characters (build, face, clothing, colours, drawing style) and only name them in the prompts; otherwise leave \"character\" empty.\n");
         }
 
-        text.Append("Scenes:\n");
+        text.Append(more.Narration.Count > 0 ? "Scenes (on screen, then what the narrator says over it; picture the on-screen line in the light of the narration):\n" : "Scenes:\n");
         for (var i = 0; i < visuals.Count; i++)
         {
-            text.Append((i + 1).ToString(CultureInfo.InvariantCulture)).Append(". «").Append(Clean(visuals[i])).Append("»\n");
+            text.Append((i + 1).ToString(CultureInfo.InvariantCulture)).Append(". «").Append(Clean(visuals[i])).Append('»');
+            if (more.Narration.ElementAtOrDefault(i) is { Length: > 0 } said)
+            {
+                text.Append(" — narration: «").Append(Clean(said)).Append('»');
+            }
+
+            text.Append('\n');
         }
 
         return text.Append(CultureInfo.InvariantCulture, $"Return {visuals.Count} prompts, one for each scene 1 to {visuals.Count}.").ToString();
@@ -84,10 +125,10 @@ public static partial class ImagePromptBuilder
     /// The one repair request: the same scenes, what the first answer got wrong (<see cref="Check"/>'s findings) and the format again.
     /// </summary>
     public static string Repair(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style, IReadOnlyList<string> problems, bool character = false,
-        string frame = "")
+        string frame = "", ImagePromptExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(problems);
-        return User(channel, visuals, style, character, frame) + "\nYour previous answer did not fit the scenes: " + string.Join("; ", problems)
+        return User(channel, visuals, style, character, frame, extras) + "\nYour previous answer did not fit the scenes: " + string.Join("; ", problems)
             + ". Write it again: exactly one item per scene, \"scene\" numbered 1 to " + visuals.Count.ToString(CultureInfo.InvariantCulture)
             + ", every prompt filled.";
     }
@@ -96,10 +137,10 @@ public static partial class ImagePromptBuilder
     /// The answer schema (no minItems: the count is in the prompt and checked in code); <paramref name="chooseStyle"/> (a template without a
     /// style, 0.1.32) adds the required "style" the model chose.
     /// </summary>
-    public static JsonObject Schema(bool chooseStyle = false, bool character = false)
+    public static JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false)
     {
         var schema = PromptSchema();
-        if (!chooseStyle && !character)
+        if (!chooseStyle && !character && !music)
         {
             return schema;
         }
@@ -117,8 +158,49 @@ public static partial class ImagePromptBuilder
             required.Add((JsonNode)JsonValue.Create("character"));
         }
 
+        if (music)
+        {
+            // 0.1.72: the music of an unplanned video (<see cref="ImagePromptExtras.Music"/>), the app's own tag words only.
+            ((JsonObject)schema["properties"]!)["music"] = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject
+                {
+                    ["mood"] = new JsonObject { ["type"] = "string" },
+                    ["style"] = new JsonObject { ["type"] = "string" },
+                    ["tempo"] = new JsonObject { ["type"] = "string" },
+                },
+                ["required"] = new JsonArray("mood", "style", "tempo"),
+                ["additionalProperties"] = false,
+            };
+            required.Add((JsonNode)JsonValue.Create("music"));
+        }
+
         schema["required"] = required;
         return schema;
+    }
+
+    /// <summary>
+    /// The music an answer chose for an unplanned video (0.1.72, <see cref="Schema"/> with music): only the known tag words are kept
+    /// (<see cref="Music.MusicTags"/>); null when the answer has none, so the music keeps its defaults.
+    /// </summary>
+    public static Music.MusicHint? ReadMusic(string? answer)
+    {
+        if (ModelJson.TryParseObject(answer)?["music"] is not JsonObject music)
+        {
+            return null;
+        }
+
+        string Known(string key, IReadOnlyList<string> words) =>
+            StringOf(music[key]).ToLowerInvariant() is var word && words.Contains(word) ? word : string.Empty;
+        var hint = new Music.MusicHint
+        {
+            Mood = Known("mood", Music.MusicTags.Moods),
+            Style = Known("style", Music.MusicTags.Styles),
+            Tempo = Known("tempo", Music.MusicTags.Tempos),
+            Start = true,
+        };
+        return hint.Mood.Length + hint.Style.Length + hint.Tempo.Length == 0 ? null : hint;
     }
 
     /// <summary>

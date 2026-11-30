@@ -35,6 +35,7 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
                     Similarity = c.Similarity,
                     DuplicateNote = c.DuplicateNote,
                     Sources = c.Sources,
+                    PromptVersion = c.PromptVersion,
                     CreatedAtUtc = c.CreatedAtUtc,
                     DecidedAtUtc = c.DecidedAtUtc,
                     TrashReason = c.TrashReason,

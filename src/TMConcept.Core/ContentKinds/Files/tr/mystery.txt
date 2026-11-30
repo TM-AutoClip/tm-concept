@@ -1,0 +1,4 @@
+@examples=- Konular: tek bir somut çözülmemiş olay, tuhaf yer, kayıp nesne, açıklanamayan olay ya da şaşırtıcı belge.
+@hooks=- İşe yarayan kancalar: uymayan o tek ayrıntı, cevapsız bir soru, tuhaf bir tesadüf, birinin gördüğü son şey.
+@accuracy=- Doğruluk: üç şeyi ayrı tut: belgelenen, iddia edilen, tahmin; hiçbir kuramı çözülmüş gibi sunma; gerçek kişileri suçlama.
+@drawable=- İyi çizilenler: işaretli haritalar, olayların zaman çizelgesi, dava panosu gibi dizilmiş kanıtlar, belgeler, siluetler, gece görünen yerler.

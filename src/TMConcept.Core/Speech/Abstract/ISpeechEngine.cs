@@ -34,6 +34,13 @@ public interface ISpeechEngine
     /// notes say "copies a voice" from this (S3, B9: before, the notes knew these engines by name).</summary>
     bool SpeaksOnlyWithSamples => false;
 
+    /// <summary>
+    /// Whether <paramref name="model"/> of this engine takes a free instruction about how to speak (0.1.72: OpenAI's <c>instructions</c>,
+    /// Gemini's style): only such a voice gets the channel's tone (<see cref="SpeechSetup.Tone"/>), so the cache of every other voice is not
+    /// split by it. Asked per model (review of 0.1.72): OpenAI's tts-1 family takes none, and a tone in its key paid its narration again.
+    /// </summary>
+    bool TakesInstructions(Models.CatalogModel model) => false;
+
     /// <summary>Whether the engine can speak now (a local model is installed).</summary>
     bool Ready { get; }
 

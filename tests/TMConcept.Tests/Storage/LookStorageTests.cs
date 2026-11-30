@@ -81,10 +81,20 @@ public sealed class LookStorageTests
             all.Select(SchemaUpgrader.Name).ShouldContain("Version0163");
             var migrator = db.GetService<IMigrator>();
             await migrator.MigrateAsync("0", None);
-            await migrator.MigrateAsync(all.Single(s => SchemaUpgrader.Name(s) == "Version0158"), None);
+            await migrator.MigrateAsync(null, None);
             return all;
         });
+
+        // The stores write every column of today's model, so the profile and its concept are written at the newest step and the file is
+        // stepped down to Version0158 by the steps' own Down (EF): it then holds them in the old shape.
+        var concept = new Concept { ProfileId = profile.Id, Title = "Mohács", Summary = "s", Content = "c", Language = ContentLanguages.English };
         await new ProfileStore(h.Database).SaveAsync(profile, None);
+        await new ConceptStore(h.Database).AddAsync([concept], None);
+        await h.QueryAsync(async db =>
+        {
+            await db.GetService<IMigrator>().MigrateAsync(steps.Single(s => SchemaUpgrader.Name(s) == "Version0158"), None);
+            return 0;
+        });
         var choices = new StepModelStore(h.Database);
         await choices.SaveAsync(new StepModelChoice { Step = "video-look", ProfileId = profile.Id, Provider = "app", Model = "look", OptionsJson = "{\"drawStyle\":3}" }, None);
         await choices.SaveAsync(new StepModelChoice { Step = "video-media", ProfileId = profile.Id, Provider = "app", Model = "media", OptionsJson = "{}" }, None);
@@ -92,8 +102,6 @@ public sealed class LookStorageTests
 
         // A saved template and a made video in the old flat shape (0.1.58–0.1.62): the video's frozen copy held the look, music and the
         // model's own style words next to the template's fields.
-        var concept = new Concept { ProfileId = profile.Id, Title = "Mohács", Summary = "s", Content = "c", Language = ContentLanguages.English };
-        await new ConceptStore(h.Database).AddAsync([concept], None);
         const string oldStyle = "{\"id\":\"7d4c5b3a-0000-4000-8000-000000000001\",\"name\":\"Old\",\"subtitles\":false,\"progressBar\":true,\"paletteId\":\"ocean\","
             + "\"fontId\":\"poppins\",\"drawer\":1,\"quality\":2,\"closing\":2,\"drawStyle\":3,\"chosenStyle\":\"ink and wash\",\"motion\":0,"
             + "\"finish\":true,\"music\":{\"source\":2,\"levelDb\":-21},\"reference\":null}";
@@ -156,11 +164,18 @@ public sealed class LookStorageTests
             names[names.IndexOf("Version0158") - 1].ShouldBe("Version0132");
             var migrator = db.GetService<IMigrator>();
             await migrator.MigrateAsync("0", None);
-            await migrator.MigrateAsync(all[names.IndexOf("Version0132")], None);
+            await migrator.MigrateAsync(null, None);
             return all;
         });
+
+        // Written at the newest step (the stores write every column of today's model), then stepped down to Version0132 by the steps' Down.
         await new ProfileStore(h.Database).SaveAsync(profile, None);
         await new ConceptStore(h.Database).AddAsync([concept], None);
+        await h.QueryAsync(async db =>
+        {
+            await db.GetService<IMigrator>().MigrateAsync(steps[steps.Select(SchemaUpgrader.Name).ToList().IndexOf("Version0132")], None);
+            return 0;
+        });
         var item = new QueueItem { ProfileId = profile.Id, ConceptId = concept.Id };
         await new QueueStore(h.Database).AddAsync(item, None);
         var video = new VideoRecord { ProfileId = profile.Id, ConceptId = concept.Id, Title = "Mohács", Folder = "Old channel/Mohács/v1", FileName = "video.mp4" };

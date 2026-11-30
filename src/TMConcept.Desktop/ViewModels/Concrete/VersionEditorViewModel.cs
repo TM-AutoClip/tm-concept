@@ -159,7 +159,7 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, V
             SpeechSetup? voice = null;
             if (Picker.Choice(PipelineSteps.Speech) is { } choice && model is not null)
             {
-                voice = await speech.SetupAsync(choice, profile.ContentLanguage, token).ConfigureAwait(true);
+                voice = await speech.SetupAsync(choice, profile, token).ConfigureAwait(true);
             }
 
             return await remaker.RevoiceAsync(new RevoiceJob(source, profile, Scenes.Select(s => s.Text).ToList(), voice), progress, token).ConfigureAwait(true);

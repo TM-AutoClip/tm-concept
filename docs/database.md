@@ -74,6 +74,9 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    list `AcceptedModelLicenses` and the flags `RemotionLicenseAccepted` and `SupertonicLicenseAccepted` become `AcceptedLicenses`
    (model keys and `terms/remotion`, `terms/supertonic`), so no licence the user accepted is asked again; a document that cannot be read
    is left as it is and logged.
+   `Version0172` (0.1.72: the profile's content kind `profiles.ContentKind` and the concept's prompt version `concepts.PromptVersion`) adds
+   two text columns with an empty default and needs no data step: an existing profile keeps "taken from the channel content" (no kind is
+   chosen for the user) and an older concept simply has no prompt version.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

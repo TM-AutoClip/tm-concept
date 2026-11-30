@@ -29,7 +29,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ProfileViewModel(AppSession session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, FileDialogs dialogs,
     IConfirmDialog confirm, IActivityLog activity, Localizer text, ILogger<ProfileViewModel> logger, BackupService backup,
-    Core.Deletion.ProfileDeletion deletion, IChannelInspirationDialog? inspiration = null)
+    Core.Deletion.ProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, IChannelInspirationDialog? inspiration = null)
     : PageViewModelBase
 {
     /// <summary>The channel photo's folder under the profile's library folder.</summary>
@@ -69,6 +69,19 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
     public IReadOnlyList<ChoiceOption> Languages => _languages ??= LanguageOptions.For(text);
 
     private IReadOnlyList<ChoiceOption>? _languages;
+
+    /// <summary>
+    /// The content kinds (0.1.72): "From the channel content" first (the model takes the kind from the text, the default of every profile; the
+    /// app never picks a kind for the user), then History, Science… in the catalog's order.
+    /// </summary>
+    public IReadOnlyList<ChoiceOption> ContentKinds =>
+        _kinds ??= kinds.All.Select(k => new ChoiceOption(k.Id, text["profile.kind." + k.LabelKey])).ToList();
+
+    private IReadOnlyList<ChoiceOption>? _kinds;
+
+    /// <summary>The chosen content kind.</summary>
+    [ObservableProperty]
+    public partial ChoiceOption? ContentKind { get; set; }
 
     /// <summary>Whether a new profile is being created.</summary>
     [ObservableProperty]
@@ -198,6 +211,7 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
         TemplateApplier.Apply(SelectedTemplate.Template, draft);
         Name = draft.Name;
         ConceptText = draft.ConceptText;
+        ContentKind = KindOption(draft.ContentKind);
         Vertical = draft.Format == VideoFormat.Vertical;
         TargetSeconds = draft.TargetSeconds;
         _editing.TemplateId = draft.TemplateId;
@@ -224,6 +238,7 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
         _editing.Format = Vertical ? VideoFormat.Vertical : VideoFormat.Horizontal;
         _editing.TargetSeconds = (int)TargetSeconds!.Value;
         _editing.ConceptText = ConceptText.Trim();
+        _editing.ContentKind = ContentKind?.Value ?? string.Empty;
 
         // The picked photo is copied BEFORE the row is written. A copy that fails (the picked file moved or deleted meanwhile) or a row that cannot be written stops the save: the files this save made are removed and the photo
         // field is put back, so a new profile stays new (Cancel still drops it without a trace) and the stored photo is still the one the
@@ -491,8 +506,12 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
         Vertical = profile.Format == VideoFormat.Vertical;
         TargetSeconds = profile.TargetSeconds;
         ConceptText = profile.ConceptText;
+        ContentKind = KindOption(profile.ContentKind);
         SelectedTemplate = Templates.FirstOrDefault(t => t.Template.Id == profile.TemplateId);
     }
+
+    /// <summary>The option of a stored kind id; an empty or unknown id = "From the channel content" (the first option).</summary>
+    private ChoiceOption KindOption(string? id) => ContentKinds.FirstOrDefault(k => k.Value == (id ?? string.Empty)) ?? ContentKinds[0];
 
     private void LoadTemplates()
     {

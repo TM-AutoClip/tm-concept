@@ -1,0 +1,8 @@
+@examples=- Topics: one concrete unsolved case, strange place, lost object, unexplained event or puzzling document.
+@hooks=- Hooks that work: the one detail that does not fit, an unanswered question, a strange coincidence, the last thing anyone saw.
+@accuracy=- Accuracy: keep three things apart: what is documented, what is claimed, what is speculation; never present a theory as solved; no accusations against real people.
+@drawable=- Draws well: maps with marked spots, timelines of the events, evidence laid out like a case board, documents, silhouettes, places at night.
+@plan=Mystery scenes: a case-board look: nodes for the facts linked by arrows, pins on a map, a timeline of the events; reveal one clue per beat.
+@image=Mystery content: the real places and objects of the case, at the time of day it happened; suspense through what is shown, no gore.
+@look=an atmospheric look with low-key light, mist or night
+@voice=a low, suspenseful narrator who keeps facts and theories apart; measured pace with pauses

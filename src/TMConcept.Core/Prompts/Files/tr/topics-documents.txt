@@ -1,4 +1,4 @@
-@version=2
+@version=3
 @vertical=dikey kısa video
 @horizontal=yatay video
 @none=(yok)
@@ -10,6 +10,7 @@ Konuları belgeler başka dilde olsa da Türkçe yaz (yalnız anahtar kelimeler 
 
 KANALIN İÇERİĞİ: «{concept}»
 BİÇİM: {format}; {seconds} sn
+İÇERİK TÜRÜ (bu kanalın türüne uyanlar):{kind}
 =====
 İŞLENENLER — {covered_count} konsept (yeniden eskiye; [video] = videosu yapıldı; eskiler gruplu, "konu ×sayı: örnekler"):{covered}
 BEĞENİLMEYEN VİDEOLAR (beğenilmedi — bu ve yakın konulardan uzak dur; başlık: özet):{disliked_videos}

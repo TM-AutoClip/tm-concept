@@ -34,7 +34,7 @@
         </StackPanel>
       </Border>
 
-      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="{DynamicResource profile.name}" VerticalAlignment="Center" />
           <views:HelpTip Text="{DynamicResource profile.name.hint}" />
@@ -59,12 +59,24 @@
         <TextBlock Grid.Row="3" Text="{DynamicResource profile.seconds}" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding TargetSeconds}" Minimum="15" Maximum="180" Increment="5" Width="160"
                        HorizontalAlignment="Left" FormatString="0" />
-        <!-- The channel photo: a round preview; the closing end card of a template shows it next to the channel name. Kept by Save. -->
+        <!-- 0.1.72: the content kind (History, Science…) tunes every prompt; "From the channel content" lets the model take it from the text. -->
         <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="{DynamicResource profile.kind}" VerticalAlignment="Center" />
+          <views:HelpTip Text="{DynamicResource profile.kind.hint}" />
+        </StackPanel>
+        <ComboBox Name="ContentKindBox" Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ContentKinds}" SelectedItem="{Binding ContentKind}" MinWidth="240">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChoiceOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <!-- The channel photo: a round preview; the closing end card of a template shows it next to the channel name. Kept by Save. -->
+        <StackPanel Grid.Row="5" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="{DynamicResource profile.photo}" VerticalAlignment="Center" />
           <views:HelpTip Text="{DynamicResource profile.photo.hint}" />
         </StackPanel>
-        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+        <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="10">
           <Border Name="ChannelPhoto" Width="56" Height="56" CornerRadius="28" ClipToBounds="True" Background="{DynamicResource tm-surface-2}"
                   BorderBrush="{DynamicResource tm-border}" BorderThickness="1">
             <Panel>

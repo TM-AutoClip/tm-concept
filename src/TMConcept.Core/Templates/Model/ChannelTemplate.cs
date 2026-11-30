@@ -21,6 +21,9 @@ public sealed class ChannelTemplate
     /// <summary>Channel concept (vision, goal, what the videos are like, tone, avoid).</summary>
     public LocalizedText Concept { get; set; } = new();
 
+    /// <summary>The content kind it fills in (0.1.72, <see cref="ContentKinds.ContentKindIds"/>; empty = none, taken from the channel content).</summary>
+    public string ContentKind { get; set; } = string.Empty;
+
     /// <summary>"vertical" or "horizontal".</summary>
     public string Format { get; set; } = "vertical";
 

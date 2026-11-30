@@ -2,8 +2,9 @@ namespace TMConcept.Core.Plans;
 
 /// <summary>
 /// The plan prompt's opening (0.1.33): the bases a scene stands on, the overlay actions, the camera and the rules every plan keeps. 0.1.71: the
-/// subtitles' bottom follows the frame (<see cref="PlanPromptContext.TextBottom"/>) and a historical state is shown with pins and paths, not by
-/// colouring the modern country of today's borders.
+/// subtitles' bottom follows the frame (<see cref="PlanPromptContext.TextBottom"/>). 0.1.72: the line about maps of the past (pins and paths
+/// for a historical state, not today's country) moved to the content kind's part (<see cref="PlanKindSection"/>: History, and the kind taken
+/// from the channel content).
 /// </summary>
 public sealed class PlanBasicsSection : PlanPromptSectionBase
 {
@@ -28,8 +29,6 @@ public sealed class PlanBasicsSection : PlanPromptSectionBase
         Actions: "path" (from -> to through "via", a route that draws on; "walker" person/army/ship/caravan/rider/dot travels on it;
         "dashed" for an uncertain route), "arrow" (straight from -> to), "pin" (at, label), "label" (at, text), "highlight" (at, size),
         "country" (ISO 3166-1 alpha-3 code, map scenes only), "counter" (at, fromValue -> value, suffix), "text" (a short statement).
-        The map's borders are today's: colour a country only when the scene means that modern country; for a historical state, empire,
-        tribe or old region use pins, labels, highlights and paths at its real places instead (the Ottoman Empire is not today's Turkey).
         Camera of a beat: "focus" = an anchor or node id to centre ("" = the whole frame), "zoom" 1 to 2.2, "ease" = how it moves.
         Rules: every action points at anchors or nodes of its own scene; labels have at most three words and are in the video's
         language; keep the bottom free for subtitles (no anchor or node lower than y {context.TextBottom:0.##}); at most three actions per beat;

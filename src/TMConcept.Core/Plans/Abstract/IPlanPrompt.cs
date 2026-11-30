@@ -12,9 +12,10 @@ public interface IPlanPrompt
     /// <summary>
     /// What the system text is written for with a video's <paramref name="style"/>: its motion, the tempo in effect, the drawing style's
     /// transition families, the reference video's targets; <paramref name="music"/>: each scene also gets a music hint;
-    /// <paramref name="width"/>×<paramref name="height"/> (0.1.71): the video's picture, its shape and how low text may stand above the subtitles.
+    /// <paramref name="width"/>×<paramref name="height"/> (0.1.71): the video's picture, its shape and how low text may stand above the subtitles;
+    /// <paramref name="contentKind"/> (0.1.72): the profile's content kind id (empty = taken from the channel content).
     /// </summary>
-    PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height);
+    PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "");
 
     /// <summary>The system text for <paramref name="context"/>: every part in its order.</summary>
     string System(PlanPromptContext context);

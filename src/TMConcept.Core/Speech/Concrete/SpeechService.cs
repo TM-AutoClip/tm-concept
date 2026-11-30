@@ -23,7 +23,7 @@ namespace TMConcept.Core.Speech;
 /// <see cref="ReleaseAsync"/> frees a local voice when the narration step ends, so the card (and the main memory) is free for the next step.
 /// </summary>
 public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelResolver resolver, IAppPaths paths, PronunciationService pronunciations,
-    IGpuCoordinator gpu, IModelDirectory models, ILogger<SpeechService> logger)
+    IGpuCoordinator gpu, IModelDirectory models, IVoiceTone tones, ILogger<SpeechService> logger)
 {
     /// <summary>Every engine.</summary>
     public IReadOnlyList<ISpeechEngine> Engines { get; } = engines.ToList();
@@ -79,6 +79,17 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelR
             Math.Clamp(options.Speed, ProfileLimits.SpeedMin, ProfileLimits.SpeedMax));
     }
 
+    /// <summary>
+    /// The narration of a choice for a video of <paramref name="profile"/> (its content language), with the channel's tone for a voice that takes
+    /// instructions (0.1.72, <see cref="IVoiceTone"/>).
+    /// </summary>
+    public async Task<SpeechSetup> SetupAsync(StepModelChoice choice, Profile profile, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var setup = await SetupAsync(choice, profile.ContentLanguage, cancellationToken).ConfigureAwait(false);
+        return setup.Engine.TakesInstructions(setup.Model) ? setup with { Tone = tones.Of(profile) } : setup;
+    }
+
     /// <summary>Speaks into <paramref name="outputWav"/> (from the cache when the same text was spoken before).</summary>
     public Task<SpeechClip> SynthesizeAsync(SpeechSetup setup, string language, string text, string outputWav, CancellationToken cancellationToken) =>
         SynthesizeAsync(setup, language, text, outputWav, [], cancellationToken);
@@ -100,7 +111,10 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelR
         ArgumentNullException.ThrowIfNull(setup);
         var voice = setup.Voice.Length > 0 ? setup.Voice : setup.Engine.Voices(language).FirstOrDefault()?.Id ?? string.Empty;
         var spoken = await pronunciations.PrepareAsync(text, language, extra, cancellationToken).ConfigureAwait(false);
-        var cache = Path.Combine(paths.WorkDirectory, "speech-cache", VoiceTag(voice) + "-" + Key(delivery.Length > 0 ? spoken + "\u001e" + delivery : spoken, setup.Engine.Code, setup.Model.Id, voice, setup.Speed) + ".wav");
+        // 0.1.72: the channel's tone changes how a voice that takes instructions speaks, so it is part of that voice's key.
+        var tone = setup.Engine.TakesInstructions(setup.Model) ? setup.Tone : string.Empty;
+        var keyed = (delivery.Length > 0 ? spoken + "\u001e" + delivery : spoken) + (tone.Length > 0 ? "\u001f" + tone : string.Empty);
+        var cache = Path.Combine(paths.WorkDirectory, "speech-cache", VoiceTag(voice) + "-" + Key(keyed, setup.Engine.Code, setup.Model.Id, voice, setup.Speed) + ".wav");
         Directory.CreateDirectory(Path.GetDirectoryName(outputWav)!);
         if (File.Exists(cache))
         {
@@ -113,7 +127,7 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelR
         var lease = await gpu.AcquireAsync(setup.Model, cancellationToken).ConfigureAwait(false);
         await using (lease.ConfigureAwait(false))
         {
-            clip = await setup.Engine.SynthesizeAsync(new SpeechRequest(spoken, language, voice, setup.Speed, outputWav, setup.Online, delivery), cancellationToken)
+            clip = await setup.Engine.SynthesizeAsync(new SpeechRequest(spoken, language, voice, setup.Speed, outputWav, setup.Online, delivery, tone), cancellationToken)
                 .ConfigureAwait(false);
         }
 

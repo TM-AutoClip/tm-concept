@@ -1,0 +1,8 @@
+@examples=- Topics: one concrete machine, device, invention, engineering problem or "how does it work" question (how a jet engine starts, why a bridge sways), never a whole industry.
+@hooks=- Hooks that work: something used every day that nobody understands, a failure that taught engineers a lesson, an astonishing number (speed, size, precision), the clever trick behind it.
+@accuracy=- Accuracy: explain the real mechanism step by step; give specifications only when sure; separate what exists from prototypes and promises; no brand promotion.
+@drawable=- Draws well: exploded views, parts with labels, step-by-step flows, before/after, cut-away drawings, simple schematics, numbers.
+@plan=Technology scenes: a diagram base with the parts as labelled nodes and the flow between them as arrows; show one step of the mechanism per beat.
+@image=Technology content: the device or system itself, its inner parts and how it is used, accurate shapes; no logos or brand marks.
+@look=clear technical illustrations, cut-aways and exploded views
+@voice=a clear, confident tech explainer, friendly and precise; medium pace

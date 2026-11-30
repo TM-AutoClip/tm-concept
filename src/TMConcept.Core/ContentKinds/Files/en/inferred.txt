@@ -1,0 +1,7 @@
+@examples=- Topics: take the channel's kind (history, science, technology, nature, a person's life, mystery, lists, commentary…) from the CHANNEL CONTENT; each topic is a concrete subject of that kind (a person, an event, a place, a thing, a phenomenon, a question), never a broad theme.
+@hooks=- Hooks that work: a surprising number or fact, an open question, a little-known detail, a reversal of what most people believe.
+@accuracy=- Accuracy: take the channel's kind from the CHANNEL CONTENT and apply its rule: for the past separate legend from documented fact; for science, nature and technology prefer well-established findings and say how sure they are; never invent quotes, names or numbers.
+@drawable=- Draws well: what fits the channel's kind: maps and timelines for the past, diagrams and processes for science and technology, animals and places for nature, numbers and short text for any kind.
+@plan=Maps: the map's borders are today's. When the channel is about the past, a historical state, empire, tribe or old region is shown with pins, labels, highlights and paths at its real places, never by colouring today's country (the Ottoman Empire is not today's Turkey).
+@image=Setting: take the period, place and world of the channel content and show them faithfully (clothing, buildings, tools, landscape, plants and animals of that setting); nothing that does not belong to it.
+@voice=a clear, warm narrator who fits the channel's subject; natural pace, no exaggerated drama

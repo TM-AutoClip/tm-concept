@@ -1,4 +1,4 @@
-@version=2
+@version=3
 @vertical=vertical short video
 @horizontal=horizontal video
 @none=(none)
@@ -10,6 +10,7 @@ Write the topics in English, even when the documents are in another language (on
 
 CHANNEL CONTENT: «{concept}»
 FORMAT: {format}; {seconds} s
+CONTENT TYPE (what fits this channel's kind):{kind}
 =====
 COVERED — {covered_count} concepts (newest first; [video] = made into a video; older ones grouped as "theme ×count: examples"):{covered}
 DISLIKED VIDEOS (disliked — stay away from these and close topics; title: summary):{disliked_videos}

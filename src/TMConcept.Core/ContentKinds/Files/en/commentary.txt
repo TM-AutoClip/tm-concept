@@ -1,0 +1,8 @@
+@examples=- Topics: one concrete recent event, decision or trend and the question it raises; never a vague issue.
+@hooks=- Hooks that work: what changed and why it matters to the viewer, a number that shows the scale, the question everyone is asking.
+@accuracy=- Accuracy: give the date of the facts you use, separate fact from opinion and say which is which, show more than one side; no unverified claims about real people.
+@drawable=- Draws well: headlines as short text, charts of one number, timelines of the events, maps, symbols; no real faces.
+@plan=Commentary scenes: short text and one-number charts, a timeline of the events, opinion marked as opinion in the labels.
+@image=Commentary content: symbols of the topic (objects, places, signs), no real people's faces, no party or brand logos.
+@look=a clean editorial illustration
+@voice=a clear, balanced commentator, engaged but fair; medium pace

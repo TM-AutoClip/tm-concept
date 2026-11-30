@@ -63,6 +63,12 @@ public sealed class VideoRun(VideoJob job, IVideoEngine engine, Guid id, string 
     /// <summary>The background music (copied and read before anything is paid for; laid under the scenes later).</summary>
     public PreparedMusic? Music { get; set; }
 
+    /// <summary>
+    /// The music the image prompt call chose for a video the app does not plan (0.1.72; null = none: the scene plan chooses, no image prompt
+    /// call ran, or the answer had none, and the music keeps its defaults).
+    /// </summary>
+    public TMConcept.Core.Music.MusicHint? MusicHint { get; set; }
+
     /// <summary>One clip per narrated scene (empty for a silent video).</summary>
     public List<SpeechClip?> Clips { get; } = [];
 

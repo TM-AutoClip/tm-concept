@@ -1,0 +1,4 @@
+@examples=- Konular: dönemin somut bir kişisi, olayı, yeri, yapısı, savaşı, icadı ya da gündelik bir eşyası; "bu neden oldu" sorusu; bilinen bir olayın az bilinen yüzü.
+@hooks=- İşe yarayan kancalar: şaşırtıcı bir tarih ya da sayı, az bilinen bir kişi, "tersine dönseydi" anı, bugünün izleyicisini şaşırtan gündelik bir dönem ayrıntısı.
+@accuracy=- Doğruluk: efsaneyi belgelenmiş bilgiden ayır ve hangisi olduğunu söyle; tarih, sayı ve yeri yalnız eminsen ver; tartışmalı olayı tartışmalı diye anlat; geçmişi bugünün ölçüleriyle yargılıyorsan bunu belirt.
+@drawable=- İyi çizilenler: yol ve iğneli haritalar, zaman çizelgeleri, siluetler, yapılar ve mimari çizimler, harita üzerinde ilerleyen ordular, gemiler, kervanlar ve atlılar, dönemin eşyaları.

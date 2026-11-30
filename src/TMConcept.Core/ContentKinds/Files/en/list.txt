@@ -1,0 +1,8 @@
+@examples=- Topics: a clear ranked or grouped list with a promise in the title ("5 … that …"), each item concrete and comparable.
+@hooks=- Hooks that work: the promise of the top item, a surprising entry, a countdown that builds to the best one.
+@accuracy=- Accuracy: say what the order is based on (size, age, speed, how many); every item checkable; no invented records.
+@drawable=- Draws well: one item per scene with its number, comparison bars, a recurring layout for every item, short labels.
+@plan=List scenes: the same layout for every item (its number, its name, one key fact), comparisons as bars or side-by-side nodes.
+@image=List content: one clear subject per picture, the same framing for every item so the list feels like a set.
+@look=one bold, simple look repeated for every item
+@voice=an energetic, upbeat host counting down; lively pace

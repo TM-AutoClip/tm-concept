@@ -19,7 +19,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Profiles.Profile",
                 typeof(Profile),
                 baseEntityType,
-                propertyCount: 11,
+                propertyCount: 12,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -50,6 +50,12 @@ namespace TMConcept.Storage.Database
                 typeof(string),
                 propertyInfo: typeof(Profile).GetProperty("ConceptText", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Profile).GetField("<ConceptText>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var contentKind = runtimeEntityType.AddProperty(
+                "ContentKind",
+                typeof(string),
+                propertyInfo: typeof(Profile).GetProperty("ContentKind", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Profile).GetField("<ContentKind>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var contentLanguage = runtimeEntityType.AddProperty(
                 "ContentLanguage",

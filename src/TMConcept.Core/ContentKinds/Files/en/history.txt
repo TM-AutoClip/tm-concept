@@ -1,0 +1,8 @@
+@examples=- Topics: a concrete person, event, place, building, battle, invention or everyday object of the period; a "why did this happen" question; a little-known side of a known event.
+@hooks=- Hooks that work: a surprising date or number, a little-known person, a "what if it had gone the other way" moment, an everyday detail of the period that shocks today's viewer.
+@accuracy=- Accuracy: separate legend from documented fact and say which is which; give dates, numbers and places only when you are sure; present disputed events as disputed; do not judge the past by today's standards without saying so.
+@drawable=- Draws well: maps with routes and pins, timelines, silhouettes, buildings and architectural drawings, armies, ships, caravans and riders moving on a map, objects of the period.
+@plan=Maps of the past: the map's borders are today's. Colour a country only when the scene means that modern country; for a historical state, empire, tribe or old region use pins, labels, highlights and paths at its real places instead (the Ottoman Empire is not today's Turkey). Walkers (army, ship, caravan, rider) suit the routes of the period.
+@image=Period: show the channel's era and region faithfully (clothing, armour, architecture, tools, landscape of that time and place); no modern objects.
+@look=an old map, engraving or painted look
+@voice=a calm, vivid documentary storyteller, respectful and never sensational; steady pace

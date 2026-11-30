@@ -24,6 +24,13 @@ public sealed class Profile
     /// <summary>The channel's concept: vision, goal, what the videos are like, tone, what to avoid.</summary>
     public string ConceptText { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The channel's content kind (0.1.72, <see cref="ContentKinds.ContentKindIds"/>: History, Science, Mystery…): each kind adds its own lines
+    /// to the topic, concept, plan and image prompts and the voice instructions. Empty (every profile made before 0.1.72, and the default) =
+    /// the model takes the kind from <see cref="ConceptText"/>; the app never picks a kind for the user.
+    /// </summary>
+    public string ContentKind { get; set; } = string.Empty;
+
     /// <summary>The template the fields were filled from (information only; the template never changes the profile later).</summary>
     public string? TemplateId { get; set; }
 

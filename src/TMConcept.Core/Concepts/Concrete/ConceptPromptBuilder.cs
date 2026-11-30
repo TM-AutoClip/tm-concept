@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using TMConcept.Core.Documents;
 using TMConcept.Core.Profiles;
+using TMConcept.Core.PromptStyles;
 
 namespace TMConcept.Core.Concepts;
 
@@ -39,9 +40,11 @@ public static partial class ConceptPromptBuilder
     public static ConceptPrompt Build(ConceptPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var (words, template) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage,
-            input.Grounding is null ? "concepts" : "concepts-documents");
+        var guide = input.Guide ?? PromptGuide.None;
+        var file = input.Grounding is null ? "concepts" : "concepts-documents";
+        var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, file, guide.TemplateSuffix);
         var values = Channel(input.Profile, words);
+        values["kind"] = KindLines(guide);
         Memory(values, input.Memory);
         values["wishes"] = input.Memory.Wishes;
         values["extra"] = string.IsNullOrWhiteSpace(input.ExtraPrompt) ? null : PromptText.Data(input.ExtraPrompt, ConceptLimits.ExtraPromptMax);
@@ -58,10 +61,10 @@ public static partial class ConceptPromptBuilder
         {
             values["documents"] = DocumentLines(grounding);
             values["sources"] = PassageLines(grounding);
-            return Make(template, values, DocumentSchema());
+            return Make(template, values, DocumentSchema(), Version(used, words, guide));
         }
 
-        return Make(template, values, SceneSchema());
+        return Make(template, values, SceneSchema(), Version(used, words, guide));
     }
 
     /// <summary>
@@ -77,7 +80,7 @@ public static partial class ConceptPromptBuilder
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(items);
-        var (words, template) = Template(OutputLanguages.Of(profile.ContentLanguage).PromptLanguage, "concept-repair");
+        var (words, template, _) = Template(OutputLanguages.Of(profile.ContentLanguage).PromptLanguage, "concept-repair", string.Empty);
         var c = CultureInfo.InvariantCulture;
         var list = new StringBuilder();
         for (var i = 0; i < items.Count; i++)
@@ -130,9 +133,10 @@ public static partial class ConceptPromptBuilder
     {
         ArgumentNullException.ThrowIfNull(input);
         var code = input.Language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English;
-        var (words, template) = Template(code, "topics-documents");
+        var (words, template, _) = Template(code, "topics-documents", string.Empty);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
+            ["kind"] = KindLines(input.Guide ?? PromptGuide.None),
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["format"] = input.Profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
@@ -151,6 +155,20 @@ public static partial class ConceptPromptBuilder
     /// </summary>
     public static string DocumentPromptVersion(string language) =>
         Template(language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English, "concepts-documents").Words.GetValueOrDefault("version", "?");
+
+    /// <summary>
+    /// The content kind's lines of a prompt, each on its own line under the CONTENT TYPE heading (0.1.72); none = null, so the heading's line is
+    /// left out.
+    /// </summary>
+    private static string? KindLines(PromptGuide guide) => guide.Kind.Length == 0 ? null : "\n" + guide.Kind;
+
+    /// <summary>
+    /// The prompt version kept with what a prompt wrote (0.1.72): the file used (with its mode suffix) and its <c>@version</c> line, the content
+    /// kind (<c>auto</c> = taken from the channel content) and the prompt mode: "concepts@2/history/full". A vote on a video can so be read
+    /// per prompt version.
+    /// </summary>
+    private static string Version(string file, Dictionary<string, string> words, PromptGuide guide) =>
+        $"{file}@{words.GetValueOrDefault("version", "1")}/{guide.KindKey}/{guide.StyleKey}";
 
     /// <summary>The documents of a grounded prompt, one per line ("1: «title»"); none = null (the line is left out).</summary>
     private static string? DocumentLines(DocumentGrounding grounding) => grounding.Documents.Count == 0
@@ -174,15 +192,17 @@ public static partial class ConceptPromptBuilder
     public static ConceptPrompt BuildEdit(ConceptEditPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var (words, template) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, "concept-edit");
+        var guide = input.Guide ?? PromptGuide.None;
+        var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, "concept-edit", guide.TemplateSuffix);
 
         // A "{concept}" typed into the content stays as typed (Fill does not search a value again).
         var values = Channel(input.Profile, words);
+        values["kind"] = KindLines(guide);
         values["title"] = PromptText.Data(input.Title, ConceptLimits.TitleHardMax);
         values["summary"] = PromptText.Data(input.Summary, ConceptLimits.SummaryMax);
         values["instruction"] = PromptText.Data(input.Instruction, ConceptLimits.ExtraPromptMax);
         values["content"] = PromptText.Data(input.Content, ConceptLimits.ContentMax);
-        return Make(template, values, Schema());
+        return Make(template, values, Schema(), Version(used, words, guide));
     }
 
     /// <summary>
@@ -195,7 +215,8 @@ public static partial class ConceptPromptBuilder
     {
         ArgumentNullException.ThrowIfNull(input);
         var code = input.Language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English;
-        var (words, template) = Template(code, "topics");
+        var guide = input.Guide ?? PromptGuide.None;
+        var (words, template, used) = Template(code, "topics", guide.TemplateSuffix);
         var video = OutputLanguages.Of(input.Profile.ContentLanguage);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -208,7 +229,8 @@ public static partial class ConceptPromptBuilder
         values["shown"] = Lines(input.RecentlyShown);
         values["focus"] = string.IsNullOrWhiteSpace(input.Focus) ? null : PromptText.Data(input.Focus, ConceptLimits.ExtraPromptMax);
         values["count"] = input.Count.ToString(CultureInfo.InvariantCulture);
-        return Make(template, values, TopicSchema());
+        values["kind"] = KindLines(guide);
+        return Make(template, values, TopicSchema(), Version(used, words, guide));
     }
 
     /// <summary>Topics as "- " lines under their heading; none = null, so the heading's line is left out.</summary>
@@ -249,10 +271,10 @@ public static partial class ConceptPromptBuilder
         values["liked_videos"] = memory.LikedVideos;
     }
 
-    private static ConceptPrompt Make(string template, Dictionary<string, string?> values, JsonObject schema)
+    private static ConceptPrompt Make(string template, Dictionary<string, string?> values, JsonObject schema, string version = "")
     {
         var split = template.IndexOf(Separator, StringComparison.Ordinal);
-        return new ConceptPrompt(Fill(template[..split], values), Fill(template[(split + Separator.Length)..], values), schema);
+        return new ConceptPrompt(Fill(template[..split], values), Fill(template[(split + Separator.Length)..], values), schema) { Version = version };
     }
 
     /// <summary>Narration words for a target length (estimated speaking rate of the output language).</summary>
@@ -405,6 +427,19 @@ public static partial class ConceptPromptBuilder
 
     [GeneratedRegex(@"\{(?<key>[a-z_]+)\}", RegexOptions.CultureInvariant)]
     private static partial Regex Placeholder();
+
+    /// <summary>
+    /// A prompt file with its <c>@key=</c> words; with <paramref name="suffix"/> (the prompt mode, 0.1.72: "-small") the mode's own file when
+    /// the prompt has one, otherwise the full one. Returns the name of the file used.
+    /// </summary>
+    private static (Dictionary<string, string> Words, string Template, string File) Template(string code, string file, string suffix)
+    {
+        var name = suffix.Length > 0 && typeof(ConceptPromptBuilder).Assembly.GetManifestResourceInfo($"TMConcept.Prompts.{code}.{file}{suffix}.txt") is not null
+            ? file + suffix
+            : file;
+        var (words, template) = Template(code, name);
+        return (words, template, name);
+    }
 
     private static (Dictionary<string, string> Words, string Template) Template(string code, string file)
     {

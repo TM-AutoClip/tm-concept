@@ -1,0 +1,4 @@
+@examples=- Konular: kanalın türünü (tarih, bilim, teknoloji, doğa, bir kişinin hayatı, gizem, liste, yorum…) KANALIN İÇERİĞİ'nden çıkar; her konu o türden somut bir şey olsun (bir kişi, bir olay, bir yer, bir nesne, bir olgu, bir soru), asla geniş bir tema değil.
+@hooks=- İşe yarayan kancalar: şaşırtıcı bir sayı ya da bilgi, açık bir soru, az bilinen bir ayrıntı, çoğu kişinin inandığının tersi.
+@accuracy=- Doğruluk: kanalın türünü KANALIN İÇERİĞİ'nden çıkar ve onun kuralını uygula: geçmiş için efsaneyi belgelenmiş bilgiden ayır; bilim, doğa ve teknoloji için yerleşmiş bulguları seç ve ne kadar kesin olduğunu söyle; alıntı, ad ya da sayı uydurma.
+@drawable=- İyi çizilenler: kanalın türüne uyanlar: geçmiş için harita ve zaman çizelgesi, bilim ve teknoloji için şema ve süreç, doğa için hayvanlar ve yerler, her tür için sayı ve kısa yazı.

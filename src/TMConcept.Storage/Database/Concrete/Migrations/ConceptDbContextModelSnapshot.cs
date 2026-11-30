@@ -46,6 +46,10 @@ namespace TMConcept.Storage.Database
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RunId")
                         .HasColumnType("TEXT");
 
@@ -396,6 +400,10 @@ namespace TMConcept.Storage.Database
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ConceptText")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentKind")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

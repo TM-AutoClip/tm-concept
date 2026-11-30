@@ -13,7 +13,8 @@ namespace TMConcept.Providers.Speech;
 /// file (24 kHz, mono, 16-bit) as base64 at <c>candidates[0].content.parts[0].inlineData.data</c>; older ones raw PCM, which gets a header.
 /// Thirty prebuilt voices, every content language (Turkish included). A delivery marker becomes the turn's style
 /// (<c>speech_metadata.style</c>, "excited") or an inline tag (<c>&lt;laugh&gt;</c>, <c>&lt;sigh&gt;</c>, <c>&lt;whispers&gt;</c>). No speed
-/// of its own (the app stretches the clip). The cost is the catalog's estimate per character.
+/// of its own (the app stretches the clip). The cost is the catalog's estimate per character. 0.1.72: the channel's tone
+/// (<see cref="SpeechRequest.Instructions"/>) is the turn's style too, after a marker's mood when there is one.
 /// </summary>
 public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp http) : ISpeechEngine
 {
@@ -44,6 +45,12 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
     public bool HandlesSpeed => false;
 
     /// <inheritdoc />
+    public bool TakesInstructions(Core.Models.CatalogModel model) => true;
+
+    /// <summary>The longest style text sent.</summary>
+    public const int StyleMax = 600;
+
+    /// <inheritdoc />
     public bool Supports(string language) => true;
 
     /// <inheritdoc />
@@ -52,10 +59,15 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
     /// <inheritdoc />
     public Task InstallAsync(bool agreed, IProgress<ToolProgress>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>The request body: the text (with an inline tag for a sound), the style of a mood, the voice.</summary>
-    public static string Body(string text, string voice, string emotion)
+    /// <summary>
+    /// The request body: the text (with an inline tag for a sound), the style of a mood and the channel's tone (<paramref name="tone"/>, 0.1.72;
+    /// the mood first: it is this sentence's), the voice.
+    /// </summary>
+    public static string Body(string text, string voice, string emotion, string tone = "")
     {
-        var (style, tag) = SpeechDeliveries.Gemini(emotion);
+        var (mood, tag) = SpeechDeliveries.Gemini(emotion);
+        var style = string.Join("; ", new[] { mood, tone ?? string.Empty }.Where(s => s.Length > 0));
+        style = style.Length <= StyleMax ? style : style[..StyleMax];
         var part = new JsonObject { ["text"] = tag.Length > 0 ? tag + " " + text : text };
         if (style.Length > 0)
         {
@@ -78,7 +90,7 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
     {
         ArgumentNullException.ThrowIfNull(request);
         var online = request.Online ?? throw new SpeechException("No online speech model was given.") { Code = "model" };
-        var body = Body(request.Text, request.Voice, request.Emotion);
+        var body = Body(request.Text, request.Voice, request.Emotion, request.Instructions);
         var reply = await http.SendAsync(() =>
         {
             var message = new HttpRequestMessage(HttpMethod.Post, new Uri(provider.Address, "models/" + Uri.EscapeDataString(online.Model.Id) + ":generateContent"))

@@ -6,9 +6,10 @@ namespace TMConcept.Core.Plans;
 /// also gets a music hint (0.1.45, C4) and a reference video's targets instead of the tempo's (S1, 0.1.52; null = the tempo's).
 /// <paramref name="Frame"/> (0.1.71): the video's picture, its shape and size (<see cref="PlanFrameSection"/>) and how low a box or text point
 /// may stand above the subtitles (<see cref="Frames.VideoFrame.TextBottom"/>); null = not known (no frame line, the tall video's 0.75).
+/// <paramref name="KindLines"/> (0.1.72): the profile's content kind lines for the plan (<see cref="PlanKindSection"/>); empty = none.
 /// </summary>
 public sealed record PlanPromptContext(Styles.IMotionProfile Motion, Speech.ITempoProfile Tempo, IReadOnlyList<string> StyleFamilies, bool Music = false,
-    Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null)
+    Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "")
 {
     /// <summary>The lowest y of a box or text point with subtitles on (the frame's, else <see cref="PlanLimits.SubtitleTop"/>).</summary>
     public double TextBottom => Frame?.TextBottom ?? PlanLimits.SubtitleTop;

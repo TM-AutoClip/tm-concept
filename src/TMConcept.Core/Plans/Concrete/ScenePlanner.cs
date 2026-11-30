@@ -38,7 +38,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             var prompt = s.Image.Length == 0 ? string.Empty : request.ImagePrompts.ElementAtOrDefault(i) is { Length: > 0 } p ? p : s.Visual;
             return new PlanScene(s.Number, s.DurationSeconds, s.Visual, PlanTiming.Sentences(s.Caption, spans), prompt);
         }).ToList();
-        var context = prompt.ContextOf(request.Style, request.MusicHints, input.Width, input.Height);
+        var context = prompt.ContextOf(request.Style, request.MusicHints, input.Width, input.Height, request.ContentKind);
         var system = prompt.System(context);
         var user = prompt.User(input.Title, input.Language, request.Style, scenes);
         if (request.Notes is { Count: > 0 } notes)

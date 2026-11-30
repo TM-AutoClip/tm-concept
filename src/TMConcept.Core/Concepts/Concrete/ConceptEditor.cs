@@ -22,7 +22,7 @@ namespace TMConcept.Core.Concepts;
 /// developer, 10 Nov 2026), and an edit the user cancels or throws away leaves no wish behind.
 /// </summary>
 public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, IChatClientFactory chats, ICostCalculator costs,
-    TimeProvider clock, ILogger<ConceptEditor> logger)
+    TimeProvider clock, PromptStyles.IPromptGuidance guidance, ILogger<ConceptEditor> logger)
 {
     /// <summary>The estimate of one edit of <paramref name="concept"/> (its content read) with <paramref name="model"/> at <paramref name="effort"/>.</summary>
     public Task<CostEstimate> EstimateAsync(Profile profile, Concept concept, string instruction, CatalogModel model, string effort,
@@ -30,7 +30,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
     {
         ArgumentNullException.ThrowIfNull(model);
         cancellationToken.ThrowIfCancellationRequested();
-        var prompt = Prompt(profile, concept, instruction);
+        var prompt = Prompt(profile, concept, instruction, model);
         var (low, high) = OutputRange(profile, concept, model, effort);
         return Task.FromResult(costs.EstimateChat(model, costs.Tokens(prompt.System + prompt.User, profile.ContentLanguage), 0, low, high));
     }
@@ -44,7 +44,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(concept);
         ArgumentNullException.ThrowIfNull(model);
-        var prompt = Prompt(profile, concept, instruction);
+        var prompt = Prompt(profile, concept, instruction, model.Model);
         var (low, high) = OutputRange(profile, concept, model.Model, model.Effort);
         var estimate = costs.EstimateChat(model.Model, costs.Tokens(prompt.System + prompt.User, profile.ContentLanguage), 0, low, high);
         var run = new Run
@@ -144,11 +144,12 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
         return ((long)Math.Min(visible * low, roof), (long)Math.Min(visible * high, roof));
     }
 
-    private static ConceptPrompt Prompt(Profile profile, Concept concept, string instruction)
+    private ConceptPrompt Prompt(Profile profile, Concept concept, string instruction, CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(concept);
-        return ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, concept.Title, concept.Summary, concept.Content, instruction ?? string.Empty));
+        return ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, concept.Title, concept.Summary, concept.Content, instruction ?? string.Empty,
+            guidance.For(profile, model, ContentKinds.PromptPart.Concept, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage)));
     }
 
     /// <summary>

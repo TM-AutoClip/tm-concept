@@ -1,0 +1,4 @@
+@examples=- Konular: başlığında bir vaat olan açık bir sıralama ya da gruplu liste ("… olan 5 …"); her öğe somut ve karşılaştırılabilir.
+@hooks=- İşe yarayan kancalar: birinci sıranın vaadi, şaşırtıcı bir öğe, en iyisine doğru tırmanan bir geri sayım.
+@accuracy=- Doğruluk: sıranın neye göre olduğunu söyle (boyut, yaş, hız, sayı); her öğe doğrulanabilir olsun; rekor uydurma.
+@drawable=- İyi çizilenler: her sahnede numarasıyla tek öğe, karşılaştırma çubukları, her öğede tekrar eden bir düzen, kısa etiketler.

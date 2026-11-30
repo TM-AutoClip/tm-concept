@@ -25,6 +25,9 @@ public sealed record PlanContext(IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans
     /// </summary>
     public bool Planned { get; init; }
 
+    /// <summary>The profile's content kind id (0.1.72; empty = taken from the channel content): the plan prompt's kind part.</summary>
+    public string ContentKind { get; init; } = string.Empty;
+
     /// <summary>Nothing known: the captions' sentences, the scenes' own lines, no image points model.</summary>
     public PlanContext()
         : this([], [], null)

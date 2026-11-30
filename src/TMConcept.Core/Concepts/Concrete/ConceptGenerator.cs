@@ -5,6 +5,7 @@ using TMConcept.Core.Documents;
 using TMConcept.Core.Duplicates;
 using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
+using TMConcept.Core.PromptStyles;
 using TMConcept.Core.Providers;
 using TMConcept.Core.Runs;
 
@@ -29,10 +30,13 @@ namespace TMConcept.Core.Concepts;
 /// its answers are matched to the concepts by title, <see cref="ConceptRepairMatch"/>). A
 /// concept that still fails is kept (it was paid for) and counted in <see cref="ConceptRunResult.ScenesMissing"/>: the page warns, and
 /// approving it asks first.
+/// 0.1.72 (report "concept-konu-istem-yatay" §4): every prompt carries the profile's content kind and the model's prompt mode
+/// (<see cref="IPromptGuidance"/>); a small model on this computer writes at most <see cref="PromptGuide.MaxConceptsPerCall"/> concepts per call
+/// with the short prompt, and every concept keeps the version of the prompt that wrote it (<see cref="Concept.PromptVersion"/>).
 /// </summary>
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, ICostCalculator costs,
     IPromptMemorySource memory, IEmbeddingStore embeddings, IEmbeddingService embedder, IEnumerable<IConceptSource> sources, TimeProvider clock,
-    Scenes.ISceneFormat format, ILogger<ConceptGenerator> logger)
+    Scenes.ISceneFormat format, IPromptGuidance guidance, ILogger<ConceptGenerator> logger)
 {
     private readonly List<ConceptEmbedding> _pendingEmbeddings = [];
     private readonly IReadOnlyList<IConceptSource> _sources = [.. sources];
@@ -69,12 +73,13 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var first = true;
         var offset = 0;
         var high = perConcept * band.High;
-        var planned = source.BatchSize(brief, model, ConceptOutputBudget.BatchSize(roof, high), high);
+        var guide = Guide(profile, model);
+        var planned = source.BatchSize(brief, model, Math.Min(ConceptOutputBudget.BatchSize(roof, high), guide.MaxConceptsPerCall), high);
         while (offset < count)
         {
             var asked = Math.Min(planned, count - offset);
             var (prompt, batch, batchRoof, size) = await BatchPromptAsync(source, new ConceptPromptInput(profile, past, brief.ExtraPrompt, asked, focus,
-                brief.Topics(offset, asked), brief.Grounded ? DocumentGrounding.Empty : null), brief, model, offset, high, true, null,
+                brief.Topics(offset, asked), brief.Grounded ? DocumentGrounding.Empty : null, guide), brief, model, offset, high, true, null,
                 cancellationToken)
                 .ConfigureAwait(false);
             planned = Math.Min(planned, size);
@@ -125,8 +130,12 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(model);
         var (perConcept, band) = await OutputPerConceptAsync(profile, model, effort, cancellationToken).ConfigureAwait(false);
-        return ConceptOutputBudget.BatchSize(ConceptOutputBudget.MaxOutputTokens(model), perConcept * band.High);
+        return Math.Min(ConceptOutputBudget.BatchSize(ConceptOutputBudget.MaxOutputTokens(model), perConcept * band.High), Guide(profile, model).MaxConceptsPerCall);
     }
+
+    /// <summary>The content kind's lines and the prompt mode of the concept prompts of <paramref name="model"/> (0.1.72).</summary>
+    private PromptGuide Guide(Profile profile, Models.CatalogModel model) =>
+        guidance.For(profile, model, ContentKinds.PromptPart.Concept, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage);
 
     /// <summary>Concepts per batch of <paramref name="brief"/>: what the answer limit allows, lowered by the brief's source when it needs to.</summary>
     public async Task<int> BatchSizeAsync(Profile profile, ConceptBrief brief, Models.CatalogModel model, string effort, CancellationToken cancellationToken)
@@ -184,6 +193,9 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var semanticSkipped = 0;
         var scenesMissing = 0;
         var label = ConceptResponseParser.SceneLabel(profile.ContentLanguage);
+        var guide = Guide(profile, request.Model.Model);
+        logger.LogInformation("Concept run {Run}: content kind {Kind}, {Style} prompts", run.Id, guide.KindKey,
+            guide.StyleKey);
 
         // The offset of the next batch's topic slice. Concepts come back in topic order, so of a cut or short answer the first ones of the
         // slice got a concept; a concept thrown away as a duplicate still counts: its topic is among the concepts.
@@ -199,7 +211,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 var subjects = await concepts.HistoryAsync(profile.Id, cancellationToken).ConfigureAwait(false);
                 var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
                 var (prompt, sourceBatch, maxTokens, fitted) = await BatchPromptAsync(source, new ConceptPromptInput(profile, past, brief.ExtraPrompt, sizes[index],
-                    request.Focus, brief.Topics(topicsDone, sizes[index]), brief.Grounded ? DocumentGrounding.Empty : null),
+                    request.Focus, brief.Topics(topicsDone, sizes[index]), brief.Grounded ? DocumentGrounding.Empty : null, guide),
                     brief, request.Model.Model, topicsDone,
                     outputPerConcept * outputBand.High, false, sent, cancellationToken).ConfigureAwait(false);
                 if (fitted < sizes[index])
@@ -321,6 +333,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         Similarity = verdict.Result.Kind == DuplicateKind.Similar ? verdict.Result.Similarity : null,
                         DuplicateNote = verdict.Result.Code,
                         Sources = string.Join("; ", cited),
+                        PromptVersion = prompt.Version,
                         CreatedAtUtc = clock.GetUtcNow(),
                     });
                 }

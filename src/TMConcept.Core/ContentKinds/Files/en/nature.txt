@@ -1,0 +1,8 @@
+@examples=- Topics: one concrete animal, plant, behaviour, habitat or natural event (how an octopus hides, why salmon swim upstream), never a whole ecosystem.
+@hooks=- Hooks that work: an animal ability that sounds impossible, a strange behaviour explained, a surprising number, a life-or-death moment in nature.
+@accuracy=- Accuracy: no made-up animal behaviour; give sizes and numbers only when sure; do not give animals human thoughts as fact; mark open questions as open.
+@drawable=- Draws well: the animal or plant itself, its habitat, life-cycle loops, maps of migrations, size comparisons, body parts with labels.
+@plan=Nature scenes: an image base of the animal or place with points on the parts the narration names; migrations as paths on a map; life cycles as a loop of nodes.
+@image=Nature content: the real species in its real habitat, with correct anatomy, markings and colours.
+@look=a realistic or naturalist illustration
+@voice=a warm, quiet nature documentary narrator, full of wonder; calm pace

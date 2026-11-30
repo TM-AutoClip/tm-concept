@@ -106,7 +106,7 @@ public sealed partial class FrameShapeTests
         wide.ShouldContain("no anchor or node lower than y 0.7)");
         tall.ShouldContain("Frame: 1080×1920, a tall 9:16 portrait frame. Stack things top to bottom");
         tall.ShouldContain("no anchor or node lower than y 0.75)");
-        tall.ShouldContain("for a historical state, empire,");
+        tall.ShouldContain("a historical state, empire, tribe or old region is shown with pins", customMessage: "0.1.72: the kind taken from the channel content keeps the maps of the past");
         tall.ShouldContain("(the Ottoman Empire is not today's Turkey)");
         wide.IndexOf("Frame:", StringComparison.Ordinal).ShouldBeLessThan(wide.IndexOf("Motion:", StringComparison.Ordinal), "the frame follows the bases");
         Styled.PlanSystem(MotionIntensity.Normal).ShouldNotContain("Frame:", customMessage: "an unknown frame says nothing");

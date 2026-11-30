@@ -17,10 +17,13 @@ namespace TMConcept.Core.Videos;
 /// The scene images of a video run (S5 of the code layout report: moved out of <see cref="VideoPipeline"/> unchanged, shared by the images
 /// step and the plan review). The prompts are written by the video code model, one prompt per scene with its number, checked and repaired
 /// once (a cut-off answer keeps its complete prompts); generated images and their prompts are kept per concept until the video is made, so
-/// a retry does not pay for them again. A failure of a chosen image step stops the video before the code call.
+/// a retry does not pay for them again. A failure of a chosen image step stops the video before the code call. 0.1.72: the prompt call also
+/// gets each scene's narration sentence, the channel content, the content kind's image line and the palette (<see cref="IImagePromptContext"/>),
+/// and for a video the app does not plan (no scene plan writes music hints) it also chooses the video's music (<see cref="VideoRun.MusicHint"/>).
 /// </summary>
 public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IAppPaths paths, IGpuCoordinator gpu,
-    QualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, ILogger<SceneImageMaker> logger) : ISceneImageMaker
+    QualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, IImagePromptContext imageContext,
+    ILogger<SceneImageMaker> logger) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -69,10 +72,15 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         var drawStyle = job.Options.Settings?.DrawStyle;
         var choose = Chooses(drawStyle);
         var character = QualityRules.Reviews(job.Options.Settings);
-        var cache = Path.Combine(SceneImageRoot(job.Concept.Id), CacheKey(job.Profile.Name, imageModel.Model, width, height, visuals, drawStyle, character));
+
+        // 0.1.72: the music of a video the app does not plan is chosen by this call (the scene plan writes it otherwise).
+        var music = run.Music is { Automatic: true } && !Plans.PlanDrawer.Draws(run.Engine.Dialect, job.Options.Settings);
+        var extras = imageContext.For(job.Profile, scenes, job.Options.Settings, music);
+        var cache = Path.Combine(SceneImageRoot(job.Concept.Id), CacheKey(job.Profile.Name, imageModel.Model, width, height, visuals, drawStyle, character, extras));
         Directory.CreateDirectory(cache);
         var promptFile = Path.Combine(cache, "prompts.txt");
         var styleFile = Path.Combine(cache, "style.txt");
+        var musicFile = Path.Combine(cache, MusicFile);
         IReadOnlyList<string> prompts;
         if (File.Exists(promptFile) && (await File.ReadAllLinesAsync(promptFile, cancellationToken).ConfigureAwait(false)) is { } kept && kept.Length == visuals.Count)
         {
@@ -82,11 +90,26 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             {
                 Choose(job.Options, await File.ReadAllTextAsync(styleFile, cancellationToken).ConfigureAwait(false));
             }
+
+            if (music && File.Exists(musicFile))
+            {
+                run.MusicHint = ImagePromptBuilder.ReadMusic(await File.ReadAllTextAsync(musicFile, cancellationToken).ConfigureAwait(false));
+            }
         }
         else
         {
-            var (made, chosen, described) = await ImagePromptsAsync(job, visuals, drawStyle, character, frames.Of(width, height).ImageLine, steps, id,
+            var (made, chosen, described, hint) = await ImagePromptsAsync(job, visuals, drawStyle, character, frames.Of(width, height).ImageLine, extras, steps, id,
                 cancellationToken).ConfigureAwait(false);
+            if (hint is not null)
+            {
+                run.MusicHint = hint;
+                await File.WriteAllTextAsync(musicFile, new System.Text.Json.Nodes.JsonObject
+                {
+                    ["music"] = new System.Text.Json.Nodes.JsonObject { ["mood"] = hint.Mood, ["style"] = hint.Style, ["tempo"] = hint.Tempo },
+                }.ToJsonString(),
+                    cancellationToken).ConfigureAwait(false);
+                logger.LogInformation("Music chosen with the image prompts: {Mood} {Style}, {Tempo} tempo", hint.Mood, hint.Style, hint.Tempo);
+            }
 
             // F14 (0.1.50): the recurring character, described once, goes into every prompt the same way (and is kept for the character sheet).
             prompts = ImagePromptBuilder.WithCharacter(made, described);
@@ -125,6 +148,14 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         for (var i = 0; i < count; i++)
         {
             var file = Path.Combine(set.Cache, SceneImageName(i + 1));
+            var kept = Path.Combine(SceneImageRoot(run.Job.Concept.Id), PictureFolder, PictureKey(imageModel.Model, width, height, prompts[i]) + ".png");
+            if (!File.Exists(file) && File.Exists(kept))
+            {
+                // Review of 0.1.72: the same prompt in another prompt folder (the channel text, a narration or the music changed) is not paid again.
+                File.Copy(kept, file, overwrite: true);
+                logger.LogInformation("Scene image {Number} reused: its prompt was drawn before", i + 1);
+            }
+
             if (!File.Exists(file))
             {
                 var result = await set.Engine.GenerateAsync(new ImageRequest(prompts[i], width, height, file, imageModel), cancellationToken).ConfigureAwait(false);
@@ -136,6 +167,9 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
                     throw new VideoException(string.Create(CultureInfo.InvariantCulture,
                         $"{imageModel.Model.Name} made no image file for scene {i + 1}.")) { Code = "images" };
                 }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+                File.Copy(file, kept, overwrite: true);
             }
 
             Place(work, file, Path.GetFileName(file));
@@ -289,8 +323,9 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
     /// (<see cref="Styles.DrawStyle.Auto"/>) lets this call choose one; the second value is the chosen preset's key or the model's own words
     /// (empty otherwise; a repair answer that names one replaces the first).
     /// </summary>
-    private async Task<(IReadOnlyList<string> Prompts, string Style, string Character)> ImagePromptsAsync(VideoJob job, IReadOnlyList<string> visuals,
-        Styles.DrawStyle? drawStyle, bool character, string frame, VideoStepProgress steps, Guid id, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<string> Prompts, string Style, string Character, TMConcept.Core.Music.MusicHint? Music)> ImagePromptsAsync(VideoJob job,
+        IReadOnlyList<string> visuals, Styles.DrawStyle? drawStyle, bool character, string frame, ImagePromptExtras extras, VideoStepProgress steps, Guid id,
+        CancellationToken cancellationToken)
     {
         var promptModel = job.CodeModel;
         var choose = Chooses(drawStyle);
@@ -299,7 +334,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         {
             try
             {
-                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: ImagePromptBuilder.Schema(choose, character), MaxOutputTokens: 4000,
+                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: ImagePromptBuilder.Schema(choose, character, extras.Music), MaxOutputTokens: 4000,
                     Effort: promptModel.Effort), token).ConfigureAwait(false);
                 steps.Spend(new VideoCost
                 {
@@ -330,17 +365,23 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         var first = await JsonAnswerRetry.RunAsync("Scene image prompts", async (_, token) =>
         {
-            var text = await AskAsync(ImagePromptBuilder.User(job.Profile.Name, visuals, drawStyle, character, frame), token).ConfigureAwait(false);
+            var text = await AskAsync(ImagePromptBuilder.User(job.Profile.Name, visuals, drawStyle, character, frame, extras), token).ConfigureAwait(false);
             return ImagePromptBuilder.Read(text).Count > 0 ? new[] { text } : null;
         }, logger, cancellationToken).ConfigureAwait(false);
         var items = ImagePromptBuilder.Read(first[0]);
         var style = choose ? StyleWords(first[0]) : string.Empty;
         var described = character ? ImagePromptBuilder.ReadCharacter(first[0]) : string.Empty;
+        var hint = extras.Music ? ImagePromptBuilder.ReadMusic(first[0]) : null;
         var problems = ImagePromptBuilder.Check(items, visuals.Count);
         if (problems.Count > 0)
         {
             logger.LogWarning("The image prompts do not fit the {Count} scenes ({Problems}); asking for one repair", visuals.Count, string.Join("; ", problems));
-            var repaired = await AskAsync(ImagePromptBuilder.Repair(job.Profile.Name, visuals, drawStyle, problems, character, frame), cancellationToken).ConfigureAwait(false);
+            var repaired = await AskAsync(ImagePromptBuilder.Repair(job.Profile.Name, visuals, drawStyle, problems, character, frame, extras), cancellationToken).ConfigureAwait(false);
+            if (extras.Music && ImagePromptBuilder.ReadMusic(repaired) is { } repairedMusic)
+            {
+                hint = repairedMusic;
+            }
+
             items = ImagePromptBuilder.Read(repaired);
             if (choose && StyleWords(repaired) is { Length: > 0 } again)
             {
@@ -363,7 +404,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         logger.LogInformation("Scene image prompts: {Count}, one per scene{Character}", items.Count,
             described.Length > 0 ? ", with a recurring character" : string.Empty);
-        return (ImagePromptBuilder.Prompts(items, visuals.Count), style, described);
+        return (ImagePromptBuilder.Prompts(items, visuals.Count), style, described, hint);
     }
 
     /// <summary>The style an answer chose: a preset's key, or the model's own words.</summary>
@@ -401,14 +442,28 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         }
     }
 
+    /// <summary>The kept music choice of an unplanned video next to its kept prompts (0.1.72).</summary>
+    private const string MusicFile = "music.json";
+
+    /// <summary>The folder of a concept's pictures kept by their prompt, next to the prompt folders (review of 0.1.72).</summary>
+    private const string PictureFolder = "by-prompt";
+
+    /// <summary>The key of one picture: the image model, the size and the exact prompt it was drawn from.</summary>
+    private static string PictureKey(CatalogModel model, int width, int height, string prompt)
+    {
+        var text = string.Join('\n', model.Provider, model.Id, width.ToString(CultureInfo.InvariantCulture), height.ToString(CultureInfo.InvariantCulture),
+            prompt.ReplaceLineEndings(" "));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
+    }
+
     private string SceneImageRoot(Guid conceptId) => VideoPipeline.SceneImageFolder(paths.WorkDirectory, conceptId);
 
     /// <summary>
-    /// The key of a concept's kept image prompts and images: another channel, model, size, scene text, the video's drawing style or prompt format
-    /// (<see cref="ImagePromptBuilder.Version"/>) makes new ones.
+    /// The key of a concept's kept image prompts: another channel, model, size, scene text, the video's drawing style or prompt format
+    /// (<see cref="ImagePromptBuilder.Version"/>) makes new ones. A scene's picture is also kept by its prompt (<see cref="PictureKey"/>).
     /// </summary>
     private static string CacheKey(string channel, CatalogModel model, int width, int height, IReadOnlyList<string> visuals, Styles.DrawStyle? drawStyle,
-        bool character)
+        bool character, ImagePromptExtras extras)
     {
         var parts = new[] { "prompts:" + ImagePromptBuilder.Version, channel, model.Provider, model.Id, width.ToString(CultureInfo.InvariantCulture),
             height.ToString(CultureInfo.InvariantCulture) }.Concat(visuals);
@@ -423,6 +478,10 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             parts = parts.Append("character");
         }
 
+        // 0.1.72: another channel content, kind, palette or narration makes other prompts. The music choice is not part of it (it does not
+        // change a picture): kept prompts without a music.json leave the video on its default music. The pictures are kept by their own
+        // prompt (DrawAsync), so new prompts that come out the same are not drawn and paid again.
+        parts = parts.Append("extras:" + extras.Channel + "|" + extras.Kind + "|" + extras.Look + "|" + extras.Palette).Concat(extras.Narration);
         var text = string.Join('\n', parts);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
     }

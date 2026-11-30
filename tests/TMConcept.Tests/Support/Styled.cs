@@ -68,11 +68,30 @@ internal static class Styled
     /// <summary>The plan reader with every rule.</summary>
     public static TMConcept.Core.Plans.IPlanReader PlanReader { get; } = new TMConcept.Core.Plans.PlanReader(PlanRules);
 
+    /// <summary>The content kinds (0.1.72), as DI registers them (in any order: the catalog sorts them).</summary>
+    public static TMConcept.Core.ContentKinds.IContentKindCatalog ContentKinds { get; } = new TMConcept.Core.ContentKinds.ContentKindCatalog(
+    [
+        new TMConcept.Core.ContentKinds.HistoryContentKind(), new TMConcept.Core.ContentKinds.InferredContentKind(),
+        new TMConcept.Core.ContentKinds.ScienceContentKind(), new TMConcept.Core.ContentKinds.TechnologyContentKind(),
+        new TMConcept.Core.ContentKinds.NatureContentKind(), new TMConcept.Core.ContentKinds.BiographyContentKind(),
+        new TMConcept.Core.ContentKinds.MysteryContentKind(), new TMConcept.Core.ContentKinds.ListContentKind(),
+        new TMConcept.Core.ContentKinds.CommentaryContentKind(),
+    ]);
+
+    /// <summary>The prompt modes by model family (0.1.72), as DI registers them.</summary>
+    public static TMConcept.Core.PromptStyles.IPromptStyleSelector PromptStyles { get; } = new TMConcept.Core.PromptStyles.PromptStyleSelector(
+        [new TMConcept.Core.PromptStyles.SmallFamilyRule(), new TMConcept.Core.PromptStyles.ParameterSizeRule()],
+        new TMConcept.Core.PromptStyles.FullPromptStyle(), new TMConcept.Core.PromptStyles.SmallModelPromptStyle());
+
+    /// <summary>The one provider every prompt asks (0.1.72).</summary>
+    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles);
+
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
         [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
-            new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection()],
-        Tempos, Motions, References, Looks, Frames);
+            new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection(),
+            new TMConcept.Core.Plans.PlanKindSection()],
+        Tempos, Motions, References, Looks, Frames, Guidance);
 
     /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
@@ -92,6 +111,9 @@ internal static class Styled
 
     /// <summary>The resolver every video uses.</summary>
     public static IStyleResolver Resolver { get; } = new StyleResolver(Tempos);
+
+    /// <summary>The context of the image prompts (0.1.72).</summary>
+    public static TMConcept.Core.Images.IImagePromptContext ImageContext { get; } = new TMConcept.Core.Images.ImagePromptContext(Guidance, Resolver);
 
     /// <summary>The render tokens of a video's settings.</summary>
     public static IRenderStyleBuilder Render { get; } =
@@ -127,7 +149,7 @@ internal static class Styled
     {
         var costs = new TMConcept.Core.Costs.CostCalculator();
         var code = new VideoCodeCost(costs, CodePrompt);
-        List<IVideoCostLine> lines = [new CodeCallCostLine(code), new PlanNotesCostLine(code), new ImagePromptsCostLine(costs, Frames), new SceneImagesCostLine(),
+        List<IVideoCostLine> lines = [new CodeCallCostLine(code), new PlanNotesCostLine(code), new ImagePromptsCostLine(costs, Frames, ImageContext), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {

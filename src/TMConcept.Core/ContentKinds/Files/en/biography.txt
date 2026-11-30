@@ -1,0 +1,8 @@
+@examples=- Topics: one person's single turning point, decision, rivalry, failure or little-known chapter, rather than a whole life story.
+@hooks=- Hooks that work: the moment everything changed, an unexpected early life, a decision that cost them everything, a contradiction in the person.
+@accuracy=- Accuracy: no invented quotes, thoughts or scenes; give dates only when sure; separate documented facts from anecdotes and rumours; be fair to the person.
+@drawable=- Draws well: silhouettes, places they lived and worked, timelines of their life, objects tied to them, maps of their journeys; never a real face.
+@plan=Biography scenes: a timeline of the life's turning points, places on a map, objects tied to the person; a silhouette instead of a face.
+@image=Biography content: the person only as a silhouette or from behind, with their places, tools and period around them; no likeness of a real face.
+@look=a painted portrait-like illustration with warm, quiet light
+@voice=a warm, thoughtful storyteller with quiet empathy; steady pace

@@ -201,4 +201,33 @@ public sealed class LocalModelPipelineTests
         var folder = LibraryPaths.Resolve(h.Get<IAppPaths>().LibraryDirectory, record.Folder);
         File.ReadAllText(Path.Combine(folder, VideoFolders.Source, engine.CodeFile)).Trim().ShouldBe(((IVideoEngine)engine).FallbackCode);
     }
+
+    [AvaloniaFact]
+    public async Task ARetryWithTheSameImagePromptsDoesNotDrawAndPayThePicturesAgain()
+    {
+        // Review of 0.1.72: the prompt folder's key holds the channel content, so a changed channel text asks for the prompts again; the
+        // pictures are kept by their own prompt, so the prompts that come out the same are not drawn again.
+        var engine = new FakeEngine();
+        var images = new FakeImages();
+        var chat = new FakeChat().Answer(_ => Answer(Prompts(6))).Answer(_ => throw new TMConcept.Core.Providers.ProviderException("down") { Code = "server" })
+            .Answer(_ => Answer(Prompts(6))).Answer(_ => Code(NoImages));
+        using var h = Harness(chat, engine, images);
+        var profile = await PrepareAsync(h);
+        var concept = new Concept
+        {
+            ProfileId = profile.Id, Title = "Greek fire", Summary = "One. Two.", Language = "en", Status = ConceptStatus.Approved,
+            Content = string.Join("\n\n", Enumerable.Range(1, 6).Select(i => "[on screen: scene " + i + "]\nThe city held on for one more day, number " + i + ".")),
+        };
+        await h.Get<IConceptStore>().AddAsync([concept], None);
+
+        await Should.ThrowAsync<Exception>(() => VideoAsync(h, profile, concept, Local()));
+        images.Prompts.Count.ShouldBe(6, "the first attempt drew every scene");
+
+        profile.ConceptText = "Byzantine history, told calmly.";
+        await h.Get<IProfileStore>().SaveAsync(profile, None);
+        await VideoAsync(h, profile, concept, Local());
+
+        chat.Requests.Count(r => r.System == ImagePromptBuilder.System).ShouldBe(2, "another channel content asks for the prompts again");
+        images.Prompts.Count.ShouldBe(6, "the same prompts reuse their pictures");
+    }
 }

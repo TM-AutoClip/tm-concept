@@ -1,0 +1,4 @@
+@examples=- Konular: tek bir somut olgu, keşif, deney, bilim insanının sorusu ya da gündelik bir "neden" (gökyüzü neden mavi, aşı vücudu nasıl eğitir); asla koca bir alan değil.
+@hooks=- İşe yarayan kancalar: sezgiye ters bir bilgi, akıl almaz bir ölçek (boyut, zaman, uzaklık), açıklanan gündelik bir şey, sonucu şaşırtan bir deney.
+@accuracy=- Doğruluk: bilimin ne kadar emin olduğunu söyle (yerleşmiş, muhtemel, tartışmalı, bilinmiyor); sayıları birimleriyle ver, dürüstçe yuvarla; tek bir çalışmayı kesin bilgi gibi sunma; sağlık tavsiyesi verme.
+@drawable=- İyi çizilenler: oklu süreç şemaları, kesitler, ölçek karşılaştırmaları, tek eğrili grafikler, moleküller, hücreler, gezegenler, basit deneyler.

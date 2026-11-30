@@ -1,0 +1,8 @@
+@examples=- Topics: one concrete phenomenon, discovery, experiment, scientist's question or everyday "why" (why the sky is blue, how a vaccine trains the body), never a whole field.
+@hooks=- Hooks that work: a counter-intuitive fact, a mind-bending scale (size, time, distance), an everyday thing explained, an experiment with a surprising result.
+@accuracy=- Accuracy: say how sure science is (established, likely, debated, unknown); give numbers with their units and round them honestly; never present one study as settled fact; no health advice.
+@drawable=- Draws well: diagrams of processes with arrows, cross-sections, scale comparisons, graphs with one clear curve, molecules, cells, planets, simple experiments.
+@plan=Science scenes: prefer a diagram base with labelled parts and arrows for a process, a size or time comparison laid out step by step, one number at a time.
+@image=Science content: what explains the idea (inside views, a process step by step, the microscopic or cosmic scale), accurate shapes of real things.
+@look=clean explanatory illustrations, cross-sections and diagram-like scenes
+@voice=a curious, clear science explainer who sounds amazed but precise; medium pace

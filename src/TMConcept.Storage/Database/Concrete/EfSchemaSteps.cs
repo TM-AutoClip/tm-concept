@@ -67,6 +67,8 @@ internal sealed class EfSchemaSteps : ISchemaSteps
     /// <item>Version0165 (S3, 28 Nov 2026, B11 of the code layout report): the accepted licences were three things in the settings document
     /// (a Remotion flag, a Supertonic flag, a list of models); they are one set now (<see cref="AppSettings.AcceptedLicenses"/>), and every
     /// licence the user accepted is carried into it (<see cref="AcceptedLicensesOf"/>), so nothing is asked again.</item>
+    /// <item>Version0172 (0.1.72, report "concept-konu-istem-yatay" §4): the profiles' content kind and the concepts' prompt version, both new
+    /// columns with an empty default (a profile keeps "taken from the channel content", an older concept has no prompt version); no data step.</item>
     /// </list>
     /// </summary>
     private static async Task AfterStepAsync(ConceptDbContext db, string name, ILogger logger, CancellationToken cancellationToken)

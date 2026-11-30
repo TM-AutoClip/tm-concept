@@ -42,6 +42,13 @@ public sealed class Concept
     /// <summary>The documents a concept made from documents is based on, by title ("Byzantine trade; The Nika riots"); empty otherwise.</summary>
     public string Sources { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The version of the prompt that wrote it (0.1.72, report "concept-konu-istem-yatay" §4: "concepts@2/history/full" = the prompt file and
+    /// its <c>@version</c>, the profile's content kind, the prompt mode): a vote on its video is a vote on that prompt version. Empty for a
+    /// concept written by hand or before 0.1.72.
+    /// </summary>
+    public string PromptVersion { get; set; } = string.Empty;
+
     /// <summary>Created (UTC).</summary>
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

@@ -19,10 +19,10 @@ namespace TMConcept.Core.Documents;
 /// dropped and counted. The call is a run of its own (<see cref="RunKind.DocumentTopics"/>), so the month's spending counts it, also when it
 /// fails after being billed. An unreadable answer is asked again (at most twice). 0.1.25: with the notes of "read everything"
 /// (<see cref="DocumentDigester"/>, <paramref name="digest"/> of <see cref="FindAsync"/>) the topics are looked for in the notes on every
-/// passage of the chosen pages instead of the passages that fit the call.
+/// passage of the chosen pages instead of the passages that fit the call. 0.1.72: the profile's content kind adds its topic lines.
 /// </summary>
 public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemorySource memory, IConceptStore concepts, ITopicSuggestionStore suggestions,
-    IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, ILogger<DocumentTopicFinder> logger)
+    IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, ILogger<DocumentTopicFinder> logger)
 {
     /// <summary>The concept statuses whose titles count as made: all of them (a trashed or produced concept is no new topic either).</summary>
     private static readonly ConceptStatus[] AllStatuses = Enum.GetValues<ConceptStatus>();
@@ -142,7 +142,9 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
         IReadOnlyList<DocumentChunk>? digest = null)
     {
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
-        var input = new DocumentTopicPromptInput(profile, past, subject ?? string.Empty, DocumentGrounding.Empty, count, language);
+        // Review of 0.1.72: the content kind's topic lines (examples, hooks) reach the documents' topics too.
+        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English);
+        var input = new DocumentTopicPromptInput(profile, past, subject ?? string.Empty, DocumentGrounding.Empty, count, language, guide);
         var bare = ConceptPromptBuilder.BuildDocumentTopics(input);
         var promptTokens = costs.Tokens(bare.System + bare.User, language);
         var maxOutput = MaxOutput(model, count);
