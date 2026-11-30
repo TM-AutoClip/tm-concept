@@ -15,6 +15,9 @@
     <!-- 0.1.72: each content kind's prompt fragments (History, Science…), one file per kind and prompt language. -->
     <EmbeddedResource Include="ContentKinds/Files/tr/*.txt" LogicalName="TMConcept.ContentKinds.tr.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ContentKinds/Files/en/*.txt" LogicalName="TMConcept.ContentKinds.en.%(Filename)%(Extension)" />
+    <!-- Release 3: each concept type's prompt line (story, list, mystery…), one file per type and prompt language. -->
+    <EmbeddedResource Include="ConceptTypes/Files/tr/*.txt" LogicalName="TMConcept.ConceptTypes.tr.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ConceptTypes/Files/en/*.txt" LogicalName="TMConcept.ConceptTypes.en.%(Filename)%(Extension)" />
     <!-- Video fonts of the templates (SIL OFL 1.1, from github.com/google/fonts; the license texts ship as licenses/font-<name>.txt from the Desktop project). -->
     <EmbeddedResource Include="Styles/Files/Fonts/**/*.ttf" LogicalName="TMConcept.Fonts.%(Filename)%(Extension)" />
     <!-- 0.1.33: the app's scene drawer and its world map (Natural Earth 1:110m, public domain; tools/world-map.py). -->

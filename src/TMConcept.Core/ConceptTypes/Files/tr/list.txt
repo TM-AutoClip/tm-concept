@@ -1,0 +1,1 @@
+@prompt=3-7 maddelik sıralı geri sayım: kanca son maddeyi merak ettirir, her madde kendi sahnelerinde tek çarpıcı bilgiyle ve ekranda net bir numarayla gelir, maddeler sona doğru güçlenir ve bir numara en sonda gelir.

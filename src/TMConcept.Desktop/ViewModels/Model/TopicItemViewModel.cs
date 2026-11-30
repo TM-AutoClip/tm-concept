@@ -14,6 +14,11 @@ public sealed partial class TopicItemViewModel(Guid id, string text) : Observabl
     /// <summary>The topic (one line).</summary>
     public string Text { get; } = text;
 
+    /// <summary>
+    /// Concepts a cut run already wrote for it (release 3: a topic of three cut after its second has 2); the next press writes only the rest.
+    /// </summary>
+    public int Written { get; set; }
+
     /// <summary>Ticked: "Generate selected" writes one concept for it.</summary>
     [ObservableProperty]
     public partial bool Checked { get; set; }

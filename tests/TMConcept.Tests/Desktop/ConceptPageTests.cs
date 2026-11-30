@@ -227,10 +227,13 @@ public sealed class ConceptPageTests
         row.Selected = row.Options.First(o => o.Model?.Id == "claude-sonnet-5-5");
 
         // Nothing asks the user to know the subject (period, region, field…), whatever the profile's template; every choice starts on "any".
-        h.Get<IFocusSource>().Dimensions.Select(d => d.Id).ShouldBe(["tone", "audience", "structure"]);
+        h.Get<IFocusSource>().Dimensions.Select(d => d.Id).ShouldBe(["tone", "audience"], "release 3: the structure became the concept type");
         var rows = page.Settings.FocusRows;
-        rows.Select(r => r.Dimension.Id).ShouldBe(["tone", "audience", "structure"]);
+        rows.Select(r => r.Dimension.Id).ShouldBe(["tone", "audience", "concept-type"]);
         rows.ShouldAllBe(r => r.Chosen == null);
+        rows[2].Title.ShouldBe("Konsept türü");
+        rows[2].Options[0].Label.ShouldBe("Yapay zekâ seçsin", "the type starts with the model choosing it");
+        page.Settings.ConceptType().ShouldBeEmpty();
         rows[0].Title.ShouldBe("Ton", "the drop-downs speak the interface language");
         rows[0].Options[0].Label.ShouldBe("fark etmez");
         page.Settings.FineTuneSummary.ShouldStartWith("Ton: seçilmedi · ");
@@ -241,7 +244,7 @@ public sealed class ConceptPageTests
         await page.Ideas.GenerateAsync();
 
         var user = fake.Requests.Single().User;
-        user.ShouldContain("FOCUS (the tone, audience and structure the user chose; follow it): Tone: mysterious", Case.Sensitive,
+        user.ShouldContain("FOCUS (the tone and audience the user chose; follow it): Tone: mysterious", Case.Sensitive,
             "the profile writes English videos: the focus line is English");
         user.ShouldNotContain("Period");
         user.ShouldNotContain("CATEGORY");
@@ -251,6 +254,42 @@ public sealed class ConceptPageTests
         page.Settings.FocusRows[0].Chosen.ShouldNotBeNull();
         await page.ProfileChangedAsync();
         page.Settings.FocusRows.ShouldAllBe(r => r.Chosen == null);
+    }
+
+    [AvaloniaFact]
+    public async Task PerTopicMakesThatManyConceptsOfEveryTickedTopicAndTheChosenTypeGoesAlong()
+    {
+        // Release 3: "Per topic" 1-3 and the concept type of the fine-tuning (the developer's decision 5 of 29 Nov 2026).
+        var fake = new FakeChat()
+            .Answer(_ => TopicAnswer(["Greek fire", "The Nika riots"]))
+            .Concepts(FakeChat.Distinct(4));
+        using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
+        var profile = await PrepareAsync(h);
+        var page = await PageAsync(h);
+        TopicsModel(page);
+        var text = h.Get<Localizer>();
+        var type = page.Settings.FocusRows.Single(r => r.Dimension.Id == "concept-type");
+        type.Selected = type.Options.Single(o => o.Value == "list");
+        page.Settings.ConceptType().ShouldBe("list");
+        page.Settings.Focus("en").ShouldNotContain("list", Case.Sensitive, "the type is no FOCUS line");
+
+        await page.Topics.SuggestAsync();
+        page.Topics.TickAll();
+        page.Topics.PerTopic = 2;
+        page.Topics.GenerateText.ShouldBe(text.Format("concepts.topics.generate", 4), "two topics × two concepts");
+        page.Topics.PerTopic = 3;
+        page.Topics.GenerateText.ShouldBe(text.Format("concepts.topics.generate", 6));
+        page.Topics.PerTopic = 2;
+        await page.Topics.GenerateAsync();
+
+        var user = fake.Requests[1].User;
+        user.ShouldContain("1. «Greek fire» (concept 1 of 2 of this topic:", Case.Sensitive);
+        user.ShouldContain("4. «The Nika riots» (concept 2 of 2 of this topic:", Case.Sensitive);
+        user.ShouldContain("TYPE (for every concept): list: ", Case.Sensitive);
+        page.Topics.Topics.ShouldBeEmpty("both topics got their two concepts");
+        var saved = await h.Get<IConceptStore>().ListAsync(profile.Id, [ConceptStatus.New], false, CancellationToken.None);
+        saved.Select(c => (c.Topic, c.ConceptType)).ShouldBe(
+            [("Greek fire", "list"), ("Greek fire", "list"), ("The Nika riots", "list"), ("The Nika riots", "list")], ignoreOrder: true);
     }
 
     [AvaloniaFact]
@@ -523,6 +562,57 @@ public sealed class ConceptPageTests
     }
 
     [AvaloniaFact]
+    public async Task ATopicCutAfterItsFirstConceptGetsOnlyItsMissingConceptsOnTheSecondPress()
+    {
+        // Release 3 review: 3 per topic, cut after the 4th concept = topic 1 done, topic 2 has 1 of 3. The second press writes 2, not 3.
+        var titles = FakeChat.Distinct(6);
+        var full = FakeChat.Json(titles);
+        var starts = new List<int>();
+        for (var at = full.IndexOf("{\"baslik\"", StringComparison.Ordinal); at >= 0; at = full.IndexOf("{\"baslik\"", at + 1, StringComparison.Ordinal))
+        {
+            starts.Add(at);
+        }
+
+        var topics = Numbered(1, 2);
+        var fake = new FakeChat()
+            .Answer(_ => TopicAnswer(topics))
+            .Answer(_ => throw new ProviderException("cut")
+            {
+                Code = "truncated",
+                ChargedUsage = new ChatUsage(1000, 0, 0, 30_000),
+                PartialText = full[..(starts[4] + 12)],
+                StopReason = "max_tokens",
+            })
+            .Concepts(titles.Skip(4));
+        using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
+        await PrepareAsync(h);
+        var page = await PageAsync(h);
+        TopicsModel(page);
+        var section = page.Topics;
+        var text = h.Get<Localizer>();
+        await section.SuggestAsync();
+        section.TickAll();
+        section.PerTopic = 3;
+
+        await section.GenerateAsync();
+
+        page.NewConcepts.Count.ShouldBe(4);
+        section.Topics.Select(t => t.Text).ShouldBe(topics.Skip(1), "the half-done topic stays ticked");
+        section.GenerateText.ShouldBe(text.Format("concepts.topics.generate", 2), "only its two missing concepts are left");
+        section.Status.ShouldStartWith(text.Format("concepts.topics.left", 1, 2, 1) + " " + text.Format("concepts.topics.half", 1, 2));
+
+        await section.GenerateAsync();
+
+        fake.Requests.Count.ShouldBe(3);
+        var user = fake.Requests[2].User;
+        user.ShouldContain("REQUESTED: 2 new concepts.", Case.Sensitive);
+        user.ShouldContain("1. «Topic number 2» (concept 2 of 3 of this topic:", Case.Sensitive);
+        user.ShouldContain("2. «Topic number 2» (concept 3 of 3 of this topic:", Case.Sensitive);
+        page.NewConcepts.Count.ShouldBe(6);
+        section.Topics.ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
     public async Task MoreThan100TickedTurnsGenerateOffWithTheReason()
     {
         var fake = new FakeChat().Answer(_ => TopicAnswer(Numbered(1, 70))).Answer(_ => TopicAnswer(Numbered(71, 40)));
@@ -702,21 +792,24 @@ public sealed class ConceptPageTests
     }
 
     [AvaloniaFact]
-    public async Task SuggestTopicsBlocksConceptsAndPickedTopicsButLetsUnpickedOnesComeAgain()
+    public async Task SuggestTopicsBlocksOnlyVideosAndDislikesAndLetsConceptsWithoutAVideoComeAgain()
     {
+        // Release 3 (the developer's decision 4 of 29 Nov 2026): only a topic made into a video (and one trashed for its topic) never comes
+        // again; a concept without a video is retryable, an unpicked suggestion may come again too.
         static ChatResponse Answer(string json) => new(json, new ChatUsage(600, 0, 0, 120), null, "end_turn", "r");
         var fake = new FakeChat()
             .Answer(_ => Answer("{\"topics\": [\"The fall of Trebizond\", \"Greek fire\"]}"))
-            .Answer(_ => Answer("{\"topics\": [\"greek FIRE\", \"Hagia  Sophia\", \"The Varangian Guard\", \"Theodora's riot\"]}"))
+            .Answer(_ => Answer("{\"topics\": [\"greek FIRE\", \"Hagia  Sophia\", \"The Varangian Guard\", \"Theodora's riot\", \"iconoclasm\"]}"))
             .Answer(_ => Answer("{\"topics\": [\"The fall of trebizond\", \"Hagia Sophia\"]}"));
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var profile = await PrepareAsync(h);
         var store = h.Get<IConceptStore>();
-        Concept Of(string title) => new() { ProfileId = profile.Id, Title = title, Summary = "s", Content = "c", Language = "en" };
-        Concept produced = Of("Hagia Sophia"), trashed = Of("Theodora's riot"), fresh = Of("The Nika riot");
-        await store.AddAsync([produced, trashed, fresh], CancellationToken.None);
+        Concept Of(string title, string topic = "") => new() { ProfileId = profile.Id, Title = title, Summary = "s", Content = "c", Language = "en", Topic = topic };
+        Concept produced = Of("Hagia Sophia"), trashed = Of("Theodora's riot"), fresh = Of("The Nika riot"), disliked = Of("Iconoclasm");
+        await store.AddAsync([produced, trashed, fresh, disliked], CancellationToken.None);
         await store.SetStatusAsync([produced.Id], ConceptStatus.Produced, CancellationToken.None);
         await store.SetStatusAsync([trashed.Id], ConceptStatus.Trashed, CancellationToken.None);
+        await store.TrashAsync([disliked.Id], TrashReason.Topic, CancellationToken.None);
         var page = await PageAsync(h);
         TopicsModel(page);
         var section = page.Topics;
@@ -724,9 +817,12 @@ public sealed class ConceptPageTests
         await section.SuggestAsync();
         section.Topics.Select(t => t.Text).ShouldBe(["The fall of Trebizond", "Greek fire"]);
         var first = fake.Requests.Single().User;
-        first.ShouldContain("- [video] Hagia Sophia", Case.Sensitive, "a concept made into a video is marked");
-        first.ShouldContain("- Theodora's riot", Case.Sensitive, "a trashed concept is no new topic either");
-        first.ShouldContain("- The Nika riot", Case.Sensitive);
+        first.ShouldContain("MADE INTO A VIDEO — 1 (never again;", Case.Sensitive);
+        first.ShouldContain(":\n- Hagia Sophia\n", Case.Sensitive, "only the concept made into a video is covered");
+        var retry = first[first.IndexOf("RETRYABLE (", StringComparison.Ordinal)..];
+        retry.ShouldContain("- Theodora's riot", Case.Sensitive, "trashed without a reason and no video: retryable");
+        retry.ShouldContain("- The Nika riot", Case.Sensitive, "a new concept without a video: retryable");
+        first.ShouldContain("DISLIKED TOPICS:\n- Iconoclasm", Case.Sensitive, "an explicit dislike stays apart");
         first.ShouldNotContain("RECENTLY SHOWN");
         var suggestions = h.Get<ITopicSuggestionStore>();
         (await suggestions.ListAsync(profile.Id, 100, CancellationToken.None)).Select(s => s.Text).ShouldBe(["The fall of Trebizond", "Greek fire"],
@@ -738,18 +834,22 @@ public sealed class ConceptPageTests
         second.ShouldNotContain("ALREADY SUGGESTED");
         second.ShouldContain("- The fall of Trebizond", Case.Sensitive);
         second.ShouldContain("- Greek fire", Case.Sensitive);
-        section.Topics.Select(t => t.Text).ShouldBe(["greek FIRE", "The Varangian Guard"],
-            "an unpicked suggestion may come again (not chosen is not disliked); two concept titles (folded) are left out");
+        section.Topics.Select(t => t.Text).ShouldBe(["greek FIRE", "The Varangian Guard", "Theodora's riot"],
+            "an unpicked suggestion and a concept without a video may come again; the video's title and the disliked topic (folded) are left out");
         var text = h.Get<Localizer>();
         section.SuggestStatus.ShouldContain(text.Format("topics.repeats", 2));
-        (await suggestions.ListAsync(profile.Id, 100, CancellationToken.None)).Count.ShouldBe(4, "only the kept ones are saved");
+        (await suggestions.ListAsync(profile.Id, 100, CancellationToken.None)).Count.ShouldBe(5, "only the kept ones are saved");
         var run = (await h.Get<IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None))
             .Where(r => r.Kind == RunKind.Topics).OrderBy(r => r.StartedAtUtc).Last();
-        run.Accepted.ShouldBe(2);
+        run.Accepted.ShouldBe(3);
 
-        // A concept was made from "The fall of Trebizond": picked, so it is never suggested again and leaves the recently shown list.
+        // A concept was made from "The fall of Trebizond" and became a video: its topic never comes again (the model renamed the concept,
+        // the topic it was written for is what counts) and it leaves the recently shown list.
         var trebizond = (await suggestions.ListAsync(profile.Id, 100, CancellationToken.None)).Single(s => s.Text == "The fall of Trebizond");
         await h.Get<TopicSuggester>().MarkPickedAsync([trebizond.Id], CancellationToken.None);
+        var made = Of("Trebizond: the last Byzantine city", "The fall of Trebizond");
+        await store.AddAsync([made], CancellationToken.None);
+        await store.SetStatusAsync([made.Id], ConceptStatus.Produced, CancellationToken.None);
         await section.SuggestAsync();
         var third = fake.Requests[2].User;
         third.ShouldNotContain("- The fall of Trebizond", Case.Sensitive);

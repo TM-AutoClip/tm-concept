@@ -1,0 +1,1 @@
+@prompt=sakin bir belgesel: önce tek çarpıcı bilgi, sonra bağlam, nedenler, ne olduğu ve neyi değiştirdiği; dengeli tempo, net tarih ve yerler, yapay merak kancası yok.

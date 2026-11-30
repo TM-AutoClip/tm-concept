@@ -156,4 +156,64 @@ public sealed class TopicGenerationTests
         topics.MinUsd.ShouldBeGreaterThan(idea.MinUsd);
         fewer.MaxUsd.ShouldBeLessThan(topics.MaxUsd, "3 ticked topics are 3 concepts");
     }
+
+    [AvaloniaFact]
+    public async Task ATopicWithTwoConceptsKeepsItsTopicAndTypesAndOnlyAVideoMakesARepeatADuplicate()
+    {
+        // Release 3: two concepts per topic, the model picks the types; a sibling or an earlier concept without a video is only "similar",
+        // an earlier concept made into a video still makes a repeat a duplicate; an unknown type is kept as none.
+        static string Item(string title, string type) => "{\"baslik\":\"" + title + "\",\"ozet\":\"" + Guid.NewGuid().ToString("N") + "\","
+            + FakeChat.SceneList("The story of " + title) + ",\"tur\":\"" + type + "\"}";
+        var answer = "{\"konseptler\":[" + string.Join(",", Item("Greek fire weapon", "story"), Item("Greek fire weapon", "LIST"),
+            Item("Basil the emperor", "mystery"), Item("Hagia Sophia dome", "poem")) + "]}";
+        var fake = new FakeChat().Answer(_ => new ChatResponse(answer, new ChatUsage(1000, 0, 0, 2000), null, "end_turn", "req-1"));
+        using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
+        var (profile, model) = await PrepareAsync(h);
+        var store = h.Get<IConceptStore>();
+        Concept retry = new() { ProfileId = profile.Id, Title = "Basil the emperor", Summary = "s", Content = "c", Language = "en" };
+        Concept made = new() { ProfileId = profile.Id, Title = "Hagia Sophia dome", Summary = "s", Content = "c", Language = "en" };
+        await store.AddAsync([retry, made], None);
+        await store.SetStatusAsync([made.Id], ConceptStatus.Produced, None);
+        var batches = new List<ConceptBatch>();
+
+        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(["Greek fire", "Basil II"], 2), model),
+            new ForwardProgress<ConceptBatch>(batches.Add), null, None);
+
+        var user = fake.Requests.Single().User;
+        user.ShouldContain("1. «Greek fire» (concept 1 of 2 of this topic: a clearly different angle", Case.Sensitive);
+        user.ShouldContain("4. «Basil II» (concept 2 of 2 of this topic:", Case.Sensitive);
+        user.ShouldNotContain("TYPE (for every concept)", Case.Sensitive, "the model picks the types");
+        fake.Requests[0].System.ShouldContain("CONCEPT TYPES (id: how the video is told):\n- story: ", Case.Sensitive);
+        result.Run.Requested.ShouldBe(4, "two topics × two concepts");
+        result.RejectedDuplicates.ShouldBe(1, "a repeat of a video is still a duplicate");
+        result.Accepted.Select(c => (c.Topic, c.ConceptType)).ShouldBe([("Greek fire", "story"), ("Greek fire", "list"), ("Basil II", "mystery")]);
+        result.Accepted[1].DuplicateNote.ShouldStartWith("similar:", Case.Sensitive, "a sibling is never thrown away");
+        result.Accepted[2].DuplicateNote.ShouldStartWith("similar:", Case.Sensitive, "an earlier concept without a video is retryable");
+        batches.SelectMany(b => b.TopicsMade).ShouldBe(["Greek fire", "Basil II"], "a topic is done once its last concept is written");
+        var saved = await store.ListAsync(profile.Id, [ConceptStatus.New], false, None);
+        saved.Where(c => c.RunId == result.Run.Id).Select(c => c.ConceptType).ShouldBe(["mystery", "list", "story"], ignoreOrder: true);
+    }
+
+    [AvaloniaFact]
+    public async Task AChosenTypeGoesToEveryConceptAndAnUnknownAnswerKeepsNone()
+    {
+        static string Item(string title, string type) => "{\"baslik\":\"" + title + "\",\"ozet\":\"" + Guid.NewGuid().ToString("N") + "\","
+            + FakeChat.SceneList("The story of " + title) + ",\"tur\":\"" + type + "\"}";
+        var titles = FakeChat.Distinct(2);
+        var fake = new FakeChat()
+            .Answer(_ => new ChatResponse("{\"konseptler\":[" + Item(titles[0], "story") + "]}", new ChatUsage(1000, 0, 0, 2000), null, "end_turn", "r"))
+            .Answer(_ => new ChatResponse("{\"konseptler\":[" + Item(titles[1], "poem") + "]}", new ChatUsage(1000, 0, 0, 2000), null, "end_turn", "r"));
+        using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
+        var (profile, model) = await PrepareAsync(h);
+        var generator = h.Get<ConceptGenerator>();
+
+        var chosen = await generator.GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1) { ConceptType = "list" }, model), null, null, None);
+        var free = await generator.GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), model), null, null, None);
+
+        fake.Requests[0].User.ShouldContain("TYPE (for every concept): list: a ranked countdown", Case.Sensitive);
+        fake.Requests[1].User.ShouldNotContain("TYPE (for every concept)", Case.Sensitive);
+        fake.Requests[1].System.ShouldBe(fake.Requests[0].System, "the chosen type is in the changing part: the cache holds");
+        chosen.Accepted.Single().ConceptType.ShouldBe("list", "the user's choice wins over the model's answer");
+        free.Accepted.Single().ConceptType.ShouldBeEmpty("an unknown type is kept as none");
+    }
 }

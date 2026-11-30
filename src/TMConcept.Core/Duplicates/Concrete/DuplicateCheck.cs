@@ -84,11 +84,7 @@ public static partial class DuplicateCheck
         var best = DuplicateResult.None;
         foreach (var e in earlier)
         {
-            var result = Compare(candidate, e);
-            if ((int)result.Kind > (int)best.Kind || (result.Kind == best.Kind && result.Kind != DuplicateKind.New && result.Similarity > best.Similarity))
-            {
-                best = result;
-            }
+            best = best.Heavier(Compare(candidate, e));
 
             if (best.Kind == DuplicateKind.Duplicate && best.Similarity >= 0.999)
             {
@@ -100,10 +96,27 @@ public static partial class DuplicateCheck
     }
 
     /// <summary>
-    /// Checks a batch in order; an accepted concept joins the history for the ones after it. <paramref name="language"/>: the profile's output
-    /// language (its filler words are left out; null: those of every language).
+    /// The heaviest result against a list where a match with an earlier concept <paramref name="soft"/> names (its id) only counts as similar
+    /// (<see cref="DuplicateResult.Softened"/>). The two groups are weighed apart, so a duplicate of a hard earlier concept (one whose video was
+    /// made) is never hidden behind an equally close soft one (a retryable concept of the same title): the hard group's best result stays as it is,
+    /// the soft group's best is softened, and the heavier of the two wins.
     /// </summary>
-    public static IReadOnlyList<DuplicateVerdict> Sift(IEnumerable<DuplicateSubject> candidates, IEnumerable<DuplicateSubject> history, string? language = null)
+    public static DuplicateResult Check(DuplicateFeatures candidate, IReadOnlyCollection<DuplicateFeatures> earlier, Func<Guid, bool> soft)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        ArgumentNullException.ThrowIfNull(soft);
+        var hard = Check(candidate, earlier.Where(e => !soft(e.Subject.Id)));
+        return hard.Kind == DuplicateKind.Duplicate ? hard : hard.Heavier(Check(candidate, earlier.Where(e => soft(e.Subject.Id))).Softened());
+    }
+
+    /// <summary>
+    /// Checks a batch in order; an accepted concept joins the history for the ones after it. <paramref name="language"/>: the profile's output
+    /// language (its filler words are left out; null: those of every language). <paramref name="soft"/> (release 3): whether a duplicate of
+    /// the candidate (first id) against the earlier one (second id) is only marked similar, never thrown away: a retryable concept (written,
+    /// no video) or a sibling concept of the same topic; null = none.
+    /// </summary>
+    public static IReadOnlyList<DuplicateVerdict> Sift(IEnumerable<DuplicateSubject> candidates, IEnumerable<DuplicateSubject> history, string? language = null,
+        Func<Guid, Guid, bool>? soft = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(history);
@@ -112,7 +125,8 @@ public static partial class DuplicateCheck
         foreach (var candidate in candidates)
         {
             var features = Features(candidate, language);
-            var result = Check(features, pool);
+            var result = soft is null ? Check(features, pool) : Check(features, pool, other => soft(candidate.Id, other));
+
             verdicts.Add(new DuplicateVerdict(candidate, result));
             if (result.Accepted)
             {

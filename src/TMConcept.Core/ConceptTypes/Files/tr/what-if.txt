@@ -1,0 +1,1 @@
+@prompt="ya öyle olmasaydı": önce gerçek dönüm noktasını doğru anlat, sonra hayal olduğu açıkça söylenen dikkatli bir olasılığı adım adım kur ve gerçekte olana dönerek bitir.

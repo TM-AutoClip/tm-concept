@@ -1,0 +1,1 @@
+@prompt=ilk cümlede açılan bir soru, dosya çözer gibi ilerler: ipucu ipucunu izler, izleyicinin inanabileceği yanlış bir iz, cevap sona yakın gelir (çözülmemişse neyin bilindiği ve neyin açık kaldığı); uydurma çözüm yok.

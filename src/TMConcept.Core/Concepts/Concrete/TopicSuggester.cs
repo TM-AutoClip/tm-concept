@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Chat;
 using TMConcept.Core.Costs;
+using TMConcept.Core.Interest;
 using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Providers;
@@ -28,12 +29,14 @@ namespace TMConcept.Core.Concepts;
 /// itself: a topic equal (folded, see <see cref="TurkishFold"/>) to a picked suggestion or a concept title is dropped here and counted; one
 /// that was only shown before is not (17 Nov 2026, the developer: picking 5 of 20 does not make the other 15 bad); the kept ones are saved as
 /// the profile's suggestions.
+/// Release 3 (report "concept-konu-istem-yatay" §1 and §3, the developer's decisions 1, 2 and 4 of 29 Nov 2026): what may not come again is
+/// <see cref="ITopicHistorySource"/>'s alone: only a topic MADE INTO A VIDEO (and one trashed for its topic) is dropped here; a topic that was
+/// only written as a concept is RETRYABLE: listed apart, it may come back with a new angle or another type. The prompt also carries the
+/// channel's weighted interest (<see cref="IInterestReader"/>: themes with their share; they steer about 70 % of the topics, the rest explore).
 /// </summary>
-public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
-    ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ILogger<TopicSuggester> logger)
+public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
+    ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ITopicHistorySource topicHistory, IInterestReader interest, ILogger<TopicSuggester> logger)
 {
-    /// <summary>The concept statuses whose titles are sent: all of them (a trashed or produced concept is no new topic either).</summary>
-    private static readonly ConceptStatus[] AllStatuses = Enum.GetValues<ConceptStatus>();
 
     /// <summary>
     /// The default max_tokens of the call (thinking included), lowered to the model's limit when that is smaller. Only what is produced is
@@ -388,7 +391,10 @@ public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore
         }
     }
 
-    /// <summary>Marks the suggestions <paramref name="ids"/> as picked: a concept was made from each, so they never come again.</summary>
+    /// <summary>
+    /// Marks the suggestions <paramref name="ids"/> as picked: a concept was made from each (release 3: it never comes again once that concept
+    /// becomes a video; until then it is retryable through its concept).
+    /// </summary>
     public Task MarkPickedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ids);
@@ -417,28 +423,29 @@ public sealed class TopicSuggester(IConceptStore concepts, ITopicSuggestionStore
     }
 
     /// <summary>
-    /// The prompt, and the folded texts a new topic must not equal: every concept title of the profile and every picked suggestion. A
-    /// suggestion that was only shown is not blocked; the newest of them go to the prompt as "recently shown".
+    /// The prompt, and the folded texts a new topic must not equal (<see cref="TopicHistory.Blocked"/>: what became a video or was trashed for
+    /// its topic). A suggestion that was only shown is not blocked; the newest of them go to the prompt as "recently shown" (not those that are
+    /// already listed as retryable concepts or as picked).
     /// </summary>
     private async Task<(string System, string User, HashSet<string> Earlier)> PromptAsync(Profile profile, CatalogModel model, string focus, int count,
         string language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        var all = await concepts.ListAsync(profile.Id, AllStatuses, false, cancellationToken).ConfigureAwait(false);
         var suggested = await suggestions.ListAsync(profile.Id, int.MaxValue, cancellationToken).ConfigureAwait(false);
-        var earlier = all.Select(c => TurkishFold.Fold(c.Title))
-            .Concat(suggested.Where(s => s.Outcome == TopicOutcome.Picked).Select(s => TurkishFold.Fold(s.Text)))
-            .Where(t => t.Length > 0)
+        var history = await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
+        var earlier = history.Blocked.ToHashSet(StringComparer.Ordinal);
+        var listed = history.Retryable.SelectMany(c => new[] { c.Title, c.Topic }).Select(TurkishFold.Fold).Where(t => t.Length > 0)
             .ToHashSet(StringComparer.Ordinal);
-        var shown = suggested.Where(s => s.Outcome == TopicOutcome.Shown && !earlier.Contains(TurkishFold.Fold(s.Text)))
+        var shown = suggested.Where(s => s.Outcome == TopicOutcome.Shown && !earlier.Contains(TurkishFold.Fold(s.Text)) && !listed.Contains(TurkishFold.Fold(s.Text)))
             .DistinctBy(s => TurkishFold.Fold(s.Text), StringComparer.Ordinal)
             .Take(PromptMemoryLimits.ShownSent)
             .Select(s => s.Text)
             .ToList();
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
+        var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         // 0.1.72: the content kind's topic lines and the model's prompt mode (a small model on this computer gets the short prompt).
         var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English);
-        var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, focus ?? string.Empty, past, shown, count, guide));
+        var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, focus ?? string.Empty, past, shown, count, guide, channel));
         logger.LogDebug("Topic prompt {Version}", prompt.Version);
         return (prompt.System, prompt.User, earlier);
     }

@@ -1,0 +1,1 @@
+@prompt=a question opened in the first sentence and solved like a case: clue after clue, a wrong lead the viewer may believe, the answer near the end (or what is known and what is still open, when it is unsolved); never fake a solution.

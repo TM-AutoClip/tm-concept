@@ -1,0 +1,1 @@
+@prompt=baştan sona tek bir hikaye: en gergin anın içinden aç, sonra kim ve neden sorusuna dön, gerilimi sahne sahne kur, dönüm noktasını göster ve neyi değiştirdiğiyle bitir; videoyu tek bir ana karakter ya da nesne taşır.

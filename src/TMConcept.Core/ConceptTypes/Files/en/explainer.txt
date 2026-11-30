@@ -1,0 +1,1 @@
+@prompt=how or why something works: start from what the viewer sees, then open it up step by step (one step per scene, a simple diagram on screen) and end on the one idea that makes it all click.

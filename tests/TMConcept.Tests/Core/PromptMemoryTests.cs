@@ -4,7 +4,10 @@ using TMConcept.Core.Profiles;
 
 namespace TMConcept.Tests.Core;
 
-/// <summary>The profile's past as the prompts send it: capped, condensed, dislikes and wishes apart (10 Nov 2026).</summary>
+/// <summary>
+/// The profile's past as the prompts send it: capped, condensed, dislikes and wishes apart (10 Nov 2026). Release 3: only what became a video
+/// is covered; a concept without a video is retryable and listed apart with its type.
+/// </summary>
 public sealed class PromptMemoryTests
 {
     private static Concept Of(int number, string title, ConceptStatus status = ConceptStatus.New) =>
@@ -15,22 +18,22 @@ public sealed class PromptMemoryTests
     {
         var concepts = Enumerable.Range(1, 1000).Select(i => (i % 5) switch
         {
-            0 => Of(i, $"Nika Riot — Part {i / 5}"),
-            1 => Of(i, $"The Vikings in Miklagard, saga {i}"),
-            2 => Of(i, $"Hagia Sophia, year {i}", i > 990 ? ConceptStatus.Produced : ConceptStatus.Approved),
-            3 => Of(i, $"Walls of Theodosius, gate {i}"),
-            _ => Of(i, $"Emperor number {i} and his court"),
+            0 => Of(i, $"Nika Riot — Part {i / 5}", ConceptStatus.Produced),
+            1 => Of(i, $"The Vikings in Miklagard, saga {i}", ConceptStatus.Produced),
+            2 => Of(i, $"Hagia Sophia, year {i}", ConceptStatus.Produced),
+            3 => Of(i, $"Walls of Theodosius, gate {i}", ConceptStatus.Produced),
+            _ => Of(i, $"Emperor number {i} and his court", ConceptStatus.Produced),
         }).ToList();
 
-        var memory = PromptMemoryBuilder.Build(concepts, [], ContentLanguages.English);
+        var memory = PastMemory.Build(concepts, [], ContentLanguages.English);
 
         memory.CoveredCount.ShouldBe(1000);
         memory.Covered!.Length.ShouldBeLessThanOrEqualTo(PromptMemoryLimits.CoveredMaxCharacters + 3);
         var lines = memory.Covered.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         lines.Length.ShouldBeLessThanOrEqualTo(PromptMemoryLimits.CoveredNewest + PromptMemoryLimits.CoveredThemeLines);
         lines[0].ShouldBe("- Nika Riot — Part 200", "newest first");
-        lines.ShouldContain("- [video] Hagia Sophia, year 997", "a concept made into a video is marked");
-        lines.Take(PromptMemoryLimits.CoveredNewest).Select(l => l[2..].Replace("[video] ", string.Empty, StringComparison.Ordinal))
+        lines.ShouldContain("- Hagia Sophia, year 997", "release 3: every covered concept is a video, no mark needed");
+        lines.Take(PromptMemoryLimits.CoveredNewest).Select(l => l[2..])
             .ShouldBe(concepts.OrderByDescending(c => c.Number).Take(PromptMemoryLimits.CoveredNewest).Select(c => c.Title));
         var older = lines.Skip(PromptMemoryLimits.CoveredNewest).ToList();
         older.ShouldContain(l => l.StartsWith("- Nika Riot — Part 1–", StringComparison.Ordinal), "a series is one line");
@@ -54,9 +57,9 @@ public sealed class PromptMemoryTests
     [Fact]
     public void AVeryLongHistoryIsCutFromTheOlderLinesFirst()
     {
-        var concepts = Enumerable.Range(1, 3000).Select(i => Of(i, new string((char)('a' + (i % 26)), 85) + i)).ToList();
+        var concepts = Enumerable.Range(1, 3000).Select(i => Of(i, new string((char)('a' + (i % 26)), 85) + i, ConceptStatus.Produced)).ToList();
 
-        var memory = PromptMemoryBuilder.Build(concepts, [], ContentLanguages.English);
+        var memory = PastMemory.Build(concepts, [], ContentLanguages.English);
 
         memory.Covered!.Length.ShouldBeLessThanOrEqualTo(PromptMemoryLimits.CoveredMaxCharacters + 3);
         memory.CoveredCount.ShouldBe(3000, "the heading still tells how many there are");
@@ -78,7 +81,7 @@ public sealed class PromptMemoryTests
         }).ToList();
         var wishes = Enumerable.Range(1, 8).Select(i => "Wish " + i + " " + new string('w', 300)).ToList();
 
-        var memory = PromptMemoryBuilder.Build(concepts, wishes, ContentLanguages.English);
+        var memory = PastMemory.Build(concepts, wishes, ContentLanguages.English);
 
         memory.DislikedTopics!.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(7);
         memory.DislikedTelling!.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(8);
@@ -89,14 +92,17 @@ public sealed class PromptMemoryTests
         sent.Length.ShouldBe(8);
         sent[0].ShouldStartWith("- «Wish 1 ");
         sent.ShouldAllBe(l => l.Length <= PromptMemoryLimits.WishMax + 4);
-        memory.CoveredCount.ShouldBe(8, "the telling dislikes are covered, the listed topic dislikes are not");
+        memory.CoveredCount.ShouldBe(0, "release 3: none of them became a video");
+        memory.Retryable.ShouldBeNull("the telling dislikes are retryable but listed in their own block, the topic dislikes are disliked");
 
         var many = Enumerable.Range(1, 30).Select(i => new Concept { Number = i, Title = "T" + i, Status = ConceptStatus.Trashed, TrashReason = TrashReason.Topic,
             DecidedAtUtc = at.AddMinutes(i) }).ToList();
-        var capped = PromptMemoryBuilder.Build(many, [], ContentLanguages.English);
-        capped.DislikedTopics!.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(PromptMemoryLimits.DislikesEach);
+        var capped = PastMemory.Build(many, [], ContentLanguages.English);
+        capped.DislikedTopics!.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(PromptMemoryLimits.DislikesEach + PromptMemoryLimits.DislikedOlderLines,
+            "the newest one per line, the older ones condensed into a few more lines (not dropped)");
         capped.DislikedTopics.ShouldStartWith("\n- T30\n");
-        capped.CoveredCount.ShouldBe(20, "older topic dislikes are still covered");
+        capped.DislikedTopics.ShouldContain("\n- T20", Case.Sensitive, "the newest of the older dislikes still steers the model");
+        capped.CoveredCount.ShouldBe(0, "a topic dislike without a video is disliked, never covered (the topic memory still blocks it)");
     }
 
     [Fact]
@@ -105,10 +111,10 @@ public sealed class PromptMemoryTests
         string[] themes = ["Vikings", "Hagia Sophia", "Theodosian walls", "Greek fire", "Nika riot", "Iconoclasm"];
         var concepts = Enumerable.Range(1, 1000)
             .Select(i => Of(i, (themes[i % themes.Length] + $" and the long untold story number {i} of the city by the sea ").PadRight(80, 'x')[..80],
-                i > 980 ? ConceptStatus.Produced : ConceptStatus.New))
+                ConceptStatus.Produced))
             .ToList();
 
-        var memory = PromptMemoryBuilder.Build(concepts, [], ContentLanguages.English);
+        var memory = PastMemory.Build(concepts, [], ContentLanguages.English);
 
         memory.Covered!.Length.ShouldBeLessThanOrEqualTo(PromptMemoryLimits.CoveredMaxCharacters + 3);
         memory.CoveredCount.ShouldBe(1000);
@@ -149,14 +155,34 @@ public sealed class PromptMemoryTests
             TrashReason = TrashReason.Telling,
         };
 
-        var memory = PromptMemoryBuilder.Build([disliked], [], ContentLanguages.English);
+        var memory = PastMemory.Build([disliked], [], ContentLanguages.English);
 
         memory.DislikedTelling.ShouldBe("\n- The Nika riot: Here are ten dates you must know.");
     }
 
     [Fact]
+    public void AConceptWithoutAVideoIsRetryableWithItsTypeAndAVideoIsCovered()
+    {
+        Concept[] concepts =
+        [
+            Of(1, "Hagia Sophia", ConceptStatus.Produced),
+            new() { Number = 2, Title = "Greek fire", Status = ConceptStatus.Approved, ConceptType = "list" },
+            Of(3, "Basil II"),
+            new() { Number = 4, Title = "The Nika riot", Status = ConceptStatus.Trashed, TrashReason = TrashReason.None },
+            new() { Number = 5, Title = "Iconoclasm", Status = ConceptStatus.Trashed, TrashReason = TrashReason.Topic },
+        ];
+
+        var memory = PastMemory.Build(concepts, [], ContentLanguages.English);
+
+        memory.Covered.ShouldBe("\n- Hagia Sophia");
+        memory.CoveredCount.ShouldBe(1);
+        memory.Retryable.ShouldBe("\n- The Nika riot\n- Basil II\n- Greek fire [list]", "newest first, with the type it was tried as; trashed without a reason may come back");
+        memory.DislikedTopics.ShouldBe("\n- Iconoclasm", "an explicit dislike stays apart");
+    }
+
+    [Fact]
     public void AnEmptyProfileHasNoPast()
     {
-        PromptMemoryBuilder.Build([], [], ContentLanguages.Turkish).ShouldBe(PromptMemory.Empty);
+        PastMemory.Build([], [], ContentLanguages.Turkish).ShouldBe(PromptMemory.Empty);
     }
 }

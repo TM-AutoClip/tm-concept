@@ -314,15 +314,17 @@ public sealed class DocumentPageTests
     }
 
     [AvaloniaFact]
-    public async Task FindTopicsDropsATopicThatIsAlreadyAConcept()
+    public async Task FindTopicsDropsATopicThatIsAlreadyAVideo()
     {
         var fake = new FakeChat()
             .Answer(_ => new ChatResponse("{\"topics\":[{\"topic\":\"Silk caravans\",\"documents\":[1],\"keywords\":[\"silk\"]},"
                 + "{\"topic\":\"The three lines of walls\",\"documents\":[1],\"keywords\":[\"walls\"]}]}", new ChatUsage(900, 0, 0, 100), null, "end_turn", "r"));
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var profile = await PrepareAsync(h);
-        await h.Get<IConceptStore>().AddAsync([new Concept { ProfileId = profile.Id, Title = "SILK CARAVANS", Summary = "s", Content = "c", Language = ContentLanguages.English }],
-            None);
+        // Release 3: only a topic made into a video is never offered again (a concept without a video is retryable).
+        var made = new Concept { ProfileId = profile.Id, Title = "SILK CARAVANS", Summary = "s", Content = "c", Language = ContentLanguages.English };
+        await h.Get<IConceptStore>().AddAsync([made], None);
+        await h.Get<IConceptStore>().SetStatusAsync([made.Id], ConceptStatus.Produced, None);
         var page = await PageAsync(h);
         var topicsRow = page.Settings.Picker.Row(PipelineSteps.Topics)!;
         topicsRow.Selected = topicsRow.Options.First(o => o.Model?.Id == "claude-haiku-5-5");
@@ -331,7 +333,7 @@ public sealed class DocumentPageTests
         page.Documents.Count = 2;
         await page.Documents.FindTopicsAsync();
 
-        page.Documents.Topics.ShouldHaveSingleItem().Text.ShouldBe("The three lines of walls", "a topic that is already a concept is not offered again");
+        page.Documents.Topics.ShouldHaveSingleItem().Text.ShouldBe("The three lines of walls", "a topic that is already a video is not offered again");
         page.Documents.Topics[0].Topic.Keywords.ShouldBe(["walls"]);
         page.Documents.Topics[0].Topic.DocumentIds.ShouldBe([page.Documents.Library.Documents[0].Document.Id]);
         fake.Requests[0].System.ShouldContain("\"keywords\"");

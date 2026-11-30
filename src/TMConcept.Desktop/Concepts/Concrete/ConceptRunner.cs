@@ -91,6 +91,9 @@ public sealed class ConceptRunner(AppSession session, ConceptGenerator generator
         ArgumentNullException.ThrowIfNull(call);
         ArgumentNullException.ThrowIfNull(progress);
         ArgumentNullException.ThrowIfNull(saved);
+
+        // Release 3: the concept type of the page's bar goes with every source's brief (empty = the model picks per concept).
+        brief = brief with { ConceptType = Settings.ConceptType() };
         if (session.Profile is not { } profile)
         {
             // The button stays on without a profile so that a press says why; the profile page opens with a new profile.
@@ -216,6 +219,7 @@ public sealed class ConceptRunner(AppSession session, ConceptGenerator generator
         }
 
         var effort = Settings.ConceptEffort();
+        brief = brief with { ConceptType = Settings.ConceptType() };
         var estimate = await generator.EstimateAsync(profile, brief, Settings.Focus(profile.ContentLanguage), model, effort, CancellationToken.None)
             .ConfigureAwait(true);
         var backfill = 0;

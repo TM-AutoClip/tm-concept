@@ -1,0 +1,1 @@
+@prompt=two things side by side: name both and the question in the hook, compare them point by point (one point per scene, the same order for both), and end with a clear, fair verdict.

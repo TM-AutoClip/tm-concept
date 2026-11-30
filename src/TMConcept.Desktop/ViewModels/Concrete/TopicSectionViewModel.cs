@@ -24,6 +24,10 @@ namespace TMConcept.Desktop.ViewModels;
 /// list's order: no count box, no extra request (<see cref="TopicBrief"/>). The topics that got a concept leave the list batch by batch,
 /// so after a cut or canceled run the ones still ticked are exactly the ones still to make: pressing again makes only them. More than
 /// 100 ticked turns the button off with the reason. The list lives on the page only (cleared on a profile switch or a restart).
+/// Release 3 (the developer's decision 5 of 29 Nov 2026): "Per topic" (1-3) makes that many concepts of every ticked topic, each with a
+/// different angle (and type, when the bar leaves the type to the model); a topic leaves the list once its last concept is written, and
+/// more than 100 concepts in all turns the button off. A topic cut after its first or second concept stays ticked with what it got
+/// (<see cref="TopicItemViewModel.Written"/>): pressing again writes only its missing concepts, not all of them again.
 /// </summary>
 public sealed partial class TopicSectionViewModel(AppSession session, TopicSuggester suggester, StepModelResolver resolver, IActivityLog activity,
     ICostCalculator costs, WorkStatus work, SpendingMeter spending, Localizer text, ILogger<TopicSectionViewModel> logger)
@@ -37,6 +41,10 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
     [ObservableProperty]
     public partial decimal? TopicCount { get; set; } = TopicLimits.CountDefault;
 
+    /// <summary>How many concepts each ticked topic gets (1-3, release 3).</summary>
+    [ObservableProperty]
+    public partial decimal? PerTopic { get; set; } = 1;
+
     /// <summary>The suggested topics, the ticked ones first after a new press.</summary>
     public ObservableCollection<TopicItemViewModel> Topics { get; } = [];
 
@@ -49,8 +57,8 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
     /// <summary>"8/20 ticked".</summary>
     public string CheckedText => Text.Format("concepts.topics.checked", CheckedCount, Topics.Count);
 
-    /// <summary>"Generate selected (8)".</summary>
-    public override string GenerateText => Text.Format("concepts.topics.generate", CheckedCount);
+    /// <summary>"Generate selected (8)": the concepts the press writes (ticked topics × per topic).</summary>
+    public override string GenerateText => Text.Format("concepts.topics.generate", Remaining());
 
     /// <summary>Topics are being asked for.</summary>
     [ObservableProperty]
@@ -239,16 +247,19 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
     /// <inheritdoc />
     protected override ConceptBrief? Brief()
     {
-        var ticked = Ticked();
-        return ticked.Count is >= ConceptLimits.CountMin and <= ConceptLimits.CountMax ? new TopicBrief(ticked) : null;
+        var ticked = Topics.Where(t => t.Checked).ToList();
+        var remaining = Remaining();
+        return remaining >= ConceptLimits.CountMin && remaining <= ConceptLimits.CountMax
+            ? new TopicBrief([.. ticked.Select(t => t.Text)], Each(), ticked.Where(t => t.Written > 0).ToDictionary(t => t.Text, t => t.Written))
+            : null;
     }
 
     /// <inheritdoc />
     protected override string OwnBlockReason()
     {
-        var count = CheckedCount;
-        return count == 0 ? Text["concepts.topics.none"]
-            : count > ConceptLimits.CountMax ? Text.Format("concepts.topics.over", count)
+        var remaining = Remaining();
+        return remaining == 0 ? Text["concepts.topics.none"]
+            : remaining > ConceptLimits.CountMax ? Text.Format("concepts.topics.over", remaining)
             : string.Empty;
     }
 
@@ -269,6 +280,15 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
             }
         }
 
+        // A topic cut after its first or second concept keeps what it got, so the next press writes only the missing ones.
+        foreach (var slot in batch.SlotsMade.Where(s => !s.Last))
+        {
+            if ((Topics.FirstOrDefault(t => t.Checked && t.Text == slot.Topic) ?? Topics.FirstOrDefault(t => t.Text == slot.Topic)) is { } topic)
+            {
+                topic.Written = Math.Max(topic.Written, slot.Sibling);
+            }
+        }
+
         TopicsChanged();
 
         // A topic that got a concept is never suggested again; a failed mark is logged and shown (the concept itself is saved).
@@ -280,11 +300,14 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
     {
         ArgumentNullException.ThrowIfNull(brief);
         ArgumentNullException.ThrowIfNull(report);
-        var left = Topics.Count(t => t.Checked && ((TopicBrief)brief).List.Contains(t.Text));
+        var asked = ((TopicBrief)brief).List;
+        var left = Topics.Count(t => t.Checked && asked.Contains(t.Text));
         if (left > 0 && report.Result is not null)
         {
-            // A cut, canceled or failed run: the ones it did not reach stay ticked, and the line says a second press makes only them.
-            Status = Text.Format("concepts.topics.left", brief.Count - left, brief.Count, left) + "\n" + report.Line;
+            // A cut, canceled or failed run: the topics it did not finish stay ticked, and the line says a second press makes only them.
+            var half = Topics.Count(t => t.Checked && t.Written > 0 && asked.Contains(t.Text));
+            Status = Text.Format("concepts.topics.left", asked.Count - left, asked.Count, left)
+                + (half > 0 ? " " + Text.Format("concepts.topics.half", half, Remaining()) : string.Empty) + "\n" + report.Line;
         }
     }
 
@@ -296,6 +319,11 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
     }
 
     partial void OnTopicCountChanged(decimal? value) => _ = SafeAsync(SuggestEstimateAsync);
+
+    partial void OnPerTopicChanged(decimal? value) => TopicsChanged();
+
+    /// <summary>Concepts per ticked topic (the picker's value within 1-<see cref="ConceptLimits.PerTopicMax"/>).</summary>
+    private int Each() => (int)Math.Clamp(PerTopic ?? 1, 1, ConceptLimits.PerTopicMax);
 
     /// <summary>
     /// The ticked topics stay on top in their order, the unticked ones go, the new ones come below, unticked (one equal to a ticked topic,
@@ -320,7 +348,8 @@ public sealed partial class TopicSectionViewModel(AppSession session, TopicSugge
         TopicsChanged();
     }
 
-    private List<string> Ticked() => Topics.Where(t => t.Checked).Select(t => t.Text).ToList();
+    /// <summary>The concepts the next press writes: per ticked topic, what is left of <see cref="Each"/> after the concepts a cut run wrote.</summary>
+    private int Remaining() => Topics.Where(t => t.Checked).Sum(t => Math.Max(0, Each() - t.Written));
 
     private void Tick(bool value)
     {

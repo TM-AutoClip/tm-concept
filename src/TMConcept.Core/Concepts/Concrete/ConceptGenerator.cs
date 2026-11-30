@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Chat;
+using TMConcept.Core.ConceptTypes;
 using TMConcept.Core.Costs;
 using TMConcept.Core.Documents;
 using TMConcept.Core.Duplicates;
+using TMConcept.Core.Interest;
 using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.PromptStyles;
@@ -33,10 +35,16 @@ namespace TMConcept.Core.Concepts;
 /// 0.1.72 (report "concept-konu-istem-yatay" §4): every prompt carries the profile's content kind and the model's prompt mode
 /// (<see cref="IPromptGuidance"/>); a small model on this computer writes at most <see cref="PromptGuide.MaxConceptsPerCall"/> concepts per call
 /// with the short prompt, and every concept keeps the version of the prompt that wrote it (<see cref="Concept.PromptVersion"/>).
+/// Release 3 (report "concept-konu-istem-yatay" §1-§3): a topic may give 1-3 concepts (<see cref="ConceptBrief.Slots"/>); every concept keeps
+/// its topic (<see cref="Concept.Topic"/>) and its concept type (<see cref="Concept.ConceptType"/>: the brief's, or the one the model answered
+/// when it is a known type). The duplicate check never throws a concept away for being close to a retryable concept (written, no video:
+/// <see cref="TopicHistory.Soft"/>) or to a sibling of the same topic: it is kept as "similar". When the model picks the types, the prompt
+/// carries the channel's liked tellings (<see cref="IInterestReader"/>).
 /// </summary>
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, ICostCalculator costs,
     IPromptMemorySource memory, IEmbeddingStore embeddings, IEmbeddingService embedder, IEnumerable<IConceptSource> sources, TimeProvider clock,
-    Scenes.ISceneFormat format, IPromptGuidance guidance, ILogger<ConceptGenerator> logger)
+    Scenes.ISceneFormat format, IPromptGuidance guidance, ITopicHistorySource topicHistory, IConceptTypeCatalog conceptTypes, IInterestReader interest,
+    ILogger<ConceptGenerator> logger)
 {
     private readonly List<ConceptEmbedding> _pendingEmbeddings = [];
     private readonly IReadOnlyList<IConceptSource> _sources = [.. sources];
@@ -74,12 +82,14 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var offset = 0;
         var high = perConcept * band.High;
         var guide = Guide(profile, model);
+        var types = Types(profile, brief);
+        var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         var planned = source.BatchSize(brief, model, Math.Min(ConceptOutputBudget.BatchSize(roof, high), guide.MaxConceptsPerCall), high);
         while (offset < count)
         {
             var asked = Math.Min(planned, count - offset);
             var (prompt, batch, batchRoof, size) = await BatchPromptAsync(source, new ConceptPromptInput(profile, past, brief.ExtraPrompt, asked, focus,
-                brief.Topics(offset, asked), brief.Grounded ? DocumentGrounding.Empty : null, guide), brief, model, offset, high, true, null,
+                brief.Topics(offset, asked), brief.Grounded ? DocumentGrounding.Empty : null, guide, null, types, channel), brief, model, offset, high, true, null,
                 cancellationToken)
                 .ConfigureAwait(false);
             planned = Math.Min(planned, size);
@@ -136,6 +146,34 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
     /// <summary>The content kind's lines and the prompt mode of the concept prompts of <paramref name="model"/> (0.1.72).</summary>
     private PromptGuide Guide(Profile profile, Models.CatalogModel model) =>
         guidance.For(profile, model, ContentKinds.PromptPart.Concept, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage);
+
+    /// <summary>The concept types of a run's prompts in the profile's prompt language, with the brief's chosen type (release 3).</summary>
+    private ConceptTypeGuide Types(Profile profile, ConceptBrief brief) =>
+        conceptTypes.Guide(brief.ConceptType, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage);
+
+    /// <summary>
+    /// The type kept with a concept: the brief's chosen type, otherwise the one the model answered when it is a known type (an unknown answer is
+    /// logged and kept as none).
+    /// </summary>
+    private string TypeOf(ConceptTypeGuide types, ParsedConcept concept, Guid run)
+    {
+        if (types.ChosenId.Length > 0)
+        {
+            return types.ChosenId;
+        }
+
+        if (conceptTypes.Find(concept.ConceptType) is { } type)
+        {
+            return type.Id;
+        }
+
+        if (concept.ConceptType.Length > 0)
+        {
+            logger.LogWarning("Concept run {Run}: the model answered an unknown concept type; the concept keeps none", run);
+        }
+
+        return string.Empty;
+    }
 
     /// <summary>Concepts per batch of <paramref name="brief"/>: what the answer limit allows, lowered by the brief's source when it needs to.</summary>
     public async Task<int> BatchSizeAsync(Profile profile, ConceptBrief brief, Models.CatalogModel model, string effort, CancellationToken cancellationToken)
@@ -194,8 +232,10 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var scenesMissing = 0;
         var label = ConceptResponseParser.SceneLabel(profile.ContentLanguage);
         var guide = Guide(profile, request.Model.Model);
-        logger.LogInformation("Concept run {Run}: content kind {Kind}, {Style} prompts", run.Id, guide.KindKey,
-            guide.StyleKey);
+        var types = Types(profile, brief);
+        var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Concept run {Run}: content kind {Kind}, {Style} prompts, concept type {Type}, {PerTopic} per topic", run.Id, guide.KindKey,
+            guide.StyleKey, types.ChosenId.Length > 0 ? types.ChosenId : "model's choice", brief is TopicBrief topicBrief ? topicBrief.PerTopic : 1);
 
         // The offset of the next batch's topic slice. Concepts come back in topic order, so of a cut or short answer the first ones of the
         // slice got a concept; a concept thrown away as a duplicate still counts: its topic is among the concepts.
@@ -210,8 +250,9 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 cancellationToken.ThrowIfCancellationRequested();
                 var subjects = await concepts.HistoryAsync(profile.Id, cancellationToken).ConfigureAwait(false);
                 var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
+                var topics = await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
                 var (prompt, sourceBatch, maxTokens, fitted) = await BatchPromptAsync(source, new ConceptPromptInput(profile, past, brief.ExtraPrompt, sizes[index],
-                    request.Focus, brief.Topics(topicsDone, sizes[index]), brief.Grounded ? DocumentGrounding.Empty : null, guide),
+                    request.Focus, brief.Topics(topicsDone, sizes[index]), brief.Grounded ? DocumentGrounding.Empty : null, guide, null, types, channel),
                     brief, request.Model.Model, topicsDone,
                     outputPerConcept * outputBand.High, false, sent, cancellationToken).ConfigureAwait(false);
                 if (fitted < sizes[index])
@@ -291,12 +332,30 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 }, logger, cancellationToken).ConfigureAwait(false);
                 var checkedConcepts = await RepairScenesAsync(client, request, run, prompt, [.. parsed.Concepts.Take(sizes[index])],
                     sourceBatch.Grounding, maxTokens, label, cancellationToken).ConfigureAwait(false);
+                var slots = sourceBatch.Slots;
                 var batchCandidates = checkedConcepts
-                    .Select(c => (Parsed: c, Subject: new DuplicateSubject(Guid.NewGuid(), 0, c.Title, c.Summary))).ToList();
+                    .Select((c, i) => (Parsed: c, Subject: new DuplicateSubject(Guid.NewGuid(), 0, c.Title, c.Summary),
+                        Slot: slots is not null && i < slots.Count ? slots[i] : null,
+                        // The topic it was written for: the slot's, or (a documents run of found topics, no slots) the slice's i-th topic.
+                        Topic: slots is not null && i < slots.Count ? slots[i].Topic : slice is not null && i < slice.Count ? slice[i] : string.Empty)).ToList();
+
+                // Release 3: close to a retryable concept of an earlier run (written, no video) or to a sibling of the same topic = similar,
+                // never thrown away. A concept this run already wrote is no earlier attempt: a repeat of it is still a duplicate.
+                var topicOf = batchCandidates.Where(c => c.Slot is not null)
+                    .ToDictionary(c => c.Subject.Id, c => Text.TurkishFold.Fold(c.Slot!.Topic));
+                foreach (var earlier in accepted.Where(c => c.Topic.Length > 0))
+                {
+                    // A sibling written in an earlier batch of this run (a topic's concepts may straddle two batches).
+                    topicOf[earlier.Id] = Text.TurkishFold.Fold(earlier.Topic);
+                }
+
+                var thisRun = accepted.Select(c => c.Id).ToHashSet();
+                bool Soft(Guid candidate, Guid other) => (topics.Soft(other) && !thisRun.Contains(other))
+                    || (topicOf.TryGetValue(candidate, out var mine) && topicOf.TryGetValue(other, out var theirs) && mine == theirs);
                 var verdicts = request.LocalCheck
-                    ? DuplicateCheck.Sift(batchCandidates.Select(c => c.Subject), subjects, profile.ContentLanguage)
+                    ? DuplicateCheck.Sift(batchCandidates.Select(c => c.Subject), subjects, profile.ContentLanguage, Soft)
                     : batchCandidates.Select(c => new DuplicateVerdict(c.Subject, DuplicateResult.None)).ToList();
-                var semantic = await SemanticAsync(request, run, verdicts, subjects, cancellationToken).ConfigureAwait(false);
+                var semantic = await SemanticAsync(request, run, verdicts, subjects, Soft, cancellationToken).ConfigureAwait(false);
                 verdicts = semantic.Verdicts;
                 semanticSkipped += semantic.Skipped ? 1 : 0;
                 var batch = new List<Concept>();
@@ -334,6 +393,8 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         DuplicateNote = verdict.Result.Code,
                         Sources = string.Join("; ", cited),
                         PromptVersion = prompt.Version,
+                        Topic = candidate.Topic,
+                        ConceptType = TypeOf(types, candidate.Parsed, run.Id),
                         CreatedAtUtc = clock.GetUtcNow(),
                     });
                 }
@@ -351,8 +412,16 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 run.RejectedDuplicates = rejected;
                 await runs.UpdateAsync(run, CancellationToken.None).ConfigureAwait(false);
                 topicsDone += sizes[index];
+                // A topic counts as made once its last concept is written (release 3: a topic of three concepts split over two batches is
+                // not done after the first).
+                // Every slot that got a concept is told too, so a cut run leaves a half-done topic with only its missing siblings to write.
                 progress?.Report(new ConceptBatch(index + 1, sizes.Count, batch, rejected, run.ActualUsd,
-                    slice?.Take(batchCandidates.Count).ToList()));
+                    slots is not null
+                        ? [.. slots.Take(batchCandidates.Count).Where(s => s.Last).Select(s => s.Topic)]
+                        : slice?.Take(batchCandidates.Count).ToList())
+                {
+                    SlotsMade = slots is not null ? [.. slots.Take(batchCandidates.Count)] : [],
+                });
                 if (cut is not null)
                 {
                     throw cut;
@@ -463,7 +532,8 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
 
                 if (Check(fixedConcept).Count < failing[i].Problems.Count)
                 {
-                    concepts[failing[i].Index] = fixedConcept.Sources.Count > 0 ? fixedConcept : fixedConcept with { Sources = sent[i].Sources };
+                    var kept = fixedConcept.Sources.Count > 0 ? fixedConcept : fixedConcept with { Sources = sent[i].Sources };
+                    concepts[failing[i].Index] = kept.ConceptType.Length > 0 ? kept : kept with { ConceptType = sent[i].ConceptType };
                 }
             }
 
@@ -521,6 +591,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
             Count = size,
             ExtraPrompt = batch.ExtraPrompt,
             Topics = batch.Topics,
+            Slots = batch.Slots,
             Grounding = batch.Grounding ?? input.Grounding,
         });
         return (prompt, batch, batch.MaxOutputTokens is { } lower ? Math.Min(lower, roof) : roof, size);
@@ -558,7 +629,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
     /// logged with its cause and reported back (<c>Skipped</c>) so the page can tell the user.
     /// </summary>
     private async Task<(IReadOnlyList<DuplicateVerdict> Verdicts, bool Skipped)> SemanticAsync(ConceptRequest request, Run run, IReadOnlyList<DuplicateVerdict> verdicts,
-        IReadOnlyList<DuplicateSubject> history, CancellationToken cancellationToken)
+        IReadOnlyList<DuplicateSubject> history, Func<Guid, Guid, bool> soft, CancellationToken cancellationToken)
     {
         if (request.Embedding is not { } model || verdicts.All(v => !v.Result.Accepted))
         {
@@ -587,7 +658,9 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 }
 
                 var vector = result.Vectors[index++];
-                var semantic = SemanticCheck.Check(vector, pool);
+                // The hard and the soft earlier concepts are weighed apart: a duplicate of a made video is never hidden behind a retryable one.
+                var semantic = SemanticCheck.Check(vector, pool, other => soft(verdict.Subject.Id, other));
+
                 var chosen = semantic.Kind == DuplicateKind.Duplicate || (semantic.Kind == DuplicateKind.Similar && verdict.Result.Kind == DuplicateKind.New)
                     ? semantic
                     : verdict.Result;

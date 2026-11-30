@@ -18,6 +18,18 @@ public abstract record ConceptBrief
     public abstract IReadOnlyList<string>? Topics(int offset, int size);
 
     /// <summary>
+    /// The concepts of the batch at <paramref name="offset"/> with their topic and place among that topic's concepts (release 3); null = the
+    /// brief has no topic slots (the prompt's TOPICS block then numbers <see cref="Topics"/> as they are).
+    /// </summary>
+    public virtual IReadOnlyList<ConceptSlot>? Slots(int offset, int size) => null;
+
+    /// <summary>
+    /// The concept type chosen for every concept of the run (release 3, <see cref="ConceptTypes.ConceptTypeIds"/>); empty = the model picks
+    /// the type of each concept. The concept page sets it from its bar, the same for every source.
+    /// </summary>
+    public string ConceptType { get; init; } = string.Empty;
+
+    /// <summary>
     /// Whether the concepts are grounded in the profile's documents (0.1.21, "Belgelerden"): the prompt then holds the passages its source
     /// picks and the rules to use only their facts and to name the documents.
     /// </summary>

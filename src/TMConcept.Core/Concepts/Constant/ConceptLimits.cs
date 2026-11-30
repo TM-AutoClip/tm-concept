@@ -9,6 +9,9 @@ public static class ConceptLimits
     /// <summary>Most concepts in one request.</summary>
     public const int CountMax = 100;
 
+    /// <summary>Most concepts of one ticked topic (release 3, the developer's decision 5 of 29 Nov 2026: "1-3 concepts per topic").</summary>
+    public const int PerTopicMax = 3;
+
     /// <summary>
     /// Most concepts per model call (a request of 50 runs as 20 + 20 + 10 at most; a long script at a high effort gets smaller batches, see
     /// <see cref="ConceptOutputBudget.BatchSize"/>).
@@ -20,6 +23,9 @@ public static class ConceptLimits
 
     /// <summary>Longest title accepted from a model before it is cut.</summary>
     public const int TitleHardMax = 160;
+
+    /// <summary>Longest concept type accepted from a model's answer (an id such as "myth-fact"; anything longer is no known type).</summary>
+    public const int TypeMax = 40;
 
     /// <summary>Longest summary.</summary>
     public const int SummaryMax = 600;

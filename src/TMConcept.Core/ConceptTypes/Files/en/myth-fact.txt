@@ -1,0 +1,1 @@
+@prompt=a popular belief checked: state the claim as people tell it, show where it comes from, bring the evidence piece by piece and end on what is really true (and what stays uncertain).

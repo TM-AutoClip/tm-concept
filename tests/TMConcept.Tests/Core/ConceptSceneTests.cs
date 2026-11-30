@@ -106,7 +106,8 @@ public sealed class ConceptSceneTests
         schema.ShouldContain("\"sahneler\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ekranda\":{\"type\":\"string\"},\"seslendirme\":{\"type\":\"string\"}}");
         schema.ShouldNotContain("icerik");
         schema.ShouldNotContain("minItems", Case.Sensitive, "Anthropic accepts no minItems above 1: the count stays in the prompt");
-        ConceptPromptBuilder.DocumentSchema().ToJsonString().ShouldContain("\"required\":[\"baslik\",\"ozet\",\"sahneler\",\"kaynaklar\"]");
+        ConceptPromptBuilder.DocumentSchema().ToJsonString().ShouldContain("\"required\":[\"baslik\",\"ozet\",\"sahneler\",\"kaynaklar\",\"tur\"]");
+        schema.ShouldContain("\"required\":[\"baslik\",\"ozet\",\"sahneler\",\"tur\"]", Case.Sensitive, "release 3: every concept answers its type");
         ConceptPromptBuilder.Schema().ToJsonString().ShouldContain("icerik", Case.Sensitive, "the AI edit keeps its free text");
     }
 

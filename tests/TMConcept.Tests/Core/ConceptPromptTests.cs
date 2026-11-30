@@ -21,7 +21,7 @@ public sealed class ConceptPromptTests
     [Fact]
     public void TheTurkishPromptPutsTheFixedPartFirstAndUserDataInsideGuillemets()
     {
-        var memory = PromptMemoryBuilder.Build([Of(1, "Nika İsyanı"), Of(2, "Rum ateşi")], [], ContentLanguages.Turkish);
+        var memory = PastMemory.Build([Of(1, "Nika İsyanı", ConceptStatus.Produced), Of(2, "Rum ateşi", ConceptStatus.Produced)], [], ContentLanguages.Turkish);
         var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.Turkish), memory, string.Empty, 5));
 
         prompt.System.ShouldStartWith("Bir video kanalı için doğru bilgiye dayanan");
@@ -29,7 +29,7 @@ public sealed class ConceptPromptTests
         prompt.System.ShouldContain("KANALIN İÇERİĞİ en önemli girdidir: her konsept onun kapsamında");
         prompt.System.ShouldContain("dikey kısa video; hedef süre 60 sn ≈ 108 kelime");
         prompt.System.ShouldNotContain("Nika", Case.Sensitive, "the history changes every batch, so it stays out of the cached part");
-        prompt.User.ShouldStartWith("İŞLENENLER — 2 konsept");
+        prompt.User.ShouldStartWith("VİDEOSU YAPILANLAR — 2 (");
         prompt.User.ShouldContain(":\n- Rum ateşi\n- Nika İsyanı\n", Case.Sensitive, "newest first, one per line under the heading");
         prompt.System.Contains("ÖRNEK GÖRSELLER (", StringComparison.Ordinal).ShouldBeFalse();
         prompt.System.ShouldNotContain("{");
@@ -61,7 +61,7 @@ public sealed class ConceptPromptTests
     [Fact]
     public void TheChannelNameGoesToNoPromptAndTheChannelContentToEvery()
     {
-        var memory = PromptMemoryBuilder.Build([Of(1, "Hagia Sophia")], ["Shorter sentences"], ContentLanguages.English);
+        var memory = PastMemory.Build([Of(1, "Hagia Sophia")], ["Shorter sentences"], ContentLanguages.English);
         foreach (var language in new[] { ContentLanguages.Turkish, ContentLanguages.English, ContentLanguages.German })
         {
             var profile = Profile(language);
@@ -88,7 +88,7 @@ public sealed class ConceptPromptTests
     {
         var profile = Profile(ContentLanguages.English);
         var before = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 5));
-        var memory = PromptMemoryBuilder.Build(
+        var memory = PastMemory.Build(
             [Of(1, "Greek fire"), Of(2, "Iconoclasm", ConceptStatus.Trashed, TrashReason.Topic), Of(3, "The Nika riot", ConceptStatus.Trashed, TrashReason.Telling)],
             ["Use more numbers"], ContentLanguages.English);
         var after = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, memory, string.Empty, 5));
@@ -107,17 +107,18 @@ public sealed class ConceptPromptTests
             Of(3, "The Nika riot", ConceptStatus.Trashed, TrashReason.Telling, "A riot told as a list of dates. Dry."),
             Of(4, "Basil the Bulgar-slayer", ConceptStatus.Trashed),
         };
-        var memory = PromptMemoryBuilder.Build(concepts, ["Start with a question", "No lists of dates"], ContentLanguages.English);
+        var memory = PastMemory.Build(concepts, ["Start with a question", "No lists of dates"], ContentLanguages.English);
         var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.English), memory, string.Empty, 5));
 
         prompt.User.ShouldContain("DISLIKED TOPICS:\n- Iconoclasm\n");
         prompt.User.ShouldContain("DISLIKED TELLING (title: opening sentence):\n- The Nika riot: A riot told as a list of dates. Dry.\n");
         prompt.User.ShouldContain("USER'S WISHES (their earlier fixes; apply them from the start in new concepts, skip one that fits only a single concept):\n- «Start with a question»\n- «No lists of dates»\n");
-        var covered = prompt.User[..prompt.User.IndexOf("DISLIKED TOPICS", StringComparison.Ordinal)];
-        covered.ShouldStartWith("COVERED — 3 concepts");
-        covered.ShouldContain("- Basil the Bulgar-slayer", Case.Sensitive, "trashed without a reason: only covered, no dislike");
-        covered.ShouldContain("- The Nika riot", Case.Sensitive, "its topic was done: covered too");
-        covered.ShouldNotContain("Iconoclasm", Case.Sensitive, "a listed topic dislike is not covered twice");
+        var past = prompt.User[..prompt.User.IndexOf("DISLIKED TOPICS", StringComparison.Ordinal)];
+        past.ShouldStartWith("RETRYABLE (", Case.Sensitive, "release 3: nothing became a video, so nothing is covered");
+        past.ShouldContain("- Basil the Bulgar-slayer", Case.Sensitive, "trashed without a reason: retryable, no dislike");
+        past.ShouldContain("- Greek fire", Case.Sensitive, "a concept without a video may come back");
+        past.ShouldNotContain("The Nika riot", Case.Sensitive, "a telling dislike is listed in its own block, not twice");
+        past.ShouldNotContain("Iconoclasm", Case.Sensitive, "a topic dislike is not retryable");
         memory.DislikedTopics!.ShouldNotContain("Basil");
         memory.DislikedTelling!.ShouldNotContain("Basil");
 
@@ -130,7 +131,7 @@ public sealed class ConceptPromptTests
     [Fact]
     public void TheTopicPromptComesFromTheFilesInTheInterfaceLanguage()
     {
-        var memory = PromptMemoryBuilder.Build([Of(1, "Hagia Sophia", ConceptStatus.Produced), Of(2, "Iconoclasm", ConceptStatus.Trashed, TrashReason.Topic)], [],
+        var memory = PastMemory.Build([Of(1, "Hagia Sophia", ConceptStatus.Produced), Of(2, "Iconoclasm", ConceptStatus.Trashed, TrashReason.Topic)], [],
             ContentLanguages.German);
         var english = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(ContentLanguages.German), "en", "Tone: calm",
             memory, ["Greek fire", "The Varangian Guard"], 37));
@@ -142,8 +143,8 @@ public sealed class ConceptPromptTests
         english.System.ShouldContain("FORMAT: vertical short video; 60 s", Case.Sensitive, "a topic must fit one video of the channel's format");
         english.System.ShouldContain("Each item is the subject of one video (vertical short video, 60 s; at most 90 characters)");
         english.System.ShouldContain("do NOT BROADEN the scope");
-        english.User.ShouldContain("COVERED — 1 concepts");
-        english.User.ShouldContain("- [video] Hagia Sophia");
+        english.User.ShouldContain("MADE INTO A VIDEO — 1 (never again;");
+        english.User.ShouldContain(":\n- Hagia Sophia\n", Case.Sensitive);
         english.User.ShouldContain("DISLIKED TOPICS:\n- Iconoclasm");
         english.User.ShouldContain("RECENTLY SHOWN (newest first; not chosen this time, not bad: may be suggested again if they still fit, but most should be new):\n- Greek fire\n- The Varangian Guard");
         english.User.ShouldNotContain("ALREADY SUGGESTED", Case.Sensitive, "an unpicked topic is not blocked (0.1.18)");
@@ -178,8 +179,8 @@ public sealed class ConceptPromptTests
     {
         foreach (var (language, heading, rule) in new[]
         {
-            (ContentLanguages.English, "TOPICS (one concept each, in order):", "When TOPICS are given, write exactly one concept per topic in the same order"),
-            (ContentLanguages.Turkish, "KONULAR (her birine bir konsept, sırasıyla):", "KONULAR verildiyse her konu için sırasıyla tam bir konsept yaz"),
+            (ContentLanguages.English, "TOPICS (one concept each, in order):", "When TOPICS are given, write exactly one concept per TOPICS line in the same order"),
+            (ContentLanguages.Turkish, "KONULAR (her birine bir konsept, sırasıyla):", "KONULAR verildiyse her KONULAR satırı için sırasıyla tam bir konsept yaz"),
         })
         {
             var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, "a calm tone", 3,
@@ -197,7 +198,7 @@ public sealed class ConceptPromptTests
     [Fact]
     public void AKeyTypedIntoUserTextStaysAsTyped()
     {
-        var memory = PromptMemoryBuilder.Build([Of(1, "The {focus} of {count}")], [], ContentLanguages.English);
+        var memory = PastMemory.Build([Of(1, "The {focus} of {count}")], [], ContentLanguages.English);
         var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.English), memory, "about {extra}", 5));
 
         prompt.User.ShouldContain("- The {focus} of {count}", Case.Sensitive, "a title is not filled again and does not drop its line");

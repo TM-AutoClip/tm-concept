@@ -111,8 +111,8 @@ public sealed partial class PromptGuidanceTests
         sciencePrompt.System.ShouldNotContain("silhouette");
         sciencePrompt.System.ShouldContain("say how sure science is");
         sciencePrompt.System.ShouldContain("follow the accuracy rule of the CONTENT TYPE");
-        historyPrompt.Version.ShouldBe("concepts@2/history/full");
-        sciencePrompt.Version.ShouldBe("concepts@2/science/full");
+        historyPrompt.Version.ShouldBe("concepts@3/history/full");
+        sciencePrompt.Version.ShouldBe("concepts@3/science/full");
         historyPrompt.System.IndexOf("CONTENT TYPE", StringComparison.Ordinal).ShouldBeLessThan(historyPrompt.System.Length, "the kind is in the cached part");
     }
 
@@ -124,7 +124,7 @@ public sealed partial class PromptGuidanceTests
             Guide: Guide(profile, null, PromptPart.Concept, ContentLanguages.Turkish)));
 
         prompt.System.ShouldContain("İÇERİK TÜRÜ (bu kanalın türüne uyanlar):\n- Doğruluk: kanalın türünü KANALIN İÇERİĞİ'nden çıkar");
-        prompt.Version.ShouldBe("concepts@2/auto/full");
+        prompt.Version.ShouldBe("concepts@3/auto/full");
         Placeholder().IsMatch(prompt.System + prompt.User).ShouldBeFalse();
     }
 
@@ -135,7 +135,7 @@ public sealed partial class PromptGuidanceTests
         var guide = Guide(profile, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.English);
         var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4, Topics: ["Octopus camouflage"], Guide: guide));
 
-        prompt.Version.ShouldBe("concepts-small@2/nature/small");
+        prompt.Version.ShouldBe("concepts-small@3/nature/small");
         prompt.System.ShouldContain("EXAMPLE of the answer format");
         prompt.System.ShouldContain("no made-up animal behaviour");
         prompt.User.ShouldContain("CHECK before you answer: exactly 4 concepts");
@@ -174,8 +174,8 @@ public sealed partial class PromptGuidanceTests
 
         full.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Topics: one concrete unsolved case");
         full.System.ShouldNotContain("(a person, an event, a place, a building, a question)");
-        full.Version.ShouldBe("topics@2/mystery/full");
-        small.Version.ShouldBe("topics-small@1/mystery/small");
+        full.Version.ShouldBe("topics@3/mystery/full");
+        small.Version.ShouldBe("topics-small@2/mystery/small");
         small.System.ShouldContain("- Konular: tek bir somut çözülmemiş olay");
         small.User.ShouldContain("- Shown one");
         Placeholder().IsMatch(full.System + full.User + small.System + small.User).ShouldBeFalse();

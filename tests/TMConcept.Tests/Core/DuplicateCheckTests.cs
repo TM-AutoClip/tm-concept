@@ -53,4 +53,34 @@ public sealed class DuplicateCheckTests
         var result = new DuplicateResult(DuplicateKind.Similar, 0.714, Guid.Empty, 212, "x");
         result.Code.ShouldBe("similar:212:0.71");
     }
+
+    [Fact]
+    public void ADuplicateOfAMadeVideoIsThrownAwayEvenWhenARetryableConceptOfTheSameTitleMatchesFirst()
+    {
+        // Release 3 review: the soft (retryable) match came first at the same score and hid the hard one (the made video).
+        var retryable = S(1, "Greek fire: the secret weapon");
+        var produced = S(2, "Greek fire: the secret weapon");
+        var soft = new Func<Guid, Guid, bool>((_, other) => other == retryable.Id);
+
+        var result = DuplicateCheck.Sift([S(0, "Greek Fire: The Secret Weapon")], [retryable, produced], "en", soft).Single().Result;
+
+        result.Kind.ShouldBe(DuplicateKind.Duplicate, "the made video's duplicate still throws the concept away");
+        result.OtherId.ShouldBe(produced.Id);
+        DuplicateCheck.Sift([S(0, "Greek Fire: The Secret Weapon")], [retryable], "en", soft).Single().Result.Kind
+            .ShouldBe(DuplicateKind.Similar, "only a retryable concept near it: kept with a badge");
+    }
+
+    [Fact]
+    public void TheMeaningCheckWeighsMadeAndRetryableConceptsApartToo()
+    {
+        var retryable = S(1, "Greek fire");
+        var produced = S(2, "Greek fire again");
+        var vector = new float[] { 1, 0, 0 };
+
+        var result = SemanticCheck.Check(vector, [(retryable, new float[] { 1, 0, 0 }), (produced, new float[] { 0.95f, 0.05f, 0 })], id => id == retryable.Id);
+
+        result.Kind.ShouldBe(DuplicateKind.Duplicate, "the closer retryable concept does not hide the made one");
+        result.OtherId.ShouldBe(produced.Id);
+        SemanticCheck.Check(vector, [(retryable, new float[] { 1, 0, 0 })], id => id == retryable.Id).Kind.ShouldBe(DuplicateKind.Similar);
+    }
 }

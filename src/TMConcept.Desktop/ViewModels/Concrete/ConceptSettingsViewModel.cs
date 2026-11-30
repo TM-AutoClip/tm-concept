@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TMConcept.Core.Concepts;
+using TMConcept.Core.ConceptTypes;
 using TMConcept.Core.Pipeline;
 using TMConcept.Core.Profiles;
 using TMConcept.Desktop.Localization;
@@ -14,9 +15,13 @@ namespace TMConcept.Desktop.ViewModels;
 /// fine-tuning (tone, audience, telling; "any" until chosen) as one folded line, and the word check. Suggest topics, "Generate selected"
 /// and "Generate from an idea" all read their focus, models and checks from here. A profile's last model choices are shown; the
 /// fine-tuning starts on "any" for every profile.
+/// Release 3 (report "concept-konu-istem-yatay" §2): the last drop-down of the fine-tuning is the concept type (story, list, mystery…; from
+/// <see cref="IConceptTypeCatalog"/>, "Let the AI choose" first): it replaced the old "Structure" focus line and goes with every source's brief,
+/// not into the FOCUS line.
 /// </summary>
-public sealed partial class ConceptSettingsViewModel(IFocusSource focus, Localizer text, StepPickerViewModel picker) : ObservableObject
+public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, Localizer text, StepPickerViewModel picker) : ObservableObject
 {
+    private FocusRowViewModel? _typeRow;
     private bool _loading;
     private bool _pickerFollowed;
 
@@ -105,7 +110,10 @@ public sealed partial class ConceptSettingsViewModel(IFocusSource focus, Localiz
 
     /// <summary>The chosen focus as the prompt's line in <paramref name="language"/> (empty when nothing is chosen).</summary>
     public string Focus(string language) =>
-        FocusText.Build(language, FocusRows.Where(r => r.Chosen is not null).Select(r => (r.Dimension, r.Chosen!)));
+        FocusText.Build(language, FocusRows.Where(r => !ReferenceEquals(r, _typeRow) && r.Chosen is not null).Select(r => (r.Dimension, r.Chosen!)));
+
+    /// <summary>The concept type chosen in the fine-tuning (<see cref="ConceptTypeIds"/>; empty = the model picks per concept).</summary>
+    public string ConceptType() => _typeRow?.Chosen?.Id ?? ConceptTypeIds.Auto;
 
     /// <summary>The effort chosen for the concept model now (empty = automatic).</summary>
     public string ConceptEffort() => Picker.Row(PipelineSteps.Concepts)?.Effort?.Value ?? string.Empty;
@@ -127,6 +135,19 @@ public sealed partial class ConceptSettingsViewModel(IFocusSource focus, Localiz
             row.PropertyChanged += OnFocusRowChanged;
             FocusRows.Add(row);
         }
+
+        // The concept type: a drop-down like the others, "Let the AI choose" first; the type names are the screen's words.
+        var types = new FocusDimension { Id = "concept-type", Name = new Core.Templates.LocalizedText { Tr = text["concepts.type.title"], En = text["concepts.type.title"] } };
+        types.Options.AddRange(conceptTypes.All.Select(t => new FocusOption
+        {
+            Id = t.Id,
+            Name = new Core.Templates.LocalizedText { Tr = text["concepts.type." + t.Id], En = text["concepts.type." + t.Id] },
+        }));
+        var typeOptions = new List<ChoiceOption> { new(ConceptTypeIds.Auto, text["concepts.type.auto"]) };
+        typeOptions.AddRange(types.Options.Select(o => new ChoiceOption(o.Id, Name(o.Name))));
+        _typeRow = new FocusRowViewModel(types, Name(types.Name), typeOptions);
+        _typeRow.PropertyChanged += OnFocusRowChanged;
+        FocusRows.Add(_typeRow);
 
         ShowFineTune();
     }
@@ -154,7 +175,7 @@ public sealed partial class ConceptSettingsViewModel(IFocusSource focus, Localiz
     }
 
     private void ShowFineTune() => FineTuneSummary = string.Join(" · ",
-        FocusRows.Select(r => r.Title + ": " + (r.Chosen is null ? text["concepts.finetune.none"] : r.Selected!.Label)));
+        FocusRows.Select(r => r.Title + ": " + (r.Chosen is null && !ReferenceEquals(r, _typeRow) ? text["concepts.finetune.none"] : r.Selected!.Label)));
 
     private string Name(Core.Templates.LocalizedText name) => text.Language == ContentLanguages.Turkish ? name.Tr : name.En;
 

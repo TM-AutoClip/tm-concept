@@ -22,18 +22,6 @@
         { "id": "family", "name": { "tr": "aile ve çocuklara uygun", "en": "suitable for families and children" } },
         { "id": "experts", "name": { "tr": "konuyu bilenler", "en": "people who know the subject" } }
       ]
-    },
-    {
-      "id": "structure",
-      "name": { "tr": "Anlatım biçimi", "en": "Structure" },
-      "options": [
-        { "id": "story", "name": { "tr": "tek bir hikâye", "en": "one story" } },
-        { "id": "list", "name": { "tr": "sıralı liste (\"5 …\")", "en": "a ranked list (\"5 …\")" } },
-        { "id": "myth-fact", "name": { "tr": "efsane mi gerçek mi", "en": "myth or fact" } },
-        { "id": "what-if", "name": { "tr": "ya olsaydı", "en": "what if" } },
-        { "id": "versus", "name": { "tr": "iki şeyi karşılaştırma", "en": "comparing two things" } },
-        { "id": "day-in-life", "name": { "tr": "bir günün hikâyesi", "en": "a day in the life" } }
-      ]
     }
   ]
 }

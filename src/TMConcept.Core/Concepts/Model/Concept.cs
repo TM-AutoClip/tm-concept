@@ -49,6 +49,20 @@ public sealed class Concept
     /// </summary>
     public string PromptVersion { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The suggested topic it was written for (release 3, report "concept-konu-istem-yatay" §1: the model may change the title, so the topic
+    /// memory cannot rely on the title alone): a topic whose concept got a video is never suggested again, one whose concepts got none may come
+    /// back. A documents run of topics found in the documents ("Konu bul") keeps the found topic too. Empty for a concept of an idea run, a
+    /// documents run without topics, a research run, a hand-written one, or one made before release 3.
+    /// </summary>
+    public string Topic { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The concept type it was written as (<see cref="ConceptTypes.ConceptTypeIds"/>: story, list, mystery…; the user's choice or the one the
+    /// model picked), so a vote on its video counts for that telling (<see cref="Interest.IInterestReader"/>). Empty when unknown.
+    /// </summary>
+    public string ConceptType { get; set; } = string.Empty;
+
     /// <summary>Created (UTC).</summary>
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

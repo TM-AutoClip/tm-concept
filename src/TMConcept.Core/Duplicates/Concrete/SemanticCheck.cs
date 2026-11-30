@@ -59,6 +59,19 @@ public static class SemanticCheck
         return kind == DuplicateKind.New ? DuplicateResult.None with { Similarity = best.Score } : new DuplicateResult(kind, best.Score, other.Id, other.Number, other.Title);
     }
 
+    /// <summary>
+    /// The closest earlier concept where a match with one <paramref name="soft"/> names (its id) only counts as similar: the hard and the soft
+    /// earlier concepts are weighed apart (as <see cref="DuplicateCheck.Check(DuplicateFeatures, IReadOnlyCollection{DuplicateFeatures}, Func{Guid, bool})"/>),
+    /// so a duplicate of a concept whose video was made is never hidden behind a closer retryable one.
+    /// </summary>
+    public static DuplicateResult Check(float[] candidate, IReadOnlyCollection<(DuplicateSubject Subject, float[] Vector)> earlier, Func<Guid, bool> soft)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        ArgumentNullException.ThrowIfNull(soft);
+        var hard = Check(candidate, earlier.Where(e => !soft(e.Subject.Id)));
+        return hard.Kind == DuplicateKind.Duplicate ? hard : hard.Heavier(Check(candidate, earlier.Where(e => soft(e.Subject.Id))).Softened());
+    }
+
     /// <summary>Vector → bytes (little-endian floats).</summary>
     public static byte[] ToBytes(float[] vector)
     {

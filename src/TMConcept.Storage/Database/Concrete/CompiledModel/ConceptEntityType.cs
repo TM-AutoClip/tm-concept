@@ -20,7 +20,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Concepts.Concept",
                 typeof(Concept),
                 baseEntityType,
-                propertyCount: 17,
+                propertyCount: 19,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -33,6 +33,12 @@ namespace TMConcept.Storage.Database
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new StoredIdConverter());
             id.SetSentinelFromProviderValue("00000000-0000-0000-0000-000000000000");
+
+            var conceptType = runtimeEntityType.AddProperty(
+                "ConceptType",
+                typeof(string),
+                propertyInfo: typeof(Concept).GetProperty("ConceptType", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Concept).GetField("<ConceptType>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var content = runtimeEntityType.AddProperty(
                 "Content",
@@ -136,6 +142,12 @@ namespace TMConcept.Storage.Database
                 typeof(string),
                 propertyInfo: typeof(Concept).GetProperty("Title", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Concept).GetField("<Title>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var topic = runtimeEntityType.AddProperty(
+                "Topic",
+                typeof(string),
+                propertyInfo: typeof(Concept).GetProperty("Topic", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Concept).GetField("<Topic>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var trashReason = runtimeEntityType.AddProperty(
                 "TrashReason",

@@ -157,13 +157,17 @@ public sealed class RatingStorageTests
         suggestion.Text.ShouldBe("Greek fire");
         suggestion.CreatedAtUtc.ShouldBe(at);
         suggestion.Outcome.ShouldBe(TopicOutcome.Picked,
-            "0.1.17 blocked every suggestion and never recorded which ones got a concept: they stay blocked (a topic with a concept never comes back)");
+            "0.1.17 blocked every suggestion and never recorded which ones got a concept: they are marked picked");
         var fresh = new TopicSuggestion { ProfileId = profile.Id, Text = "Varangian Guard" };
         await new TopicSuggestionStore(h.Database).AddAsync([fresh], None);
         (await new TopicSuggestionStore(h.Database).ListAsync(profile.Id, 10, None)).Single(s => s.Id == fresh.Id).Outcome
             .ShouldBe(TopicOutcome.Shown, "a suggestion made after the upgrade is only shown: it may come again");
         (await new ConceptStore(h.Database).GetAsync(concept.Id, None)).ShouldNotBeNull().Title.ShouldBe("Hagia Sophia");
         var video = (await new VideoStore(h.Database).ListAsync(profile.Id, None)).ShouldHaveSingleItem();
+        var history = await new TopicHistorySource(new ConceptStore(h.Database), new VideoStore(h.Database), new VideoRatingStore(h.Database),
+            new TopicSuggestionStore(h.Database), new TopicClassifier()).ReadAsync(profile, None);
+        history.Blocked.ShouldContain("greek fire",
+            "release 3: an old picked suggestion no concept carries as its topic stays blocked while an old made concept (no topic stored) may be it");
         (await new VideoRatingStore(h.Database).ListAsync(profile.Id, None)).ShouldBeEmpty("nothing is rated by the upgrade");
 
         var rater = new VideoRater(new VideoRatingStore(h.Database), new ConceptStore(h.Database), TimeProvider.System, NullLogger<VideoRater>.Instance);

@@ -9,9 +9,13 @@ public sealed record ParsedConcept(string Title, string Summary, string Content)
     /// <summary>The document numbers the concept names.</summary>
     public IReadOnlyList<int> Sources { get; init; } = [];
 
-    /// <summary>Equal when the texts and the document numbers (in order) are equal.</summary>
+    /// <summary>The concept type the model answered in "tur" (release 3; unchecked here, empty when none: the generator checks it against the catalog).</summary>
+    public string ConceptType { get; init; } = string.Empty;
+
+    /// <summary>Equal when the texts, the type and the document numbers (in order) are equal.</summary>
     public bool Equals(ParsedConcept? other) =>
-        other is not null && Title == other.Title && Summary == other.Summary && Content == other.Content && Sources.SequenceEqual(other.Sources);
+        other is not null && Title == other.Title && Summary == other.Summary && Content == other.Content && ConceptType == other.ConceptType
+        && Sources.SequenceEqual(other.Sources);
 
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(Title, Summary, Content, Sources.Count);

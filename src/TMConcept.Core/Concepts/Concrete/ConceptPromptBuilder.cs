@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using TMConcept.Core.ConceptTypes;
 using TMConcept.Core.Documents;
+using TMConcept.Core.Interest;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.PromptStyles;
 
@@ -31,6 +33,10 @@ namespace TMConcept.Core.Concepts;
 /// Anthropic's structured outputs accept no minItems other than 0 or 1); <see cref="Scenes.ISceneFormat.Check"/> checks it in code and a concept that
 /// fails gets one repair request (<see cref="BuildRepair"/>). An AI edit keeps its free text (<see cref="Schema"/>): the user's placeholders
 /// stay where they stand in it.
+/// Release 3 (report "concept-konu-istem-yatay" §1-§3): the past is split into MADE INTO A VIDEO (never again) and RETRYABLE (a concept
+/// without a video: may come again with another angle or type); the topic prompt gets the channel's weighted interest (themes with their
+/// share, the exploration share), the concept prompt every concept type in its fixed part, the chosen type (or the liked tellings when the
+/// model picks) and, for a topic with several concepts, each concept's place among them; every generated concept answers its type in "tur".
 /// </summary>
 public static partial class ConceptPromptBuilder
 {
@@ -45,6 +51,7 @@ public static partial class ConceptPromptBuilder
         var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, file, guide.TemplateSuffix);
         var values = Channel(input.Profile, words);
         values["kind"] = KindLines(guide);
+        Types(values, input.Types ?? ConceptTypeGuide.None, input.Interest ?? ChannelInterest.Empty);
         Memory(values, input.Memory);
         values["wishes"] = input.Memory.Wishes;
         values["extra"] = string.IsNullOrWhiteSpace(input.ExtraPrompt) ? null : PromptText.Data(input.ExtraPrompt, ConceptLimits.ExtraPromptMax);
@@ -52,10 +59,12 @@ public static partial class ConceptPromptBuilder
         // Names from the app's own focus lists (not free text), in the prompt's language.
         values["focus"] = string.IsNullOrWhiteSpace(input.Focus) ? null : PromptText.Data(input.Focus, ConceptLimits.ExtraPromptMax);
 
-        // The ticked topics of this batch, numbered in order (one concept each); an idea brief has none, so no line.
+        // The ticked topics of this batch, numbered in order (one concept each line); an idea brief has none, so no line. A topic with
+        // several concepts (release 3) stands on one line per concept, each with its place among them (the template's @sibling words).
         values["topics"] = input.Topics is not { Count: > 0 } topics
             ? null
-            : string.Concat(topics.Select((t, i) => string.Create(CultureInfo.InvariantCulture, $"\n{i + 1}. «{PromptText.Line(t, TopicLimits.TopicMax)}»")));
+            : string.Concat(topics.Select((t, i) => string.Create(CultureInfo.InvariantCulture,
+                $"\n{i + 1}. «{PromptText.Line(t, TopicLimits.TopicMax)}»{Sibling(words, input.Slots, i)}")));
         values["count"] = input.Count.ToString(CultureInfo.InvariantCulture);
         if (input.Grounding is { } grounding)
         {
@@ -103,6 +112,27 @@ public static partial class ConceptPromptBuilder
         Scenes(values, profile);
         return Fill(template, values);
     }
+
+    /// <summary>
+    /// The concept-type values (release 3): every type in the fixed part, the chosen type, and only when the model picks the type the liked
+    /// and less liked tellings of the channel (a chosen type makes them moot).
+    /// </summary>
+    private static void Types(Dictionary<string, string?> values, ConceptTypeGuide types, ChannelInterest interest)
+    {
+        values["types"] = types.Catalog.Length == 0 ? null : types.Catalog;
+        values["type"] = types.Chosen;
+        var picks = types.Chosen is null;
+        values["liked_style"] = picks && interest.Styles.Count > 0
+            ? string.Join(", ", interest.Styles.Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.ConceptType} {s.Percent}%")))
+            : null;
+        values["disliked_style"] = picks && interest.LowStyles.Count > 0 ? string.Join(", ", interest.LowStyles) : null;
+    }
+
+    /// <summary>" (concept 2 of 3 of this topic: …)" for a topic line with siblings; empty for a topic with one concept or without slots.</summary>
+    private static string Sibling(Dictionary<string, string> words, IReadOnlyList<ConceptSlot>? slots, int index) =>
+        slots is not null && index < slots.Count && slots[index].Siblings > 1 && words.TryGetValue("sibling", out var line)
+            ? " (" + string.Format(CultureInfo.InvariantCulture, line, slots[index].Sibling, slots[index].Siblings) + ")"
+            : string.Empty;
 
     /// <summary>One finding in the prompt's language (the template's @few / @empty / @long line with its numbers).</summary>
     private static string Finding(Dictionary<string, string> words, SceneProblem problem) => problem.Kind switch
@@ -226,11 +256,38 @@ public static partial class ConceptPromptBuilder
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
         };
         Memory(values, input.Memory);
+        InterestLines(values, input.Interest ?? ChannelInterest.Empty);
         values["shown"] = Lines(input.RecentlyShown);
         values["focus"] = string.IsNullOrWhiteSpace(input.Focus) ? null : PromptText.Data(input.Focus, ConceptLimits.ExtraPromptMax);
         values["count"] = input.Count.ToString(CultureInfo.InvariantCulture);
         values["kind"] = KindLines(guide);
         return Make(template, values, TopicSchema(), Version(used, words, guide));
+    }
+
+    /// <summary>
+    /// The channel's weighted interest in the topic prompt (release 3): the liked themes with their share ("- Siege 35% (e.g. «…»)"), the
+    /// share they steer and the share left to new directions (all on the heading's line, so no themes = no line), and the low-interest
+    /// themes.
+    /// </summary>
+    private static void InterestLines(Dictionary<string, string?> values, ChannelInterest interest)
+    {
+        var any = interest.Themes.Count > 0;
+        values["interest"] = any ? string.Concat(interest.Themes.Select(t => "\n- " + Theme(t, true))) : null;
+        values["steer"] = any ? interest.SteerPercent.ToString(CultureInfo.InvariantCulture) : null;
+        values["explore"] = any ? interest.ExplorePercent.ToString(CultureInfo.InvariantCulture) : null;
+        values["interest_low"] = interest.LowThemes.Count > 0 ? string.Concat(interest.LowThemes.Select(t => "\n- " + Theme(t, false))) : null;
+    }
+
+    /// <summary>One theme's line: its label (data), its share and an example title (data).</summary>
+    private static string Theme(InterestTheme theme, bool share)
+    {
+        var line = "«" + PromptText.Line(theme.Label, TopicLimits.TopicMax) + "»";
+        if (share)
+        {
+            line += string.Create(CultureInfo.InvariantCulture, $" {theme.Percent}%");
+        }
+
+        return theme.Example.Length > 0 ? line + " (e.g. «" + PromptText.Line(theme.Example, TopicLimits.TopicMax) + "»)" : line;
     }
 
     /// <summary>Topics as "- " lines under their heading; none = null, so the heading's line is left out.</summary>
@@ -265,6 +322,7 @@ public static partial class ConceptPromptBuilder
         ArgumentNullException.ThrowIfNull(memory);
         values["covered_count"] = memory.Covered is null ? null : memory.CoveredCount.ToString(CultureInfo.InvariantCulture);
         values["covered"] = memory.Covered;
+        values["retryable"] = memory.Retryable;
         values["disliked_topics"] = memory.DislikedTopics;
         values["disliked_telling"] = memory.DislikedTelling;
         values["disliked_videos"] = memory.DislikedVideos;
@@ -305,8 +363,10 @@ public static partial class ConceptPromptBuilder
             ["baslik"] = new JsonObject { ["type"] = "string" },
             ["ozet"] = new JsonObject { ["type"] = "string" },
             ["sahneler"] = new JsonObject { ["type"] = "array", ["items"] = scene },
+            // Release 3: the concept type it was told as (an id of the prompt's CONCEPT TYPES; read and checked by the generator).
+            ["tur"] = new JsonObject { ["type"] = "string" },
         };
-        var required = sources ? new JsonArray("baslik", "ozet", "sahneler", "kaynaklar") : new JsonArray("baslik", "ozet", "sahneler");
+        var required = sources ? new JsonArray("baslik", "ozet", "sahneler", "kaynaklar", "tur") : new JsonArray("baslik", "ozet", "sahneler", "tur");
         if (sources)
         {
             properties["kaynaklar"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "integer" } };

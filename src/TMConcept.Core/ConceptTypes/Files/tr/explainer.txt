@@ -1,0 +1,1 @@
+@prompt=bir şey nasıl ya da neden çalışır: izleyicinin gördüğünden başla, sonra adım adım içini aç (her sahnede bir adım, ekranda basit bir şema) ve her şeyi yerine oturtan tek fikirle bitir.

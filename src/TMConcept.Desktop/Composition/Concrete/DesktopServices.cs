@@ -118,6 +118,29 @@ public static class DesktopServices
         services.AddSingleton<Core.PromptStyles.IPromptStyleRule, Core.PromptStyles.SmallFamilyRule>();
         services.AddSingleton<Core.PromptStyles.IPromptStyleSelector, Core.PromptStyles.PromptStyleSelector>();
         services.AddSingleton<Core.PromptStyles.IPromptGuidance, Core.PromptStyles.PromptGuidance>();
+
+        // Release 3 (report "concept-konu-istem-yatay" §2-§3): the concept types (a new type is a new class and its prompt files here) and the
+        // weighted interest: every signal is a class here, the weights and the exploration share live in the one settings provider.
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.StoryConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.ListConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.MysteryConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.DocumentaryConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.ComparisonConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.MythFactConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.WhatIfConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.DayInLifeConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptType, Core.ConceptTypes.ExplainerConceptType>();
+        services.AddSingleton<Core.ConceptTypes.IConceptTypeCatalog, Core.ConceptTypes.ConceptTypeCatalog>();
+        services.AddSingleton<Core.Interest.IInterestSettingsProvider, Core.Interest.InterestSettingsProvider>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.ConceptWrittenSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.VideoProducedSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.VideoLikedSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.VideoDislikedSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.TopicTrashedSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.StyleLikedSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.StyleDislikedSignal>();
+        services.AddSingleton<Core.Interest.IInterestSignal, Core.Interest.TellingTrashedSignal>();
+        services.AddSingleton<Core.Interest.IInterestProfiler, Core.Interest.InterestProfiler>();
         services.AddSingleton<Core.Images.IImagePromptContext, Core.Images.ImagePromptContext>();
         services.AddSingleton<Core.Speech.IVoiceTone, Core.Speech.ChannelVoiceTone>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.CalmMotion>();
@@ -510,6 +533,9 @@ public static class DesktopServices
         services.AddSingleton<ITopicSuggestionStore, TopicSuggestionStore>();
         services.AddSingleton<IConceptWishStore, ConceptWishStore>();
         services.AddSingleton<Core.Concepts.IPromptMemorySource, Core.Concepts.PromptMemorySource>();
+        services.AddSingleton<Core.Concepts.ITopicClassifier, Core.Concepts.TopicClassifier>();
+        services.AddSingleton<Core.Concepts.ITopicHistorySource, Core.Concepts.TopicHistorySource>();
+        services.AddSingleton<Core.Interest.IInterestReader, Core.Interest.InterestReader>();
         services.AddSingleton<IEmbeddingStore, EmbeddingStore>();
         services.AddSingleton<Core.Documents.IDocumentStore, DocumentStore>();
         services.AddSingleton<Core.Documents.IDocumentPageStore>(s => (DocumentStore)s.GetRequiredService<Core.Documents.IDocumentStore>());

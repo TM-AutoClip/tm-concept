@@ -15,18 +15,15 @@ namespace TMConcept.Core.Documents;
 /// (<see cref="ConceptPromptBuilder.BuildDocumentTopics"/>): the passages that fit the model's context (picked for the subject, or spread
 /// over the documents without one), the channel content, the profile's covered concepts, disliked topics and rated videos; the answer is
 /// the asked number of topics in the interface language, each with the documents that cover it and search words in their language. Like
-/// "Suggest topics", a topic equal (folded, see <see cref="TurkishFold"/>) to a concept title of the profile or to a picked suggestion is
-/// dropped and counted. The call is a run of its own (<see cref="RunKind.DocumentTopics"/>), so the month's spending counts it, also when it
+/// "Suggest topics", a topic equal (folded, see <see cref="TurkishFold"/>) to what may not come again (<see cref="TopicHistory.Blocked"/>, release
+/// 3: a topic made into a video or trashed for its topic; a concept without a video is retryable) is dropped and counted. The call is a run of its own (<see cref="RunKind.DocumentTopics"/>), so the month's spending counts it, also when it
 /// fails after being billed. An unreadable answer is asked again (at most twice). 0.1.25: with the notes of "read everything"
 /// (<see cref="DocumentDigester"/>, <paramref name="digest"/> of <see cref="FindAsync"/>) the topics are looked for in the notes on every
 /// passage of the chosen pages instead of the passages that fit the call. 0.1.72: the profile's content kind adds its topic lines.
 /// </summary>
-public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemorySource memory, IConceptStore concepts, ITopicSuggestionStore suggestions,
+public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemorySource memory, ITopicHistorySource topicHistory,
     IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, ILogger<DocumentTopicFinder> logger)
 {
-    /// <summary>The concept statuses whose titles count as made: all of them (a trashed or produced concept is no new topic either).</summary>
-    private static readonly ConceptStatus[] AllStatuses = Enum.GetValues<ConceptStatus>();
-
     /// <summary>The asked number of topics kept within <see cref="DocumentLimits.TopicCountMin"/>–<see cref="DocumentLimits.TopicCountMax"/>.</summary>
     public static int Clamp(int count) => Math.Clamp(count, DocumentLimits.TopicCountMin, DocumentLimits.TopicCountMax);
 
@@ -104,11 +101,11 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
 
                 return DocumentTopicParser.Parse(text, grounding, count);
             }, logger, cancellationToken).ConfigureAwait(false);
-            var earlier = await EarlierAsync(profile.Id, cancellationToken).ConfigureAwait(false);
+            var earlier = (await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false)).Blocked;
             var fresh = topics.Where(t => !earlier.Contains(TurkishFold.Fold(t.Text))).ToList();
             run.Accepted = fresh.Count;
             run.Status = RunStatus.Succeeded;
-            logger.LogInformation("Document topics {Run}: {Count} topics ({Repeats} already made or picked, dropped) for {Usd} USD{Cut}", run.Id, fresh.Count,
+            logger.LogInformation("Document topics {Run}: {Count} topics ({Repeats} already made into a video or disliked, dropped) for {Usd} USD{Cut}", run.Id, fresh.Count,
                 topics.Count - fresh.Count, run.ActualUsd, cut ? " (cut off)" : string.Empty);
             return new DocumentTopics(fresh, run.ActualUsd, cut);
         }
@@ -166,17 +163,6 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
         var grounding = await grounder.GroundAsync(profile, documents, subject ?? string.Empty, budget, false, PassageTokens.For(costs, profile.ContentLanguage),
             cancellationToken, pages: pages, digest: digest).ConfigureAwait(false);
         return (ConceptPromptBuilder.BuildDocumentTopics(input with { Grounding = grounding }), grounding, lowered ?? maxOutput, 0);
-    }
-
-    /// <summary>The folded concept titles of the profile (every status) and its picked suggestions: topics already made.</summary>
-    private async Task<HashSet<string>> EarlierAsync(Guid profileId, CancellationToken cancellationToken)
-    {
-        var all = await concepts.ListAsync(profileId, AllStatuses, false, cancellationToken).ConfigureAwait(false);
-        var picked = await suggestions.ListAsync(profileId, int.MaxValue, cancellationToken).ConfigureAwait(false);
-        return all.Select(c => TurkishFold.Fold(c.Title))
-            .Concat(picked.Where(s => s.Outcome == TopicOutcome.Picked).Select(s => TurkishFold.Fold(s.Text)))
-            .Where(t => t.Length > 0)
-            .ToHashSet(StringComparer.Ordinal);
     }
 
     private void Charge(Run run, CatalogModel model, ChatUsage usage, decimal? reported)

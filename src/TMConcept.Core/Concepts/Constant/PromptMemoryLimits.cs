@@ -35,6 +35,12 @@ public static class PromptMemoryLimits
     /// <summary>Newest dislikes of each kind (topic, telling) sent along.</summary>
     public const int DislikesEach = 10;
 
+    /// <summary>
+    /// Most lines the topic dislikes older than the newest <see cref="DislikesEach"/> are condensed into (themes with counts, as the covered
+    /// block's older titles): an old disliked topic keeps steering the model away from its rewordings without a line per title.
+    /// </summary>
+    public const int DislikedOlderLines = 5;
+
     /// <summary>Longest opening sentence (or summary) of a "telling" dislike.</summary>
     public const int DislikeSummaryMax = 160;
 
@@ -50,6 +56,12 @@ public static class PromptMemoryLimits
     /// the topics keep changing; a picked suggestion is never sent here (it is a concept: covered) and is dropped locally when it comes again.
     /// </summary>
     public const int ShownSent = 60;
+
+    /// <summary>
+    /// Newest retryable concepts (written, no video; release 3) listed one by one as "may come again with another angle or type". Older ones
+    /// are not sent: they block nothing, so leaving them out only lets the model suggest them freely.
+    /// </summary>
+    public const int RetryableSent = 30;
 
     /// <summary>Newest rated videos of each kind (liked, disliked) sent along.</summary>
     public const int RatingsEach = 10;

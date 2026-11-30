@@ -33,13 +33,13 @@ public sealed class RatingPromptTests
     {
         var liked = Of(1, "Hagia Sophia");
         var disliked = Of(2, "Iconoclasm");
-        var memory = PromptMemoryBuilder.Build([liked, disliked, Of(3, "Basil II")], [], ContentLanguages.English, null,
+        var memory = PastMemory.Build([liked, disliked, Of(3, "Basil II")], [], ContentLanguages.English, null,
             [Rated("Hagia Sophia", VideoVote.Like, 1, liked.Id), Rated("Iconoclasm", VideoVote.Dislike, 2, disliked.Id, string.Empty)]);
 
         memory.LikedVideos.ShouldBe("\n- Hagia Sophia: Two sentences. About it.");
         memory.DislikedVideos.ShouldBe("\n- Iconoclasm", "no summary: the title alone");
         memory.Covered.ShouldNotBeNull().ShouldNotContain("Iconoclasm", Case.Sensitive, "a disliked video is listed once, as the strong negative");
-        memory.Covered.ShouldContain("[video] Hagia Sophia", Case.Sensitive, "a liked topic is still done");
+        memory.Covered.ShouldContain("- Hagia Sophia", Case.Sensitive, "a liked topic is still done");
 
         var english = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10));
         english.User.ShouldContain("DISLIKED VIDEOS (disliked — stay away from these and close topics; title: summary):\n- Iconoclasm");
@@ -61,13 +61,13 @@ public sealed class RatingPromptTests
     }
 
     [Fact]
-    public void ProducingAVideoIsNoLike()
+    public void ProducingAVideoIsNoVoteButItsTopicIsDone()
     {
-        var memory = PromptMemoryBuilder.Build([Of(1, "Hagia Sophia"), Of(2, "Greek fire")], [], ContentLanguages.English);
+        var memory = PastMemory.Build([Of(1, "Hagia Sophia"), Of(2, "Greek fire")], [], ContentLanguages.English);
 
         memory.LikedVideos.ShouldBeNull("producing a video does not rate it");
         memory.DislikedVideos.ShouldBeNull();
-        memory.Covered.ShouldNotBeNull().ShouldContain("[video] Hagia Sophia", Case.Sensitive, "only covered, neutral");
+        memory.Covered.ShouldNotBeNull().ShouldContain("- Hagia Sophia", Case.Sensitive, "covered (a video), not rated; how much it steers is the weighted interest (release 3)");
         var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10));
         prompt.User.ShouldNotContain("LIKED VIDEOS");
         prompt.User.ShouldNotContain("DISLIKED VIDEOS");
@@ -79,7 +79,7 @@ public sealed class RatingPromptTests
         var ratings = Enumerable.Range(1, PromptMemoryLimits.RatingsEach + 3).Select(i => Rated("Liked " + i, VideoVote.Like, i))
             .Append(Rated("Old dislike", VideoVote.Dislike, 0)).ToList();
 
-        var memory = PromptMemoryBuilder.Build([], [], ContentLanguages.English, null, ratings);
+        var memory = PastMemory.Build([], [], ContentLanguages.English, null, ratings);
 
         var lines = memory.LikedVideos.ShouldNotBeNull().Split("\n- ", StringSplitOptions.RemoveEmptyEntries);
         lines.Length.ShouldBe(PromptMemoryLimits.RatingsEach);

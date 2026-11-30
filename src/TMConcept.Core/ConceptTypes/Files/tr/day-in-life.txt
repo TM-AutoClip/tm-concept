@@ -1,0 +1,1 @@
+@prompt=konunun sıradan bir insanının (gerçek bir kişi değil, isimsiz bir tip) bir günü, uyanıştan uykuya: izleyicinin görebileceği, duyabileceği ve bugünle karşılaştırabileceği gündelik ayrıntılar.

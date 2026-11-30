@@ -25,7 +25,7 @@ public sealed class OutputLanguageTests
     public void AGermanVideoGetsTheEnglishPromptThatNamesGermanAndAllowsTurkishNotes()
     {
         var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.German, "Bizans tarihi, sakin bir anlatım."),
-            PromptMemoryBuilder.Build([new Concept { Number = 1, Title = "Der Nika-Aufstand" }], [], ContentLanguages.German), "Vikingler hakkında olsun", 5));
+            PastMemory.Build([new Concept { Number = 1, Title = "Der Nika-Aufstand" }], [], ContentLanguages.German), "Vikingler hakkında olsun", 5));
 
         prompt.System.ShouldStartWith("You write factually grounded video concepts for a video channel");
         prompt.System.ShouldContain("every \"ekranda\" text in German");

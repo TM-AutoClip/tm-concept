@@ -21,6 +21,7 @@ public static class ConceptResponseParser
     private static readonly string[] SummaryKeys = ["ozet", "summary"];
     private static readonly string[] ContentKeys = ["icerik", "content"];
     private static readonly string[] SourceKeys = ["kaynaklar", "sources"];
+    private static readonly string[] TypeKeys = ["tur", "type"];
     private static readonly string[] SceneKeys = ["sahneler", "scenes"];
     private static readonly string[] VisualKeys = ["ekranda", "on_screen", "onScreen", "visual"];
     private static readonly string[] NarrationKeys = ["seslendirme", "narration"];
@@ -62,7 +63,7 @@ public static class ConceptResponseParser
                     continue;
                 }
 
-                concepts.Add(new ParsedConcept(title, summary, content) { Sources = Numbers(root, SourceKeys) });
+                concepts.Add(new ParsedConcept(title, summary, content) { Sources = Numbers(root, SourceKeys), ConceptType = TextClean(Read(root, TypeKeys), ConceptLimits.TypeMax, oneLine: true) });
             }
             catch (JsonException ex)
             {

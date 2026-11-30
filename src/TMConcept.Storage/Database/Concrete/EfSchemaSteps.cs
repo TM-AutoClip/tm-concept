@@ -69,6 +69,9 @@ internal sealed class EfSchemaSteps : ISchemaSteps
     /// licence the user accepted is carried into it (<see cref="AcceptedLicensesOf"/>), so nothing is asked again.</item>
     /// <item>Version0172 (0.1.72, report "concept-konu-istem-yatay" §4): the profiles' content kind and the concepts' prompt version, both new
     /// columns with an empty default (a profile keeps "taken from the channel content", an older concept has no prompt version); no data step.</item>
+    /// <item>Version0173 (release 3, report "concept-konu-istem-yatay" §1-§3): the concepts' topic and concept type, both new columns with an
+    /// empty default (an older concept has no known topic or type: its title still counts for the topic memory); no data step, every concept
+    /// is kept.</item>
     /// </list>
     /// </summary>
     private static async Task AfterStepAsync(ConceptDbContext db, string name, ILogger logger, CancellationToken cancellationToken)

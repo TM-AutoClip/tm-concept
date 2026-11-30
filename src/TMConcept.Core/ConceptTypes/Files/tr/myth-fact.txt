@@ -1,0 +1,1 @@
+@prompt=yaygın bir inanış sınanır: iddiayı insanların anlattığı gibi söyle, nereden çıktığını göster, kanıtları tek tek getir ve gerçekte neyin doğru olduğuyla (ve neyin belirsiz kaldığıyla) bitir.
