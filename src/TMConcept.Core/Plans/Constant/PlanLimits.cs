@@ -23,4 +23,10 @@ public static class PlanLimits
 
     /// <summary>Two camera zooms closer than this are the same shot.</summary>
     public const double SameZoom = 0.05;
+
+    /// <summary>
+    /// Output tokens of one scene plan answer (thinking included): one call plans a short video or one part of a long one
+    /// (<see cref="Lengths.IVideoLength.PlanScenesPerCall"/>; release 4), so the answer never grows with the video's length.
+    /// </summary>
+    public const int OutputTokens = 16000;
 }

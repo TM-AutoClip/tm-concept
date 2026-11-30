@@ -7,6 +7,9 @@ public sealed class PortraitFrame : FrameShapeBase
     public override Profiles.VideoFormat Format => Profiles.VideoFormat.Vertical;
 
     /// <inheritdoc />
+    public override int SecondsMax => Profiles.ProfileLimits.ShortSecondsMax;
+
+    /// <inheritdoc />
     protected override string Words => "a tall 9:16 portrait frame";
 
     /// <inheritdoc />

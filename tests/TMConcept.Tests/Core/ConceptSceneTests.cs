@@ -41,8 +41,10 @@ public sealed class ConceptSceneTests
     [InlineData(180, 13, 10)]
     public void TheSceneCountComesFromTheTargetLengthWithASmallTolerance(int seconds, int target, int minimum)
     {
-        ConceptSceneCheck.Target(seconds).ShouldBe(target);
-        ConceptSceneCheck.Minimum(seconds).ShouldBe(minimum);
+        var length = Styled.Lengths.Of(seconds);
+        length.Key.ShouldBe("short", "a short video keeps the numbers of 20 Nov 2026");
+        ConceptSceneCheck.Target(seconds, length).ShouldBe(target);
+        ConceptSceneCheck.Minimum(seconds, length).ShouldBe(minimum);
     }
 
     [Fact]
@@ -118,8 +120,10 @@ public sealed class ConceptSceneTests
         IReadOnlyList<SceneProblem> problems = [new(SceneProblemKind.TooFew, 0, 1, 3, 4), new(SceneProblemKind.EmptyVisual, 1, 0, 0),
             new(SceneProblemKind.LongNarration, 2, 31, 25)];
 
-        var english = ConceptPromptBuilder.BuildRepair(Profile(ContentLanguages.English), [new ConceptRepairItem(concept, problems)], grounding: null);
-        var turkish = ConceptPromptBuilder.BuildRepair(Profile(ContentLanguages.Turkish), [new ConceptRepairItem(concept, problems)], Grounding());
+        var english = ConceptPromptBuilder.BuildRepair(Profile(ContentLanguages.English), [new ConceptRepairItem(concept, problems)], grounding: null,
+            Styled.Lengths.Of(60));
+        var turkish = ConceptPromptBuilder.BuildRepair(Profile(ContentLanguages.Turkish), [new ConceptRepairItem(concept, problems)], Grounding(),
+            Styled.Lengths.Of(60));
 
         english.ShouldContain("1. «Walls \"and\" towers»\nPROBLEMS: 1 scenes, at least 3 needed (write about 4 scenes); scene 1 has an empty \"ekranda\"; "
             + "scene 2 narration is about 31 s, at most 25 s allowed (split the scene)\nCURRENT TEXT:\n«Flat text.»");

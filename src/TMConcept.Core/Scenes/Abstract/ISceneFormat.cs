@@ -17,8 +17,8 @@ public interface ISceneFormat
     /// The findings of <paramref name="content"/> (empty = passed) for a video of <paramref name="seconds"/> in <paramref name="language"/>
     /// (20 Nov 2026; a small local model wrote a whole concept without one scene line and the video showed nothing but a coloured background):
     /// at least <see cref="Concepts.ConceptSceneCheck.Minimum"/> scenes, every scene says what is on screen, and no scene's narration runs
-    /// longer than <see cref="Concepts.SceneTargets.MaxSceneSeconds"/>. A concept made by hand or edited later is judged exactly like a
-    /// generated one. No model call.
+    /// longer than the length's <see cref="Lengths.IVideoLength.MaxSceneSeconds"/> (release 4: the length of <paramref name="seconds"/>, a long
+    /// video allows longer scenes). A concept made by hand or edited later is judged exactly like a generated one. No model call.
     /// </summary>
     IReadOnlyList<Concepts.SceneProblem> Check(string? content, string language, int seconds);
 }

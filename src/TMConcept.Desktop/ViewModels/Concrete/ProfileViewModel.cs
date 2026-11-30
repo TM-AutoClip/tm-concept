@@ -29,7 +29,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ProfileViewModel(AppSession session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, FileDialogs dialogs,
     IConfirmDialog confirm, IActivityLog activity, Localizer text, ILogger<ProfileViewModel> logger, BackupService backup,
-    Core.Deletion.ProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, IChannelInspirationDialog? inspiration = null)
+    Core.Deletion.ProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
+    IChannelInspirationDialog? inspiration = null)
     : PageViewModelBase
 {
     /// <summary>The channel photo's folder under the profile's library folder.</summary>
@@ -98,7 +99,20 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
     /// <summary>Vertical short video.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Horizontal))]
+    [NotifyPropertyChangedFor(nameof(SecondsMax))]
     public partial bool Vertical { get; set; } = true;
+
+    /// <summary>
+    /// The longest target length of the chosen format (release 4, the developer's decision 8 of 29 Nov 2026: a tall video three minutes, a
+    /// wide one up to 15, past three minutes a long video told in chapters).
+    /// </summary>
+    public int SecondsMax => frames.Of(Format).SecondsMax;
+
+    /// <summary>The shortest target length.</summary>
+    public int SecondsMin => ProfileLimits.SecondsMin;
+
+    /// <summary>The chosen format.</summary>
+    private VideoFormat Format => Vertical ? VideoFormat.Vertical : VideoFormat.Horizontal;
 
     /// <summary>Horizontal video.</summary>
     public bool Horizontal
@@ -235,7 +249,7 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
 
         _editing.Name = Name.Trim();
         _editing.ContentLanguage = Language!.Value;
-        _editing.Format = Vertical ? VideoFormat.Vertical : VideoFormat.Horizontal;
+        _editing.Format = Format;
         _editing.TargetSeconds = (int)TargetSeconds!.Value;
         _editing.ConceptText = ConceptText.Trim();
         _editing.ContentKind = ContentKind?.Value ?? string.Empty;
@@ -487,9 +501,9 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
             return text["profile.invalid.language"];
         }
 
-        if (TargetSeconds is null || TargetSeconds < ProfileLimits.SecondsMin || TargetSeconds > ProfileLimits.SecondsMax)
+        if (TargetSeconds is null || TargetSeconds < ProfileLimits.SecondsMin || TargetSeconds > SecondsMax)
         {
-            return text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, ProfileLimits.SecondsMax);
+            return text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, SecondsMax);
         }
 
         return ConceptText.Trim().Length == 0 || ConceptText.Length > ProfileLimits.ConceptTextMax ? text["profile.invalid.concept"] : null;

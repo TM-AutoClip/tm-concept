@@ -1,4 +1,5 @@
-@version=3
+@version=4
+@length_long=bölümlerle anlatılan uzun video: 4–7 bölüme yetecek derinlikte konular öner (dönemeçli bir hikaye, katmanlı bir soru, bir yükseliş ve çöküş); asla tek bir bilgi ya da ilginç bilgiler listesi değil.
 @vertical=dikey kısa video
 @horizontal=yatay video
 @none=(yok)
@@ -13,6 +14,7 @@ KANALIN İLGİSİ bu kanalın konseptlerinin, videolarının ve beğenilerinin �
 
 KANALIN İÇERİĞİ: «{concept}»
 BİÇİM: {format}; {seconds} sn
+UZUNLUK: {length}
 VİDEO DİLİ: {video_language} (konular yine Türkçe yazılır)
 İÇERİK TÜRÜ (bu kanalın türüne uyanlar):{kind}
 =====

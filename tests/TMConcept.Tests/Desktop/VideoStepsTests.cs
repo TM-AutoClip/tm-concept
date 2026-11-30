@@ -55,7 +55,7 @@ public sealed class VideoStepsTests
         using var h = new DesktopHarness();
         var lines = h.Get<IEnumerable<IVideoCostLine>>().OrderBy(l => l.Order).ToList();
         lines.Select(l => l.Order).ShouldBeUnique();
-        lines.Select(l => l.GetType()).ShouldBe([typeof(CodeCallCostLine), typeof(PlanNotesCostLine), typeof(ImagePromptsCostLine), typeof(SceneImagesCostLine),
+        lines.Select(l => l.GetType()).ShouldBe([typeof(CodeCallCostLine), typeof(PlanPartsCostLine), typeof(PlanNotesCostLine), typeof(ImagePromptsCostLine), typeof(SceneImagesCostLine),
             typeof(NarrationCostLine), typeof(MusicCostLine)]);
         h.Get<IVideoCostEstimator>().Estimate([], new Profile { Name = "p" }, null, null, null, null, true).ShouldBe(CostEstimate.Zero);
     }

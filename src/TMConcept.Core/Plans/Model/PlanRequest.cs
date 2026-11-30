@@ -11,8 +11,10 @@ namespace TMConcept.Core.Plans;
 /// plan rules keep the bottom quarter free for them, <see cref="SubtitleAreaRule"/>) and whether each scene also gets a music hint (0.1.45:
 /// the template's library music is chosen by the concept). F10 (0.1.49): the user's notes on a previewed plan and that plan's answer; with
 /// notes the call plans again from them (one call for all the notes, <see cref="IPlanPrompt.Revise"/>). <see cref="ContentKind"/> (0.1.72): the
-/// profile's content kind id (empty = taken from the channel content; <see cref="PlanKindSection"/>).
+/// profile's content kind id (empty = taken from the channel content; <see cref="PlanKindSection"/>). <see cref="TargetSeconds"/> (review of
+/// release 4): the profile's target length, the same the concept was written for, so the plan's length (one call or parts, the chapter line)
+/// never follows the measured narration (a 180 s Short whose narration runs to 190 s stays a Short); 0 = not known (one call, no length line).
 /// </summary>
 public sealed record PlanRequest(ResolvedModel CodeModel, ResolvedModel? PointsModel, RenderInput Input, Styles.IVideoSettings? Style,
     IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, string ProjectFolder, Guid VideoId, bool Subtitles = true,
-    bool MusicHints = false, IReadOnlyList<Videos.SceneNote>? Notes = null, string Previous = "", string ContentKind = "");
+    bool MusicHints = false, IReadOnlyList<Videos.SceneNote>? Notes = null, string Previous = "", string ContentKind = "", int TargetSeconds = 0);

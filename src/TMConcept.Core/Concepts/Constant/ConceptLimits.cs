@@ -30,8 +30,11 @@ public static class ConceptLimits
     /// <summary>Longest summary.</summary>
     public const int SummaryMax = 600;
 
-    /// <summary>Longest content (voice-over script with scene lines).</summary>
-    public const int ContentMax = 12000;
+    /// <summary>
+    /// Longest content (voice-over script with scene lines). Release 4: 24 000; a 15-minute script is about 16 000 (Turkish) to 18 500
+    /// (English) characters with its scene lines, so 12 000 cut a long concept.
+    /// </summary>
+    public const int ContentMax = 24000;
 
     /// <summary>Longest extra prompt.</summary>
     public const int ExtraPromptMax = 1000;

@@ -18,8 +18,17 @@ public static class ProfileLimits
     /// <summary>Shortest target video length (seconds).</summary>
     public const int SecondsMin = 15;
 
-    /// <summary>Longest target video length (seconds; long videos come in a later version).</summary>
-    public const int SecondsMax = 180;
+    /// <summary>
+    /// Longest target video length of any frame (seconds): a long horizontal video of up to 15 minutes (release 4, the developer's decision 8
+    /// of 29 Nov 2026). A frame's own limit is <see cref="Frames.IFrameShape.SecondsMax"/> (a tall video stays at <see cref="ShortSecondsMax"/>).
+    /// </summary>
+    public const int SecondsMax = 900;
+
+    /// <summary>
+    /// Longest short video (seconds): a tall video's limit (YouTube counts a vertical video up to three minutes as a Short) and the last length
+    /// of a short video (<see cref="Lengths.ShortVideo"/>); a horizontal video past it is a long one (<see cref="Lengths.LongVideo"/>).
+    /// </summary>
+    public const int ShortSecondsMax = 180;
 
     /// <summary>Slowest and fastest speech speed.</summary>
     public const double SpeedMin = 0.5;

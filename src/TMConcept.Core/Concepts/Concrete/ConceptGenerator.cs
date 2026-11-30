@@ -485,7 +485,8 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         logger.LogWarning("Concept run {Run}: {Count} of {Total} concepts failed the scene check ({Problems}); asking for one repair", run.Id, failing.Count,
             concepts.Count, string.Join(" | ", failing.Select(f => (f.Index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + ": "
                 + string.Join("; ", f.Problems))));
-        var user = ConceptPromptBuilder.BuildRepair(profile, [.. failing.Select(f => new ConceptRepairItem(concepts[f.Index], f.Problems))], grounding);
+        var user = ConceptPromptBuilder.BuildRepair(profile, [.. failing.Select(f => new ConceptRepairItem(concepts[f.Index], f.Problems))], grounding,
+            Guide(profile, request.Model.Model).Length);
         string? answer = null;
         try
         {

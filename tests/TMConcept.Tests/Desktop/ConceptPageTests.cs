@@ -1217,7 +1217,7 @@ public sealed class ConceptPageTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var profile = await PrepareAsync(h);
         profile.ContentLanguage = ContentLanguages.Turkish;
-        profile.TargetSeconds = ProfileLimits.SecondsMax;
+        profile.TargetSeconds = ProfileLimits.ShortSecondsMax;
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var page = await PageAsync(h);

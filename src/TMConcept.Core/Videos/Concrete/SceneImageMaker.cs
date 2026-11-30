@@ -334,7 +334,8 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         {
             try
             {
-                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: ImagePromptBuilder.Schema(choose, character, extras.Music), MaxOutputTokens: 4000,
+                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: ImagePromptBuilder.Schema(choose, character, extras.Music),
+                    MaxOutputTokens: ImagePromptBuilder.OutputTokens(visuals.Count),
                     Effort: promptModel.Effort), token).ConfigureAwait(false);
                 steps.Spend(new VideoCost
                 {

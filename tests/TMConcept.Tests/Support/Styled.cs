@@ -23,6 +23,10 @@ internal static class Styled
     public static TMConcept.Core.Frames.IFrameShapeCatalog Frames { get; } =
         new TMConcept.Core.Frames.FrameShapeCatalog([new TMConcept.Core.Frames.PortraitFrame(), new TMConcept.Core.Frames.LandscapeFrame()]);
 
+    /// <summary>The video lengths (release 4), as DI registers them.</summary>
+    public static TMConcept.Core.Lengths.IVideoLengthCatalog Lengths { get; } =
+        new TMConcept.Core.Lengths.VideoLengthCatalog([new TMConcept.Core.Lengths.ShortVideo(), new TMConcept.Core.Lengths.LongVideo()]);
+
     /// <summary>The drawer's scene transitions (S7), as DI makes them (in any order: the catalog sorts them).</summary>
     public static TMConcept.Core.Scenes.ITransitionCatalog Transitions { get; } = new TMConcept.Core.Scenes.TransitionCatalog(
     [
@@ -55,7 +59,7 @@ internal static class Styled
     public static TMConcept.Core.References.IReferenceTempoMapper References { get; } = new TMConcept.Core.References.ReferenceTempoMapper(Tempos);
 
     /// <summary>The scene format of a concept's script (S6).</summary>
-    public static TMConcept.Core.Scenes.ISceneFormat SceneFormat { get; } = new TMConcept.Core.Scenes.SceneFormat();
+    public static TMConcept.Core.Scenes.ISceneFormat SceneFormat { get; } = new TMConcept.Core.Scenes.SceneFormat(Lengths);
 
     /// <summary>The plan rules in the app's order (S6: from DI).</summary>
     public static IReadOnlyList<TMConcept.Core.Plans.IPlanRule> PlanRules { get; } =
@@ -84,14 +88,14 @@ internal static class Styled
         new TMConcept.Core.PromptStyles.FullPromptStyle(), new TMConcept.Core.PromptStyles.SmallModelPromptStyle());
 
     /// <summary>The one provider every prompt asks (0.1.72).</summary>
-    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles);
+    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths);
 
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
         [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
             new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection(),
-            new TMConcept.Core.Plans.PlanKindSection()],
-        Tempos, Motions, References, Looks, Frames, Guidance);
+            new TMConcept.Core.Plans.PlanKindSection(), new TMConcept.Core.Plans.PlanLengthSection()],
+        Tempos, Motions, References, Looks, Frames, Guidance, Lengths);
 
     /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
@@ -149,7 +153,8 @@ internal static class Styled
     {
         var costs = new TMConcept.Core.Costs.CostCalculator();
         var code = new VideoCodeCost(costs, CodePrompt);
-        List<IVideoCostLine> lines = [new CodeCallCostLine(code), new PlanNotesCostLine(code), new ImagePromptsCostLine(costs, Frames, ImageContext), new SceneImagesCostLine(),
+        var plans = new PlanPartsCost(costs, PlanPrompt, Lengths);
+        List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans), new ImagePromptsCostLine(costs, Frames, ImageContext), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {

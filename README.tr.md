@@ -25,7 +25,7 @@ veritabanını şifreli tutar.
 ## Ne yapar
 
 - **Profil = kanal.** Kanal adı, video dili (Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe,
-  Lehçe, Rusça, İsveççe ya da Endonezce; notların kendi dilinde kalabilir, video bu dilde yazılır), dikey kısa ya da yatay video, hedef süre (15–180 sn), kanalın
+  Lehçe, Rusça, İsveççe ya da Endonezce; notların kendi dilinde kalabilir, video bu dilde yazılır), dikey kısa ya da yatay video, hedef süre (dikey 15–180 sn, yatay 900 sn'ye kadar: 180 sn üstü bölümlerle anlatılan uzun video), kanalın
   konsepti, isteğe bağlı kanal fotoğrafı (kapanış bitiş kartı için yuvarlak avatar) ve genel ayardan farklı
   olmasını istediğin her adım için kendi modelleri (ses, görseller, motor…). Fotoğraf profil daha yeniyken de eklenir; kaydedince
   kopyalanır. Dört hazır profil şablonu alanları doldurur (tarih: Bizans, Osmanlı; teknoloji: antik, modern).
@@ -99,7 +99,8 @@ veritabanını şifreli tutar.
   önce güvenlik denetimi yapılır (sahne görselleri varsa kod onları göstermek zorunda); denetim ya da render hatasında tek onarım istenir
   (yerel kod modelinde onun yerine programın kendi animasyonu kullanılır). Render'dan sonra her sahneden bir kare denetlenir: yerel modelin
   boş kare ya da görselini göstermeyen videosu programın kendi animasyonuyla yeniden render edilir; online modelin videosu yalnız sahnelerin
-  çoğu geçemezse durur (ücretli onarım yok), yoksa uyarıyla saklanır. Videolar en çok 3 dakikadır.
+  çoğu geçemezse durur (ücretli onarım yok), yoksa uyarıyla saklanır. Dikey videolar en çok 3, yatay videolar en çok 15 dakikadır (uzun videonun sahne planı
+  ~14 sahnelik parçalarla yazılır).
   **Bir video hata verirse sıranın tamamı durur** (hata sayfada, bildirimde ve etkinlik panelinde kırmızı görünür; sorunu düzeltince sırayı
   yeniden başlatırsın). **Gece modu** (**Sırayla üret**'in yanındaki kutu; her açılışta kapalıdır, sıra çalışırken de işaretlenebilir)
   bilgisayarın başında olmadığın zamanlar için: hata veren video bildirilir ve sıradaki videoya geçilir, videolar arasında 10 saniye
@@ -717,7 +718,8 @@ seviye süzgeci (tümü, uyarılar ve hatalar, yalnız hatalar), arama, *Yalnız
 
 ## Bilinen kısıtlar
 
-- Videolar en çok 3 dakika; uzun yatay video henüz yok.
+- Dikey videolar en çok 3, yatay videolar en çok 15 dakika. Uzun videonun müzik yatağı bellekte kurulur (yaklaşık kendi uzunluğu kadar
+  ses); ~23 sn'den kısa bir döngü 40 tekrardan sonra baştan başlar.
 - Program kod imzalı değil (Windows'ta SmartScreen uyarısı).
 - Revideo deneysel. Linux ARM64'te HyperFrames ve Revideo için harici Chromium gerekir.
 - Belgeler: yerel OCR yalnız Latin alfabeli dilleri okur; ekran kartında okuma (DirectML) henüz gerçek bir ekran kartında denenmedi (olmazsa

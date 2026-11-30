@@ -5,10 +5,12 @@ namespace TMConcept.Core.PromptStyles;
 /// "auto" = taken from the channel content, and the kind's lines for this prompt) and the prompt mode of the model (its key and the prompt file suffix). The prompt
 /// builders only fill the templates with it; the choices are made by the guidance from DI. <see cref="None"/>: no kind lines, full prompts.
 /// <see cref="MaxConceptsPerCall"/> (review of 0.1.72): the concepts one call of the mode writes at most, so the concept generator reads the
-/// mode from the guide alone.
+/// mode from the guide alone. <see cref="Length"/> (release 4): the length of the profile's target (<see cref="Lengths.IVideoLengthCatalog"/>):
+/// the scene numbers of the concept prompts and their <c>@length_&lt;key&gt;</c> line (the chapters of a long video).
 /// </summary>
-public sealed record PromptGuide(string KindKey, string Kind, string StyleKey, string TemplateSuffix, int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize)
+public sealed record PromptGuide(string KindKey, string Kind, string StyleKey, string TemplateSuffix, Lengths.IVideoLength Length,
+    int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize)
 {
-    /// <summary>No kind lines and the full prompts (a prompt built without a guide).</summary>
-    public static PromptGuide None { get; } = new("auto", string.Empty, "full", string.Empty);
+    /// <summary>No kind lines, the full prompts and a short video (a prompt built without a guide).</summary>
+    public static PromptGuide None { get; } = new("auto", string.Empty, "full", string.Empty, new Lengths.ShortVideo());
 }

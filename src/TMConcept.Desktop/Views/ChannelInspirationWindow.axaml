@@ -83,7 +83,7 @@
               <RadioButton GroupName="inspire-format" IsChecked="{Binding Horizontal}" Content="{DynamicResource profile.format.horizontal}" />
             </StackPanel>
             <TextBlock Grid.Row="3" Text="{DynamicResource profile.seconds}" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding TargetSeconds}" Minimum="15" Maximum="180" Increment="5" Width="160"
+            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding TargetSeconds}" Minimum="{Binding SecondsMin}" Maximum="{Binding SecondsMax}" Increment="5" Width="160"
                            HorizontalAlignment="Left" FormatString="0" />
             <TextBlock Grid.Row="4" Text="{DynamicResource profile.photo}" VerticalAlignment="Center" IsVisible="{Binding HasPhoto}" />
             <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasPhoto}">

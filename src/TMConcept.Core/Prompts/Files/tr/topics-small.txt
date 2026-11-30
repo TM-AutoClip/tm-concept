@@ -1,4 +1,5 @@
-@version=2
+@version=3
+@length_long=bölümlü uzun video: birkaç bölüme yetecek derin konular, asla tek bir bilgi değil.
 @vertical=dikey kısa video
 @horizontal=yatay video
 @none=(yok)
@@ -15,6 +16,7 @@ KURALLAR
 
 KANALIN İÇERİĞİ: «{concept}»
 BİÇİM: {format}; {seconds} sn
+UZUNLUK: {length}
 VİDEO DİLİ: {video_language}
 İÇERİK TÜRÜ:{kind}
 =====

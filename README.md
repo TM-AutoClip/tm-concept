@@ -25,7 +25,7 @@ needed) and narrates it with a **free local voice**. It runs on Windows and Linu
 
 - **Profiles = channels.** Channel name, video language (Turkish, English, German, Spanish, French, Italian, Portuguese, Dutch, Polish,
   Russian, Swedish or Indonesian; your notes may stay in your own language, the video is written in this one), vertical short or horizontal video, target length
-  (15–180 s), the channel's concept in your words, an optional channel photo (a round avatar for the closing
+  (vertical 15–180 s, horizontal up to 900 s: past 180 s a long video told in chapters), the channel's concept in your words, an optional channel photo (a round avatar for the closing
   end card), and its own models for any step (voice, images, engine…) where it should differ from the general setting. The photo
   can be added while the profile is new; it is copied when you save. Four ready profile templates fill the fields
   (history: Byzantine, Ottoman; technology: ancient, modern).
@@ -99,7 +99,8 @@ needed) and narrates it with a **free local voice**. It runs on Windows and Linu
   safety check runs before anything is executed (with scene images the code must show them); a failed check or render gets one repair
   request (a local code model gets the app's own animation instead). After the render one frame of every scene is checked: a local
   model's video that shows an empty frame or not its image is rendered again with the app's own animation; an online model's video stops
-  only when most scenes fail (no paid repair), otherwise it is kept with a warning. Videos are at most 3 minutes.
+  only when most scenes fail (no paid repair), otherwise it is kept with a warning. Vertical videos are at most 3 minutes, horizontal ones 15 minutes (a long video's scene plan is
+  written in parts of about 14 scenes).
   **When a video fails, the whole queue stops** (the error is on the page, in a notification and in red in the activity panel; start the
   queue again when it is fixed). **Night mode** (the checkbox next to **Produce in order**, off at every start, may be ticked while the
   queue runs) is for when you are not at the computer: a failed video is reported and the next one is made, 10 seconds pass between videos,
@@ -727,7 +728,8 @@ Today's lines are followed live while the page is open.
 
 ## Known limits
 
-- Videos up to 3 minutes; no long horizontal videos yet.
+- Vertical videos up to 3 minutes, horizontal ones up to 15 minutes. A long video's background music bed is built in memory (about its
+  own length of audio); a loop shorter than about 23 s starts over after 40 copies.
 - The program is not code-signed (SmartScreen warning on Windows).
 - Revideo is experimental. On Linux ARM64 an external Chromium is needed for HyperFrames and Revideo.
 - Documents: the local OCR reads Latin-script languages only; reading on the graphics card (DirectML) has not been tried on a real

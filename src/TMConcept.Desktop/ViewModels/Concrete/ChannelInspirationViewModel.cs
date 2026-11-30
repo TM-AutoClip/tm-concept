@@ -148,7 +148,20 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
     /// <summary>Vertical short videos.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Horizontal))]
+    [NotifyPropertyChangedFor(nameof(SecondsMax))]
     public partial bool Vertical { get; set; } = true;
+
+    /// <summary>The longest target length of the chosen format (release 4: a tall video three minutes, a wide one 15).</summary>
+    public int SecondsMax => _services.Frames.Of(Format).SecondsMax;
+
+    /// <summary>
+    /// The chosen format as a profile value: the one place this page maps its two radio buttons to a <see cref="VideoFormat"/> (as
+    /// <c>ProfileViewModel.Format</c> does), so the frame limit and the draft read the same value.
+    /// </summary>
+    private VideoFormat Format => Vertical ? VideoFormat.Vertical : VideoFormat.Horizontal;
+
+    /// <summary>The shortest target length.</summary>
+    public int SecondsMin => ProfileLimits.SecondsMin;
 
     /// <summary>Horizontal videos.</summary>
     public bool Horizontal
@@ -543,9 +556,9 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
             return _text["profile.invalid.language"];
         }
 
-        if (TargetSeconds is null || TargetSeconds < ProfileLimits.SecondsMin || TargetSeconds > ProfileLimits.SecondsMax)
+        if (TargetSeconds is null || TargetSeconds < ProfileLimits.SecondsMin || TargetSeconds > SecondsMax)
         {
-            return _text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, ProfileLimits.SecondsMax);
+            return _text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, SecondsMax);
         }
 
         return ConceptText.Trim().Length == 0 || ConceptText.Length > ProfileLimits.ConceptTextMax ? _text["profile.invalid.concept"] : null;

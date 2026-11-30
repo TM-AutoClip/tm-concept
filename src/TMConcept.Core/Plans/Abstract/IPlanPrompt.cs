@@ -13,15 +13,21 @@ public interface IPlanPrompt
     /// What the system text is written for with a video's <paramref name="style"/>: its motion, the tempo in effect, the drawing style's
     /// transition families, the reference video's targets; <paramref name="music"/>: each scene also gets a music hint;
     /// <paramref name="width"/>×<paramref name="height"/> (0.1.71): the video's picture, its shape and how low text may stand above the subtitles;
-    /// <paramref name="contentKind"/> (0.1.72): the profile's content kind id (empty = taken from the channel content).
+    /// <paramref name="contentKind"/> (0.1.72): the profile's content kind id (empty = taken from the channel content);
+    /// <paramref name="seconds"/> (release 4): the video's target length, the profile's (its <see cref="Lengths.IVideoLength"/>: a long video is
+    /// planned in parts and told how they hold together; 0 = not known, one call). Never the measured narration: the concept was written for
+    /// the target, so a Short whose narration runs a little long is still planned as a Short.
     /// </summary>
-    PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "");
+    PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0);
 
     /// <summary>The system text for <paramref name="context"/>: every part in its order.</summary>
     string System(PlanPromptContext context);
 
-    /// <summary>The user text: the video, its look, and every scene with its length, picture, what is on screen and its numbered sentences.</summary>
-    string User(string title, string language, IVideoSettings? style, IReadOnlyList<PlanScene> scenes);
+    /// <summary>
+    /// The user text: the video, its look, and every scene with its length, picture, what is on screen and its numbered sentences.
+    /// <paramref name="part"/> (release 4): the part of a long video these scenes are (numbered from 1 in the part); null = the whole video.
+    /// </summary>
+    string User(string title, string language, IVideoSettings? style, IReadOnlyList<PlanScene> scenes, PlanPart? part = null);
 
     /// <summary>The one repair request: the same scenes, then what did not fit.</summary>
     string Repair(string user, IReadOnlyList<string> problems);

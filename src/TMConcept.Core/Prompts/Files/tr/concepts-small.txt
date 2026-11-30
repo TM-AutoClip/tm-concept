@@ -1,4 +1,5 @@
-@version=3
+@version=4
+@length_long=uzun YouTube videosu: 4–7 bölüm; 1. bölüm = kanca + vaat; her bölüm tek bir soruyu yanıtlar ve sonrakine merak uyandıran bir ipucuyla biter; en güçlü açıklama sonda, ardından kısa özet. Bölümün ilk "ekranda"sı kısa başlığıyla başlar. Derinlik ekle, asla dolgu yok.
 @sibling=bu konunun {1} konseptinden {0}.: diğerlerinden farklı bir açı (tür seçimi sendeyse başka tür de)
 @vertical=dikey kısa video
 @horizontal=yatay video
@@ -24,6 +25,7 @@ Cevap biçimi ÖRNEĞİ (iki sahneli tek konsept; seninkinde daha çok sahne olu
 KANALIN İÇERİĞİ: «{concept}»
 BİÇİM: {format}; yaklaşık {seconds} sn ≈ {words} kelime {language} seslendirme
 EKRAN: {screen}
+UZUNLUK: {length}
 İÇERİK TÜRÜ:{kind}
 KONSEPT TÜRLERİ:{types}
 =====

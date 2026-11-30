@@ -1,4 +1,5 @@
-@version=3
+@version=4
+@length_long=a long video told in chapters: suggest topics deep enough for 4–7 chapters (a story with turns, a question with layers, a rise and fall), never a single fact or a list of trivia.
 @vertical=vertical short video
 @horizontal=horizontal video
 @none=(none)
@@ -13,6 +14,7 @@ Write the items in English. The CHANNEL CONTENT defines the channel: take the sc
 
 CHANNEL CONTENT: «{concept}»
 FORMAT: {format}; {seconds} s
+LENGTH: {length}
 VIDEO LANGUAGE: {video_language} (the topics are still written in English)
 CONTENT TYPE (what fits this channel's kind):{kind}
 =====

@@ -37,6 +37,9 @@ namespace TMConcept.Core.Concepts;
 /// without a video: may come again with another angle or type); the topic prompt gets the channel's weighted interest (themes with their
 /// share, the exploration share), the concept prompt every concept type in its fixed part, the chosen type (or the liked tellings when the
 /// model picks) and, for a topic with several concepts, each concept's place among them; every generated concept answers its type in "tur".
+/// Release 4 (report §5.2 B): the scene numbers follow the video's length (<see cref="PromptGuide.Length"/>; a long video aims at longer
+/// scenes) and the concept, edit and topic prompts get the length's <c>@length_&lt;key&gt;</c> line in their fixed part (a long video's
+/// chapters, re-hooks and pacing; a short video has none, so its prompt is the same as before).
 /// </summary>
 public static partial class ConceptPromptBuilder
 {
@@ -49,7 +52,7 @@ public static partial class ConceptPromptBuilder
         var guide = input.Guide ?? PromptGuide.None;
         var file = input.Grounding is null ? "concepts" : "concepts-documents";
         var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, file, guide.TemplateSuffix);
-        var values = Channel(input.Profile, words);
+        var values = Channel(input.Profile, words, guide.Length);
         values["kind"] = KindLines(guide);
         Types(values, input.Types ?? ConceptTypeGuide.None, input.Interest ?? ChannelInterest.Empty);
         Memory(values, input.Memory);
@@ -85,10 +88,11 @@ public static partial class ConceptPromptBuilder
     /// with facts from elsewhere (the 0.1.30 review). Every title is asked back unchanged: the answers are matched to the concepts by it
     /// (<see cref="ConceptRepairMatch"/>).
     /// </summary>
-    public static string BuildRepair(Profile profile, IReadOnlyList<ConceptRepairItem> items, DocumentGrounding? grounding)
+    public static string BuildRepair(Profile profile, IReadOnlyList<ConceptRepairItem> items, DocumentGrounding? grounding, Lengths.IVideoLength length)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(length);
         var (words, template, _) = Template(OutputLanguages.Of(profile.ContentLanguage).PromptLanguage, "concept-repair", string.Empty);
         var c = CultureInfo.InvariantCulture;
         var list = new StringBuilder();
@@ -109,7 +113,7 @@ public static partial class ConceptPromptBuilder
             ["documents"] = grounding is not null ? DocumentLines(grounding) : null,
             ["sources"] = grounding is not null ? PassageLines(grounding) : null,
         };
-        Scenes(values, profile);
+        Scenes(values, profile, length);
         return Fill(template, values);
     }
 
@@ -142,16 +146,25 @@ public static partial class ConceptPromptBuilder
         _ => string.Format(CultureInfo.InvariantCulture, words["long"], problem.Scene, problem.Have, problem.Need),
     };
 
-    /// <summary>The scene values of a prompt: the target count, the fewest accepted, seconds per scene and the most words of one scene.</summary>
-    private static void Scenes(Dictionary<string, string?> values, Profile profile)
+    /// <summary>
+    /// The scene values of a prompt for the video's <paramref name="length"/>: the target count, the fewest accepted, seconds per scene and the
+    /// most words of one scene.
+    /// </summary>
+    private static void Scenes(Dictionary<string, string?> values, Profile profile, Lengths.IVideoLength length)
     {
         var c = CultureInfo.InvariantCulture;
-        values["scenes"] = ConceptSceneCheck.Target(profile.TargetSeconds).ToString(c);
-        values["min_scenes"] = ConceptSceneCheck.Minimum(profile.TargetSeconds).ToString(c);
-        values["scene_seconds"] = SceneTargets.SecondsPerScene.ToString("0.#", c);
-        values["max_scene_seconds"] = SceneTargets.MaxSceneSeconds.ToString("0", c);
-        values["scene_words"] = ConceptSceneCheck.MaxSceneWords(profile.ContentLanguage).ToString(c);
+        values["scenes"] = ConceptSceneCheck.Target(profile.TargetSeconds, length).ToString(c);
+        values["min_scenes"] = ConceptSceneCheck.Minimum(profile.TargetSeconds, length).ToString(c);
+        values["scene_seconds"] = length.SecondsPerScene.ToString("0.#", c);
+        values["max_scene_seconds"] = length.MaxSceneSeconds.ToString("0", c);
+        values["scene_words"] = ConceptSceneCheck.MaxSceneWords(profile.ContentLanguage, length).ToString(c);
     }
+
+    /// <summary>
+    /// The length line of a prompt (release 4): the template's own words for the length (<c>@length_&lt;key&gt;</c>, e.g. a long video's
+    /// chapters), so a new length is a new line in the prompt files; none (a short video) = null, the line is left out.
+    /// </summary>
+    private static string? LengthLine(Dictionary<string, string> words, Lengths.IVideoLength length) => words.GetValueOrDefault("length_" + length.Key);
 
     /// <summary>
     /// Builds the "Find topics" prompt of the documents section (Prompts/&lt;interface lang&gt;/topics-documents.txt): the channel content and
@@ -170,6 +183,7 @@ public static partial class ConceptPromptBuilder
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["format"] = input.Profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
+            ["length"] = LengthLine(words, (input.Guide ?? PromptGuide.None).Length),
             ["subject"] = string.IsNullOrWhiteSpace(input.Subject) ? null : PromptText.Data(input.Subject, ConceptLimits.ExtraPromptMax),
             ["documents"] = DocumentLines(input.Grounding),
             ["sources"] = PassageLines(input.Grounding),
@@ -226,7 +240,7 @@ public static partial class ConceptPromptBuilder
         var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, "concept-edit", guide.TemplateSuffix);
 
         // A "{concept}" typed into the content stays as typed (Fill does not search a value again).
-        var values = Channel(input.Profile, words);
+        var values = Channel(input.Profile, words, guide.Length);
         values["kind"] = KindLines(guide);
         values["title"] = PromptText.Data(input.Title, ConceptLimits.TitleHardMax);
         values["summary"] = PromptText.Data(input.Summary, ConceptLimits.SummaryMax);
@@ -254,6 +268,7 @@ public static partial class ConceptPromptBuilder
             ["video_language"] = code == ContentLanguages.Turkish ? video.Turkish : video.English,
             ["format"] = input.Profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
+            ["length"] = LengthLine(words, guide.Length),
         };
         Memory(values, input.Memory);
         InterestLines(values, input.Interest ?? ChannelInterest.Empty);
@@ -294,8 +309,8 @@ public static partial class ConceptPromptBuilder
     private static string? Lines(IReadOnlyList<string> topics) =>
         topics.Count == 0 ? null : string.Concat(topics.Select(s => "\n- " + PromptText.Line(s, TopicLimits.TopicMax)));
 
-    /// <summary>The channel part of the concept and edit prompts (no name: see the class summary).</summary>
-    private static Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words)
+    /// <summary>The channel part of the concept and edit prompts (no name: see the class summary) for a video of <paramref name="length"/>.</summary>
+    private static Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words, Lengths.IVideoLength length)
     {
         var language = OutputLanguages.Of(profile.ContentLanguage);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -311,8 +326,9 @@ public static partial class ConceptPromptBuilder
             // 0.1.71 (report "concept-konu-istem-yatay" §4): what the on-screen lines fit, a tall or a wide frame. The words are the template's
             // own (@screen_<format>), one per format, so a new format is a new line in the prompt files; none = the line is left out.
             ["screen"] = words.GetValueOrDefault("screen_" + profile.Format),
+            ["length"] = LengthLine(words, length),
         };
-        Scenes(values, profile);
+        Scenes(values, profile, length);
         return values;
     }
 

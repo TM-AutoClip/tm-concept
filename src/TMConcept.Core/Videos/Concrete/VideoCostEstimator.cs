@@ -32,8 +32,12 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
     /// <summary>Fewest output tokens of a video code answer (a short HyperFrames scene file).</summary>
     public const long CodeOutputMin = 3_000;
 
-    /// <summary>Output tokens of the image prompt answer per scene.</summary>
-    public const long PromptTokensPerScene = 120;
+    /// <summary>
+    /// Output tokens of the image prompt answer per scene, as measured (review of release 4: a 4 000-token answer ran out after about 25 prompts,
+    /// so about 160 each; 120 was counted before). The estimate's low end is half of it, its high end the call's whole budget
+    /// (<see cref="Images.ImagePromptBuilder.OutputTokens"/>).
+    /// </summary>
+    public const long PromptTokensPerScene = 160;
 
     /// <inheritdoc />
     public CostEstimate Estimate(IReadOnlyList<Concept> concepts, Profile profile, IVideoEngine? engine, CatalogModel? code, CatalogModel? image,

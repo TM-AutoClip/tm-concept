@@ -4,7 +4,9 @@ namespace TMConcept.Core.Channels;
 
 /// <summary>
 /// The numbers of a draft profile from a channel's videos ("Kanaldan esinlen", 0.1.53): the target length is the median of the listed lengths,
-/// rounded to 5 seconds and kept within <see cref="ProfileLimits.SecondsMin"/>–<see cref="ProfileLimits.SecondsMax"/>; the format is the shape
+/// rounded to 5 seconds and kept within <see cref="ProfileLimits.SecondsMin"/> and the longest length of the draft's frame
+/// (<see cref="Frames.IFrameShape.SecondsMax"/>: review of release 4 — a channel of long videos whose format is not known or mostly vertical
+/// gets the vertical draft the window shows, so its length stays a Short's, never a vertical 600 s the profile check refuses); the format is the shape
 /// most of its videos have (taller than wide, a <c>/shorts/</c> address or a TikTok / Instagram video = vertical; wider than tall = horizontal);
 /// the language is <see cref="ChannelLanguageGuess"/> of its titles. Each is null when the videos do not tell. Pure.
 /// </summary>
@@ -12,15 +14,24 @@ public static class ChannelDraftBuilder
 {
     private static readonly string[] VerticalHosts = ["tiktok.com", "instagram.com"];
 
-    /// <summary>The facts of <paramref name="listing"/>.</summary>
-    public static ChannelFacts Facts(ChannelListing listing)
+    /// <summary>
+    /// The facts of <paramref name="listing"/>; the target length is kept within the limit of the format's frame from <paramref name="frames"/>
+    /// (vertical when the format is not known, as the window then drafts a vertical profile).
+    /// </summary>
+    public static ChannelFacts Facts(ChannelListing listing, Frames.IFrameShapeCatalog frames)
     {
         ArgumentNullException.ThrowIfNull(listing);
-        return new ChannelFacts(TargetSeconds(listing.Videos), Format(listing.Videos), ChannelLanguageGuess.Guess(listing.Videos.Select(v => v.Title)));
+        ArgumentNullException.ThrowIfNull(frames);
+        var format = Format(listing.Videos);
+        var limit = frames.Of(format ?? VideoFormat.Vertical).SecondsMax;
+        return new ChannelFacts(TargetSeconds(listing.Videos, limit), format, ChannelLanguageGuess.Guess(listing.Videos.Select(v => v.Title)));
     }
 
-    /// <summary>The target length of <paramref name="videos"/> (seconds), or null when no length is listed.</summary>
-    public static int? TargetSeconds(IReadOnlyList<ChannelVideo> videos)
+    /// <summary>
+    /// The target length of <paramref name="videos"/> (seconds), at most <paramref name="secondsMax"/> (the frame's limit), or null when no
+    /// length is listed.
+    /// </summary>
+    public static int? TargetSeconds(IReadOnlyList<ChannelVideo> videos, int secondsMax)
     {
         ArgumentNullException.ThrowIfNull(videos);
         var lengths = videos.Where(v => !v.Live && v.Seconds is > 0).Select(v => v.Seconds!.Value).ToList();
@@ -31,7 +42,7 @@ public static class ChannelDraftBuilder
 
         var median = TempoProfileMerger.Median(lengths);
         var rounded = (int)(Math.Round(median / 5, MidpointRounding.AwayFromZero) * 5);
-        return Math.Clamp(rounded, ProfileLimits.SecondsMin, ProfileLimits.SecondsMax);
+        return Math.Clamp(rounded, ProfileLimits.SecondsMin, Math.Max(ProfileLimits.SecondsMin, secondsMax));
     }
 
     /// <summary>The format most of <paramref name="videos"/> have, or null when none tells (a tie is null too).</summary>

@@ -24,7 +24,7 @@ public sealed class QualityVideoStep(QualityStep quality) : IVideoStep
         var rendered = run.Rendered ?? throw new InvalidOperationException("The quality check runs after the render.");
         var context = run.Context ?? throw new InvalidOperationException("The quality check runs after the timing.");
         rendered = await quality.AfterRenderAsync(new RenderQualityJob(run.Reviewer, job.CodeModel, run.Engine, job.Options, rendered, run.Work, context.Spans,
-            context.ImagePrompts, run.Steps, run.Id, run.Report, context.ContentKind), cancellationToken).ConfigureAwait(false);
+            context.ImagePrompts, run.Steps, run.Id, run.Report, context.ContentKind, context.TargetSeconds), cancellationToken).ConfigureAwait(false);
         run.Rendered = rendered;
         run.Music = rendered.Music ?? run.Music;
         run.Warnings.AddRange(rendered.Warnings());

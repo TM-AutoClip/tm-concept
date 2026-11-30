@@ -1,4 +1,5 @@
-@version=2
+@version=3
+@length_long=a long-form YouTube video, not a short: tell it in 4–7 chapters of similar weight. Chapter 1 opens with the hook and a clear promise of what the viewer will get, then the context; every chapter answers one question of its own, builds to a small turn or surprise and ends with a bridge (an open question or a teaser) into the next, so the viewer stays; keep the strongest reveal for the last chapter, then close with a short recap and a final thought. The first scene of every chapter is its title card: its [on screen: …] line starts with the chapter's short title (e.g. "Chapter 2: The Siege — …"). Vary the pace: a few quick scenes, then a calmer explaining one; never the same scene pattern for long. Never pad to reach the length: more depth (causes, consequences, one telling detail or example per chapter), not more words.
 @vertical=vertical short video
 @horizontal=horizontal video
 @screen_Vertical=the frame is tall (9:16): give every [on screen: …] line one main subject, centred, with things stacked top to bottom (a single figure, a tall building, a map region running north-south); no wide panoramas or side-by-side rows.
@@ -22,6 +23,7 @@ RULES
 CHANNEL CONTENT: «{concept}»
 FORMAT: {format}; target length {seconds} s ≈ {words} words of narration in {language}
 SCREEN: {screen}
+LENGTH: {length}
 CONTENT TYPE (what fits this channel's kind):{kind}
 =====
 CURRENT CONCEPT

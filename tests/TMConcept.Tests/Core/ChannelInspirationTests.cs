@@ -128,13 +128,14 @@ public sealed class ChannelInspirationTests
     public void TheTargetLengthFormatAndLanguageComeFromTheListing()
     {
         var listing = ChannelListingReader.Read(VideosTab, ChannelLimits.ListCount);
-        var facts = ChannelDraftBuilder.Facts(listing);
+        var facts = ChannelDraftBuilder.Facts(listing, Styled.Frames);
         facts.TargetSeconds.ShouldBe(95, "the median of 612, 58 and 95.5 (the live one left out), rounded to 5");
         facts.Language.ShouldBe(ContentLanguages.Turkish);
 
-        ChannelDraftBuilder.TargetSeconds([Video("a", 3), Video("b", 4)]).ShouldBe(ProfileLimits.SecondsMin, "within the profile's limits");
-        ChannelDraftBuilder.TargetSeconds([Video("a", 3000)]).ShouldBe(ProfileLimits.SecondsMax);
-        ChannelDraftBuilder.TargetSeconds([Video("a", null)]).ShouldBeNull();
+        ChannelDraftBuilder.TargetSeconds([Video("a", 3), Video("b", 4)], ProfileLimits.SecondsMax).ShouldBe(ProfileLimits.SecondsMin, "within the profile's limits");
+        ChannelDraftBuilder.TargetSeconds([Video("a", 3000)], ProfileLimits.SecondsMax).ShouldBe(ProfileLimits.SecondsMax);
+        ChannelDraftBuilder.TargetSeconds([Video("a", 3000)], 180).ShouldBe(180, "within the frame's limit");
+        ChannelDraftBuilder.TargetSeconds([Video("a", null)], ProfileLimits.SecondsMax).ShouldBeNull();
 
         ChannelDraftBuilder.Format([Video("a", 30, url: "https://www.youtube.com/shorts/x"), Video("b", 30, width: 1080, height: 1920), Video("c", 300, width: 1920, height: 1080)])
             .ShouldBe(VideoFormat.Vertical);
@@ -148,6 +149,25 @@ public sealed class ChannelInspirationTests
         ChannelLanguageGuess.Guess(["Wie die Mauern fielen", "Warum war das Reich so reich und mächtig", "Der Turm und die Stadt"]).ShouldBe(ContentLanguages.German);
         ChannelLanguageGuess.Guess(["Konstantinopolis", "Bizans 1453"]).ShouldBeNull("unsure: the user chooses");
         ChannelLanguageGuess.Guess([]).ShouldBeNull();
+    }
+
+    [Fact]
+    public void ALongChannelOfUnknownFormatGetsAValidVerticalDraft()
+    {
+        // Review of release 4: the window drafts a vertical profile when the format is not known, so the length keeps to the vertical frame.
+        ChannelListing Of(params ChannelVideo[] videos) => new("Long talks", string.Empty, null, videos, []);
+
+        var unknown = ChannelDraftBuilder.Facts(Of(Video("a", 600), Video("b", 610), Video("c", 590)), Styled.Frames);
+        unknown.Format.ShouldBeNull();
+        unknown.TargetSeconds.ShouldBe(Styled.Frames.Of(VideoFormat.Vertical).SecondsMax, "a vertical draft of 600 s would fail the profile check");
+
+        var wide = ChannelDraftBuilder.Facts(Of(Video("a", 600, width: 1920, height: 1080), Video("b", 600, width: 1920, height: 1080)), Styled.Frames);
+        wide.Format.ShouldBe(VideoFormat.Horizontal);
+        wide.TargetSeconds.ShouldBe(600, "a wide channel keeps its long videos");
+
+        var tall = ChannelDraftBuilder.Facts(Of(Video("a", 300, url: "https://www.youtube.com/shorts/a"), Video("b", 300, url: "https://www.youtube.com/shorts/b")),
+            Styled.Frames);
+        tall.TargetSeconds.ShouldBe(180);
     }
 
     [Fact]
@@ -204,7 +224,8 @@ public sealed class ChannelInspirationTests
         var reader = new FakeReader();
         var measurer = new ReferenceMeasurer(paths, reader, new FakeAudio(), downloader, TimeProvider.System, NullLogger<ReferenceMeasurer>.Instance);
         var lister = new FakeLister();
-        var inspirer = new ChannelInspirer(paths, lister, measurer, new FakePhotos(), TimeProvider.System, NullLogger<ChannelInspirer>.Instance);
+        var inspirer = new ChannelInspirer(paths, lister, measurer, new FakePhotos(), TimeProvider.System, Styled.Frames,
+            NullLogger<ChannelInspirer>.Instance);
         var references = Path.Combine(paths.WorkDirectory, ReferenceLimits.Folder);
         var channels = Path.Combine(paths.WorkDirectory, ChannelLimits.Folder);
 
@@ -312,7 +333,7 @@ public sealed class ChannelInspirationTests
     internal static ChannelInspiration Inspiration()
     {
         var listing = ChannelListingReader.Read(VideosTab, ChannelLimits.ListCount);
-        return new ChannelInspiration(listing, ChannelDraftBuilder.Facts(listing), Profile(4, 0.4, CameraDirection.Left, 110, ["#444444"]), 2, 0, null, string.Empty);
+        return new ChannelInspiration(listing, ChannelDraftBuilder.Facts(listing, Styled.Frames), Profile(4, 0.4, CameraDirection.Left, 110, ["#444444"]), 2, 0, null, string.Empty);
     }
 
     internal static ResolvedModel Model() => new(new CatalogModel

@@ -28,6 +28,12 @@ public sealed record PlanContext(IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans
     /// <summary>The profile's content kind id (0.1.72; empty = taken from the channel content): the plan prompt's kind part.</summary>
     public string ContentKind { get; init; } = string.Empty;
 
+    /// <summary>
+    /// The profile's target length in seconds (review of release 4): the plan's length comes from it like the concept's, never from the
+    /// measured narration; 0 = not known.
+    /// </summary>
+    public int TargetSeconds { get; init; }
+
     /// <summary>Nothing known: the captions' sentences, the scenes' own lines, no image points model.</summary>
     public PlanContext()
         : this([], [], null)

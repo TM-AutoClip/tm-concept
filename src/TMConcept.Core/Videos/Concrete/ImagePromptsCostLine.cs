@@ -4,8 +4,9 @@ using TMConcept.Core.Images;
 namespace TMConcept.Core.Videos;
 
 /// <summary>
-/// The scene image prompts, written by the video code model when an image model is chosen: from half to the whole of
-/// <see cref="VideoCostEstimator.PromptTokensPerScene"/> output tokens per scene. 0.1.72: the prompt is counted with its context (narration
+/// The scene image prompts, written by the video code model when an image model is chosen: from half of
+/// <see cref="VideoCostEstimator.PromptTokensPerScene"/> output tokens per scene to the call's whole budget
+/// (<see cref="ImagePromptBuilder.OutputTokens"/>, review of release 4: the call asks for up to 250 tokens a scene, the estimate counted 120). 0.1.72: the prompt is counted with its context (narration
 /// sentences, channel content, kind, palette; <see cref="IImagePromptContext"/>), as the image step sends it.
 /// </summary>
 public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameShapeCatalog frames, IImagePromptContext context) : IVideoCostLine
@@ -28,6 +29,6 @@ public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameSha
             QualityRules.Reviews(input.Style), frames.Of(input.Profile.Format).ImageLine, context.For(input.Profile, scenes, input.Style, music: false)),
             input.Profile.ContentLanguage);
         return costs.EstimateChat(input.Code, prompt, 0, VideoCostEstimator.PromptTokensPerScene * scenes.Count / 2,
-            VideoCostEstimator.PromptTokensPerScene * scenes.Count);
+            ImagePromptBuilder.OutputTokens(scenes.Count));
     }
 }

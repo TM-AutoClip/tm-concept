@@ -100,6 +100,11 @@ public static class DesktopServices
         services.AddSingleton<Core.Frames.IFrameShape, Core.Frames.LandscapeFrame>();
         services.AddSingleton<Core.Frames.IFrameShapeCatalog, Core.Frames.FrameShapeCatalog>();
 
+        // Release 4: the video lengths (a short video as before, a long horizontal one in chapters); a new length is a new class here.
+        services.AddSingleton<Core.Lengths.IVideoLength, Core.Lengths.ShortVideo>();
+        services.AddSingleton<Core.Lengths.IVideoLength, Core.Lengths.LongVideo>();
+        services.AddSingleton<Core.Lengths.IVideoLengthCatalog, Core.Lengths.VideoLengthCatalog>();
+
         // 0.1.72 (report "concept-konu-istem-yatay" §4): the content kinds (a new kind is a new class and its fragment files here), the prompt
         // modes chosen by model family (a new family is a new rule here) and the one provider every prompt asks.
         services.AddSingleton<Core.ContentKinds.IContentKind, Core.ContentKinds.InferredContentKind>();
@@ -174,6 +179,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Plans.IPlanReader, Core.Plans.PlanReader>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanBasicsSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanFrameSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanLengthSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanKindSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMotionSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanPaceSection>();
@@ -298,7 +304,9 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.IScenePlanUpdater, Core.Videos.ScenePlanUpdater>();
         services.AddSingleton<Core.Videos.SceneFixer>();
         services.AddSingleton<Core.Videos.IVideoCodeCost, Core.Videos.VideoCodeCost>();
+        services.AddSingleton<Core.Videos.IPlanPartsCost, Core.Videos.PlanPartsCost>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.CodeCallCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.PlanPartsCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.PlanNotesCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.ImagePromptsCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.SceneImagesCostLine>();
@@ -722,7 +730,8 @@ public static class DesktopServices
         services.AddSingleton<Core.Channels.IChannelTemplateCreator, Core.Channels.ChannelTemplateCreator>();
         services.AddTransient(s => new ChannelInspirationServices(s.GetRequiredService<Core.Channels.IChannelInspirer>(),
             s.GetRequiredService<Core.Channels.IChannelStyleWriter>(), s.GetRequiredService<Core.Channels.IChannelTemplateCreator>(),
-            () => EnsureChannelToolsAsync(s), token => ChannelModelAsync(s, token), s.GetRequiredService<IActivityLog>(), s.GetRequiredService<TimeProvider>()));
+            () => EnsureChannelToolsAsync(s), token => ChannelModelAsync(s, token), s.GetRequiredService<IActivityLog>(), s.GetRequiredService<TimeProvider>(),
+            s.GetRequiredService<Core.Frames.IFrameShapeCatalog>()));
         services.AddTransient<ChannelInspirationViewModel>();
         services.AddSingleton<Func<ChannelInspirationViewModel>>(s => () => s.GetRequiredService<ChannelInspirationViewModel>());
         services.AddSingleton<Dialogs.IChannelInspirationDialog, Dialogs.ChannelInspirationDialog>();

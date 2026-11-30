@@ -27,6 +27,12 @@ public static partial class ImagePromptBuilder
     /// <summary>Longest prompt kept.</summary>
     public const int PromptMax = 400;
 
+    /// <summary>
+    /// Output tokens of the prompts call (thinking included) for <paramref name="scenes"/> scenes: 4 000 as before up to 16 scenes, then
+    /// 250 per scene (release 4: a 15-minute video has about 50 scenes, and 4 000 tokens cut its answer after about 25 prompts).
+    /// </summary>
+    public static int OutputTokens(int scenes) => Math.Max(4000, scenes * 250);
+
     /// <summary>System text.</summary>
     public const string System = """
         You write prompts for an image model. For every scene you get a short description of what is on screen; write one English prompt

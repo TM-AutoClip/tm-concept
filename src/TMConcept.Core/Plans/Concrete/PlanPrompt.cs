@@ -15,24 +15,26 @@ namespace TMConcept.Core.Plans;
 /// also lists the drawing style's known pitfalls (F12); since 28 Nov 2026 a storytelling style also tells how the scenes are adapted to it
 /// (<see cref="DrawStyleDefinition.SceneGuidance"/>: the stick-figure narrator acts every line out), as concepts are written for no style.
 /// No call is added. A DI service since S6 of the code layout report (B20): the system text is made of parts from DI
-/// (<see cref="IPlanPromptSection"/>, joined by their order), the tempo and the motion are their profiles.
+/// (<see cref="IPlanPromptSection"/>, joined by their order), the tempo and the motion are their profiles. Release 4: a long video
+/// (<see cref="Lengths.IVideoLength"/>) is planned in parts (<see cref="PlanParts"/>); each part's user text says which part of the film it is.
 /// </summary>
 public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoCatalog tempos, IMotionCatalog motions,
-    References.IReferenceTempoMapper references, ILookResolver looks, Frames.IFrameShapeCatalog frames, PromptStyles.IPromptGuidance guidance) : IPlanPrompt
+    References.IReferenceTempoMapper references, ILookResolver looks, Frames.IFrameShapeCatalog frames, PromptStyles.IPromptGuidance guidance,
+    Lengths.IVideoLengthCatalog lengths) : IPlanPrompt
 {
     /// <summary>
     /// The version of the plan prompt, kept with every video made with the drawer (6: the look's scene guidance; 7, 0.1.71: the frame's size
     /// and shape, the subtitles' bottom of that frame, historical states with pins and paths instead of today's countries; 8, 0.1.72: the
-    /// content kind's part, the maps of the past moved into it).
+    /// content kind's part, the maps of the past moved into it; 9, release 4: a long video's length line and its plan parts).
     /// </summary>
-    public const string Version = "8";
+    public const string Version = "9";
 
     private readonly IReadOnlyList<IPlanPromptSection> _sections = sections.OrderBy(s => s.Order).ToList();
 
     /// <inheritdoc />
-    public PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "") =>
+    public PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0) =>
         new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, music, references.Target(style), frames.Frame(width, height),
-            guidance.KindLines(contentKind, ContentKinds.PromptPart.Plan));
+            guidance.KindLines(contentKind, ContentKinds.PromptPart.Plan), seconds > 0 ? lengths.Of((int)Math.Round(seconds)) : null, seconds);
 
     /// <inheritdoc />
     public string System(PlanPromptContext context)
@@ -48,13 +50,21 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
     }
 
     /// <inheritdoc />
-    public string User(string title, string language, IVideoSettings? style, IReadOnlyList<PlanScene> scenes)
+    public string User(string title, string language, IVideoSettings? style, IReadOnlyList<PlanScene> scenes, PlanPart? part = null)
     {
         ArgumentNullException.ThrowIfNull(scenes);
         var c = CultureInfo.InvariantCulture;
         var video = Profiles.OutputLanguages.Of(language);
         var text = new StringBuilder();
         text.Append(c, $"Video: «{Clean(title, 200)}», {scenes.Count} scenes, language {video.English} ({video.Code}): every label and text in {video.English}.\n");
+        if (part is { Parts: > 1 })
+        {
+            // Release 4: one call per part of a long video; the part's scenes are numbered from 1, so the answer and its checks stay the same.
+            text.Append(c, $"Part {part.Number} of {part.Parts}: these are scenes {part.First}-{part.Last} of the film's {part.Total}, numbered 1-{part.Count} here. ")
+                .Append(part.Number == 1 ? "The film opens here" : "The film began before this part (no opening title)")
+                .Append(part.Number == part.Parts ? " and ends with this part.\n" : " and goes on after it (no closing scene).\n");
+        }
+
         var look = looks.Effective(style);
         text.Append("Look: ").Append(Look(look)).Append('\n');
         if (look.SceneGuidance is { Length: > 0 } guidance)

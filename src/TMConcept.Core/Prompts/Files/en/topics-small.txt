@@ -1,4 +1,5 @@
-@version=2
+@version=3
+@length_long=long video in chapters: topics deep enough for several chapters, never a single fact.
 @vertical=vertical short video
 @horizontal=horizontal video
 @none=(none)
@@ -15,6 +16,7 @@ EXAMPLE: {"scope": "Little-known stories of …", "topics": ["…", "…"]}
 
 CHANNEL CONTENT: «{concept}»
 FORMAT: {format}; {seconds} s
+LENGTH: {length}
 VIDEO LANGUAGE: {video_language}
 CONTENT TYPE:{kind}
 =====

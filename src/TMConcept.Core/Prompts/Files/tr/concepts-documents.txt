@@ -1,4 +1,5 @@
-@version=8
+@version=9
+@length_long=kısa değil, uzun bir YouTube videosu: 4–7 bölümde, bölümlerin ağırlığı birbirine yakın anlat. 1. bölüm kancayla ve izleyiciye ne kazandıracağının açık bir vaadiyle açılır, sonra bağlamı verir; her bölüm kendi sorusunu yanıtlar, küçük bir dönüm ya da sürprize varır ve bir sonrakine köprüyle (açık bir soru ya da merak uyandıran bir ipucu) biter, izleyici kalsın; en güçlü açıklamayı son bölüme sakla, sonra kısa bir özet ve son bir düşünceyle kapat. Her bölümün ilk sahnesi başlık kartıdır: "ekranda" bölümün kısa başlığıyla başlar (ör. "Bölüm 2: Kuşatma — …"). Tempoyu değiştir: birkaç hızlı sahneden sonra daha sakin, açıklayan bir sahne; aynı sahne kalıbı uzun sürmesin. Süreyi doldurmak için asla şişirme: daha çok söz değil, daha çok derinlik (nedenler, sonuçlar, her bölümde çarpıcı bir ayrıntı ya da örnek).
 @sibling=bu konunun {1} konseptinden {0}.: diğer konseptlerinden açıkça farklı bir açı (tür seçimi sendeyse başka bir tür de)
 @vertical=dikey kısa video
 @horizontal=yatay video
@@ -23,6 +24,7 @@ KURALLAR
 KANALIN İÇERİĞİ: «{concept}»
 BİÇİM: {format}; hedef süre {seconds} sn ≈ {words} kelime {language} seslendirme
 EKRAN: {screen}
+UZUNLUK: {length}
 İÇERİK TÜRÜ (bu kanalın türüne uyanlar):{kind}
 KONSEPT TÜRLERİ (kimlik: video nasıl anlatılır):{types}
 =====

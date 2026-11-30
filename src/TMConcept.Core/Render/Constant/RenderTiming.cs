@@ -9,6 +9,6 @@ public static class RenderTiming
     /// <summary>Shortest scene.</summary>
     public const int SceneMinMs = 1000;
 
-    /// <summary>Longest video of the first version (three minutes).</summary>
-    public const int VideoMaxMs = 180_000;
+    /// <summary>Longest video (15 minutes, a long horizontal one; release 4).</summary>
+    public const int VideoMaxMs = Profiles.ProfileLimits.SecondsMax * 1000;
 }

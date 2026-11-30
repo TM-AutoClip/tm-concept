@@ -4,8 +4,8 @@ using TMConcept.Core.Profiles;
 
 namespace TMConcept.Core.PromptStyles;
 
-/// <summary>The content kind and the prompt mode of a prompt from DI (0.1.72).</summary>
-public sealed class PromptGuidance(IContentKindCatalog kinds, IPromptStyleSelector styles) : IPromptGuidance
+/// <summary>The content kind, the prompt mode (0.1.72) and the video's length (release 4) of a prompt from DI.</summary>
+public sealed class PromptGuidance(IContentKindCatalog kinds, IPromptStyleSelector styles, Lengths.IVideoLengthCatalog lengths) : IPromptGuidance
 {
     /// <inheritdoc />
     public PromptGuide For(Profile profile, CatalogModel? model, PromptPart part, string language)
@@ -13,7 +13,8 @@ public sealed class PromptGuidance(IContentKindCatalog kinds, IPromptStyleSelect
         ArgumentNullException.ThrowIfNull(profile);
         var kind = kinds.Of(profile.ContentKind);
         var style = styles.For(model);
-        return new PromptGuide(kind.LabelKey, kind.Fragment(part, language), style.Key, style.TemplateSuffix, style.MaxConceptsPerCall);
+        return new PromptGuide(kind.LabelKey, kind.Fragment(part, language), style.Key, style.TemplateSuffix, lengths.Of(profile.TargetSeconds),
+            style.MaxConceptsPerCall);
     }
 
     /// <inheritdoc />

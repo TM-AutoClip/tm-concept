@@ -18,7 +18,7 @@ namespace TMConcept.Core.Scenes;
 /// not a problem, so the text can still be saved). The first scene has no transition. The script (with its placeholders) is cut where its
 /// spoken text reaches <see cref="SceneLimits.MaxNarration"/>, like the narration, so voice and subtitles say the same.
 /// </summary>
-public sealed partial class SceneFormat : ISceneFormat
+public sealed partial class SceneFormat(Lengths.IVideoLengthCatalog lengths) : ISceneFormat
 {
     /// <inheritdoc />
     public bool IsSceneLine(string? line)
@@ -109,10 +109,11 @@ public sealed partial class SceneFormat : ISceneFormat
     {
         var scenes = Split(content).Scenes;
         var problems = new List<SceneProblem>();
-        var minimum = ConceptSceneCheck.Minimum(seconds);
+        var length = lengths.Of(seconds);
+        var minimum = ConceptSceneCheck.Minimum(seconds, length);
         if (scenes.Count < minimum)
         {
-            problems.Add(new SceneProblem(SceneProblemKind.TooFew, 0, scenes.Count, minimum, ConceptSceneCheck.Target(seconds)));
+            problems.Add(new SceneProblem(SceneProblemKind.TooFew, 0, scenes.Count, minimum, ConceptSceneCheck.Target(seconds, length)));
         }
 
         var rate = OutputLanguages.Of(language).WordsPerSecond;
@@ -124,9 +125,9 @@ public sealed partial class SceneFormat : ISceneFormat
             }
 
             var spoken = scene.Narration.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length / rate;
-            if (spoken > SceneTargets.MaxSceneSeconds)
+            if (spoken > length.MaxSceneSeconds)
             {
-                problems.Add(new SceneProblem(SceneProblemKind.LongNarration, scene.Number, (int)Math.Round(spoken), (int)SceneTargets.MaxSceneSeconds));
+                problems.Add(new SceneProblem(SceneProblemKind.LongNarration, scene.Number, (int)Math.Round(spoken), (int)length.MaxSceneSeconds));
             }
         }
 

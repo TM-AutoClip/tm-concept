@@ -189,7 +189,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
                 .ConfigureAwait(false);
             // Review of 0.1.72: a new version drawn by the app gets the profile's content kind in its plan prompt like the first one.
             var rendered = await assembler.CodeAndRenderAsync(job.Engine, job.CodeModel, options, input, work, id, steps, cancellationToken,
-                new PlanContext { ContentKind = job.Profile.ContentKind })
+                new PlanContext { ContentKind = job.Profile.ContentKind, TargetSeconds = job.Profile.TargetSeconds })
                 .ConfigureAwait(false);
             var warnings = source.Record.Warnings.Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Where(w => w != VideoWarnings.NoThumbnail && !RenderOutcome.Codes.Contains(w) && !VideoWarnings.Motion.Contains(w)

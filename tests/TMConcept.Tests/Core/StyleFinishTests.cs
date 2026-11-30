@@ -54,7 +54,7 @@ public sealed class StyleFinishTests
 
         Styled.PlanPrompt.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Auto), Scenes).ShouldNotContain("Known pitfalls");
         Styled.PlanPrompt.User("Silk Road", "en", null, Scenes).ShouldNotContain("Known pitfalls");
-        PlanPrompt.Version.ShouldBe("8", "3: transitions and eases; 4: the style's pitfalls; 5: a reference video's targets and emphasis moments; 6: the look's scene guidance; 7: the frame, historical maps; 8: the content kind's part");
+        PlanPrompt.Version.ShouldBe("9", "3: transitions and eases; 4: the style's pitfalls; 5: a reference video's targets and emphasis moments; 6: the look's scene guidance; 7: the frame, historical maps; 8: the content kind's part; 9: a long video's length line and plan parts");
     }
 
     [Fact]

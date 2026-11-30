@@ -7,6 +7,9 @@ public sealed class LandscapeFrame : FrameShapeBase
     public override Profiles.VideoFormat Format => Profiles.VideoFormat.Horizontal;
 
     /// <inheritdoc />
+    public override int SecondsMax => Profiles.ProfileLimits.SecondsMax;
+
+    /// <inheritdoc />
     protected override string Words => "a wide 16:9 landscape frame";
 
     /// <inheritdoc />

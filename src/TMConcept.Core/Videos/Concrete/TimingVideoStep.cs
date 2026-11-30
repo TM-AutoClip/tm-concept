@@ -43,6 +43,7 @@ public sealed class TimingVideoStep(VideoAssembler assembler, Styles.IStyleResol
             Music = planChooses ? run.Music : null,
             Clips = run.Clips,
             ContentKind = profile.ContentKind,
+            TargetSeconds = profile.TargetSeconds,
         };
         run.Steps.Finish(VideoStepKind.Timing);
     }

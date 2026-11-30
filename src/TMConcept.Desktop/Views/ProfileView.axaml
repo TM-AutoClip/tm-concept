@@ -56,8 +56,12 @@
           <RadioButton GroupName="format" IsChecked="{Binding Vertical}" Content="{DynamicResource profile.format.vertical}" />
           <RadioButton GroupName="format" IsChecked="{Binding Horizontal}" Content="{DynamicResource profile.format.horizontal}" />
         </StackPanel>
-        <TextBlock Grid.Row="3" Text="{DynamicResource profile.seconds}" VerticalAlignment="Center" />
-        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding TargetSeconds}" Minimum="15" Maximum="180" Increment="5" Width="160"
+        <!-- Release 4: the longest length follows the format (vertical 180 s, horizontal 900 s); past 180 s a horizontal video is a long one. -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="{DynamicResource profile.seconds}" VerticalAlignment="Center" />
+          <views:HelpTip Text="{DynamicResource profile.seconds.hint}" />
+        </StackPanel>
+        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding TargetSeconds}" Minimum="{Binding SecondsMin}" Maximum="{Binding SecondsMax}" Increment="5" Width="160"
                        HorizontalAlignment="Left" FormatString="0" />
         <!-- 0.1.72: the content kind (History, Science…) tunes every prompt; "From the channel content" lets the model take it from the text. -->
         <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Center">

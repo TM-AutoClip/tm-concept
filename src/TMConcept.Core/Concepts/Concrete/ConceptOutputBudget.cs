@@ -7,7 +7,8 @@ namespace TMConcept.Core.Concepts;
 /// <see cref="Ceiling"/>, whatever the count (0.1.7 gave a batch only 8 000 tokens for thinking plus its visible text × 1.25; Sonnet 5.5 at
 /// effort high thought past that and cut five concepts after the second, 8 Nov 2026). The call streams and only what is produced is paid
 /// for, so a high limit is not a reserve, only a roof. <see cref="TokensPerConcept"/> (from the profile's target length and language: a
-/// 180 s Turkish script is about 2.5× a 75 s one) and <see cref="ThinkingShare"/> feed the estimate.
+/// 180 s Turkish script is about 2.5× a 75 s one; release 4: a 15-minute one about 5× a 180 s one, so its batches get smaller by themselves)
+/// and <see cref="ThinkingShare"/> feed the estimate.
 /// </summary>
 public static class ConceptOutputBudget
 {

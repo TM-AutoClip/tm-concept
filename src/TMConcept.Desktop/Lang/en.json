@@ -129,6 +129,7 @@
   "profile.invalid.name": "Write a channel name (at most 80 characters).",
   "profile.invalid.language": "Choose the content language.",
   "profile.invalid.seconds": "The target length must be between {0} and {1} seconds.",
+  "profile.seconds.hint": "Vertical: at most 180 s (a Short). Horizontal: up to 900 s (15 min). A horizontal video over 180 s is a long video: it is told in chapters, a scene is a little longer (about 18 s, so 15 minutes are about 50 pictures) and its scene plan is written in parts. Rendering a long video takes several times longer and needs more disk space.",
   "profile.invalid.concept": "Write the channel content (at most 6000 characters).",
   "settings.keys": "Keys",
   "keys.add": "Add an API key",

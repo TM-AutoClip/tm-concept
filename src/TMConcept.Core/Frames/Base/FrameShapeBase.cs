@@ -14,6 +14,9 @@ public abstract class FrameShapeBase : IFrameShape
     /// <inheritdoc />
     public abstract Profiles.VideoFormat Format { get; }
 
+    /// <inheritdoc />
+    public abstract int SecondsMax { get; }
+
     /// <summary>How the shape is named in the prompts ("a tall 9:16 portrait frame").</summary>
     protected abstract string Words { get; }
 

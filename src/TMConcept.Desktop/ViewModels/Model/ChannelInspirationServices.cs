@@ -12,6 +12,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// <param name="ModelAsync">The chosen text model, or null.</param>
 /// <param name="Activity">The activity panel.</param>
 /// <param name="Clock">The clock.</param>
+/// <param name="Frames">The picture shapes: the longest target length of the chosen format (release 4).</param>
 public sealed record ChannelInspirationServices(Core.Channels.IChannelInspirer Inspirer, Core.Channels.IChannelStyleWriter Writer,
     Core.Channels.IChannelTemplateCreator Templates, Func<Task<bool>> EnsureAsync, Func<CancellationToken, Task<Core.Models.ResolvedModel?>> ModelAsync,
-    Core.Activity.IActivityLog Activity, TimeProvider Clock);
+    Core.Activity.IActivityLog Activity, TimeProvider Clock, Core.Frames.IFrameShapeCatalog Frames);
