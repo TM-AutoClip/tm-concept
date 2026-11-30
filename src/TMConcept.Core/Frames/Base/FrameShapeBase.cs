@@ -1,0 +1,48 @@
+using System.Globalization;
+
+namespace TMConcept.Core.Frames;
+
+/// <summary>
+/// The common part of the picture shapes: the lines start with the size and the shape's words, then the shape's own layout advice; the code
+/// line adds the subtitles' bottom share of this very size (in a wide video two subtitle lines take more of the height than in a tall one).
+/// </summary>
+public abstract class FrameShapeBase : IFrameShape
+{
+    /// <summary>Numbers in the prompts are written the same in every culture.</summary>
+    protected static CultureInfo C => CultureInfo.InvariantCulture;
+
+    /// <inheritdoc />
+    public abstract Profiles.VideoFormat Format { get; }
+
+    /// <summary>How the shape is named in the prompts ("a tall 9:16 portrait frame").</summary>
+    protected abstract string Words { get; }
+
+    /// <summary>How a plan uses this frame (boxes, maps, timelines).</summary>
+    protected abstract string PlanLayout { get; }
+
+    /// <summary>How the video code lays scenes out in this frame.</summary>
+    protected abstract string CodeLayout { get; }
+
+    /// <inheritdoc />
+    public abstract string ImageLine { get; }
+
+    /// <inheritdoc />
+    public abstract bool Fits(int width, int height);
+
+    /// <inheritdoc />
+    public string PlanLine(VideoFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        return string.Create(C, $"Frame: {frame.Width}×{frame.Height}, {Words}. {PlanLayout}");
+    }
+
+    /// <inheritdoc />
+    public string CodeLine(VideoFrame frame, bool subtitles)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        var line = string.Create(C, $"Frame: {frame.Width}×{frame.Height}, {Words}. {CodeLayout}");
+        return subtitles
+            ? line + string.Create(C, $" The bottom {frame.SubtitleBottom * 100:0} % of the height belongs to the subtitles: no text or important shape there.")
+            : line;
+    }
+}

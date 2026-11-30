@@ -18,16 +18,19 @@ namespace TMConcept.Core.Plans;
 /// (<see cref="IPlanPromptSection"/>, joined by their order), the tempo and the motion are their profiles.
 /// </summary>
 public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoCatalog tempos, IMotionCatalog motions,
-    References.IReferenceTempoMapper references, ILookResolver looks) : IPlanPrompt
+    References.IReferenceTempoMapper references, ILookResolver looks, Frames.IFrameShapeCatalog frames) : IPlanPrompt
 {
-    /// <summary>The version of the plan prompt, kept with every video made with the drawer (6: the look's scene guidance).</summary>
-    public const string Version = "6";
+    /// <summary>
+    /// The version of the plan prompt, kept with every video made with the drawer (6: the look's scene guidance; 7, 0.1.71: the frame's size
+    /// and shape, the subtitles' bottom of that frame, historical states with pins and paths instead of today's countries).
+    /// </summary>
+    public const string Version = "7";
 
     private readonly IReadOnlyList<IPlanPromptSection> _sections = sections.OrderBy(s => s.Order).ToList();
 
     /// <inheritdoc />
-    public PlanPromptContext ContextOf(IVideoSettings? style, bool music) =>
-        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, music, references.Target(style));
+    public PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height) =>
+        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, music, references.Target(style), frames.Frame(width, height));
 
     /// <inheritdoc />
     public string System(PlanPromptContext context)

@@ -24,7 +24,9 @@
     surface: TM.color("surface"), muted: TM.color("muted")
   };
   var upper = TM.margin;
-  var lower = H - TM.lower;
+  // tm.js names the subtitles' bottom space "bottom" (0.1.71: up to 0.1.70 this read a "lower" member that tm.js never had, so every layout
+  // below the top margin was NaN: maps, boxes, camera, labels and the narrator figure).
+  var lower = H - TM.bottom;
   var stroke = Math.max(3, Math.round(unit * 0.006));
   var tl = gsap.timeline({ paused: true });
   var counter = 0;

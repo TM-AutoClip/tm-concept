@@ -30,7 +30,7 @@ public sealed class StylePromptTests
 
         var text = Styled.CodePrompt.System(engine, subtitles: true, Style(progressBar: true, closing: ClosingPlacement.Screen), ContentLanguages.English);
 
-        VideoCodePrompt.Version.ShouldBe("13", "9: the template block; 10: the checklist for local models; 11: the images in the repair; 12: motion that tells, style look lines; 13: scene guidance");
+        VideoCodePrompt.Version.ShouldBe("14", "9: the template block; 10: the checklist for local models; 11: the images in the repair; 12: motion that tells, style look lines; 13: scene guidance; 14: the frame line");
         text.ShouldContain("Template (the user's choice");
         text.ShouldContain("ONLY input.style.font (\"Anton\")");
         text.ShouldContain("Titles: band (on a full-width band in the surface colour), at the middle left of the safe area");
@@ -53,7 +53,7 @@ public sealed class StylePromptTests
         off.ShouldNotContain("22 %", customMessage: "the template decides, not the old checkbox");
         off.ShouldContain("There are NO subtitles");
         off.ShouldContain("8 % margin on every side.");
-        on.ShouldContain("the bottom 22 % stays free for the subtitles");
+        on.ShouldContain("the subtitles' bottom band (input.style.safeBottom) stays free.");
         on.ShouldContain("Subtitles are burned into the bottom");
     }
 

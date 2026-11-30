@@ -4,6 +4,12 @@ namespace TMConcept.Core.Plans;
 /// What the plan prompt's system text is written for (S6 of the code layout report, B20): the video's motion and the tempo in effect (their
 /// profiles), the drawing style's transition families (<see cref="Styles.DrawStyleDefinition.Families"/>, empty = none), whether each scene
 /// also gets a music hint (0.1.45, C4) and a reference video's targets instead of the tempo's (S1, 0.1.52; null = the tempo's).
+/// <paramref name="Frame"/> (0.1.71): the video's picture, its shape and size (<see cref="PlanFrameSection"/>) and how low a box or text point
+/// may stand above the subtitles (<see cref="Frames.VideoFrame.TextBottom"/>); null = not known (no frame line, the tall video's 0.75).
 /// </summary>
 public sealed record PlanPromptContext(Styles.IMotionProfile Motion, Speech.ITempoProfile Tempo, IReadOnlyList<string> StyleFamilies, bool Music = false,
-    Speech.TempoTarget? Target = null);
+    Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null)
+{
+    /// <summary>The lowest y of a box or text point with subtitles on (the frame's, else <see cref="PlanLimits.SubtitleTop"/>).</summary>
+    public double TextBottom => Frame?.TextBottom ?? PlanLimits.SubtitleTop;
+}

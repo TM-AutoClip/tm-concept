@@ -98,7 +98,7 @@ public sealed class TransitionStyleDialectTests
         var pixel = Styled.Looks.Effective(chosen);
         pixel.ModelChooses.ShouldBeFalse("the preset the model chose is the look in effect");
         pixel.Families.ShouldBe([SceneTransitions.Dissolve, SceneTransitions.Iris, SceneTransitions.Blocks]);
-        Styled.PlanPrompt.ContextOf(chosen, false).StyleFamilies.ShouldBe(pixel.Families);
+        Styled.PlanPrompt.ContextOf(chosen, false, 1080, 1920).StyleFamilies.ShouldBe(pixel.Families);
     }
 
     [Fact]

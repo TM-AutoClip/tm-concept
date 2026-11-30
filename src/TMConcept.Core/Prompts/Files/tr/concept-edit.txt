@@ -1,5 +1,7 @@
 @vertical=dikey kısa video
 @horizontal=yatay video
+@screen_Vertical=kare dikey (9:16): her [ekranda: …] satırında ortada tek ana özne olsun, öğeler üst üste dizilsin (tek bir figür, yüksek bir yapı, kuzey-güney uzanan bir harita bölgesi); geniş panorama ya da yan yana sıra yazma.
+@screen_Horizontal=kare yatay (16:9): her [ekranda: …] satırı genişliği kullansın (geniş plan, soldan sağa akış, yan yana iki şey, doğu-batı uzanan bir harita bölgesi); tek ve dar dikey bir öğe yerine ekranı yatay doldur.
 @none=(yok)
 Bir video kanalının tek bir konseptini düzenliyorsun: kullanıcının istediği değişikliği uygula, gerisini koru.
 
@@ -18,6 +20,7 @@ KURALLAR
 
 KANALIN İÇERİĞİ: «{concept}»
 BİÇİM: {format}; hedef süre {seconds} sn ≈ {words} kelime {language} seslendirme
+EKRAN: {screen}
 =====
 MEVCUT KONSEPT
 BAŞLIK: «{title}»

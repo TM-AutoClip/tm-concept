@@ -94,6 +94,11 @@ public static class DesktopServices
         services.AddSingleton<Core.Speech.ITempoProfile, Core.Speech.NaturalTempo>();
         services.AddSingleton<Core.Speech.ITempoProfile, Core.Speech.RelaxedTempo>();
         services.AddSingleton<Core.Speech.ITempoCatalog, Core.Speech.TempoCatalog>();
+
+        // 0.1.71: the picture shapes (tall, wide); a new shape is a new class here.
+        services.AddSingleton<Core.Frames.IFrameShape, Core.Frames.PortraitFrame>();
+        services.AddSingleton<Core.Frames.IFrameShape, Core.Frames.LandscapeFrame>();
+        services.AddSingleton<Core.Frames.IFrameShapeCatalog, Core.Frames.FrameShapeCatalog>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.CalmMotion>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.NormalMotion>();
         services.AddSingleton<Core.Styles.IMotionProfile, Core.Styles.LivelyMotion>();
@@ -124,6 +129,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.TempoTargetRule>();
         services.AddSingleton<Core.Plans.IPlanReader, Core.Plans.PlanReader>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanBasicsSection>();
+        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanFrameSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMotionSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanPaceSection>();
         services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMusicSection>();

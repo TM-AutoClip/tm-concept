@@ -19,6 +19,10 @@ internal static class Styled
     /// <summary>The motion intensities (S6), as DI makes them.</summary>
     public static IMotionCatalog Motions { get; } = new MotionCatalog([new CalmMotion(), new NormalMotion(), new LivelyMotion()]);
 
+    /// <summary>The picture shapes (0.1.71), as DI registers them.</summary>
+    public static TMConcept.Core.Frames.IFrameShapeCatalog Frames { get; } =
+        new TMConcept.Core.Frames.FrameShapeCatalog([new TMConcept.Core.Frames.PortraitFrame(), new TMConcept.Core.Frames.LandscapeFrame()]);
+
     /// <summary>The drawer's scene transitions (S7), as DI makes them (in any order: the catalog sorts them).</summary>
     public static TMConcept.Core.Scenes.ITransitionCatalog Transitions { get; } = new TMConcept.Core.Scenes.TransitionCatalog(
     [
@@ -67,7 +71,8 @@ internal static class Styled
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
         [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
-            new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection()], Tempos, Motions, References, Looks);
+            new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection()],
+        Tempos, Motions, References, Looks, Frames);
 
     /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
@@ -102,7 +107,7 @@ internal static class Styled
     public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions, Looks);
 
     /// <summary>The code model's system text.</summary>
-    public static IVideoCodePrompt CodePrompt { get; } = new VideoCodePrompt(StylePrompt);
+    public static IVideoCodePrompt CodePrompt { get; } = new VideoCodePrompt(StylePrompt, Frames);
 
     /// <summary>What a made video was made with, read as the app reads it (<see cref="IVideoSettingsProvider.ForVersion"/>).</summary>
     public static VideoOptions OptionsOf(VideoRecord record) =>
@@ -122,7 +127,7 @@ internal static class Styled
     {
         var costs = new TMConcept.Core.Costs.CostCalculator();
         var code = new VideoCodeCost(costs, CodePrompt);
-        List<IVideoCostLine> lines = [new CodeCallCostLine(code), new PlanNotesCostLine(code), new ImagePromptsCostLine(costs), new SceneImagesCostLine(),
+        List<IVideoCostLine> lines = [new CodeCallCostLine(code), new PlanNotesCostLine(code), new ImagePromptsCostLine(costs, Frames), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {

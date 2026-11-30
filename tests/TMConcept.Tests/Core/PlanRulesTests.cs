@@ -117,8 +117,8 @@ public sealed class PlanRulesTests
         };
         var found = Run(rule, Check(1), Item(1, plan));
         found.ShouldBe([
-            "scene 1: the point «boat» with text is at y 0.9, in the bottom quarter kept for the subtitles (y at most 0.75)",
-            "scene 1: the box «low» is at y 0.8, in the bottom quarter kept for the subtitles (y at most 0.75)",
+            "scene 1: the point «boat» with text is at y 0.9, in the bottom part kept for the subtitles (y at most 0.75)",
+            "scene 1: the box «low» is at y 0.8, in the bottom part kept for the subtitles (y at most 0.75)",
         ], "a highlight shows no text, so the low point without a label is fine");
         Run(rule, Check(1, subtitles: false), Item(1, plan)).ShouldBeEmpty("without subtitles the bottom quarter is free");
     }

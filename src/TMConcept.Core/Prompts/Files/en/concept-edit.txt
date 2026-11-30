@@ -1,5 +1,7 @@
 @vertical=vertical short video
 @horizontal=horizontal video
+@screen_Vertical=the frame is tall (9:16): give every [on screen: …] line one main subject, centred, with things stacked top to bottom (a single figure, a tall building, a map region running north-south); no wide panoramas or side-by-side rows.
+@screen_Horizontal=the frame is wide (16:9): let every [on screen: …] line use the width (a wide shot, a left-to-right flow, two things side by side, a map region running east-west); fill the frame sideways instead of showing one narrow upright element.
 @none=(none)
 You edit one concept of a video channel: apply the change the user asked for and keep everything else.
 
@@ -18,6 +20,7 @@ RULES
 
 CHANNEL CONTENT: «{concept}»
 FORMAT: {format}; target length {seconds} s ≈ {words} words of narration in {language}
+SCREEN: {screen}
 =====
 CURRENT CONCEPT
 TITLE: «{title}»

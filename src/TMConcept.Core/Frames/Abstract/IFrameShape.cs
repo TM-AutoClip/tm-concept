@@ -1,0 +1,28 @@
+namespace TMConcept.Core.Frames;
+
+/// <summary>
+/// What a picture's shape (tall portrait, wide landscape) means for the prompts, in one place (0.1.71, report "concept-konu-istem-yatay" §5.2
+/// C-E, G; before, the plan, the image prompt and the video code were told only the size or nothing, so a wide video was planned and composed
+/// as if it were tall). A new shape (square) is a new class registered in DI and read through <see cref="IFrameShapeCatalog"/>; no prompt
+/// branches on the format.
+/// </summary>
+public interface IFrameShape
+{
+    /// <summary>The profile format this shape is made for.</summary>
+    Profiles.VideoFormat Format { get; }
+
+    /// <summary>Whether a picture of <paramref name="width"/>×<paramref name="height"/> has this shape.</summary>
+    bool Fits(int width, int height);
+
+    /// <summary>The scene plan's frame line (size, ratio, how boxes, maps and timelines use the frame); one line without a line break.</summary>
+    string PlanLine(VideoFrame frame);
+
+    /// <summary>The image prompt's composition line (the size itself goes to the image model); one line without a line break.</summary>
+    string ImageLine { get; }
+
+    /// <summary>
+    /// The video code's frame line (size, ratio, layout across the frame and, with <paramref name="subtitles"/>, the bottom share kept free for
+    /// them); one line without a line break.
+    /// </summary>
+    string CodeLine(VideoFrame frame, bool subtitles);
+}

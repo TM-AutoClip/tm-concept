@@ -17,4 +17,10 @@ public interface IVideoCodePrompt
     /// without the timeline registration, twice.
     /// </summary>
     string System(IVideoEngine engine, bool subtitles, Styles.IVideoSettings? style, string language, bool local);
+
+    /// <summary>
+    /// The user text of the engine's <paramref name="input"/> (<see cref="Render.RenderInputBuilder.ForEngine"/>) with its frame line (0.1.71:
+    /// shape, layout across the frame and, with <paramref name="subtitles"/>, their bottom share of that frame).
+    /// </summary>
+    string User(Render.RenderInput input, bool subtitles);
 }

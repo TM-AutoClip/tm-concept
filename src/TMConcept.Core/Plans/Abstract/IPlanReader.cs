@@ -30,7 +30,9 @@ public interface IPlanReader
     /// <summary>
     /// The plans in scene order, each cleaned (<paramref name="sentences"/>: the number of narration sentences of every scene;
     /// <paramref name="pictures"/>: whether each scene has a generated image). A scene the answer left out gets its picture, or a title,
-    /// without beats.
+    /// without beats. <paramref name="textBottom"/> (0.1.71): the lowest y a box is kept at, the frame's
+    /// (<see cref="Frames.SubtitleBand.TextTop"/>: 0.75 tall, 0.7 wide).
     /// </summary>
-    IReadOnlyList<PlanItem> Clean(IReadOnlyList<PlanItem> items, IReadOnlyList<int> sentences, IReadOnlyList<bool> pictures);
+    IReadOnlyList<PlanItem> Clean(IReadOnlyList<PlanItem> items, IReadOnlyList<int> sentences, IReadOnlyList<bool> pictures,
+        double textBottom = PlanLimits.SubtitleTop);
 }

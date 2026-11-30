@@ -92,7 +92,7 @@ public sealed class DrawStyleCatalogTests
         own.Preset.ShouldBeNull();
         own.Words.ShouldBe("woodcut print with bold black ink");
         ImagePromptBuilder.ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
-        ImagePromptBuilder.Version.ShouldBe("3", "kept prompts of the format before are made again");
+        ImagePromptBuilder.Version.ShouldBe("4", "kept prompts of the format before are made again");
     }
 
     [Fact]

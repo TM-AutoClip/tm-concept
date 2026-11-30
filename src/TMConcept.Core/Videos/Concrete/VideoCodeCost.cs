@@ -40,7 +40,7 @@ public sealed class VideoCodeCost(ICostCalculator costs, IVideoCodePrompt codePr
     {
         subtitles = style?.Subtitles ?? subtitles;
         var system = engine is null ? 0 : costs.Tokens(codePrompt.System(engine, subtitles, style, language), ContentLanguages.English);
-        var user = costs.Tokens(VideoCodePrompt.User(RenderInputBuilder.ForEngine(input, subtitles)), language);
+        var user = costs.Tokens(codePrompt.User(RenderInputBuilder.ForEngine(input, subtitles), subtitles), language);
         return (system, user);
     }
 }

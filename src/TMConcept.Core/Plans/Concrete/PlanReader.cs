@@ -90,7 +90,8 @@ public sealed class PlanReader : IPlanReader
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<PlanItem> Clean(IReadOnlyList<PlanItem> items, IReadOnlyList<int> sentences, IReadOnlyList<bool> pictures)
+    public IReadOnlyList<PlanItem> Clean(IReadOnlyList<PlanItem> items, IReadOnlyList<int> sentences, IReadOnlyList<bool> pictures,
+        double textBottom = PlanLimits.SubtitleTop)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(sentences);
@@ -108,7 +109,7 @@ public sealed class PlanReader : IPlanReader
             }
 
             var count = Math.Max(1, sentences[scene - 1]);
-            CleanPoints(plan);
+            CleanPoints(plan, textBottom);
             if (plan.Base == PlanBases.Map)
             {
                 CleanMap(plan);
@@ -172,7 +173,7 @@ public sealed class PlanReader : IPlanReader
     };
 
     /// <summary>Drops points without coordinates, clamps fractions into the frame above the subtitles and trims labels.</summary>
-    private static void CleanPoints(RenderPlan plan)
+    private static void CleanPoints(RenderPlan plan, double textBottom)
     {
         plan.Anchors = plan.Anchors.Where(a => a.Id.Length > 0 && ((a.Lon is not null && a.Lat is not null) || (a.X is not null && a.Y is not null)))
             .GroupBy(a => a.Id, StringComparer.Ordinal).Select(g => g.First()).ToList();
@@ -198,7 +199,7 @@ public sealed class PlanReader : IPlanReader
         {
             node.Label = Text.TextClean.OneLine(node.Label, 30);
             node.X = Math.Clamp(node.X, 0.1, 0.9);
-            node.Y = Math.Clamp(node.Y, 0.1, 0.75);
+            node.Y = Math.Clamp(node.Y, 0.1, Math.Max(0.1, textBottom));
         }
     }
 

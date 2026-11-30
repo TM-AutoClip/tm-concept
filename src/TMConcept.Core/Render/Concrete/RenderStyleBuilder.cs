@@ -26,6 +26,10 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog m
 
         input.Theme = VideoStyleRules.Theme(resolver.Palette(style));
         input.Style = Tokens(style, input.Language);
+
+        // 0.1.71: the subtitles' bottom share of this very picture (a wide video's two lines reach higher than 22 %), so tm.js and plan.js
+        // keep the scene's text above them in both shapes.
+        input.Style.SafeBottom = style.Subtitles ? Frames.SubtitleBand.Bottom(input.Width, input.Height) : StyleLayout.SafeMargin;
         foreach (var contributor in _contributors)
         {
             contributor.Contribute(input, style);

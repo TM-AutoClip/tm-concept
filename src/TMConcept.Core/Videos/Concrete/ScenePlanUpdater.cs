@@ -23,7 +23,7 @@ public sealed class ScenePlanUpdater(IPlanReader reader) : IScenePlanUpdater
         }
 
         var sentences = timed.Scenes.Select((s, i) => PlanTiming.Sentences(s.Caption, spans.ElementAtOrDefault(i)).Count).ToList();
-        var cleaned = reader.Clean(items, sentences, timed.Scenes.Select(s => s.Image.Length > 0).ToList());
+        var cleaned = reader.Clean(items, sentences, timed.Scenes.Select(s => s.Image.Length > 0).ToList(), Frames.SubtitleBand.TextTop(timed.Width, timed.Height));
         foreach (var item in items)
         {
             var i = item.Scene - 1;

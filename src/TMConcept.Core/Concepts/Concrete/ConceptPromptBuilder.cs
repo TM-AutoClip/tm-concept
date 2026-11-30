@@ -228,6 +228,10 @@ public static partial class ConceptPromptBuilder
             ["format"] = profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
             ["seconds"] = profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
             ["words"] = Words(profile.ContentLanguage, profile.TargetSeconds).ToString(CultureInfo.InvariantCulture),
+
+            // 0.1.71 (report "concept-konu-istem-yatay" §4): what the on-screen lines fit, a tall or a wide frame. The words are the template's
+            // own (@screen_<format>), one per format, so a new format is a new line in the prompt files; none = the line is left out.
+            ["screen"] = words.GetValueOrDefault("screen_" + profile.Format),
         };
         Scenes(values, profile);
         return values;

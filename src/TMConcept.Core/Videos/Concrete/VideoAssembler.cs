@@ -100,7 +100,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         steps.Report(VideoStepKind.Code, 0.1);
         var engineInput = RenderInputBuilder.ForEngine(input, subtitles);
         PlaceFonts(Path.Combine(work, "project"), style, input.Language);
-        var code = await CodeAsync(chat, codeModel, system, VideoCodePrompt.User(engineInput), steps, id, cancellationToken).ConfigureAwait(false);
+        var code = await CodeAsync(chat, codeModel, system, codePrompt.User(engineInput, subtitles), steps, id, cancellationToken).ConfigureAwait(false);
         var request = new EngineRenderRequest(Path.Combine(work, "project"), code, engineInput, Path.Combine(work, "silent.mp4"), Workers());
         try
         {

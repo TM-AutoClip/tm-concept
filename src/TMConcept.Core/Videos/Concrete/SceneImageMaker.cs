@@ -20,7 +20,7 @@ namespace TMConcept.Core.Videos;
 /// a retry does not pay for them again. A failure of a chosen image step stops the video before the code call.
 /// </summary>
 public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IAppPaths paths, IGpuCoordinator gpu,
-    QualityStep quality, Styles.IDrawStyleCatalog styles, ILogger<SceneImageMaker> logger) : ISceneImageMaker
+    QualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, ILogger<SceneImageMaker> logger) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -85,7 +85,8 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         }
         else
         {
-            var (made, chosen, described) = await ImagePromptsAsync(job, visuals, drawStyle, character, steps, id, cancellationToken).ConfigureAwait(false);
+            var (made, chosen, described) = await ImagePromptsAsync(job, visuals, drawStyle, character, frames.Of(width, height).ImageLine, steps, id,
+                cancellationToken).ConfigureAwait(false);
 
             // F14 (0.1.50): the recurring character, described once, goes into every prompt the same way (and is kept for the character sheet).
             prompts = ImagePromptBuilder.WithCharacter(made, described);
@@ -289,7 +290,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
     /// (empty otherwise; a repair answer that names one replaces the first).
     /// </summary>
     private async Task<(IReadOnlyList<string> Prompts, string Style, string Character)> ImagePromptsAsync(VideoJob job, IReadOnlyList<string> visuals,
-        Styles.DrawStyle? drawStyle, bool character, VideoStepProgress steps, Guid id, CancellationToken cancellationToken)
+        Styles.DrawStyle? drawStyle, bool character, string frame, VideoStepProgress steps, Guid id, CancellationToken cancellationToken)
     {
         var promptModel = job.CodeModel;
         var choose = Chooses(drawStyle);
@@ -329,7 +330,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         var first = await JsonAnswerRetry.RunAsync("Scene image prompts", async (_, token) =>
         {
-            var text = await AskAsync(ImagePromptBuilder.User(job.Profile.Name, visuals, drawStyle, character), token).ConfigureAwait(false);
+            var text = await AskAsync(ImagePromptBuilder.User(job.Profile.Name, visuals, drawStyle, character, frame), token).ConfigureAwait(false);
             return ImagePromptBuilder.Read(text).Count > 0 ? new[] { text } : null;
         }, logger, cancellationToken).ConfigureAwait(false);
         var items = ImagePromptBuilder.Read(first[0]);
@@ -339,7 +340,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         if (problems.Count > 0)
         {
             logger.LogWarning("The image prompts do not fit the {Count} scenes ({Problems}); asking for one repair", visuals.Count, string.Join("; ", problems));
-            var repaired = await AskAsync(ImagePromptBuilder.Repair(job.Profile.Name, visuals, drawStyle, problems, character), cancellationToken).ConfigureAwait(false);
+            var repaired = await AskAsync(ImagePromptBuilder.Repair(job.Profile.Name, visuals, drawStyle, problems, character, frame), cancellationToken).ConfigureAwait(false);
             items = ImagePromptBuilder.Read(repaired);
             if (choose && StyleWords(repaired) is { Length: > 0 } again)
             {

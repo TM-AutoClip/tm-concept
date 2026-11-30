@@ -38,7 +38,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             var prompt = s.Image.Length == 0 ? string.Empty : request.ImagePrompts.ElementAtOrDefault(i) is { Length: > 0 } p ? p : s.Visual;
             return new PlanScene(s.Number, s.DurationSeconds, s.Visual, PlanTiming.Sentences(s.Caption, spans), prompt);
         }).ToList();
-        var context = prompt.ContextOf(request.Style, request.MusicHints);
+        var context = prompt.ContextOf(request.Style, request.MusicHints, input.Width, input.Height);
         var system = prompt.System(context);
         var user = prompt.User(input.Title, input.Language, request.Style, scenes);
         if (request.Notes is { Count: > 0 } notes)
@@ -87,7 +87,8 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         var answer = first[0];
 
         // The structure and the plan rules (0.1.41) share the single repair; a repair that still breaks a rule is used as far as it goes.
-        var check = new PlanCheck(scenes, input.Scenes.Select(s => s.Image.Length > 0).ToList(), request.Subtitles, context.Tempo, context.Motion, context.Target);
+        var check = new PlanCheck(scenes, input.Scenes.Select(s => s.Image.Length > 0).ToList(), request.Subtitles, context.Tempo, context.Motion, context.Target,
+            context.TextBottom);
         var problems = reader.Problems(items, check);
         if (problems.Count > 0)
         {
@@ -114,7 +115,8 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             logger.LogWarning("{Missing} of {Count} scenes have no plan; they show their picture or their title", missing, scenes.Count);
         }
 
-        var cleaned = reader.Clean(items, scenes.Select(s => s.Sentences.Count).ToList(), input.Scenes.Select(s => s.Image.Length > 0).ToList());
+        var cleaned = reader.Clean(items, scenes.Select(s => s.Sentences.Count).ToList(), input.Scenes.Select(s => s.Image.Length > 0).ToList(),
+            context.TextBottom);
         PlanMotion.Apply(cleaned, input.Scenes.Select(s => s.Transition).ToList(), context.Tempo, transitions, context.StyleFamilies, context.Target);
         steps.Report(VideoStepKind.Code, 0.7);
         if (request.PointsModel is { } points)

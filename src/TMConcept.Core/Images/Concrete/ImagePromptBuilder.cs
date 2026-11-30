@@ -18,9 +18,9 @@ public static partial class ImagePromptBuilder
     /// <summary>
     /// The version of the prompt format, part of the key of a concept's kept prompts and images (<c>VideoPipeline</c>): kept prompts of another
     /// format are not reused, so they always went through this format's check (2: numbered prompts, checked and repaired once, 20 Nov 2026; 3: a template without a style lets this step choose
-    /// one, 0.1.32).
+    /// one, 0.1.32; 4, 0.1.71: the frame's composition, a wide shot for a landscape video and one centred subject for a portrait one).
     /// </summary>
-    public const string Version = "3";
+    public const string Version = "4";
 
     /// <summary>Longest prompt kept.</summary>
     public const int PromptMax = 400;
@@ -36,12 +36,20 @@ public static partial class ImagePromptBuilder
 
     /// <summary>
     /// The user text. With a template, its drawing style is the one illustration style of every image (<paramref name="style"/>), so the
-    /// images match what the video code draws in scenes without one.
+    /// images match what the video code draws in scenes without one. <paramref name="frame"/> (0.1.71): the frame's composition line
+    /// (<see cref="Frames.IFrameShape.ImageLine"/>; empty = none): the image model gets the right size, but a prompt written without the shape
+    /// composed a tall picture for a wide video.
     /// </summary>
-    public static string User(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style = null, bool character = false)
+    public static string User(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style = null, bool character = false, string frame = "")
     {
         ArgumentNullException.ThrowIfNull(visuals);
+        ArgumentNullException.ThrowIfNull(frame);
         var text = new StringBuilder("Channel: «").Append(Clean(channel)).Append("»\n");
+        if (frame.Length > 0)
+        {
+            text.Append(frame).Append('\n');
+        }
+
         if (style is { } open && Styles.DrawStyles.Of(open).ChosenPerVideo)
         {
             // 0.1.32: no style given. The model picks the look that fits this channel and these scenes, a preset or its own words, says which
@@ -75,10 +83,11 @@ public static partial class ImagePromptBuilder
     /// <summary>
     /// The one repair request: the same scenes, what the first answer got wrong (<see cref="Check"/>'s findings) and the format again.
     /// </summary>
-    public static string Repair(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style, IReadOnlyList<string> problems, bool character = false)
+    public static string Repair(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style, IReadOnlyList<string> problems, bool character = false,
+        string frame = "")
     {
         ArgumentNullException.ThrowIfNull(problems);
-        return User(channel, visuals, style, character) + "\nYour previous answer did not fit the scenes: " + string.Join("; ", problems)
+        return User(channel, visuals, style, character, frame) + "\nYour previous answer did not fit the scenes: " + string.Join("; ", problems)
             + ". Write it again: exactly one item per scene, \"scene\" numbered 1 to " + visuals.Count.ToString(CultureInfo.InvariantCulture)
             + ", every prompt filled.";
     }

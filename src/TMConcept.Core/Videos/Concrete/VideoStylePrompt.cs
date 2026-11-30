@@ -36,7 +36,7 @@ public sealed class VideoStylePrompt(IRenderStyleBuilder render, IMotionCatalog 
             .Append(Look(looks.Effective(style)))
             .Append(c, $"- Motion: {tokens.Motion}, {motions.Of(style.Motion).CodeWords}.\n")
             .Append(c, $"- Safe area: {StyleLayout.SafeMargin * 100:0} % margin on every side")
-            .Append(style.Subtitles ? string.Create(c, $"; the bottom {StyleLayout.SubtitleBottom * 100:0} % stays free for the subtitles.\n") : ".\n")
+            .Append(style.Subtitles ? "; the subtitles' bottom band (input.style.safeBottom) stays free.\n" : ".\n")
             .Append("- NEVER draw a progress bar, timeline bar, timer, countdown or scene counter (\"2/7\")");
         var drawn = new List<string>();
         if (style.ProgressBar)

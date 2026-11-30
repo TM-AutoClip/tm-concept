@@ -12,7 +12,7 @@ namespace TMConcept.Core.Videos;
 /// captions are left out of the prompt and of the input the code reads, see <see cref="RenderInputBuilder.ForEngine"/>). It is also told
 /// which harmless-looking names the safety check refuses, so a correct design is not rejected for a variable name (every rejection costs a paid repair).
 /// </summary>
-public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodePrompt
+public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt, Frames.IFrameShapeCatalog frames) : IVideoCodePrompt
 {
     /// <summary>
     /// Version of the prompts, kept on every video (2: subtitle rule and the names the safety check refuses; 3: the video's language; 4: the
@@ -26,9 +26,11 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
     /// 11: the repair shows a minimal file that puts each scene's image full frame, and a code that never shows the images is sent back;
     /// 12 (0.1.32): motion that tells (two thirds of the scenes, entrance length caps, an effect budget, a moving hook) and the template's look
     /// lines from <see cref="Styles.DrawStyles"/>: drawing, craft and texture of the style); 13 (28 Nov 2026): a storytelling look adapts
-    /// the scenes (<see cref="Styles.DrawStyleDefinition.SceneGuidance"/>), since concepts are written for no style.
+    /// the scenes (<see cref="Styles.DrawStyleDefinition.SceneGuidance"/>), since concepts are written for no style; 14 (0.1.71): the user
+    /// text names the frame's shape and how to lay scenes out in it (<see cref="Frames.IFrameShape.CodeLine"/>: Remotion and Revideo videos
+    /// of a wide profile were laid out by the model alone) and the subtitles' bottom share of that frame (22 % tall, 29 % wide).
     /// </summary>
-    public const string Version = "13";
+    public const string Version = "14";
 
     /// <summary>
     /// SVG: the check allows exactly the SVG (and xlink) namespace written as one whole literal; a model that only read "no web addresses"
@@ -83,7 +85,7 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
         var caption = subtitles
             ? """
               Subtitles are burned into the bottom of the finished video afterwards: NEVER draw the caption (narration) text yourself, and keep the
-              bottom 22 % of the frame free of text and important shapes.
+              bottom of the frame free of text and important shapes (how much is given with the frame, before the scenes).
               """
             : """
               There are NO subtitles in this video, by the user's choice: NEVER draw the caption (narration) text or any part of it, in any size
@@ -134,13 +136,29 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt) : IVideoCodeP
         (theme.background), text colour theme.text. Each scene shows its "visual" idea.
         """;
 
-    /// <summary>The user text: the scenes and their timing.</summary>
-    public static string User(RenderInput input)
+    /// <inheritdoc />
+    public string User(RenderInput input, bool subtitles)
     {
         ArgumentNullException.ThrowIfNull(input);
+        var frame = frames.Frame(input.Width, input.Height);
+        return User(input, frame.Shape.CodeLine(frame, subtitles));
+    }
+
+    /// <summary>
+    /// The user text: the scenes and their timing; <paramref name="frame"/> (0.1.71) is the frame's line (<see cref="Frames.IFrameShape.CodeLine"/>,
+    /// empty = none), right after the video's size.
+    /// </summary>
+    public static string User(RenderInput input, string frame = "")
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(frame);
         var c = CultureInfo.InvariantCulture;
         var text = new StringBuilder();
         text.Append(c, $"Video: «{Clean(input.Title)}», {input.Width}×{input.Height}, {input.Fps} fps, {input.DurationSeconds:0.##} s, {input.Scenes.Count} scenes.\n");
+        if (frame.Length > 0)
+        {
+            text.Append(frame).Append('\n');
+        }
 
         // The visuals and captions are in the video's language; a word the model writes into the code itself (a label, a year's caption)
         // must be in that language too, never in English by habit.
