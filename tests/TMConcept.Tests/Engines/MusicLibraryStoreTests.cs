@@ -26,7 +26,9 @@ public sealed class MusicLibraryStoreTests : IDisposable
 
     public void Dispose() => _paths.Dispose();
 
-    private MusicLibraryStore Store(FakeDownloader downloader) => new(_paths, downloader, NullLogger<MusicLibraryStore>.Instance);
+    private MusicLibraryStore Store(FakeDownloader downloader) =>
+        new(_paths, downloader, new TMConcept.Desktop.DiskSpace.PermanentDiscard(_paths, NullLogger<TMConcept.Desktop.DiskSpace.PermanentDiscard>.Instance),
+            NullLogger<MusicLibraryStore>.Instance);
 
     [Fact]
     public void TheLibraryIsNotThereUntilTheUserAgreedToItsDownload()
@@ -62,6 +64,34 @@ public sealed class MusicLibraryStoreTests : IDisposable
         downloader.Asked.Clear();
         await store.InstallAsync(null, CancellationToken.None);
         downloader.Asked.ShouldBeEmpty();
+    }
+
+    // 0.1.76 (plan L8): an older catalog version's folder goes for good, but only once the new one is complete; a file next to the versions stays.
+    [Fact]
+    public async Task AnOlderLibraryVersionIsDeletedOnlyAfterTheNewOneIsComplete()
+    {
+        var downloader = new FakeDownloader();
+        var store = Store(downloader);
+        var root = Path.GetDirectoryName(store.Folder)!;
+        var old = Path.Combine(root, "0-older");
+        Directory.CreateDirectory(old);
+        File.WriteAllText(Path.Combine(old, "track.mp3"), "x");
+        File.WriteAllText(Path.Combine(root, "note.txt"), "x");
+
+        await store.RemoveOldVersionsAsync(CancellationToken.None);
+        Directory.Exists(old).ShouldBeTrue("the new version is not installed yet: the old one is still the only library");
+
+        downloader.Fail = true;
+        await Should.ThrowAsync<IOException>(() => store.InstallAsync(null, CancellationToken.None));
+        Directory.Exists(old).ShouldBeTrue("a failed install never takes the old library");
+
+        downloader.Fail = false;
+        await store.InstallAsync(null, CancellationToken.None);
+
+        store.Ready.ShouldBeTrue();
+        Directory.Exists(old).ShouldBeFalse();
+        Directory.Exists(store.Folder).ShouldBeTrue();
+        File.Exists(Path.Combine(root, "note.txt")).ShouldBeTrue();
     }
 
     [Fact]
@@ -175,9 +205,16 @@ public sealed class MusicLibraryStoreTests : IDisposable
     {
         public List<ToolArchive> Asked { get; } = [];
 
+        public bool Fail { get; set; }
+
         public Task DownloadAsync(ToolArchive archive, string file, IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
         {
             Asked.Add(archive);
+            if (Fail)
+            {
+                throw new IOException("The download failed.");
+            }
+
             using var stream = File.Create(file);
             stream.SetLength(archive.ApproximateBytes);
             return Task.CompletedTask;

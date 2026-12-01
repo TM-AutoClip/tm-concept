@@ -9,20 +9,23 @@ namespace TMConcept.Desktop.DiskSpace;
 
 /// <inheritdoc cref="ILeftoverSweeper" />
 public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, IComponentWorkGate gate, IFolderDiscard discard, IActivityLog activity,
-    Localizer text, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer? channels = null, Core.Music.IMusicMaker? music = null) : ILeftoverSweeper
+    Localizer text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer? channels = null, Core.Music.IMusicMaker? music = null) : ILeftoverSweeper
 {
     /// <inheritdoc />
     public async Task<long> SweepAsync(CancellationToken cancellationToken)
     {
+        // 0.1.76 (plan L1, the developer 1 Dec 2026): Openverse tracks no profile and no video uses any more, without a question. Only those
+        // written before this sweep began: one picked meanwhile is taken only after its choice is saved (the page checks it then).
+        var music = await SweepMusicAsync(cancellationToken).ConfigureAwait(false);
         if (gate.Busy)
         {
             logger.LogInformation("Start-up sweep skipped: a component install runs");
-            return 0;
+            return music;
         }
 
         var tools = paths.ToolsDirectory;
         var targets = await Task.Run(() => Targets(tools), cancellationToken).ConfigureAwait(false);
-        long freed = 0;
+        var freed = music;
         var kept = 0;
         foreach (var target in targets)
         {
@@ -59,6 +62,26 @@ public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, ICompo
         }
 
         return freed;
+    }
+
+    private async Task<long> SweepMusicAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var freed = await musicFiles.SweepAsync(clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            if (freed > 0)
+            {
+                logger.LogInformation("Start-up sweep: unused Openverse tracks deleted permanently ({Bytes} bytes)", freed);
+            }
+
+            return freed;
+        }
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+        {
+            // The database could not be read, or the folder listed: nothing is deleted, the next start tries again.
+            logger.LogWarning(ex, "Start-up sweep: the unused Openverse tracks could not be checked; tried again at the next start");
+            return 0;
+        }
     }
 
     /// <summary>

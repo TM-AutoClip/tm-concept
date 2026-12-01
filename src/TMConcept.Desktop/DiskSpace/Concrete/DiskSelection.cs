@@ -39,6 +39,26 @@ public static class DiskSelection
             && i.Bytes > 0 && !Kept(i)).ToList();
     }
 
+    /// <summary>
+    /// "Yalnız videoyu tut" (0.1.76, plan L4): the ticked rows of older versions' re-make material (<see cref="VideoOnlyItem"/>); never a row
+    /// that is not ticked.
+    /// </summary>
+    public static IReadOnlyList<IDiskItem> VideoOnly(IEnumerable<(IDiskItem Item, bool Ticked)> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => r.Ticked && r.Item.Removable && r.Item.Key.StartsWith(VideoOnlyItem.KeyPrefix, StringComparison.Ordinal)).Select(r => r.Item).ToList();
+    }
+
+    /// <summary>
+    /// "Remove selected": the ticked rows, never an older version's re-make material (<see cref="VideoOnlyItem"/>, 0.1.76): only "Yalnız
+    /// videoyu tut" takes those, with its own question that says the version can no longer be made again or fixed.
+    /// </summary>
+    public static IReadOnlyList<IDiskItem> Ticked(IEnumerable<(IDiskItem Item, bool Ticked)> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => r.Ticked && !r.Item.Key.StartsWith(VideoOnlyItem.KeyPrefix, StringComparison.Ordinal)).Select(r => r.Item).ToList();
+    }
+
     /// <summary>Whether a row goes only when it is ticked (a model, a library row).</summary>
     public static bool Kept(IDiskItem item)
     {

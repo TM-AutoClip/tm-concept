@@ -40,6 +40,8 @@
                 ToolTip.Tip="{DynamicResource storage.clean.tip}" />
         <Button Name="CleanOrphansButton" Content="{DynamicResource storage.orphans}" Command="{Binding CleanOrphansCommand}" IsEnabled="{Binding Idle}"
                 ToolTip.Tip="{DynamicResource storage.orphans.tip}" />
+        <Button Name="KeepVideoOnlyButton" Content="{DynamicResource storage.video_only}" Command="{Binding KeepVideoOnlyCommand}" IsEnabled="{Binding Idle}"
+                ToolTip.Tip="{DynamicResource storage.video_only.tip}" />
         <Button Name="FullDeleteButton" Classes="danger" Content="{DynamicResource storage.full}" Command="{Binding FullDeleteCommand}"
                 IsEnabled="{Binding Idle}" ToolTip.Tip="{DynamicResource storage.full.tip}" />
         <Button Content="{DynamicResource storage.refresh}" Command="{Binding RefreshCommand}" IsEnabled="{Binding Idle}" />

@@ -77,6 +77,21 @@ public static class VideoFolders
     /// <summary>The thumbnail (the Produced videos page makes it again when it is missing).</summary>
     public const string ThumbnailFile = "thumbnail.jpg";
 
+    /// <summary>
+    /// The marker of a version kept as video only (0.1.76, plan L4, <see cref="IVersionTrimmer"/>): its project, clips and music copy were
+    /// deleted on the user's yes, so it cannot be made again or fixed. A file, not a database column (no migration).
+    /// </summary>
+    public const string VideoOnlyFile = "video-only.txt";
+
+    /// <summary>
+    /// The copy of <see cref="Source"/>'s <see cref="InputFile"/> a trim keeps next to the video (0.1.76): the scene-by-scene texts and timing the
+    /// Produced videos page shows still read after the project went (it is small; nothing makes a version from it).
+    /// </summary>
+    public const string TrimmedInputFile = "scenes-input.json";
+
+    /// <summary>The <see cref="VideoException.Code"/> of a version kept as video only that something tried to make again.</summary>
+    public const string VideoOnlyCode = "video-only";
+
     /// <summary>The render input inside <see cref="Source"/> (timing and texts of every scene; the engines read it under this name).</summary>
     public const string InputFile = Render.RenderInputBuilder.FileName;
 }

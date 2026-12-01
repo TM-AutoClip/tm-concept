@@ -24,7 +24,7 @@ namespace TMConcept.Core.Videos;
 /// </list>
 /// </summary>
 public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrator narrator, VideoAssembler assembler, IAppPaths paths,
-    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, ILogger<VideoRemaker> logger)
+    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, ILogger<VideoRemaker> logger)
 {
     private static readonly (VideoStepKind Step, double Weight)[] RevoiceWeights =
         [(VideoStepKind.Prepare, 2), (VideoStepKind.Speech, 30), (VideoStepKind.Timing, 1), (VideoStepKind.Render, 55), (VideoStepKind.Mux, 10), (VideoStepKind.Save, 2)];
@@ -34,12 +34,20 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
 
     /// <summary>
     /// What a new version starts from: the version's folder, its engine (from its settings), the kept code and <c>input.json</c>. A version
-    /// without them (made before 0.1.7 kept them, or files removed from outside) cannot be made again: <see cref="VideoException"/> "source".
+    /// without them (made before 0.1.7 kept them, or files removed from outside) cannot be made again: <see cref="VideoException"/> "source";
+    /// one kept as video only (0.1.76, <see cref="IVersionTrimmer"/>): <see cref="VideoFolders.VideoOnlyCode"/>.
     /// </summary>
     public VersionSource Load(VideoRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
         var folder = LibraryPaths.Resolve(paths.LibraryDirectory, record.Folder);
+
+        // 0.1.76 (plan L4): a version the user kept as video only has no project, clips or music any more; the reason is said, not "no source".
+        if (trimmer.IsVideoOnly(folder))
+        {
+            throw new VideoException("The version was kept as video only; it cannot be made again or fixed.") { Code = VideoFolders.VideoOnlyCode };
+        }
+
         var options = settings.ForVersion(record);
         var engine = engines.FirstOrDefault(e => e.Kind == options.Engine)
             ?? throw new VideoException($"Engine {options.Engine} is not available.") { Code = "source" };

@@ -19,6 +19,8 @@ namespace TMConcept.Desktop.DiskSpace;
 /// folders (<c>tools/images/&lt;id&gt;</c>) this copy does not know are a row of their own that only the full delete takes;</item>
 /// <item>old components folders next to <c>tools/</c> left by "Reinstall from scratch" of a version up to 0.1.56 (<c>tools.old-*</c>,
 /// <c>tools.failed-*</c>, <c>tools.aside-*</c>; the start-up sweep deletes them too);</item>
+/// <item>the Openverse tracks no profile and no video uses (0.1.76, "Kullanılmayan müzikler", <see cref="UnusedMusicItem"/>; the start-up
+/// sweep deletes them too; "Müziklerim" is never listed);</item>
 /// <item>the work caches: voice sample files, the listen and sample-render files, whisper.cpp's left work folders and the Python
 /// children's temporary files (1 Dec 2026), the scene images of concepts that no longer exist, and
 /// cached narration, run folders and scene images older than the work keep time (the clean-up takes those; the recent ones that a retry
@@ -27,7 +29,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// The database, keys, settings, backups and logs are never rows here; library files no record points at are <see cref="LibraryOrphanSource"/>'s.
 /// </summary>
 public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, ComponentPlanner planner, AppModelStore appModels, Localizer text, TimeProvider clock,
-    Core.Concepts.IConceptStore concepts) : IDiskItemSource
+    Core.Concepts.IConceptStore concepts, Core.Music.IMusicFileUsage music) : IDiskItemSource
 {
     /// <summary>The names an old components folder starts with (next to <c>tools</c>).</summary>
     public static readonly IReadOnlyList<string> AsidePrefixes =
@@ -50,7 +52,10 @@ public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, Comp
             }
         }
 
-        return await Task.Run<IReadOnlyList<IDiskItem>>(() => List(gone).Where(i => i.Bytes > 0).ToList(), cancellationToken).ConfigureAwait(false);
+        var unusedMusic = await music.UnusedAsync(cancellationToken).ConfigureAwait(false);
+        return await Task.Run<IReadOnlyList<IDiskItem>>(() => List(gone)
+            .Append(new UnusedMusicItem(text["storage.item.unused_music"], DiskSizes.Of(unusedMusic), unusedMusic, music))
+            .Where(i => i.Bytes > 0).ToList(), cancellationToken).ConfigureAwait(false);
     }
 
     private IEnumerable<IDiskItem> List(HashSet<string> goneConcepts)

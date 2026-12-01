@@ -36,6 +36,8 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     private readonly IMyMusic _myMusic;
     private readonly Music.IMusicChoiceText _labels;
     private readonly IMusicSourceCatalog _sources;
+    private readonly IMusicFileUsage _usage;
+    private readonly Startup.AppSession _session;
     private readonly Localizer _text;
     private readonly ILogger<VideoMediaViewModel> _logger;
     private bool _loaded;
@@ -43,10 +45,18 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     private bool _filling;
     private MusicSourceChoice? _lastSource;
 
+    // The Openverse track file the stored choice names (from the last load or save): a save that leaves it is the moment it may go (0.1.76 L1).
+    private string? _savedPicked;
+
     /// <summary>Creates the empty form (<see cref="LoadAsync"/> fills it).</summary>
     public VideoMediaViewModel(IMusicFormFactory forms, Dialogs.IFilePicker files, IMyMusic myMusic, Music.IMusicChoiceText labels,
-        Localizer text, IProfileChoiceStore<VideoMedia> store, IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, ILogger<VideoMediaViewModel> logger)
+        Localizer text, IProfileChoiceStore<VideoMedia> store, IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, IMusicFileUsage usage,
+        Startup.AppSession session, ILogger<VideoMediaViewModel> logger)
     {
+        ArgumentNullException.ThrowIfNull(usage);
+        ArgumentNullException.ThrowIfNull(session);
+        _usage = usage;
+        _session = session;
         ArgumentNullException.ThrowIfNull(forms);
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(sources);
@@ -193,6 +203,7 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
         try
         {
             _music = music;
+            _savedPicked = PickedFile(music);
             if (MusicPicker is { } oldPicker)
             {
                 oldPicker.PropertyChanged -= OnPickerChanged;
@@ -271,6 +282,7 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
         var media = ToMedia();
         await _store.SaveAsync(profileId, media, cancellationToken).ConfigureAwait(true);
         _logger.LogInformation("Profile music saved: {Source}{Reference}", media.Music.Source, media.Reference is null ? string.Empty : ", with a reference video");
+        await ForgetUnusedPicksAsync(media, cancellationToken).ConfigureAwait(true);
 
         // What the video will refuse is said in the log as soon as it is chosen (the page's checklist names a missing own file too).
         if (_checks.Problems(media) is { Count: > 0 } problems)
@@ -379,6 +391,61 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
             return [];
         }
     }
+
+    /// <summary>
+    /// After a save (0.1.76 L1, the developer 1 Dec 2026: no question): the Openverse track the stored choice named before and the ones this
+    /// form downloaded and left are deleted for good when no profile and no video uses them (<see cref="IMusicFileUsage"/> decides). A
+    /// failure is only logged; the choice is saved. 0.1.76: nothing is deleted while a video is being made (its settings may name a track
+    /// that is not yet copied into its work folder; the files stay offered for the next save, and the start-up sweep or the storage page
+    /// takes them later), and the track the form's picker still shows is never taken while the form is open (a brief switch of the music
+    /// source does not lose it; the start-up sweep takes it when it is still unused at the next start).
+    /// </summary>
+    private async Task ForgetUnusedPicksAsync(VideoMedia media, CancellationToken cancellationToken)
+    {
+        var current = PickedFile(media.Music);
+        var shown = MusicPicker?.Track?.File;
+        var left = (MusicPicker?.Downloaded ?? []).Append(_savedPicked)
+            .Where(f => f is not null && !string.Equals(f, current, StringComparison.Ordinal) && !string.Equals(f, shown, StringComparison.Ordinal))
+            .Select(f => f!).Distinct(StringComparer.Ordinal).ToList();
+        if (_session.WorkRunning)
+        {
+            _logger.LogInformation("A video is being made: the Openverse tracks the profile left are checked at a later save or the next start");
+            return;
+        }
+
+        _savedPicked = current;
+        if (left.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await _usage.DeleteUnusedAsync(left, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+        {
+            _logger.LogWarning(ex, "The Openverse tracks the profile left could not be checked; the next start tries again");
+            return;
+        }
+
+        foreach (var file in left)
+        {
+            if (File.Exists(file))
+            {
+                // Still used elsewhere: not checked again at every save of this form.
+                MusicPicker?.Release(file);
+            }
+            else
+            {
+                MusicPicker?.Forget(file);
+            }
+        }
+    }
+
+    // The file of an Openverse track the music names (null for any other music).
+    private static string? PickedFile(VideoMusic music) =>
+        music.Track is { } track && track.Id.StartsWith(MusicLibraryRules.OpenversePrefix, StringComparison.Ordinal) && track.File.Length > 0 ? track.File : null;
 
     private void Rebuild()
     {

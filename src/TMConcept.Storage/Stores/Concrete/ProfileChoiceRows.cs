@@ -19,6 +19,16 @@ public sealed class ProfileChoiceRows(ConceptDatabase database) : IProfileChoice
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<StoredProfileChoice>> AllAsync(ProfileChoiceKind kind, CancellationToken cancellationToken)
+    {
+        return await database.ReadAsync<IReadOnlyList<StoredProfileChoice>>(async db =>
+        {
+            return await db.ProfileChoices.AsNoTracking().Where(c => c.Kind == kind).Select(c => new StoredProfileChoice(c.ProfileId, c.Json))
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task SaveAsync(Guid profileId, ProfileChoiceKind kind, string json, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(json);

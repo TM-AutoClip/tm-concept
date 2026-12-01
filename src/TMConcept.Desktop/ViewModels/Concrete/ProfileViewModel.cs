@@ -268,6 +268,12 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
             {
                 _editing.ChannelPhoto = null;
             }
+            else if (PhotoLeftBehind() is { } moved)
+            {
+                // 0.1.76 (plan L9): a renamed profile's photo moves into the new name's folder (copied here, the old copy and its emptied
+                // folder go after the row is written, like a replaced photo's).
+                _editing.ChannelPhoto = await CopyPhotoAsync(moved, fresh).ConfigureAwait(true);
+            }
 
             await profiles.SaveAsync(_editing, CancellationToken.None).ConfigureAwait(true);
         }
@@ -560,6 +566,32 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
     }
 
     /// <summary>
+    /// The stored photo when it lies outside the photo folder of the profile's (new) name: a rename (0.1.76, plan L9; before, the photo stayed
+    /// in the old name's folder for good). Null when there is none, it is missing or it is in place already.
+    /// </summary>
+    private string? PhotoLeftBehind()
+    {
+        if (_storedPhoto is null || _editing is null)
+        {
+            return null;
+        }
+
+        string file;
+        try
+        {
+            file = LibraryPaths.Resolve(paths.LibraryDirectory, _storedPhoto);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        var folder = Path.Combine(paths.LibraryDirectory, LibraryPaths.SafeName(_editing.Name, "profile"), PhotoFolder);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return File.Exists(file) && !string.Equals(Path.GetFullPath(Path.GetDirectoryName(file)!), Path.GetFullPath(folder), comparison) ? file : null;
+    }
+
+    /// <summary>
     /// Copies the photo <paramref name="source"/> into the profile's photo folder in the library; the stored relative path. A file this call
     /// creates is added to <paramref name="fresh"/> (one that is already there, the same content under the same name, is left alone and
     /// not listed: it belongs to the stored row). The copy's name carries the profile's id, so two profiles of the same name never share it
@@ -617,6 +649,9 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
             {
                 File.Delete(file);
             }
+
+            // 0.1.76 (plan L9): the photo folder it emptied (a renamed profile's old one) and an emptied profile folder above it go too.
+            Core.Deletion.LibraryPruner.Prune([file], paths.LibraryDirectory);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

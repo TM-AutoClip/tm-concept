@@ -70,10 +70,10 @@ public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, Local
         }
     }
 
-    /// <summary>Removes the ticked rows after a confirmation.</summary>
+    /// <summary>Removes the ticked rows after a confirmation (never an older version's re-make material: "Yalnız videoyu tut" takes those).</summary>
     [RelayCommand]
     public Task RemoveSelectedAsync() =>
-        RemoveAsync(Items.Where(r => r.IsSelected && r.CanSelect).Select(r => r.Item).ToList(), "storage.remove.title", "storage.remove.message");
+        RemoveAsync(DiskSelection.Ticked(Items.Select(r => (r.Item, r.IsSelected && r.CanSelect))), "storage.remove.title", "storage.remove.message");
 
     /// <summary>Removes the unused components and the leftovers that come back by themselves (never a used one) after a confirmation.</summary>
     [RelayCommand]
@@ -85,6 +85,24 @@ public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, Local
     /// </summary>
     [RelayCommand]
     public Task CleanOrphansAsync() => RemoveAsync(DiskSelection.Orphans(Items.Select(r => r.Item)), "storage.orphans.title", "storage.orphans.message");
+
+    /// <summary>
+    /// "Yalnız videoyu tut" (0.1.76, plan L4): the ticked older versions lose their project, scene images, clips and music copy for good after
+    /// a confirmation with the size and "cannot be undone"; their videos, covers, subtitles and notes stay and they can no longer be made again.
+    /// The newest version of a video is never listed.
+    /// </summary>
+    [RelayCommand]
+    public Task KeepVideoOnlyAsync()
+    {
+        var chosen = DiskSelection.VideoOnly(Items.Select(r => (r.Item, r.IsSelected && r.CanSelect)));
+        if (chosen.Count == 0)
+        {
+            Status = text["storage.video_only.none"];
+            return Task.CompletedTask;
+        }
+
+        return RemoveAsync(chosen, "storage.video_only.title", "storage.video_only.message");
+    }
 
     /// <summary>Removes every component and cache after a confirmation that says what stays.</summary>
     [RelayCommand]

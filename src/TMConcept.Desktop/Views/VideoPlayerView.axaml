@@ -40,6 +40,7 @@
                   <TextBlock Text="{Binding Line}" Classes="small" VerticalAlignment="Top" />
                   <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" />
                   <Button Grid.Column="2" Classes="small" Content="✕" ToolTip.Tip="{DynamicResource notes.remove}" VerticalAlignment="Top"
+                          IsVisible="{Binding $parent[ItemsControl].((vm:TimeNotesViewModel)DataContext).Ready}"
                           Command="{Binding $parent[ItemsControl].((vm:TimeNotesViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
                 </Grid>
               </DataTemplate>

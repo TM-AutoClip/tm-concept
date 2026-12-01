@@ -106,7 +106,9 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, V
         catch (Exception ex) when (ex is VideoException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             logger.LogInformation("A version cannot be the start of a new one: {Reason}", ex.Message);
-            Status = text["version.no_source"];
+
+            // 0.1.76: a reason of its own when the text has one for the code (a version kept as video only says so).
+            Status = ex is VideoException { Code: { Length: > 0 } code } && text.Has("version.no_source." + code) ? text["version.no_source." + code] : text["version.no_source"];
             return;
         }
 

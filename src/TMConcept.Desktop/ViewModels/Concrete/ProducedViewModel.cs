@@ -27,7 +27,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ProducedViewModel(AppSession session, IVideoStore videos, IConceptStore concepts, Videos.VideoRows rows, Videos.VideoFiles files,
     Core.Deletion.VideoDeletion deletion, IConfirmDialog confirm, ConceptEvents events, Concepts.ConceptActions actions, IActivityLog activity, PlayerViewModel player,
-    IMediaTools media, Localizer text, VersionEditorViewModel editor, TimeNotesViewModel notes, Core.Runs.IRunStore runs, ILogger<ProducedViewModel> logger)
+    IMediaTools media, Localizer text, VersionEditorViewModel editor, TimeNotesViewModel notes, Core.Runs.IRunStore runs, IVersionTrimmer trimmer,
+    ILogger<ProducedViewModel> logger)
     : PageViewModelBase
 {
     private readonly List<VideoRowViewModel> _all = [];
@@ -561,7 +562,8 @@ public sealed partial class ProducedViewModel(AppSession session, IVideoStore vi
     /// </summary>
     private List<SceneText> ScenesOf(VideoRowViewModel row)
     {
-        var file = Path.Combine(row.Folder, VideoFolders.Source, VideoFolders.InputFile);
+        // A version kept as video only shows the copy of its render input the trim kept (0.1.76).
+        var file = trimmer.InputFileOf(row.Folder);
         if (!File.Exists(file))
         {
             logger.LogInformation("A video has no kept render input; its narration is not shown scene by scene");

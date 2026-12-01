@@ -22,6 +22,9 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
     private readonly Components.IMusicLibraryInstaller _installer;
     private readonly IActivityLog _activity;
     private readonly Localizer _text;
+
+    // The Openverse tracks this form downloaded (0.1.76 L1: the one a later pick replaced is deleted for good once nothing uses it).
+    private readonly List<string> _downloaded = [];
     private CancellationTokenSource? _work;
 
     // The words of the shown results (the next and previous pages use them, not the box's text).
@@ -118,6 +121,41 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
     public partial int PageCount { get; set; }
 
+    /// <summary>The files of the Openverse tracks this form downloaded (the page deletes those nothing uses after it saved the choice).</summary>
+    public IReadOnlyList<string> Downloaded => _downloaded;
+
+    /// <summary>
+    /// Stops offering <paramref name="file"/> for the after-save check (it was checked and something else still uses it; the stored choices
+    /// keep it, and the start-up sweep looks again once they no longer do).
+    /// </summary>
+    public void Release(string file)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        _downloaded.RemoveAll(f => string.Equals(f, file, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Forgets a picked track whose file was deleted for good (0.1.76 L1): its option leaves the list. The form still showing it while the
+    /// music source is another one (the stored choice no longer names it) goes back to "chosen by the concept", so choosing the library again
+    /// never saves a track without its file.
+    /// </summary>
+    public void Forget(string file)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        _downloaded.RemoveAll(f => string.Equals(f, file, StringComparison.Ordinal));
+        var gone = Tracks.Where(o => string.Equals(o.Track?.File, file, StringComparison.Ordinal)).ToList();
+        var chosen = gone.Contains(SelectedTrack);
+        foreach (var option in gone)
+        {
+            Tracks.Remove(option);
+        }
+
+        if (chosen)
+        {
+            SelectedTrack = Tracks[0];
+        }
+    }
+
     /// <summary>Installs the ready library (one confirmation of the app's install flow).</summary>
     [RelayCommand(CanExecute = nameof(Idle))]
     public async Task InstallAsync()
@@ -172,6 +210,7 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
                 Id = track.Id, Title = track.Title, Artist = track.Artist, PageUrl = track.PageUrl, DownloadUrl = track.DownloadUrl, License = track.License,
                 Attribution = track.Attribution, DurationSeconds = track.DurationSeconds, Bytes = new FileInfo(file).Length, File = file,
             };
+            _downloaded.Add(file);
             foreach (var old in Tracks.Where(o => o.Track?.Id.StartsWith(MusicLibraryRules.OpenversePrefix, StringComparison.Ordinal) == true).ToList())
             {
                 Tracks.Remove(old);

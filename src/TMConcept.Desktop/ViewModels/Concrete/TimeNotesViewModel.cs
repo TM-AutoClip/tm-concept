@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using TMConcept.Core.Activity;
 using TMConcept.Core.Models;
 using TMConcept.Core.Notifications;
+using TMConcept.Core.Paths;
 using TMConcept.Core.Pipeline;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Speech;
@@ -22,7 +23,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// shown and confirmed first (a local voice and local images cost nothing).
 /// </summary>
 public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer fixer, StepModelResolver resolver, SpeechService speech,
-    IConfirmDialog confirm, INotifier notifier, IActivityLog activity, Localizer text, ProductionProgressViewModel progress, ILogger<TimeNotesViewModel> logger)
+    IConfirmDialog confirm, INotifier notifier, IActivityLog activity, Localizer text, ProductionProgressViewModel progress, IAppPaths paths,
+    ILogger<TimeNotesViewModel> logger)
     : ObservableObject
 {
     private VersionSource? _source;
@@ -121,10 +123,40 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
             }
 
             logger.LogInformation("A version cannot take notes: {Reason}", ex.Message);
-            Status = text["notes.no_source"];
+            Status = ex is VideoException { Code: { Length: > 0 } code } && text.Has("notes.no_source." + code) ? text["notes.no_source." + code] : text["notes.no_source"];
+            if (ex is VideoException { Code: VideoFolders.VideoOnlyCode })
+            {
+                await ShowKeptNotesAsync(record, mine).ConfigureAwait(true);
+            }
         }
 
         OnPropertyChanged(nameof(CanFix));
+    }
+
+    /// <summary>
+    /// A version kept as video only (0.1.76): its notes stay in the version folder and are shown read-only (nothing can be added, removed
+    /// or fixed: <see cref="Ready"/> stays false). A notes file that cannot be read leaves the list empty (logged).
+    /// </summary>
+    private async Task ShowKeptNotesAsync(VideoRecord record, int mine)
+    {
+        try
+        {
+            var folder = LibraryPaths.Resolve(paths.LibraryDirectory, record.Folder);
+            var notes = await Task.Run(() => TimeNotes.ReadAsync(folder, CancellationToken.None)).ConfigureAwait(true);
+            if (mine != _load)
+            {
+                return;
+            }
+
+            foreach (var note in notes.OrderBy(n => n.AtMs))
+            {
+                Notes.Add(Row(note));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            logger.LogWarning(ex, "The notes of a version kept as video only could not be read");
+        }
     }
 
     /// <summary>Writing started at <paramref name="positionMs"/> of the video (the view has stopped it): the note belongs to that moment.</summary>
@@ -162,7 +194,8 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
     [RelayCommand]
     public async Task RemoveAsync(TimeNoteRowViewModel? row)
     {
-        if (row is null || Busy || !Notes.Remove(row))
+        // A version kept as video only shows its notes read-only (Ready is false): nothing is removed.
+        if (row is null || Busy || !Ready || !Notes.Remove(row))
         {
             return;
         }

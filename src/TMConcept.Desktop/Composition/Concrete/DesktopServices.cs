@@ -192,6 +192,7 @@ public static class DesktopServices
         // ffmpeg and the Openverse audio search (no key; only when the user searches).
         services.AddSingleton<Core.Music.MusicLibraryStore>();
         services.AddSingleton<Core.Music.IMusicLibrary>(s => s.GetRequiredService<Core.Music.MusicLibraryStore>());
+        services.AddSingleton<Core.Music.IMusicFileUsage, Core.Music.MusicFileUsage>();
         services.AddSingleton<Core.Components.IComponentSource, Core.Music.MusicLibraryComponentSource>();
         services.AddSingleton<Core.Music.IMusicAudio, Engines.Media.FfmpegMusicAudio>();
         services.AddSingleton<Core.Music.IMusicSearch, Providers.Music.OpenverseAudioClient>();
@@ -656,6 +657,8 @@ public static class DesktopServices
         services.AddSingleton<Core.DiskSpace.IDiskItemSource, DiskSpace.LeftoverDiskSource>();
         services.AddSingleton<Core.DiskSpace.IDiskItemSource, DiskSpace.DocumentDiskSource>();
         services.AddSingleton<Core.DiskSpace.IDiskItemSource, DiskSpace.LibraryOrphanSource>();
+        services.AddSingleton<Core.DiskSpace.IDiskItemSource, DiskSpace.VideoOnlyDiskSource>();
+        services.AddSingleton<Core.Videos.IVersionTrimmer, Core.Videos.VersionTrimmer>();
         services.AddSingleton<DiskSpace.PermanentDiscard>();
         services.AddSingleton<Core.DiskSpace.IFolderDiscard>(sp => sp.GetRequiredService<DiskSpace.PermanentDiscard>());
         services.AddSingleton<Core.DiskSpace.IKeepingWipe, Core.DiskSpace.KeepingWipe>();

@@ -55,6 +55,44 @@ public sealed class ProfilePhotoTests
         page.ChannelPhotoPath.ShouldBe(LibraryPaths.Resolve(library, saved.ChannelPhoto));
     }
 
+    // 0.1.76 (plan L9): a renamed profile's photo moves into the new name's folder; the old photo folder (and the old profile folder it
+    // emptied) goes.
+    [AvaloniaFact]
+    public async Task ARenamedProfilesPhotoMovesToTheNewFolderAndTheOldOneGoes()
+    {
+        using var h = new DesktopHarness();
+        await FirstRunTests.CreateAsync(h);
+        var library = h.Get<IAppPaths>().LibraryDirectory;
+        var photo = Path.Combine(h.Paths.DataDirectory, "avatar.png");
+        await File.WriteAllBytesAsync(photo, Png, TestContext.Current.CancellationToken);
+        var page = h.Get<ProfileViewModel>();
+        page.StartNew();
+        page.Name = "Old Name";
+        page.ConceptText = "History.";
+        page.ChooseChannelPhoto(photo);
+        await page.SaveAsync();
+        var id = h.Get<AppSession>().Profile!.Id;
+        var oldCopy = LibraryPaths.Resolve(library, (await h.Get<IProfileStore>().GetAsync(id, CancellationToken.None))!.ChannelPhoto!);
+        File.Exists(oldCopy).ShouldBeTrue();
+
+        page.Name = "New Name";
+        await page.SaveAsync();
+
+        var stored = (await h.Get<IProfileStore>().GetAsync(id, CancellationToken.None))!.ChannelPhoto.ShouldNotBeNull();
+        stored.ShouldStartWith("New Name/channel/");
+        var newCopy = LibraryPaths.Resolve(library, stored);
+        File.ReadAllBytes(newCopy).ShouldBe(Png);
+        page.ChannelPhotoPath.ShouldBe(newCopy, "the photo is still shown");
+        File.Exists(oldCopy).ShouldBeFalse();
+        Directory.Exists(Path.GetDirectoryName(oldCopy)).ShouldBeFalse("the old photo folder is gone");
+        Directory.Exists(Path.Combine(library, "Old Name")).ShouldBeFalse("the old profile folder held nothing else");
+
+        // Saved again under the same name: nothing moves.
+        await page.SaveAsync();
+        (await h.Get<IProfileStore>().GetAsync(id, CancellationToken.None))!.ChannelPhoto.ShouldBe(stored);
+        File.Exists(newCopy).ShouldBeTrue();
+    }
+
     [AvaloniaFact]
     public async Task TheChannelPhotoIsReplacedAndRemovedBySaveAndDeletedWithTheProfile()
     {
