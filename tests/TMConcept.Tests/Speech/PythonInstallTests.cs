@@ -214,6 +214,37 @@ public sealed class PythonInstallTests
         throwing.EnvironmentReady(PythonEnvironments.Mms).ShouldBeTrue();
     }
 
+    /// <summary>
+    /// 2 Dec 2026 (the developer: no cache or old copy stays behind): after an install run uv's cache is emptied with the app's own uv and
+    /// cache; nothing runs when there is no cache or no uv, and the environments stay ready.
+    /// </summary>
+    [Fact]
+    public async Task UvsCacheIsEmptiedAfterAnInstallRunOnlyWhenThereIsOne()
+    {
+        PythonInstaller.CleanArguments().ShouldBe(["cache", "clean"]);
+
+        using var paths = new TempPaths();
+        var layout = new PythonLayout(paths);
+        var uv = Path.Combine(paths.ToolsDirectory, "uv", "uv.exe");
+        var runner = new FakeUv(layout);
+        var installer = new PythonInstaller(layout, new FakeTools(uv), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        (await new UvCacheCleanup(installer).CleanAsync(CancellationToken.None)).ShouldBeFalse("no cache yet: nothing to run");
+        runner.Runs.ShouldBeEmpty();
+
+        await installer.InstallPythonAsync(null, CancellationToken.None);
+        await installer.InstallEnvironmentAsync(PythonEnvironments.Mms, null, CancellationToken.None);
+        Directory.CreateDirectory(layout.CacheFolder);
+
+        (await new UvCacheCleanup(installer).CleanAsync(CancellationToken.None)).ShouldBeTrue();
+
+        var clean = runner.Runs.Where(r => r.Arguments.SequenceEqual(PythonInstaller.CleanArguments())).ShouldHaveSingleItem();
+        clean.Program.ShouldBe(uv, "the app's own uv");
+        clean.Environment["UV_CACHE_DIR"].ShouldBe(layout.CacheFolder, "the app's own cache, inside its data folder");
+        installer.EnvironmentReady(PythonEnvironments.Mms).ShouldBeTrue("the environment keeps its own files");
+        var withoutUv = new PythonInstaller(layout, new FakeTools(string.Empty), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        (await withoutUv.CleanCacheAsync(CancellationToken.None)).ShouldBeFalse("without uv nothing runs");
+    }
+
     [Fact]
     public void AnNvidiaCardTooOldForTheCudaBuildGetsTheProcessorBuild()
     {

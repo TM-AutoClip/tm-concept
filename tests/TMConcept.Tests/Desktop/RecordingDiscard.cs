@@ -17,14 +17,16 @@ internal sealed class RecordingDiscard : IFolderDiscard
 
     public Func<string, bool> FailWhen { get; set; } = _ => false;
 
-    public async Task DiscardAsync(string path, CancellationToken cancellationToken)
+    public Task DiscardAsync(string path, CancellationToken cancellationToken) => DiscardAsync(path, null, cancellationToken);
+
+    public async Task DiscardAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken)
     {
         if (FailWhen(path))
         {
             throw new IOException("The process cannot access the file because it is being used by another process.");
         }
 
-        await Inner.DiscardAsync(path, cancellationToken);
+        await Inner.DiscardAsync(path, deletedBytes, cancellationToken);
         Discarded.Add(path);
     }
 

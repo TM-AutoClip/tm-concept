@@ -21,15 +21,16 @@ namespace TMConcept.Tests.Desktop;
 public sealed class VersionChangeTests
 {
     [Theory]
-    [InlineData("0.1.16", "0.1.16", true, VersionChange.Same)]
-    [InlineData("0.1.15", "0.1.16", true, VersionChange.Ask)]
-    [InlineData("0.1.15", "0.1.16", false, VersionChange.Record)]
-    [InlineData("", "0.1.16", true, VersionChange.Ask)]
-    [InlineData("", "0.1.16", false, VersionChange.Record)]
-    [InlineData(null, "0.1.16", false, VersionChange.Record)]
-    [InlineData("0.1.17", "0.1.16", true, VersionChange.Ask)]
-    public void TheVersionThatRanBeforeDecidesWhatHappens(string? recorded, string current, bool installed, VersionChange expected) =>
-        VersionCheck.Decide(recorded, current, installed).ShouldBe(expected);
+    [InlineData("0.1.16", "0.1.16", true, false, VersionChange.Same)]
+    [InlineData("0.1.15", "0.1.16", true, false, VersionChange.Ask)]
+    [InlineData("0.1.15", "0.1.16", false, false, VersionChange.Record)]
+    [InlineData("", "0.1.16", true, false, VersionChange.Ask)]
+    [InlineData("", "0.1.16", false, false, VersionChange.Record)]
+    [InlineData(null, "0.1.16", false, false, VersionChange.Record)]
+    [InlineData("0.1.17", "0.1.16", true, false, VersionChange.Ask)]
+    [InlineData("0.1.57", "0.1.80", true, true, VersionChange.Record)]
+    public void TheVersionThatRanBeforeDecidesWhatHappens(string? recorded, string current, bool installed, bool allByCurrent, VersionChange expected) =>
+        VersionCheck.Decide(recorded, current, installed, allByCurrent).ShouldBe(expected);
 
     [Fact]
     public void TheLastVersionIsKeptInThePreferencesWithoutResettingAnother()
@@ -449,7 +450,8 @@ public sealed class VersionChangeTests
     /// One component an earlier version installed (its folder is in the components folder, not ready now: a new pinned version) and one that
     /// was never installed; the dialog answers <paramref name="choice"/>, every download confirmation is accepted.
     /// </summary>
-    private static (DesktopHarness H, FakeComponent Used, FakeComponent Unused, FakeUpdateDialog Dialog, RecordingDiscard Discard, FakeConfirm Confirm) Setup(UpdateChoice choice)
+    internal static (DesktopHarness H, FakeComponent Used, FakeComponent Unused, FakeUpdateDialog Dialog, RecordingDiscard Discard, FakeConfirm Confirm) Setup(UpdateChoice choice,
+        Action<IServiceCollection>? more = null)
     {
         var used = new FakeComponent("sd-cpp", ready: false);
         var unused = new FakeComponent("node", ready: false);
@@ -463,27 +465,11 @@ public sealed class VersionChangeTests
             discard.Register(s);
             s.RemoveAll<IComponentSource>();
             s.AddSingleton<IComponentSource>(new FakeComponents(used, unused));
+            more?.Invoke(s);
         });
         used.Folder = Path.Combine(h.Paths.ToolsDirectory, "sd-cpp", "master-old");
         Directory.CreateDirectory(used.Folder);
         File.WriteAllText(Path.Combine(used.Folder, "sd-cli.exe"), "old");
         return (h, used, unused, dialog, discard, confirm);
-    }
-
-    private sealed class FakeUpdateDialog(UpdateChoice choice) : IUpdateDialog
-    {
-        public List<(string From, string To)> Asked { get; } = [];
-
-        public List<string> Folders { get; } = [];
-
-        public List<long> Sizes { get; } = [];
-
-        public Task<UpdateChoice> AskAsync(string from, string to, string toolsFolder, long toolsBytes)
-        {
-            Asked.Add((from, to));
-            Folders.Add(toolsFolder);
-            Sizes.Add(toolsBytes);
-            return Task.FromResult(choice);
-        }
     }
 }

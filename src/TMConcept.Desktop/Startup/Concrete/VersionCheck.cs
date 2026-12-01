@@ -13,7 +13,8 @@ namespace TMConcept.Desktop.Startup;
 /// before and components are installed, the user chooses to update them (the default), reinstall them from scratch, or later
 /// (<see cref="IUpdateDialog"/>; the developer, 16 Nov 2026: a new version can pin newer downloads, and a tester's half-installed image
 /// runtime stayed broken across versions). The version is recorded in <c>preferences.json</c> (<see cref="UiPreferences.LastVersion"/>) only
-/// after an update or a reinstall that ended ready, or when nothing is installed: "later", a declined or failed download and a kept folder
+/// after an update or a reinstall that ended ready, when nothing is installed, or when every installed component was installed by this
+/// version (2 Dec 2026: a reinstall the next start finished never recorded it, and the question looped): "later", a declined or failed download and a kept folder
 /// ask again at the next start. What "is installed" comes from the install record (<see cref="Core.Components.IInstallRecord"/>, outside the
 /// components folder, since 0.1.17) and from the folders that hold an install: a reinstall whose download was declined left an empty or no
 /// components folder, and 0.1.16 then recorded the new version without asking. The data is never touched; the database has its own upgrade
@@ -22,10 +23,14 @@ namespace TMConcept.Desktop.Startup;
 public sealed class VersionCheck(UiPreferencesFile preferences, ComponentReinstaller components, IUpdateDialog dialog, IActivityLog activity, Localizer text,
     ILogger<VersionCheck> logger)
 {
-    /// <summary>What to do for the <paramref name="recorded"/> version (empty = none) and the <paramref name="current"/> one.</summary>
-    public static VersionChange Decide(string? recorded, string current, bool componentsInstalled) =>
+    /// <summary>
+    /// What to do for the <paramref name="recorded"/> version (empty = none) and the <paramref name="current"/> one. Components that were
+    /// all installed by <paramref name="current"/> itself (<paramref name="allInstalledByCurrent"/>: a reinstall or an install the previous
+    /// start finished) need nothing: the version is only recorded (2 Dec 2026, the loop of "Reinstall" at every start).
+    /// </summary>
+    public static VersionChange Decide(string? recorded, string current, bool componentsInstalled, bool allInstalledByCurrent) =>
         string.Equals(recorded ?? string.Empty, current, StringComparison.Ordinal) ? VersionChange.Same
-        : componentsInstalled ? VersionChange.Ask
+        : componentsInstalled && !allInstalledByCurrent ? VersionChange.Ask
         : VersionChange.Record;
 
     /// <summary>Checks the version that ran before against <paramref name="current"/> and acts on it.</summary>
@@ -33,15 +38,22 @@ public sealed class VersionCheck(UiPreferencesFile preferences, ComponentReinsta
     {
         ArgumentNullException.ThrowIfNull(current);
         var recorded = preferences.Read().LastVersion;
-        if (Decide(recorded, current, componentsInstalled: false) == VersionChange.Same)
+        if (Decide(recorded, current, componentsInstalled: false, allInstalledByCurrent: false) == VersionChange.Same)
         {
             return;
         }
 
         var installed = await components.InstalledAsync(cancellationToken).ConfigureAwait(true);
-        if (Decide(recorded, current, installed.Count > 0) == VersionChange.Record)
+        var byCurrent = components.AllInstalledWith(installed, current);
+        if (Decide(recorded, current, installed.Count > 0, byCurrent) == VersionChange.Record)
         {
-            logger.LogInformation("App version {From} -> {To}: no component is installed, the version is recorded", Shown(recorded), current);
+            logger.LogInformation("App version {From} -> {To}: {What}, the version is recorded", Shown(recorded), current,
+                byCurrent ? $"all {installed.Count} installed components were installed by {current}" : "no component is installed");
+            if (byCurrent)
+            {
+                activity.Add(ActivityLevel.Info, text.Format("update.done", current));
+            }
+
             Remember(current);
             return;
         }

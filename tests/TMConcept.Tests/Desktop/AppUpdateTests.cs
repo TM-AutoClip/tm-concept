@@ -200,6 +200,56 @@ public sealed class AppUpdateTests
         Directory.Exists(h.Get<SelfReplacer>().Staging).ShouldBeFalse();
     }
 
+    /// <summary>
+    /// 2 Dec 2026 (the developer saw the app vanish after "Update"): the window says that the app starts again before it closes (the real
+    /// restarter's pause: <see cref="TheRealRestarterClosesOnlyAfterThePause"/>).
+    /// </summary>
+    [Fact]
+    public async Task TheUpdateWindowSaysTheAppStartsAgainBeforeItCloses()
+    {
+        var restarter = new FakeRestarter();
+        using var h = Harness(new FakeGitHub(Release("v0.1.18", Notes(NewProgram))), out var program, out _, restarter, new FlakyServer(NewProgram));
+        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var updater = Updater(h);
+        var offer = (await updater.CheckAsync(CancellationToken.None))!;
+        using var model = new TMConcept.Desktop.Dialogs.AppUpdateViewModel(offer, updater, h.Get<TMConcept.Desktop.Os.IShellLauncher>(), text, NullLogger.Instance);
+
+        await model.InstallAsync();
+
+        restarter.Started.ShouldBe([program], "the newest version, 0.1.18, was installed and started");
+        model.Installed.ShouldBeTrue();
+        model.Status.ShouldBe(text["appupdate.restarting"]);
+    }
+
+    /// <summary>
+    /// The real restarter's close: nothing before <see cref="UpdateRules.RestartPause"/> has passed (the "starts again" line stays on screen),
+    /// one shutdown on the UI thread right after it; a second close replaces the first instead of closing twice.
+    /// </summary>
+    [Fact]
+    public void TheRealRestarterClosesOnlyAfterThePause()
+    {
+        var clock = new FakeTimeProvider();
+        var restarter = new AppRestarter(Microsoft.Extensions.Logging.Abstractions.NullLogger<AppRestarter>.Instance, clock);
+        var shutdowns = 0;
+        var posted = 0;
+        void OnUi(Action a)
+        {
+            posted++;
+            a();
+        }
+
+        restarter.Close(() => shutdowns++, OnUi);
+        clock.Advance(UpdateRules.RestartPause - TimeSpan.FromMilliseconds(1));
+        (shutdowns, posted).ShouldBe((0, 0), "the window still shows that the app starts again");
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        (shutdowns, posted).ShouldBe((1, 1), "closed on the UI thread once the pause has passed");
+
+        clock.Advance(UpdateRules.RestartPause * 4);
+        shutdowns.ShouldBe(1, "once");
+        UpdateRules.RestartPause.ShouldBeGreaterThanOrEqualTo(TimeSpan.FromSeconds(1), "long enough to be read");
+    }
+
     [Fact]
     public async Task AFileThatDoesNotMatchTheNotesIsRefusedAndNothingIsReplaced()
     {

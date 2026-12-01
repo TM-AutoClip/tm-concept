@@ -176,6 +176,42 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
     /// <summary><c>uv cache prune</c>: removes the cache entries nothing uses any more (old versions, unpacked leftovers).</summary>
     public static IReadOnlyList<string> PruneArguments() => ["cache", "prune"];
 
+    /// <summary><c>uv cache clean</c>: empties uv's cache (the environments keep their own files; uv links them, so nothing they use goes).</summary>
+    public static IReadOnlyList<string> CleanArguments() => ["cache", "clean"];
+
+    /// <summary>
+    /// Empties uv's cache after a whole install run (2 Dec 2026, the developer: no cache or old copy stays behind; the cache held a second
+    /// name of every PyTorch file, and the folder sizes counted it twice). Nothing to do when uv or the cache is not there. A failure only
+    /// writes a warning: the install itself has ended. Returns whether it ran and ended well.
+    /// </summary>
+    public async Task<bool> CleanCacheAsync(CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(layout.CacheFolder) || tools.Status(ToolKind.Uv) is not { Ready: true } status)
+        {
+            return false;
+        }
+
+        try
+        {
+            var result = await runner.RunAsync(new ProcessStart(status.ExecutablePath, CleanArguments(), layout.Root) { Environment = UvEnvironment() }, null,
+                cancellationToken).ConfigureAwait(false);
+            if (result.ExitCode == 0)
+            {
+                logger.LogInformation("uv cache cleaned");
+                return true;
+            }
+
+            // Not on screen: a voice that speaks meanwhile keeps a few cache files in use; they go after the next install run.
+            logger.LogWarning("uv cache clean failed (exit code {Code}): {Output}", result.ExitCode, ChildOutput.Summary(result.LastLines));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            logger.LogWarning(ex, "uv cache clean could not run; the install is not affected");
+        }
+
+        return false;
+    }
+
     /// <summary>Installs the pinned Python (uv must be installed).</summary>
     public async Task InstallPythonAsync(IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
     {

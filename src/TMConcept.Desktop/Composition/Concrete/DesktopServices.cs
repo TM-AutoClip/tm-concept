@@ -332,9 +332,10 @@ public static class DesktopServices
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.ChatterboxSpeechEngine>();
 
         // The Python voices (0.1.17): uv installs a pinned Python and one environment per voice family into <tools>/speech-py; each voice speaks
-        // in one Python worker (one voice at a time), on an NVIDIA card through CUDA when there is one.
+        // in one Python worker (one voice at a time), on an NVIDIA card through CUDA when there is one; uv's cache is emptied after each install run (2 Dec).
         services.AddSingleton<Speech.Python.PythonLayout>();
         services.AddSingleton<Speech.Python.PythonInstaller>();
+        services.AddSingleton<Core.Components.IInstallCleanup, Speech.Python.UvCacheCleanup>();
         services.AddSingleton<Speech.Python.PythonModelStore>();
         services.AddSingleton<Speech.Python.PythonWorkerClient>();
         foreach (var voice in Speech.Python.PythonVoices.All)
@@ -753,8 +754,7 @@ public static class DesktopServices
     private static async Task<bool> EnsureChannelToolsAsync(IServiceProvider services)
     {
         var outcome = await services.GetRequiredService<Components.ComponentInstallFlow>().EnsureAsync(
-            [Core.Components.ComponentCodes.Ffmpeg, Core.Components.ComponentCodes.VideoDownloader], "install.purpose.channel", null, CancellationToken.None)
-            .ConfigureAwait(true);
+            [Core.Components.ComponentCodes.Ffmpeg, Core.Components.ComponentCodes.VideoDownloader], "install.purpose.channel", null, CancellationToken.None).ConfigureAwait(true);
         return outcome.Ready;
     }
 

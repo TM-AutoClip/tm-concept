@@ -9,6 +9,7 @@ using TMConcept.Desktop.Components;
 using TMConcept.Desktop.Dialogs;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Startup;
+using TMConcept.Tests.Fakes;
 
 namespace TMConcept.Tests.Desktop;
 
@@ -59,13 +60,13 @@ public sealed class InstallWindowTests
         var dialog = h.Get<IInstallDialog>();
         var text = h.Get<Localizer>();
 
-        using (var done = new InstallViewModel([new FakeComponent("a", ready: false)], text))
+        using (var done = InstallViewModel.For([new FakeComponent("a", ready: false)], text))
         {
             (await dialog.RunAsync(done, m => Task.FromResult(string.Empty))).ShouldBeEmpty();
             done.Running.ShouldBeFalse();
         }
 
-        using var failed = new InstallViewModel([new FakeComponent("b", ready: false)], text);
+        using var failed = InstallViewModel.For([new FakeComponent("b", ready: false)], text);
         var run = dialog.RunAsync(failed, m => Task.FromResult("install failed: disk full"));
         for (var i = 0; i < 50 && !failed.HasError; i++)
         {
@@ -84,7 +85,7 @@ public sealed class InstallWindowTests
     public void AFinishedLineDoesNotGoBackToRunningWhenALateProgressArrives()
     {
         using var h = new DesktopHarness();
-        using var model = new InstallViewModel([new FakeComponent("a", ready: false)], h.Get<Localizer>());
+        using var model = InstallViewModel.For([new FakeComponent("a", ready: false)], h.Get<Localizer>());
 
         model.Apply(new ComponentStep(0, "a", ComponentStepState.Running, 0.5, "12 / 24 MB"));
         model.Steps[0].Detail.ShouldBe("12 / 24 MB");
@@ -92,6 +93,45 @@ public sealed class InstallWindowTests
         model.Apply(new ComponentStep(0, "a", ComponentStepState.Running, 0.9, "late"));
 
         model.Steps[0].State.ShouldBe(ComponentStepState.Done);
+    }
+
+    /// <summary>
+    /// 2 Dec 2026 ("eski kopya/önbellek kalmasın"): every <see cref="IInstallCleanup"/> runs once after each install run, inside the window,
+    /// whatever its outcome: installed, cancelled in the window, failed. A clean-up that throws only writes a warning.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task EveryCleanUpRunsOnceAfterAnInstalledACancelledAndAFailedRun()
+    {
+        var done = new FakeComponent("done.fake", ready: false);
+        var stopped = new FakeComponent("stopped.fake", ready: false);
+        var broken = new FakeComponent("broken.fake", ready: false) { Fail = true };
+        var dialog = new FakeInstallDialog { Before = m => m.Steps.Any(s => s.Code == stopped.Code) };
+        var cleanup = new FakeInstallCleanup();
+        var throwing = new FakeInstallCleanup { Throw = true };
+        using var h = new DesktopHarness(s =>
+        {
+            s.AddSingleton<IConfirmDialog>(new FakeConfirm());
+            s.RemoveAll<IComponentSource>();
+            s.AddSingleton<IComponentSource>(new FakeComponents(done, stopped, broken));
+            s.AddSingleton<IInstallDialog>(dialog);
+            s.AddSingleton<IInstallCleanup>(throwing);
+            s.AddSingleton<IInstallCleanup>(cleanup);
+        });
+        await FirstRunTests.CreateAsync(h);
+        var flow = h.Get<ComponentInstallFlow>();
+
+        (await flow.EnsureAsync([done.Code], "install.purpose.video", null, CancellationToken.None)).Ready.ShouldBeTrue();
+        cleanup.Runs.ShouldBe(1, "after an installed run");
+
+        var cancelled = await flow.EnsureAsync([stopped.Code], "install.purpose.video", null, CancellationToken.None);
+        cancelled.Ready.ShouldBeFalse();
+        cancelled.Reason.ShouldBe(h.Get<Localizer>()["install.cancelled"]);
+        cleanup.Runs.ShouldBe(2, "after a cancelled run");
+
+        (await flow.EnsureAsync([broken.Code], "install.purpose.video", null, CancellationToken.None)).Ready.ShouldBeFalse();
+        cleanup.Runs.ShouldBe(3, "after a failed run");
+        throwing.Runs.ShouldBe(3, "a clean-up that throws is still called every time, and the next one runs after it");
+        dialog.Models.Count.ShouldBe(3);
     }
 
     /// <summary>Runs the install without a window and keeps the model (the progress reports are let through before it returns).</summary>

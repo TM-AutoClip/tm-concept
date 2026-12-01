@@ -11,8 +11,14 @@ namespace TMConcept.Desktop.DiskSpace;
 /// </summary>
 public abstract class FolderDiscardBase(IAppPaths paths, ILogger logger) : IFolderDiscard
 {
+    /// <summary>The log of the delete.</summary>
+    protected ILogger Logger => logger;
+
     /// <inheritdoc />
-    public async Task DiscardAsync(string path, CancellationToken cancellationToken)
+    public Task DiscardAsync(string path, CancellationToken cancellationToken) => DiscardAsync(path, null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task DiscardAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
@@ -22,7 +28,7 @@ public abstract class FolderDiscardBase(IAppPaths paths, ILogger logger) : IFold
             return;
         }
 
-        await TakeAsync(full, cancellationToken).ConfigureAwait(false);
+        await TakeAsync(full, deletedBytes, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("{Path} deleted permanently", Path.GetRelativePath(root, full));
     }
 
@@ -33,8 +39,8 @@ public abstract class FolderDiscardBase(IAppPaths paths, ILogger logger) : IFold
         return RootOf(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))) is not null;
     }
 
-    /// <summary>Deletes the existing <paramref name="path"/>; throws when it could not.</summary>
-    protected abstract Task TakeAsync(string path, CancellationToken cancellationToken);
+    /// <summary>Deletes the existing <paramref name="path"/> (<paramref name="deletedBytes"/>: the bytes deleted so far); throws when it could not.</summary>
+    protected abstract Task TakeAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken);
 
     /// <summary>
     /// The root (data folder or library folder) <paramref name="full"/> lies strictly inside; <c>null</c> when none, and when it is a root or

@@ -27,7 +27,7 @@ public sealed class MusicLibraryStoreTests : IDisposable
     public void Dispose() => _paths.Dispose();
 
     private MusicLibraryStore Store(FakeDownloader downloader) =>
-        new(_paths, downloader, new TMConcept.Desktop.DiskSpace.PermanentDiscard(_paths, NullLogger<TMConcept.Desktop.DiskSpace.PermanentDiscard>.Instance),
+        new(_paths, downloader, new TMConcept.Desktop.DiskSpace.PermanentDiscard(_paths, new TMConcept.Desktop.DiskSpace.UnknownFileHolders(), NullLogger<TMConcept.Desktop.DiskSpace.PermanentDiscard>.Instance),
             NullLogger<MusicLibraryStore>.Instance);
 
     [Fact]

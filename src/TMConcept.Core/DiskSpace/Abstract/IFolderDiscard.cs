@@ -11,6 +11,12 @@ public interface IFolderDiscard
     /// <summary>Deletes <paramref name="path"/>.</summary>
     Task DiscardAsync(string path, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Deletes <paramref name="path"/>; <paramref name="deletedBytes"/> gets the bytes deleted so far (for a progress line: deleting tens of
+    /// GB takes a while, 2 Dec 2026). A cancel stops between two files: what went stays gone.
+    /// </summary>
+    Task DiscardAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken);
+
     /// <summary>Whether <paramref name="path"/> lies strictly inside a folder this one may delete in.</summary>
     bool Owns(string path);
 }

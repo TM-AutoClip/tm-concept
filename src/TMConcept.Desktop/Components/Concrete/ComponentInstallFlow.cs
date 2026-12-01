@@ -19,8 +19,11 @@ namespace TMConcept.Desktop.Components;
 /// downloaded without the confirmation. A cancellation during the install is an outcome, not an error. Every step goes to the log file.
 /// </summary>
 public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, Localizer text,
-    Work.WorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware)
+    Work.WorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware,
+    IEnumerable<IInstallCleanup> cleanups)
 {
+    private readonly IReadOnlyList<IInstallCleanup> _cleanups = [.. cleanups];
+
     /// <summary>The planner.</summary>
     public ComponentPlanner Planner => planner;
 
@@ -56,57 +59,69 @@ public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialo
 
         var names = string.Join(", ", plan.Missing.Select(c => c.Name));
         activity.Add(ActivityLevel.Info, text.Format("install.started", names));
-        using var model = new InstallViewModel(plan.Missing, text);
+        using var model = InstallViewModel.For(plan.Missing, text);
 
         // 0.1.37: the start-up sweep does not touch the components folder while this install writes into it.
         using var hold = gate.Install();
+
+        // 2 Dec 2026: the components folder is measured before and after every install run (in the log), so growth is seen at once.
+        var before = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(paths.ToolsDirectory), CancellationToken.None).ConfigureAwait(true);
         var cancelled = false;
         string error;
         try
         {
             error = await window.RunAsync(model, async m =>
             {
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, m.Cancellation);
-                var overall = new Progress<ToolProgress>(p =>
-                {
-                    m.Percent = Math.Round(p.Share * 100);
-                    work.Show(this, text.Format("work.install", m.Percent, names));
-                    progress?.Report(p);
-                });
                 try
                 {
-                    await planner.InstallAsync(plan, overall, linked.Token, new Progress<ComponentStep>(m.Apply)).ConfigureAwait(true);
-                    return string.Empty;
+                    using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, m.Cancellation);
+                    var overall = new Progress<ToolProgress>(p =>
+                    {
+                        m.Percent = Math.Round(p.Share * 100);
+                        work.Show(this, text.Format("work.install", m.Percent, names));
+                        progress?.Report(p);
+                    });
+                    try
+                    {
+                        await planner.InstallAsync(plan, overall, linked.Token, new Progress<ComponentStep>(m.Apply)).ConfigureAwait(true);
+                        return string.Empty;
+                    }
+                    catch (OperationCanceledException) when (linked.Token.IsCancellationRequested)
+                    {
+                        // Cancel pressed (in the window or on the page): what was installed before stays; the rest is downloaded the next time.
+                        logger.LogInformation("The install of {Components} was cancelled", string.Join(", ", plan.Missing.Select(c => c.Code)));
+                        activity.Add(ActivityLevel.Warning, text.Format("install.cancelled.log", names));
+                        cancelled = true;
+                        return string.Empty;
+                    }
+                    catch (ToolInstallException ex)
+                    {
+                        var reason = text.Format("install.failed", Reason(text, ex));
+                        activity.Add(ActivityLevel.Error, reason);
+                        return reason;
+                    }
+                    catch (OperationCanceledException ex)
+                    {
+                        // Not the user's cancel: something timed out (a download's own time-out is a ToolInstallException "timeout").
+                        logger.LogWarning(ex, "The install of {Components} timed out", string.Join(", ", plan.Missing.Select(c => c.Code)));
+                        var reason = text.Format("install.failed", text.Format("tools.fail.timeout", ex.Message));
+                        activity.Add(ActivityLevel.Error, reason);
+                        return reason;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidOperationException
+                        or InvalidDataException or EngineException)
+                    {
+                        // The planner logged the exception with the component; the user gets its message.
+                        var reason = text.Format("install.failed", ex.Message);
+                        activity.Add(ActivityLevel.Error, reason);
+                        return reason;
+                    }
                 }
-                catch (OperationCanceledException) when (linked.Token.IsCancellationRequested)
+                finally
                 {
-                    // Cancel pressed (in the window or on the page): what was installed before stays; the rest is downloaded the next time.
-                    logger.LogInformation("The install of {Components} was cancelled", string.Join(", ", plan.Missing.Select(c => c.Code)));
-                    activity.Add(ActivityLevel.Warning, text.Format("install.cancelled.log", names));
-                    cancelled = true;
-                    return string.Empty;
-                }
-                catch (ToolInstallException ex)
-                {
-                    var reason = text.Format("install.failed", Reason(text, ex));
-                    activity.Add(ActivityLevel.Error, reason);
-                    return reason;
-                }
-                catch (OperationCanceledException ex)
-                {
-                    // Not the user's cancel: something timed out (a download's own time-out is a ToolInstallException "timeout").
-                    logger.LogWarning(ex, "The install of {Components} timed out", string.Join(", ", plan.Missing.Select(c => c.Code)));
-                    var reason = text.Format("install.failed", text.Format("tools.fail.timeout", ex.Message));
-                    activity.Add(ActivityLevel.Error, reason);
-                    return reason;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidOperationException
-                    or InvalidDataException or EngineException)
-                {
-                    // The planner logged the exception with the component; the user gets its message.
-                    var reason = text.Format("install.failed", ex.Message);
-                    activity.Add(ActivityLevel.Error, reason);
-                    return reason;
+                    // Whatever the outcome (a cancel or a failure leaves downloads behind too): the run's leftovers go, inside the window.
+                    work.Show(this, text["install.cleanup"]);
+                    await CleanUpAsync(before).ConfigureAwait(true);
                 }
             }).ConfigureAwait(true);
         }
@@ -131,6 +146,29 @@ public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialo
         // What the pickers know of this computer is read again (0.1.80, B6b): an install can change which image build is there.
         hardware.Refresh();
         return new InstallOutcome(unsupported.Length == 0, unsupported);
+    }
+
+    /// <summary>
+    /// Runs every <see cref="IInstallCleanup"/> after an install run (never cancelled: the run has ended) and logs the components folder's
+    /// size before and after it.
+    /// </summary>
+    private async Task CleanUpAsync(long before)
+    {
+        var cleaned = 0;
+        foreach (var cleanup in _cleanups)
+        {
+            try
+            {
+                cleaned += await cleanup.CleanAsync(CancellationToken.None).ConfigureAwait(true) ? 1 : 0;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                logger.LogWarning(ex, "A clean-up after the install failed; the install is not affected");
+            }
+        }
+
+        var after = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(paths.ToolsDirectory), CancellationToken.None).ConfigureAwait(true);
+        logger.LogInformation("Components folder: {Before} bytes before the install, {After} bytes after it ({Cleaned} clean-up(s) ran)", before, after, cleaned);
     }
 
     /// <summary>

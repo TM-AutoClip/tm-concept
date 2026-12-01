@@ -80,6 +80,8 @@ public sealed class KeepingWipeTests : IDisposable
     {
         public List<string> Deleted { get; } = [];
 
+        public Task DiscardAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken) => DiscardAsync(path, cancellationToken);
+
         public Task DiscardAsync(string path, CancellationToken cancellationToken)
         {
             if (Directory.Exists(path))

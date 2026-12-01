@@ -16,18 +16,30 @@ public sealed partial class InstallViewModel : ObservableObject, IDisposable
     private readonly Localizer _text;
     private readonly CancellationTokenSource _cancel = new();
 
-    /// <summary>Creates the lines of <paramref name="components"/>.</summary>
-    public InstallViewModel(IReadOnlyList<IComponent> components, Localizer text)
+    /// <summary>
+    /// A window of other steps under <paramref name="title"/> (2 Dec 2026: "Reinstall from scratch" shows its permanent delete of the old
+    /// components folder here with its progress, so a delete of tens of GB is never a silent wait).
+    /// </summary>
+    public InstallViewModel(string title, IReadOnlyList<(string Code, string Name)> steps, Localizer text)
     {
-        ArgumentNullException.ThrowIfNull(components);
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(steps);
         ArgumentNullException.ThrowIfNull(text);
         _text = text;
-        Steps = new ObservableCollection<InstallStepViewModel>(components.Select(c => new InstallStepViewModel(c.Code, c.Name) { Detail = text["install.step.waiting"] }));
-        Title = text["install.window.title"];
+        Steps = new ObservableCollection<InstallStepViewModel>(steps.Select(s => new InstallStepViewModel(s.Code, s.Name) { Detail = text["install.step.waiting"] }));
+        Title = title;
     }
 
     /// <summary>Title.</summary>
     public string Title { get; }
+
+    /// <summary>The install window of <paramref name="components"/>: one line per component, in install order.</summary>
+    public static InstallViewModel For(IReadOnlyList<IComponent> components, Localizer text)
+    {
+        ArgumentNullException.ThrowIfNull(components);
+        ArgumentNullException.ThrowIfNull(text);
+        return new InstallViewModel(text["install.window.title"], [.. components.Select(c => (c.Code, c.Name))], text);
+    }
 
     /// <summary>The components in install order.</summary>
     public ObservableCollection<InstallStepViewModel> Steps { get; }

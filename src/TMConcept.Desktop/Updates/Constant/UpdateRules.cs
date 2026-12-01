@@ -46,6 +46,12 @@ public static class UpdateRules
     /// <summary>The longest wait for GitHub's answer.</summary>
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    /// How long the update window shows "Installed. TM Concept starts again…" before the app closes for the new version (2 Dec 2026: it closed
+    /// at once and the developer saw the app vanish without a word).
+    /// </summary>
+    public static readonly TimeSpan RestartPause = TimeSpan.FromSeconds(1.5);
+
     /// <summary>The argument the restarted app gets: wait until the old process (its id follows) has ended before starting.</summary>
     public const string AfterUpdateArgument = "--after-update";
 

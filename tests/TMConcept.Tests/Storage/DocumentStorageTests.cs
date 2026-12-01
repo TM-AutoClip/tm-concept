@@ -329,6 +329,8 @@ public sealed class DocumentStorageTests
 
         public bool Owns(string path) => true;
 
+        public Task DiscardAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken) => DiscardAsync(path, cancellationToken);
+
         public Task DiscardAsync(string path, CancellationToken cancellationToken)
         {
             if (Fail)

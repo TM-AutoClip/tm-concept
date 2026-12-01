@@ -26,8 +26,11 @@ namespace TMConcept.Desktop.Components;
 /// </summary>
 public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInstallFlow flow, Core.DiskSpace.IFolderDiscard discard, AppPaths paths,
     Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IActivityLog activity, Localizer text, IComponentWorkGate gate,
-    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama)
+    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama, Dialogs.IInstallDialog window)
 {
+    /// <summary>The code of the delete line in the reinstall window.</summary>
+    public const string DeleteStep = "tools-delete";
+
     /// <summary>The text of what an install confirmation says a cancel means here.</summary>
     public const string PurposeKey = "install.purpose.update";
 
@@ -62,6 +65,20 @@ public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInst
     /// looking at the disk again.
     /// </summary>
     public Task<IReadOnlyList<string>> InstalledAsync(CancellationToken cancellationToken) => planner.InstalledAsync(cancellationToken);
+
+    /// <summary>
+    /// Whether every one of <paramref name="codes"/> was installed by app version <paramref name="version"/> (the install record): then
+    /// there is nothing to update for it. 2 Dec 2026: a reinstall that the next start finished (the install journal) recorded each component
+    /// with the new version, but not the version itself, so the question came back and "Reinstall" downloaded everything again, start after
+    /// start.
+    /// </summary>
+    public bool AllInstalledWith(IReadOnlyCollection<string> codes, string version)
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+        ArgumentException.ThrowIfNullOrEmpty(version);
+        var records = planner.Recorded();
+        return codes.Count > 0 && codes.All(c => records.Any(r => r.Code == c && string.Equals(r.AppVersion, version, StringComparison.Ordinal)));
+    }
 
     /// <summary>Installs again what was installed before and is now missing or changed (one confirmation lists the downloads).</summary>
     public async Task<InstallOutcome> UpdateAsync(CancellationToken cancellationToken)
@@ -104,23 +121,19 @@ public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInst
         if (Directory.Exists(tools))
         {
             var size = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
-            try
+            logger.LogInformation("Components reinstall: the components folder holds {Bytes} bytes before the delete", size);
+            var failure = await DeleteAsync(tools, size, cancellationToken).ConfigureAwait(true);
+            if (failure.Length > 0)
             {
-                await StopOllamaAsync().ConfigureAwait(true);
-                await discard.DiscardAsync(tools, CancellationToken.None).ConfigureAwait(true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-            {
-                // A file in use (a program from the folder still running, a virus scanner): what was deleted stays deleted; the journal
-                // keeps every component, so the next start deletes what is left of them and downloads them again.
-                logger.LogError(LogEvents.OnScreen, ex, "Components reinstall: the components folder could not be deleted completely");
-                var line = text.Format("components.reinstall.delete_failed", ex.Message, Location());
-                activity.Add(ActivityLevel.Error, line);
-                return new InstallOutcome(false, line);
+                // What was deleted stays deleted; the journal keeps every component, so the next start deletes what is left of them and offers
+                // their download (one confirmation, the install window). Once they are installed by this version, the version question does
+                // not come back (VersionCheck): no loop.
+                return new InstallOutcome(false, failure);
             }
 
-            logger.LogInformation("Components reinstall: the components folder ({Bytes} bytes) was deleted permanently; installing {Count} component(s)", size,
-                codes.Count);
+            var left = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
+            logger.LogInformation("Components reinstall: the components folder ({Bytes} bytes) was deleted permanently ({Left} bytes left); installing {Count} component(s)",
+                size, left, codes.Count);
             activity.Add(ActivityLevel.Info, text.Format("components.reinstall.deleted", Localization.ByteSizeText.Of(size, text.Culture)));
         }
 
@@ -136,6 +149,8 @@ public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInst
             outcome = new InstallOutcome(false, text.Format("install.failed", ex.Message));
         }
 
+        var after = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
+        logger.LogInformation("Components reinstall: the components folder holds {Bytes} bytes after the install", after);
         if (outcome.Ready)
         {
             activity.Add(ActivityLevel.Info, text["components.reinstall.done"]);
@@ -144,6 +159,53 @@ public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInst
 
         logger.LogInformation("Components reinstall did not finish ({Reason}); what is missing is downloaded again from the next start", outcome.Reason);
         return outcome with { Reason = Join(outcome.Reason, text["components.reinstall.resume"]) };
+    }
+
+    /// <summary>
+    /// Deletes the components folder for good inside the install window (2 Dec 2026: the delete of tens of GB ran with nothing on screen, the
+    /// developer closed the app meanwhile): one line with the bytes deleted so far, Cancel stops between two files. Returns the reason shown
+    /// when it did not finish (empty = deleted); the window keeps a failure on screen until it is closed.
+    /// </summary>
+    private async Task<string> DeleteAsync(string tools, long size, CancellationToken cancellationToken)
+    {
+        var total = Localization.ByteSizeText.Of(size, text.Culture);
+        using var model = new Dialogs.InstallViewModel(text["components.reinstall.window"], [(DeleteStep, text.Format("components.reinstall.deleting", total))], text);
+        return await window.RunAsync(model, async m =>
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, m.Cancellation);
+            var progress = new Progress<long>(bytes =>
+            {
+                var share = size > 0 ? Math.Clamp((double)bytes / size, 0, 1) : 1;
+                m.Percent = Math.Round(share * 100);
+                m.Apply(new ComponentStep(0, DeleteStep, ComponentStepState.Running, share,
+                    text.Format("components.reinstall.deleted_so_far", Localization.ByteSizeText.Of(bytes, text.Culture), total)));
+            });
+            m.Apply(new ComponentStep(0, DeleteStep, ComponentStepState.Running, 0, string.Empty));
+            try
+            {
+                await StopOllamaAsync().ConfigureAwait(true);
+                await discard.DiscardAsync(tools, progress, linked.Token).ConfigureAwait(true);
+                m.Apply(new ComponentStep(0, DeleteStep, ComponentStepState.Done, 1, string.Empty));
+                return string.Empty;
+            }
+            catch (OperationCanceledException) when (linked.Token.IsCancellationRequested)
+            {
+                logger.LogInformation("Components reinstall: the delete of the components folder was cancelled; the rest goes at the next start");
+                var line = text.Format("components.reinstall.delete_cancelled", Location());
+                activity.Add(ActivityLevel.Warning, line);
+                m.Apply(new ComponentStep(0, DeleteStep, ComponentStepState.Failed, 0, line));
+                return line;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                // A file held by a program (named in the message when Windows knows it), no rights: what was deleted stays deleted.
+                logger.LogError(LogEvents.OnScreen, ex, "Components reinstall: the components folder could not be deleted completely");
+                var line = text.Format("components.reinstall.delete_failed", ex.Message, Location());
+                activity.Add(ActivityLevel.Error, line);
+                m.Apply(new ComponentStep(0, DeleteStep, ComponentStepState.Failed, 0, line));
+                return line;
+            }
+        }).ConfigureAwait(true);
     }
 
     /// <summary>Ends the app's own Ollama (it runs from the components folder; a running server keeps its files from being deleted).</summary>

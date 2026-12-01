@@ -28,6 +28,8 @@ public sealed class WindowsOsModule : IOsModule
     public void Register(IServiceCollection services)
     {
         services.AddSingleton<IKeyProtector, DpapiKeyProtector>();
+        // Who holds the files a delete could not take (named in its error, 2 Dec 2026).
+        services.AddSingleton<DiskSpace.IFileHolders, DiskSpace.RestartManagerFileHolders>();
         services.AddSingleton<Core.Tools.IToolPlatform, Engines.Tools.WindowsToolPlatform>();
         services.AddSingleton<Core.Playback.IAudioOutputFactory, Playback.AudioOutputFactory<Playback.WaveOutAudioOutput>>();
         services.AddSingleton<Engines.Processes.ChildProcessGuardBase, Engines.Processes.WindowsChildProcessGuard>();

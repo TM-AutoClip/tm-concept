@@ -114,7 +114,7 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
                 var component = plan.Missing[i];
                 if (component.Ready)
                 {
-                    Journal(j => j.Finished(component.Code));
+                    FinishReady(component.Code);
                     steps?.Report(new ComponentStep(i, component.Code, ComponentStepState.Done, 1, string.Empty));
                     continue;
                 }
@@ -220,8 +220,8 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
                 await component.RefreshAsync(cancellationToken).ConfigureAwait(false);
                 if (component.Ready)
                 {
-                    // It was ready before the app closed; only its journal line was left.
-                    Journal(j => j.Finished(code));
+                    // It was ready before the app closed (or a cut-short reinstall never reached it); only its journal line was left.
+                    FinishReady(code);
                     continue;
                 }
 
@@ -290,6 +290,24 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
         {
             logger.LogInformation("{Component}: {Count} old folder(s) or file(s) deleted permanently before the download", component.Code, count);
         }
+    }
+
+    /// <summary>
+    /// A journaled component found ready: recorded as installed by this app version, then out of the journal. 2 Dec 2026 review: a reinstall
+    /// whose delete was cancelled or failed left the components it had not reached yet ready with their old version in the record; the next
+    /// start re-installed only the deleted ones, so "every component installed by this version" never held, the version question came back
+    /// and "Reinstall" downloaded everything again. Ready means this version's pinned files are there. A ready component that is not in the
+    /// journal keeps its record as it is.
+    /// </summary>
+    private void FinishReady(string code)
+    {
+        if (!Unfinished().Contains(code, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        Record(code);
+        Journal(j => j.Finished(code));
     }
 
     /// <summary>Writes to the install journal; a failure is logged (the install itself goes on).</summary>

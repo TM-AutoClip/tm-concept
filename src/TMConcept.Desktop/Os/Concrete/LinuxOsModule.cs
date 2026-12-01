@@ -39,6 +39,8 @@ public sealed class LinuxOsModule : IOsModule
     {
         services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
         services.AddSingleton<IKeyProtector, SecretServiceKeyProtector>();
+        // A file in use does not stop a delete here: nobody is named.
+        services.AddSingleton<DiskSpace.IFileHolders, DiskSpace.UnknownFileHolders>();
         services.AddSingleton<Core.Tools.IToolPlatform, Engines.Tools.LinuxToolPlatform>();
         services.AddSingleton<Core.Playback.IAudioOutputFactory, Playback.AudioOutputFactory<Playback.PulseAudioOutput>>();
         services.AddSingleton<Engines.Processes.ChildProcessGuardBase, Engines.Processes.LinuxChildProcessGuard>();
