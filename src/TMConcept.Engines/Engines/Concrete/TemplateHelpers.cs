@@ -16,6 +16,8 @@ public static class TemplateHelpers
 
     private static readonly Lazy<string> Revideo = new(() => Resource("TMConcept.Engines.Helpers.tm.ts"));
 
+    private static readonly Lazy<string> Three = new(() => Resource("TMConcept.Engines.Helpers.tm3.js"));
+
     /// <summary>HyperFrames: <c>tm.js</c>, loaded after <c>window.INPUT</c> and before <c>scene.js</c>; defines <c>window.TM</c>.</summary>
     public static string HyperFramesScript => Script.Value;
 
@@ -24,6 +26,12 @@ public static class TemplateHelpers
 
     /// <summary>Revideo: <c>src/tm.ts</c> (<c>import {tmColor, tmFont} from './tm';</c>).</summary>
     public static string RevideoHelpers => Revideo.Value;
+
+    /// <summary>
+    /// Three.js (1 Dec 2026): <c>tm3.js</c>, loaded after three.js and before the model's file; defines <c>window.TM3</c> (the renderer, the
+    /// camera, image planes, seeded randomness, palette colours, titles, the tested templates of the strict mode and the frame loop).
+    /// </summary>
+    public static string ThreeScript => Three.Value;
 
     /// <summary>An embedded helper file, with LF line endings and without the file's last line break (as the strings were before S7).</summary>
     private static string Resource(string name)

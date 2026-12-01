@@ -30,12 +30,15 @@ public static partial class ImageUseCheck
         return FindingStart + ": " + engine.ImageUseHint;
     }
 
-    /// <summary>Whether <paramref name="code"/> reads the scene image and has the engine's way of showing a picture.</summary>
+    /// <summary>
+    /// Whether <paramref name="code"/> reads the scene image and has the engine's way of showing a picture, or hands the scenes to the
+    /// engine's tested templates that show every image themselves (<see cref="IEngineDialect.ShowsImagesItself"/>, Three.js strict mode).
+    /// </summary>
     public static bool Shows(IEngineDialect engine, string code)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(code);
-        return ReadsImage().IsMatch(code) && engine.ShowsPicture(code);
+        return engine.ShowsImagesItself(code) || (ReadsImage().IsMatch(code) && engine.ShowsPicture(code));
     }
 
     /// <summary><c>.image</c> read as a property, or <c>image</c> taken out of a scene by destructuring.</summary>

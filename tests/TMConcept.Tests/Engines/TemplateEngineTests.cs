@@ -27,7 +27,7 @@ public sealed class TemplateEngineTests
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         return
         [
-            new HyperFramesEngine(paths, tools, chrome, runner, NullLogger<HyperFramesEngine>.Instance),
+            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance), NullLogger<HyperFramesEngine>.Instance),
             new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance),
             new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance),
         ];

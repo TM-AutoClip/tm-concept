@@ -402,7 +402,8 @@ public static class DesktopServices
         services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.HyperFramesEngine>();
         services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.RemotionEngine>();
         services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.RevideoEngine>();
-
+        services.AddSingleton<Core.Engines.IThreeLibrary, Engines.Engines.ThreeLibrary>(); // 1 Dec 2026: three.js, the Three.js engine's package
+        services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.ThreeJsEngine>();
         // Everything a chosen model can need on this computer (installed when a process that uses it starts, after one confirmation).
         services.AddSingleton<Core.Components.IComponentSource, Engines.Components.EngineComponentSource>();
         services.AddSingleton<Core.Components.IComponentSource, Speech.Components.VoiceComponentSource>();
@@ -411,8 +412,7 @@ public static class DesktopServices
         // 0.1.20: the app's own Ollama copy ("Ollama (TM Concept)"), installed and run by the app on a port of its own, with its own models
         // folder; never the user's Ollama. The program and every model are components (downloaded only after a confirmation); the server
         // starts on the first use and ends with the app; its models take the graphics card like every local model.
-        services.AddSingleton(new Core.AppOllama.AppOllamaLayout(Path.Combine(paths.ToolsDirectory, "ollama-models"),
-            Path.Combine(paths.ToolsDirectory, "ollama-home")));
+        services.AddSingleton(new Core.AppOllama.AppOllamaLayout(Path.Combine(paths.ToolsDirectory, "ollama-models"), Path.Combine(paths.ToolsDirectory, "ollama-home")));
         services.AddSingleton<Core.AppOllama.AppModelStore>();
         services.AddSingleton<Core.AppOllama.AppModelRegistry>();
         services.AddSingleton<Engines.AppOllama.AppOllamaComponent>();

@@ -44,6 +44,32 @@ public interface IVideoEngine
     /// </summary>
     string FallbackCode => SampleCode;
 
+    /// <summary>
+    /// The short usage guide put at the very start of the video code prompt for a model that runs on this computer (<paramref name="local"/>)
+    /// or not (1 Dec 2026): Three.js free code gets the three.js guide (the contract, the allowed APIs, textures, performance limits and a tiny
+    /// example) and its strict mode none (its contract alone says everything); HyperFrames gets the guide and its 3D layer only for a model
+    /// that is not local, and only while the local three.js is installed. Empty = none.
+    /// </summary>
+    string GuideOf(bool local);
+
+    /// <summary>
+    /// How a code model writes this engine's code (1 Dec 2026): <see cref="EngineCodeMode.Templates"/> only for a model running on this
+    /// computer (<paramref name="local"/>) on an engine with tested templates (Three.js); every other model writes free code.
+    /// </summary>
+    EngineCodeMode CodeMode(bool local);
+
+    /// <summary>The contract the code model follows in <paramref name="mode"/> (<see cref="Contract"/> for free code).</summary>
+    string ContractOf(EngineCodeMode mode);
+
+    /// <summary>The engine as a video's record names it, with how its code was made when that differs between models (shown in the details).</summary>
+    string RecordName(EngineCodeMode mode);
+
+    /// <summary>Text key of the engine's short tag in the engine list ("default", "license", "experimental", "3D").</summary>
+    string TagKey { get; }
+
+    /// <summary>Text key of the note under the video code step for this engine and <paramref name="mode"/>.</summary>
+    string NoteKey(EngineCodeMode mode);
+
     /// <summary>Install state (files only; starts no process, uses no network).</summary>
     EngineStatus Status();
 

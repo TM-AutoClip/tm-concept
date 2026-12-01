@@ -1,0 +1,10 @@
+{
+  "name": "tm-concept-engine-threejs",
+  "version": "1.0.0",
+  "description": "TM Concept: three.js for the Three.js engine and the 3D layer of HyperFrames. Version pinned; installed with npm ci --ignore-scripts.",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

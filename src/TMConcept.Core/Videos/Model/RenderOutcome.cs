@@ -24,6 +24,15 @@ public sealed record RenderOutcome(EngineRenderRequest Request, bool Repaired, R
     /// </summary>
     public bool FrameWeak { get; init; }
 
+    /// <summary>
+    /// The code prompt started with the engine's usage guide (<see cref="IVideoEngine.GuideOf"/>; 1 Dec 2026 review: HyperFrames has it only
+    /// for an online model while three.js is installed), so the record's <see cref="PromptVersion"/> says which prompt wrote the code.
+    /// </summary>
+    public bool EngineGuide { get; init; }
+
+    /// <summary>The code prompt's version as the video's record keeps it: <see cref="VideoCodePrompt.Version"/>, with "+guide" after a usage guide.</summary>
+    public string PromptVersion => VideoCodePrompt.Version + (EngineGuide ? "+guide" : string.Empty);
+
     /// <summary>The music chosen and laid under the scenes during the plan (0.1.45, <see cref="PlanContext.Music"/>); null otherwise.</summary>
     public PreparedMusic? Music { get; init; }
 

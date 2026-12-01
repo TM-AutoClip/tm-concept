@@ -98,7 +98,7 @@ public sealed class EngineCodeCheckTests
         text.ShouldContain("createElementNS(\"" + EngineCodeCheck.SvgNamespace + "\"");
         text.ShouldContain("DOMParser");
         text.ShouldContain("comments included");
-        VideoCodePrompt.Version.ShouldBe("14", "10: the checklist of a local code model; 11: the repair example shows the images; 12: motion and style look; 13: scene guidance; 14: the frame line");
+        VideoCodePrompt.Version.ShouldBe("15", "10: the checklist of a local code model; 11: the repair example shows the images; 12: motion and style look; 13: scene guidance; 14: the frame line; 15: the engine guide and mode");
     }
 
     [Theory]
@@ -155,7 +155,7 @@ public sealed class EngineCodeCheckTests
         var tools = new ToolInstaller(paths, platform, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance),
             NullLogger<ToolInstaller>.Instance);
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
-        return new HyperFramesEngine(paths, tools, chrome, runner, NullLogger<HyperFramesEngine>.Instance);
+        return new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance), NullLogger<HyperFramesEngine>.Instance);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class EngineCodeCheckTests
         var tools = new ToolInstaller(paths, platform, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance),
             NullLogger<ToolInstaller>.Instance);
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
-        var engine = new HyperFramesEngine(paths, tools, chrome, runner, NullLogger<HyperFramesEngine>.Instance);
+        var engine = new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance), NullLogger<HyperFramesEngine>.Instance);
 
         var text = VideoCodePrompt.System(engine, subtitles: true);
 

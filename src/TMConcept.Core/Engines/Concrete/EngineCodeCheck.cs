@@ -13,6 +13,9 @@ namespace TMConcept.Core.Engines;
 /// link tags, http(s) / ws addresses, escapes of ASCII characters and other ways to hide text (fromCharCode, atob), global access by
 /// brackets, constructor / __proto__ chains, HTML injection. Ordinary names (a parameter "node: Rect", a variable "location" or "parent")
 /// and escapes of non-ASCII characters pass: a false rejection costs a paid repair.</item>
+/// <item>A code that draws each frame from the time (Three.js, a HyperFrames file with a 3D layer; <see cref="IEngineDialect.DrawsByTime"/>,
+/// 1 Dec 2026) also may not read a clock, use unseeded randomness or timers, make its own renderer or loader, or name a "//host" or a path
+/// with "..".</item>
 /// </list>
 /// This is not the only defense: the HyperFrames page has a content security policy without network, the Remotion bundler resolves only
 /// inside the work folder and the engine packages, Revideo's browser gets a dead proxy, and engine processes start without secrets in their
@@ -54,11 +57,37 @@ public static partial class EngineCodeCheck
     ];
 
     /// <summary>
+    /// The extra rules of a code that draws each frame from the time alone (<see cref="IEngineDialect.DrawsByTime"/>; 1 Dec 2026, Three.js):
+    /// frames are drawn out of order and by several browsers, so anything that reads a clock or an unseeded random number gives a different
+    /// picture per worker; the one renderer is the app's (its canvas is the one captured), textures are only the scene images in the work
+    /// folder, and a protocol-relative "//host" string is an address too.
+    /// </summary>
+    private static readonly (Regex Pattern, string Reason)[] TimeForbidden =
+    [
+        // 1 Dec 2026 review: three r187's own Math.random callers too (Vector2/3/4.random(), Vector3.randomDirection(), Quaternion.random(),
+        // MathUtils.generateUUID); a method random() WITH an argument (TM3.random(seed)) is the seeded one and passes.
+        (new(@"\bMath\s*\.\s*random\b|\brand(Float|Int|FloatSpread)\s*\(|getRandomValues|\bcrypto\s*\.|\.\s*random(Direction)?\s*\(\s*\)|\bgenerateUUID\b"),
+            "unseeded randomness (use TM3.random(seed))"),
+        // THREE.Timer reads performance.now() in its constructor and update(); Date() without new reads the clock as well.
+        (new(@"\bDate\s*\.\s*now\b|\bnew\s+Date\b|\bDate\s*\(|\bperformance\s*\.\s*now\b|\bClock\s*\(|\bTimer\b|\.getDelta\s*\(|\.getElapsed(Time)?\s*\("),
+            "clock (draw from t alone)"),
+        (new(@"requestAnimationFrame|setAnimationLoop|\bset(Timeout|Interval)\s*\("), "timer or animation loop (the page calls renderFrame(t))"),
+        (new(@"\b(WebGLRenderer|WebGPURenderer|WebGL1Renderer)\b|getContext\s*\(\s*['""`](webgl|webgl2|webgpu|experimental-webgl)"), "a renderer of its own (use TM3.renderer())"),
+        (new(@"\b(FileLoader|ObjectLoader|BufferGeometryLoader|MaterialLoader|AnimationLoader|ImageBitmapLoader|AudioLoader|CubeTextureLoader|DataTextureLoader|CompressedTextureLoader)\b"), "a loader other than the scene images (use TM3.texture(scene.image))"),
+        (new(@"['""`]\s*//[^\s'""`/]"), "address (//host)"),
+        (new(@"['""`][^'""`\n]*\.\.[/\\]"), "a path outside the work folder"),
+    ];
+
+    /// <summary>The findings of free code (<see cref="Check(IEngineDialect, string?, EngineCodeMode)"/> with <see cref="EngineCodeMode.Free"/>).</summary>
+    public static IReadOnlyList<string> Check(IEngineDialect engine, string? code) => Check(engine, code, EngineCodeMode.Free);
+
+    /// <summary>
     /// Findings (empty = passed). Each finding: line number, reason and the start of the line. The imports are allow-listed by
     /// <paramref name="engine"/>'s <see cref="IEngineDialect.AllowedImports"/> (0.1.19: also the app's template helpers <c>./tm</c>, an app
-    /// file the model cannot change), the required structure is its <see cref="IEngineDialect.RequiredExport"/>.
+    /// file the model cannot change), the required structure is its <see cref="IEngineDialect.RequiredExport"/>, and a file of the strict
+    /// <paramref name="mode"/> must be only the template call (<see cref="IEngineDialect.FollowsMode"/>, 1 Dec 2026 review).
     /// </summary>
-    public static IReadOnlyList<string> Check(IEngineDialect engine, string? code)
+    public static IReadOnlyList<string> Check(IEngineDialect engine, string? code, EngineCodeMode mode)
     {
         ArgumentNullException.ThrowIfNull(engine);
         if (string.IsNullOrWhiteSpace(code))
@@ -78,10 +107,11 @@ public static partial class EngineCodeCheck
 
         var findings = new List<string>();
         var lines = code.Split('\n');
+        (Regex Pattern, string Reason)[] rules = engine.DrawsByTime(code) ? [.. Forbidden, .. TimeForbidden] : Forbidden;
         for (var i = 0; i < lines.Length; i++)
         {
             var line = lines[i].Replace(SvgNamespace, string.Empty, StringComparison.Ordinal).Replace(XlinkNamespace, string.Empty, StringComparison.Ordinal);
-            foreach (var (pattern, reason) in Forbidden)
+            foreach (var (pattern, reason) in rules)
             {
                 if (pattern.IsMatch(line))
                 {
@@ -116,6 +146,11 @@ public static partial class EngineCodeCheck
         if (!engine.RequiredExport.IsMatch(code))
         {
             findings.Add($"Required structure missing: {engine.RequiredExportDescription}.");
+        }
+
+        if (!engine.FollowsMode(code, mode))
+        {
+            findings.Add($"Strict mode not followed: the file must be {engine.ModeDescription(mode)}.");
         }
 
         return findings;

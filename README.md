@@ -227,8 +227,10 @@ for:
 
 - **Concept generation** and **Video code** — the online models you pay for. **Effort** appears only for a model that takes one; *Automatic*
   sends no effort (the provider's default). **Video code** also has the **video engine**: HyperFrames (default), Remotion (asks you to
-  accept its license: free for individuals and companies of up to 3 people), Revideo (experimental). The video code model also writes
-  the image prompts.
+  accept its license: free for individuals and companies of up to 3 people), Revideo (experimental), Three.js (3D, three.js r187 installed
+  locally, rendered with the HyperFrames packages: an online model writes free Three.js code after a short guide, a model on this computer
+  only chooses the settings of the app's tested 3D templates; the video's details name the mode). HyperFrames videos made by an online code
+  model may add a 3D layer while Three.js is installed. The video code model also writes the image prompts.
 - **Images** — *Off* (default: the video is drawn by its code only), an online image model, or one of 20 local ones that run on your
   graphics card, each in a graphics memory class (the list shows it; green = your card runs it, red = "this card cannot run it", and such a
   model is never downloaded):

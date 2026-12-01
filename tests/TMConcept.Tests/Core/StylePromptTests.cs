@@ -30,7 +30,7 @@ public sealed class StylePromptTests
 
         var text = Styled.CodePrompt.System(engine, subtitles: true, Style(progressBar: true, closing: ClosingPlacement.Screen), ContentLanguages.English);
 
-        VideoCodePrompt.Version.ShouldBe("14", "9: the template block; 10: the checklist for local models; 11: the images in the repair; 12: motion that tells, style look lines; 13: scene guidance; 14: the frame line");
+        VideoCodePrompt.Version.ShouldBe("15", "9: the template block; 10: the checklist for local models; 11: the images in the repair; 12: motion that tells, style look lines; 13: scene guidance; 14: the frame line; 15: the engine guide and mode");
         text.ShouldContain("Template (the user's choice");
         text.ShouldContain("ONLY input.style.font (\"Anton\")");
         text.ShouldContain("Titles: band (on a full-width band in the surface colour), at the middle left of the safe area");

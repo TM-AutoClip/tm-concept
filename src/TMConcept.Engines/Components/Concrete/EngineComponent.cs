@@ -24,7 +24,8 @@ public sealed class EngineComponent(IVideoEngine engine) : IComponent, IComponen
     public string Name => Engine.Name;
 
     /// <inheritdoc />
-    public IReadOnlyList<string> DependsOn { get; } = [ComponentCodes.Node, ComponentCodes.Ffmpeg];
+    /// <remarks>1 Dec 2026: and the engines it renders with (<see cref="IEngineDialect.RendersWith"/>: Three.js needs HyperFrames first).</remarks>
+    public IReadOnlyList<string> DependsOn { get; } = [ComponentCodes.Node, ComponentCodes.Ffmpeg, .. engine.Dialect.RendersWith.Select(CodeOf)];
 
     /// <inheritdoc />
     /// <remarks>

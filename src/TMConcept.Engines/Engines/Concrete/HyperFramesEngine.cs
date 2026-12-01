@@ -14,13 +14,28 @@ namespace TMConcept.Engines.Engines;
 /// <c>index.html</c> (the app's: root element, size and length from the input, the input embedded as <c>window.INPUT</c>, a Content
 /// Security Policy allowing only the folder itself), <c>gsap.min.js</c> (copied from the packages, not a CDN) and <c>scene.js</c> (the
 /// model's: registers its timeline in <c>window.__timelines["concept"]</c>). Rendered with telemetry, update checks and optional installs
-/// off and <c>--no-browser-gpu</c>.
+/// off and <c>--no-browser-gpu</c>. 1 Dec 2026: while the local three.js is installed (<see cref="IThreeLibrary"/>, the Three.js engine's
+/// component) the prompt starts with its short guide and a file that uses <c>THREE</c> gets it on the page (copied for the render only).
 /// </summary>
-public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<HyperFramesEngine> logger)
-    : VideoEngineBase(new EnginePackage("hyperframes", paths, tools, runner, logger), chrome, tools, runner, logger)
+public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
+    ILogger<HyperFramesEngine> logger)
+    : VideoEngineBase(new EnginePackage(PackageName, paths, tools, runner, logger), chrome, tools, runner, logger)
 {
-    private static readonly string Cli = Path.Combine("node_modules", "hyperframes", "bin", "hyperframes.mjs");
-    private static readonly string Gsap = Path.Combine("node_modules", "gsap", "dist", "gsap.min.js");
+    /// <summary>The package folder's name (also the Three.js engine's renderer).</summary>
+    public const string PackageName = "hyperframes";
+
+    /// <summary>The HyperFrames command line inside the package folder.</summary>
+    public static readonly string Cli = Path.Combine("node_modules", "hyperframes", "bin", "hyperframes.mjs");
+
+    /// <summary>GSAP inside the package folder (copied next to the page, never a CDN).</summary>
+    public static readonly string Gsap = Path.Combine("node_modules", "gsap", "dist", "gsap.min.js");
+
+    /// <summary>What a HyperFrames file is told after the three.js guide: how its 3D layer lives next to the GSAP timeline.</summary>
+    private const string ThreeLayer = """
+        In this HyperFrames file 3D is optional: use it only where a scene gains from it. When you use it, also set window.renderFrame(t) for
+        the 3D layer as the guide says (the page calls it for every frame) and still register the GSAP timeline. TM3.renderer() puts its canvas
+        at the bottom of #root, under your elements: a scene that shows 3D has no opaque layer of its own over it.
+        """;
 
     /// <inheritdoc />
     public override IEngineDialect Dialect { get; } = new HyperFramesDialect();
@@ -33,6 +48,14 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
 
     /// <inheritdoc />
     protected override string PackageProbe => Cli;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Only while the local three.js is installed (without it a file may not use THREE, so the prompt does not offer it) and only for a model
+    /// that is not local (1 Dec 2026 review, §6 of the Concept rules: a model on this computer writes no free Three.js code; and a model pays
+    /// the guide's tokens only when it may use it). The video's record says when the guide was there (<see cref="Core.Videos.RenderOutcome.PromptVersion"/>).
+    /// </remarks>
+    public override string GuideOf(bool local) => three.Ready && !local ? three.Guide.TrimEnd() + "\n" + ThreeLayer : string.Empty;
 
     /// <inheritdoc />
     public override string Contract => """
@@ -146,9 +169,16 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
     /// (<c>--tm-&lt;name&gt;</c>, <c>--tm-font</c>), the title classes of <see cref="TemplateHelpers.HyperFramesScript"/> and that helper file
     /// before scene.js. A video without a template gets exactly the page it had.
     /// </summary>
-    public static string IndexHtml(RenderInput input)
+    public static string IndexHtml(RenderInput input) => IndexHtml(input, "<script src=\"scene.js\"></script>\n");
+
+    /// <summary>
+    /// <see cref="IndexHtml(RenderInput)"/> with <paramref name="scripts"/> as the last lines of the body (1 Dec 2026: the three.js modules,
+    /// the app's <c>tm3.js</c> and the model's file as a module, <see cref="IThreeLibrary.PageScripts"/>).
+    /// </summary>
+    public static string IndexHtml(RenderInput input, string scripts)
     {
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(scripts);
         var c = CultureInfo.InvariantCulture;
         var width = input.Width.ToString(c);
         var height = input.Height.ToString(c);
@@ -184,8 +214,7 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
             <body>
             <div id="root" data-composition-id="concept" data-start="0" data-duration="{{input.DurationSeconds.ToString("0.###", c)}}" data-fps="{{input.Fps.ToString(c)}}" data-width="{{width}}" data-height="{{height}}"></div>
             {{texture}}<script>window.INPUT = {{RenderInputBuilder.ToHtmlSafeJson(input)}};</script>
-            {{helper}}<script src="scene.js"></script>
-            </body>
+            {{helper}}{{scripts}}</body>
             </html>
             """;
     }
@@ -196,19 +225,25 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
         ArgumentNullException.ThrowIfNull(request);
         RequireReady();
         File.Copy(Path.Combine(Package.Root, Gsap), Path.Combine(request.Folder, "gsap.min.js"), overwrite: true);
-        var c = CultureInfo.InvariantCulture;
-        string[] arguments =
-        [
-            Path.Combine(Package.Root, Cli), "render", request.Folder, "-o", request.Output, "--format", "mp4", "--fps", request.Input.Fps.ToString(c),
-            "--quality", "standard", "--workers", request.Workers.ToString(c), "--no-browser-gpu",
-        ];
-        var extra = new Dictionary<string, string>
+        var layer = Dialect.DrawsByTime(request.Code);
+        if (layer)
         {
-            ["HYPERFRAMES_BROWSER_PATH"] = Chrome.Find()!,
-            ["HYPERFRAMES_EXTRACT_CACHE_DIR"] = Path.Combine(request.Folder, "tmp", "frames"),
-        };
-        Logger.LogInformation("HyperFrames render: {Width}×{Height}, {Seconds:0.#} s", request.Input.Width, request.Input.Height, request.Input.DurationSeconds);
-        await RunNodeAsync(arguments, request.Folder, request.Folder, extra, progress, requireDone: false, cancellationToken).ConfigureAwait(false);
+            three.PlaceInto(request.Folder);
+        }
+
+        try
+        {
+            Logger.LogInformation("HyperFrames render: {Width}×{Height}, {Seconds:0.#} s, three.js layer {Three}", request.Input.Width, request.Input.Height,
+                request.Input.DurationSeconds, layer ? "on" : "off");
+            await RunNodeAsync(RenderArguments(Package.Root, request), request.Folder, request.Folder, RenderEnvironment(Chrome.Find()!, request.Folder), progress,
+                requireDone: false, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // The copied three.js files are intermediate: deleted for good, they come again from the package for the next render.
+            three.RemoveFrom(request.Folder);
+        }
+
         if (!File.Exists(request.Output))
         {
             throw new EngineException("HyperFrames finished without an output file.") { Code = "render" };
@@ -217,10 +252,49 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
         progress?.Report(new EngineEvent(1, "done", Done: true));
     }
 
+    /// <summary>
+    /// The HyperFrames command line's render arguments for <paramref name="request"/> (the Three.js engine renders with the same command line):
+    /// MP4 at the input's frame rate, standard quality, the request's workers and the browser without the graphics card (SwiftShader).
+    /// </summary>
+    public static IReadOnlyList<string> RenderArguments(string packageRoot, EngineRenderRequest request)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(packageRoot);
+        ArgumentNullException.ThrowIfNull(request);
+        var c = CultureInfo.InvariantCulture;
+        return
+        [
+            Path.Combine(packageRoot, Cli), "render", request.Folder, "-o", request.Output, "--format", "mp4", "--fps", request.Input.Fps.ToString(c),
+            "--quality", "standard", "--workers", request.Workers.ToString(c), "--no-browser-gpu",
+        ];
+    }
+
+    /// <summary>The render's extra environment: the shared browser and the frame cache inside the work folder.</summary>
+    public static Dictionary<string, string> RenderEnvironment(string browser, string folder) => new(StringComparer.Ordinal)
+    {
+        ["HYPERFRAMES_BROWSER_PATH"] = browser,
+        ["HYPERFRAMES_EXTRACT_CACHE_DIR"] = Path.Combine(folder, "tmp", "frames"),
+    };
+
     /// <inheritdoc />
+    /// <remarks>
+    /// 1 Dec 2026: a file that uses three.js (<see cref="IEngineDialect.DrawsByTime"/>) gets the three.js modules, <c>tm3.js</c> and itself as a
+    /// module on the page; while three.js is not installed such a file is refused like a failed check (the repair is told to draw without it).
+    /// </remarks>
     protected override IReadOnlyDictionary<string, string> Skeleton(EngineRenderRequest request)
     {
-        var files = new Dictionary<string, string> { ["index.html"] = IndexHtml(request.Input) };
+        var layer = Dialect.DrawsByTime(request.Code);
+        if (layer && !three.Ready)
+        {
+            const string Finding = "THREE / TM3 is used but three.js is not installed: draw this video without THREE and TM3.";
+            throw new EngineException("HyperFrames code did not pass the check: " + Finding) { Code = "check", Findings = [Finding] };
+        }
+
+        var files = new Dictionary<string, string> { ["index.html"] = layer ? IndexHtml(request.Input, three.PageScripts(CodeFile)) : IndexHtml(request.Input) };
+        if (layer)
+        {
+            files[three.HelperFile] = three.HelperScript;
+        }
+
         if (request.Input.Style is not null)
         {
             files[HelperFile] = TemplateHelpers.HyperFramesScript;

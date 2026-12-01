@@ -94,6 +94,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
         var chat = chats.Create(codeModel.Model, codeModel.Key.Secret);
         var local = codeModel.Model.RunsHere;
+        options.CodeMode = engine.CodeMode(local); // 1 Dec 2026: free code or the engine's templates, kept with the version
         var system = codePrompt.System(engine, subtitles, style, input.Language, local);
         var repaired = false;
         var appCode = false;
@@ -101,7 +102,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         var engineInput = RenderInputBuilder.ForEngine(input, subtitles);
         PlaceFonts(Path.Combine(work, "project"), style, input.Language);
         var code = await CodeAsync(chat, codeModel, system, codePrompt.User(engineInput, subtitles), steps, id, cancellationToken).ConfigureAwait(false);
-        var request = new EngineRenderRequest(Path.Combine(work, "project"), code, engineInput, Path.Combine(work, "silent.mp4"), Workers());
+        var request = new EngineRenderRequest(Path.Combine(work, "project"), code, engineInput, Path.Combine(work, "silent.mp4"), Workers()) { Mode = options.CodeMode };
         try
         {
             request = Write(engine, request, style);
@@ -132,7 +133,6 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             catch (EngineException again) when (again.Code == "check")
             {
                 await File.WriteAllTextAsync(Path.Combine(work, Rejected + "2.txt"), code, cancellationToken).ConfigureAwait(false);
-
                 // Named after what is left: the first answer may have broken the safety rules only, and the repair the template only.
                 var what = again.Message.StartsWith(TemplateRejection, StringComparison.Ordinal)
                     ? "The video code still did not follow the template after the repair and was not run: "
@@ -225,7 +225,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         }
 
         steps.Finish(VideoStepKind.Render);
-        return new RenderOutcome(request, repaired, input) { AppCode = appCode, FrameFallback = frameFallback, FrameWeak = frameWeak };
+        return new RenderOutcome(request, repaired, input) { AppCode = appCode, FrameFallback = frameFallback, FrameWeak = frameWeak, EngineGuide = engine.GuideOf(local).Length > 0 };
     }
 
     /// <summary>
@@ -487,7 +487,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
         PlaceFonts(Path.Combine(work, "project"), options.Settings, input.Language);
         var request = new EngineRenderRequest(Path.Combine(work, "project"), code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
-            Path.Combine(work, "silent.mp4"), Workers());
+            Path.Combine(work, "silent.mp4"), Workers()) { Mode = options.CodeMode };
         try
         {
             engine.WriteProject(request);
@@ -1046,7 +1046,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         if (style is not null)
         {
             var result = styleCheck.Check(request.Code, style, request.Input.Language);
-            var safety = EngineCodeCheck.Check(engine.Dialect, result.Code);
+            var safety = EngineCodeCheck.Check(engine.Dialect, result.Code, request.Mode);
             if (safety.Count > 0 || result.Findings.Count > 0 || images is not null)
             {
                 var findings = safety.Concat(result.Findings).Concat(images is null ? [] : [images]).ToList();
@@ -1065,7 +1065,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
 
         else if (images is not null)
         {
-            var findings = EngineCodeCheck.Check(engine.Dialect, request.Code).Append(images).ToList();
+            var findings = EngineCodeCheck.Check(engine.Dialect, request.Code, request.Mode).Append(images).ToList();
             var message = findings.Count > 1 ? $"{engine.Name} code did not pass the safety check: " : ImageRejection;
             throw new EngineException(message + string.Join(" · ", findings.Take(6))) { Code = "check", Findings = findings };
         }

@@ -291,6 +291,18 @@ public sealed class StorageManagerTests
 
         public string SampleCode => "sample";
 
+        public string GuideOf(bool local) => string.Empty;
+
+        public EngineCodeMode CodeMode(bool local) => EngineCodeMode.Free;
+
+        public string ContractOf(EngineCodeMode mode) => Contract;
+
+        public string RecordName(EngineCodeMode mode) => Name;
+
+        public string TagKey => "engines.tag.default";
+
+        public string NoteKey(EngineCodeMode mode) => "engines.default";
+
         public EngineStatus Status() => new(true, []);
 
         public Task InstallAsync(bool agreed, IProgress<TMConcept.Core.Tools.ToolProgress>? progress, CancellationToken cancellationToken) => Task.CompletedTask;

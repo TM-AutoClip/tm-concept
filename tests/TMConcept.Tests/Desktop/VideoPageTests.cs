@@ -1819,13 +1819,25 @@ public sealed class VideoPageTests
 
         public IReadOnlyList<string> Missing { get; set; } = [];
 
+        public string GuideOf(bool local) => string.Empty;
+
+        public EngineCodeMode CodeMode(bool local) => EngineCodeMode.Free;
+
+        public string ContractOf(EngineCodeMode mode) => Contract;
+
+        public string RecordName(EngineCodeMode mode) => Name;
+
+        public string TagKey => "engines.tag.default";
+
+        public string NoteKey(EngineCodeMode mode) => "engines.default";
+
         public EngineStatus Status() => new(Missing.Count == 0, Missing);
 
         public Task InstallAsync(bool agreed, IProgress<ToolProgress>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public void WriteProject(EngineRenderRequest request)
         {
-            var findings = EngineCodeCheck.Check(Dialect, request.Code);
+            var findings = EngineCodeCheck.Check(Dialect, request.Code, request.Mode);
             if (findings.Count > 0)
             {
                 throw new EngineException("rejected") { Code = "check", Findings = findings };

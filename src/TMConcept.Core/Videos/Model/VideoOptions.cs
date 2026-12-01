@@ -10,6 +10,12 @@ public sealed class VideoOptions
     /// <summary>Engine.</summary>
     public EngineKind Engine { get; set; } = EngineKind.HyperFrames;
 
+    /// <summary>
+    /// How the code model wrote the code (1 Dec 2026, Three.js: free code or the app's templates; set when the code is asked for,
+    /// <see cref="IVideoEngine.CodeMode"/>). Kept with the version, so a version made again from its kept code still says how it was made.
+    /// </summary>
+    public EngineCodeMode CodeMode { get; set; }
+
     /// <summary>Code model provider.</summary>
     public string CodeProvider { get; set; } = string.Empty;
 

@@ -225,7 +225,10 @@ yazar:
 
 - **Konsept üretimi** ve **Video kodu** — ücretini ödediğin online modeller. **Çaba** yalnız bunu alan modelde görünür; *Otomatik* çaba
   göndermez (sağlayıcının varsayılanı). **Video kodu**'nda **video motoru** da var: HyperFrames (varsayılan), Remotion (lisansını kabul
-  etmeni ister: bireyler ve en çok 3 kişilik şirketler için ücretsiz), Revideo (deneysel). Görsel istemlerini de video kodu modeli yazar.
+  etmeni ister: bireyler ve en çok 3 kişilik şirketler için ücretsiz), Revideo (deneysel), Three.js (3B; three.js r187 bilgisayara kurulur,
+  HyperFrames paketleriyle render edilir: online model kısa bir kullanım metninden sonra serbest Three.js kodu yazar, bu bilgisayardaki model
+  yalnız programın test edilmiş 3B şablonlarının ayarlarını seçer; videonun ayrıntıları kipi yazar). Three.js kuruluyken online kod modelinin
+  yaptığı HyperFrames videolarına 3B katman da eklenebilir. Görsel istemlerini de video kodu modeli yazar.
 - **Görseller** — *Kapalı* (varsayılan: video yalnız koddan çizilir), bir online görsel modeli ya da ekran kartında çalışan 20 yerel
   modelden biri; her model bir ekran kartı bellek sınıfındadır (listede yazar; yeşil = kartın çalıştırır, kırmızı = "bu kart çalıştıramaz",
   böyle bir model hiç indirilmez):

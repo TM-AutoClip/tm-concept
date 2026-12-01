@@ -54,6 +54,7 @@ public sealed class VideoChecksTests
             (EngineKind.HyperFrames, Sample<HyperFramesEngine>(), Fallback<HyperFramesEngine>()),
             (EngineKind.Remotion, Sample<RemotionEngine>(), Sample<RemotionEngine>()),
             (EngineKind.Revideo, Sample<RevideoEngine>(), Sample<RevideoEngine>()),
+            (EngineKind.ThreeJs, Sample<ThreeJsEngine>(), Fallback<ThreeJsEngine>()),
         };
         foreach (var (kind, sample, fallback) in engines)
         {

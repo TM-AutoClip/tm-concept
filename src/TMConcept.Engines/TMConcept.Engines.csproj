@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Video engines (HyperFrames, Remotion, Revideo), tool installer (Node, ffmpeg, Chrome, npm), ffmpeg muxing, thumbnails. Depends on Core only. -->
+  <!-- Video engines (HyperFrames, Remotion, Revideo, Three.js), tool installer (Node, ffmpeg, Chrome, npm), ffmpeg muxing, thumbnails. Depends on Core only. -->
   <PropertyGroup>
     <!-- The Windows job object calls (LibraryImport passes a pinned struct); nothing else is unsafe. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -16,6 +16,8 @@
     <EmbeddedResource Include="Packages/hyperframes/*" LogicalName="TMConcept.Packages.hyperframes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Packages/remotion/*" LogicalName="TMConcept.Packages.remotion.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Packages/revideo/*" LogicalName="TMConcept.Packages.revideo.%(Filename)%(Extension)" />
+    <!-- three.js (1 Dec 2026, MIT, pinned): the Three.js engine and the 3D layer of HyperFrames; never a CDN. -->
+    <EmbeddedResource Include="Packages/threejs/*" LogicalName="TMConcept.Packages.threejs.%(Filename)%(Extension)" />
     <!-- The composed music's synthesizer (0.1.55): spessasynth_core, pinned, with the app's render script. -->
     <EmbeddedResource Include="Packages/music-synth/*" LogicalName="TMConcept.Packages.music-synth.%(Filename)%(Extension)" />
     <!-- The template helper files written next to the model's code (S7: script files, no longer strings in C#). -->

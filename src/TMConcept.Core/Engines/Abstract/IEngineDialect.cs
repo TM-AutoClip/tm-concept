@@ -31,6 +31,30 @@ public interface IEngineDialect
     /// <summary>What a code that never shows its scene images is told to do (after <see cref="ImageUseCheck.FindingStart"/>).</summary>
     string ImageUseHint { get; }
 
+    /// <summary>
+    /// Whether <paramref name="code"/> shows every scene image through the app's own tested templates (Three.js: <c>TM3.video(…)</c>), so it
+    /// need not read <c>scene.image</c> itself (<see cref="ImageUseCheck"/>).
+    /// </summary>
+    bool ShowsImagesItself(string code);
+
+    /// <summary>
+    /// Whether <paramref name="code"/> keeps to <paramref name="mode"/> (1 Dec 2026 review): in <see cref="EngineCodeMode.Templates"/> a file
+    /// is only the app's template call with settings (Three.js: exactly one <c>TM3.video({…});</c> with an object literal of plain values, no
+    /// function, assignment or other statement); free code always keeps to <see cref="EngineCodeMode.Free"/>. A file that does not is refused
+    /// by <see cref="EngineCodeCheck"/>, so a version whose record says "templates" really is one.
+    /// </summary>
+    bool FollowsMode(string code, EngineCodeMode mode);
+
+    /// <summary>What a file in <paramref name="mode"/> must be, as the local checklist and a finding tell it (<see cref="RequiredExportDescription"/> for free code).</summary>
+    string ModeDescription(EngineCodeMode mode);
+
+    /// <summary>
+    /// Whether <paramref name="code"/> draws each frame from the time alone (1 Dec 2026, Three.js: <c>window.renderFrame(t)</c>; a HyperFrames
+    /// file that uses <c>THREE</c>): the safety check then also refuses clocks, unseeded randomness, timers, a renderer or loader of its own
+    /// and paths outside the work folder (<see cref="EngineCodeCheck"/>). Frames are drawn out of order, one browser per worker.
+    /// </summary>
+    bool DrawsByTime(string code);
+
     /// <summary>The ready helpers of the engine (app-owned files the code may use), as the template block of the code prompt names them.</summary>
     string HelperPrompt { get; }
 
@@ -51,6 +75,12 @@ public interface IEngineDialect
 
     /// <summary>About how much its packages download (shown in the confirmation; npm gives no size before the install).</summary>
     long PackageBytes { get; }
+
+    /// <summary>
+    /// The engines whose packages this engine renders with (1 Dec 2026: Three.js renders through the HyperFrames page and command line):
+    /// their components come first and count as used while this engine is chosen. Empty for an engine with only its own packages.
+    /// </summary>
+    IReadOnlyList<EngineKind> RendersWith { get; }
 
     /// <summary>
     /// The project folder the engine itself reads the scene images from, relative to the project (empty: the project's root, beside the

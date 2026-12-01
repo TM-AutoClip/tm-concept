@@ -28,9 +28,13 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt, Frames.IFrame
     /// lines from <see cref="Styles.DrawStyles"/>: drawing, craft and texture of the style); 13 (28 Nov 2026): a storytelling look adapts
     /// the scenes (<see cref="Styles.DrawStyleDefinition.SceneGuidance"/>), since concepts are written for no style; 14 (0.1.71): the user
     /// text names the frame's shape and how to lay scenes out in it (<see cref="Frames.IFrameShape.CodeLine"/>: Remotion and Revideo videos
-    /// of a wide profile were laid out by the model alone) and the subtitles' bottom share of that frame (22 % tall, 29 % wide).
+    /// of a wide profile were laid out by the model alone) and the subtitles' bottom share of that frame (22 % tall, 29 % wide); 15 (1 Dec
+    /// 2026): an engine's short usage guide starts the system text (<see cref="IVideoEngine.GuideOf"/>: Three.js free code, and HyperFrames
+    /// for a model that is not local while the local three.js is installed; the record then says "15+guide", <see cref="RenderOutcome.PromptVersion"/>),
+    /// and a model on this computer gets the engine's strict contract when it has one (<see cref="IVideoEngine.ContractOf"/>, Three.js
+    /// templates) with no free-code guide before it and the strict file in its checklist (<see cref="Engines.IEngineDialect.ModeDescription"/>).
     /// </summary>
-    public const string Version = "14";
+    public const string Version = "15";
 
     /// <summary>
     /// SVG: the check allows exactly the SVG (and xlink) namespace written as one whole literal; a model that only read "no web addresses"
@@ -67,21 +71,31 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt, Frames.IFrame
     /// screen at all: up to v7 the model was allowed to show the caption "small at the bottom", so a video made with subtitles off still
     /// showed the narration (the developer's report, 16 Nov 2026).
     /// </summary>
-    public static string System(IVideoEngine engine, bool subtitles) => Compose(engine, subtitles, null, string.Empty);
+    public static string System(IVideoEngine engine, bool subtitles) => Compose(engine, local: false, subtitles, null, string.Empty);
 
     /// <inheritdoc />
-    public string System(IVideoEngine engine, bool subtitles, Styles.IVideoSettings? style, string language)
+    public string System(IVideoEngine engine, bool subtitles, Styles.IVideoSettings? style, string language) =>
+        System(engine, local: false, subtitles, style, language);
+
+    /// <summary>The system text of <paramref name="engine"/> for a model that runs on this computer (<paramref name="local"/>) or not: its guide and contract for that model.</summary>
+    private string System(IVideoEngine engine, bool local, bool subtitles, Styles.IVideoSettings? style, string language)
     {
         ArgumentNullException.ThrowIfNull(engine);
         return style is null
-            ? Compose(engine, subtitles, null, string.Empty)
-            : Compose(engine, style.Subtitles, style, stylePrompt.Block(engine.Dialect, style, language) + "\n");
+            ? Compose(engine, local, subtitles, null, string.Empty)
+            : Compose(engine, local, style.Subtitles, style, stylePrompt.Block(engine.Dialect, style, language) + "\n");
     }
 
-    /// <summary>The system text; <paramref name="template"/> is the template block with its line end (empty without a template).</summary>
-    private static string Compose(IVideoEngine engine, bool subtitles, Styles.IVideoSettings? style, string template)
+    /// <summary>
+    /// The system text; <paramref name="template"/> is the template block with its line end (empty without a template). 1 Dec 2026: the
+    /// engine's short usage guide for this model (<see cref="IVideoEngine.GuideOf"/>) comes first, before everything else, and the contract
+    /// is the one of the engine's mode for this model (<see cref="IVideoEngine.CodeMode"/>), so the two never disagree.
+    /// </summary>
+    private static string Compose(IVideoEngine engine, bool local, bool subtitles, Styles.IVideoSettings? style, string template)
     {
         ArgumentNullException.ThrowIfNull(engine);
+        var mode = engine.CodeMode(local);
+        var guide = engine.GuideOf(local) is { Length: > 0 } usage ? usage.TrimEnd() + "\n\n" : string.Empty;
         var caption = subtitles
             ? """
               Subtitles are burned into the bottom of the finished video afterwards: NEVER draw the caption (narration) text yourself, and keep the
@@ -92,9 +106,9 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt, Frames.IFrame
               or place, and never write the spoken sentences into the code; the narration is left out of the input on purpose. Short titles,
               labels, numbers or years that belong to a scene's visual idea are fine.
               """;
-        return $"""
+        return guide + $"""
             You are a motion designer who writes video code. Make a clean, modern, readable animated video for a social media channel.
-            {engine.Contract}
+            {engine.ContractOf(mode)}
             {(style is null ? FreeDesign : "Design: big readable text, smooth easing. Each scene shows its \"visual\" idea.")}
             {DesignRule}
             {caption}
@@ -113,14 +127,22 @@ public sealed class VideoCodePrompt(IVideoStylePrompt stylePrompt, Frames.IFrame
     }
 
     /// <inheritdoc />
-    public string System(IVideoEngine engine, bool subtitles, Styles.IVideoSettings? style, string language, bool local) =>
-        local ? System(engine, subtitles, style, language) + "\n" + SmallModelChecklist(engine) : System(engine, subtitles, style, language);
-
-    /// <summary>The short checklist of a local code model: the rules small models break most, then the file's required last lines.</summary>
-    public static string SmallModelChecklist(IVideoEngine engine)
+    /// <remarks>1 Dec 2026: the contract is the one of the engine's mode for this model (<see cref="IVideoEngine.CodeMode"/>).</remarks>
+    public string System(IVideoEngine engine, bool subtitles, Styles.IVideoSettings? style, string language, bool local)
     {
         ArgumentNullException.ThrowIfNull(engine);
-        var required = engine.Dialect.RequiredExportDescription;
+        var text = System(engine, local, subtitles, style, language);
+        return local ? text + "\n" + SmallModelChecklist(engine, engine.CodeMode(local)) : text;
+    }
+
+    /// <summary>
+    /// The short checklist of a local code model: the rules small models break most, then what the file must be in <paramref name="mode"/>
+    /// (1 Dec 2026 review: the strict mode names the single template call, not the free-code structure).
+    /// </summary>
+    public static string SmallModelChecklist(IVideoEngine engine, EngineCodeMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        var required = engine.Dialect.ModeDescription(mode);
         return $"""
             Checklist before you answer (the check refuses the whole file for any one of these):
             1. One statement per line; never put the whole file on one line.

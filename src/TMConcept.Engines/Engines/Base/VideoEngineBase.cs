@@ -44,6 +44,25 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
     /// <inheritdoc />
     public virtual string FallbackCode => SampleCode;
 
+    /// <inheritdoc />
+    public virtual string GuideOf(bool local) => string.Empty;
+
+    /// <inheritdoc />
+    public virtual EngineCodeMode CodeMode(bool local) => EngineCodeMode.Free;
+
+    /// <inheritdoc />
+    public virtual string ContractOf(EngineCodeMode mode) => Contract;
+
+    /// <inheritdoc />
+    public virtual string RecordName(EngineCodeMode mode) => Name;
+
+    /// <inheritdoc />
+    public virtual string TagKey => Experimental ? "engines.tag.experimental" : NeedsLicenseConsent ? "engines.tag.license" : "engines.tag.default";
+
+    /// <inheritdoc />
+    public virtual string NoteKey(EngineCodeMode mode) =>
+        Experimental ? "engines.experimental" : NeedsLicenseConsent ? "engines.license_short" : "engines.default";
+
     /// <summary>The packages.</summary>
     protected EnginePackage Package { get; } = package;
 
@@ -108,7 +127,7 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
     public void WriteProject(EngineRenderRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var findings = EngineCodeCheck.Check(Dialect, request.Code);
+        var findings = EngineCodeCheck.Check(Dialect, request.Code, request.Mode);
         if (findings.Count > 0)
         {
             throw new EngineException($"{Name} code did not pass the safety check: " + string.Join(" · ", findings.Take(6))) { Code = "check", Findings = findings };

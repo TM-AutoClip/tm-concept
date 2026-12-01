@@ -154,7 +154,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             options.Speech = voice is not null;
             warnings.AddRange(ImageWarnings(source.Record));
             var record = await assembler.SaveAsync(new VersionSave(id, job.Profile, source.Record.ConceptId, source.Record.Title, work, rendered, clips, target,
-                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, source.Engine.Name, source.Record.CodeModel,
+                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, source.Engine.RecordName(options.CodeMode), source.Record.CodeModel,
                 voice is null ? string.Empty : voice.Model.Provider + "/" + voice.Model.Id + ":" + voice.Voice, source.Record.ImageModel, source.Record.PromptVersion,
                 warnings, steps.Spent, [], watch) { Script = job.SceneTexts, Music = music }, steps, cancellationToken).ConfigureAwait(false);
             logger.LogInformation("New version {Id} made in {Seconds:0} s with the kept code ({Usd} USD for the voice)", id, watch.Elapsed.TotalSeconds,
@@ -208,8 +208,8 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             options.CodeProvider = job.CodeModel.Model.Provider;
             options.CodeModel = job.CodeModel.Model.Id;
             var record = await assembler.SaveAsync(new VersionSave(id, job.Profile, source.Record.ConceptId, source.Record.Title, work, rendered, clips, target,
-                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, job.Engine.Name, job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
-                source.Record.SpeechModel, source.Record.ImageModel, VideoCodePrompt.Version, warnings, steps.Spent, [], watch) { Script = source.Texts, Music = music }, steps,
+                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, job.Engine.RecordName(options.CodeMode), job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
+                source.Record.SpeechModel, source.Record.ImageModel, rendered.PromptVersion, warnings, steps.Spent, [], watch) { Script = source.Texts, Music = music }, steps,
                 cancellationToken).ConfigureAwait(false);
             logger.LogInformation("New version {Id} for {Engine} made in {Seconds:0} s ({Usd} USD)", id, job.Engine.Name, watch.Elapsed.TotalSeconds, record.TotalUsd);
             assembler.TryDelete(work);

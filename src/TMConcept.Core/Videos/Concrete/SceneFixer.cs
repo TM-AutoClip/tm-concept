@@ -139,7 +139,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                 .Where(w => w != VideoWarnings.NoThumbnail && !RenderOutcome.Codes.Contains(w) && !VideoWarnings.Motion.Contains(w)
                     && !VideoWarnings.Subtitles.Contains(w) && !VideoWarnings.Quality.Contains(w)).ToList();
             var record = await assembler.SaveAsync(new VersionSave(id, job.Profile, source.Record.ConceptId, source.Record.Title, work, rendered, clips, target,
-                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, source.Engine.Name, source.Record.CodeModel, source.Record.SpeechModel,
+                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, source.Engine.RecordName(options.CodeMode), source.Record.CodeModel, source.Record.SpeechModel,
                 source.Record.ImageModel, source.Record.PromptVersion, warnings, steps.Spent, [], watch) { Script = texts, Music = music }, steps,
                 cancellationToken).ConfigureAwait(false);
             logger.LogInformation("Fixed version {Id} made in {Seconds:0} s: {Texts} narrations, {Plans} plans changed ({Usd} USD)", id,

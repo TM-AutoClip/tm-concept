@@ -4,7 +4,7 @@ namespace TMConcept.Core.Engines;
 
 /// <summary>
 /// The common part of the engine dialects (S7, B21): no imports, no template variables, the readable text drawn by the app's page style,
-/// no scene drawer and the shared browser.
+/// no scene drawer, the shared browser, no templates that show the images and no drawing by time.
 /// </summary>
 public abstract class EngineDialectBase : IEngineDialect
 {
@@ -50,6 +50,22 @@ public abstract class EngineDialectBase : IEngineDialect
 
     /// <inheritdoc />
     public virtual string ImageFolder => string.Empty;
+
+    /// <inheritdoc />
+    public virtual IReadOnlyList<EngineKind> RendersWith { get; } = [];
+
+    /// <inheritdoc />
+    public virtual bool ShowsImagesItself(string code) => false;
+
+    /// <inheritdoc />
+    /// <remarks>An engine without templates has only free code.</remarks>
+    public virtual bool FollowsMode(string code, EngineCodeMode mode) => true;
+
+    /// <inheritdoc />
+    public virtual string ModeDescription(EngineCodeMode mode) => RequiredExportDescription;
+
+    /// <inheritdoc />
+    public virtual bool DrawsByTime(string code) => false;
 
     /// <inheritdoc />
     public void PlaceImage(string project, string file, string name)

@@ -54,9 +54,12 @@ internal static class Styled
     /// <summary>Revideo's dialect (S7).</summary>
     public static TMConcept.Core.Engines.IEngineDialect Revideo { get; } = new TMConcept.Core.Engines.RevideoDialect();
 
+    /// <summary>Three.js's dialect (1 Dec 2026).</summary>
+    public static TMConcept.Core.Engines.IEngineDialect ThreeJs { get; } = new TMConcept.Core.Engines.ThreeJsDialect();
+
     /// <summary>The dialect of an engine kind.</summary>
     public static TMConcept.Core.Engines.IEngineDialect Dialect(TMConcept.Core.Engines.EngineKind kind) =>
-        new[] { HyperFrames, Remotion, Revideo }.First(d => d.Kind == kind);
+        new[] { HyperFrames, Remotion, Revideo, ThreeJs }.First(d => d.Kind == kind);
 
     /// <summary>What a reference video means for a template and a plan.</summary>
     public static TMConcept.Core.References.IReferenceTempoMapper References { get; } = new TMConcept.Core.References.ReferenceTempoMapper(Tempos);

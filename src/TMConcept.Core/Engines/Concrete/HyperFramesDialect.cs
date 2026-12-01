@@ -5,7 +5,7 @@ namespace TMConcept.Core.Engines;
 /// <summary>
 /// HyperFrames (S7, B21): a plain script that sets <c>window.__timelines["concept"]</c>, shows pictures with an <c>img</c>, a CSS background
 /// or an SVG <c>image</c>, has the template colours and font as CSS variables and the <c>window.TM</c> helpers, and is the page the app's scene
-/// drawer runs on.
+/// drawer runs on. Since 1 Dec 2026 it may add a 3D layer with the local three.js when that is installed (<see cref="DrawsByTime"/>).
 /// </summary>
 public sealed partial class HyperFramesDialect : EngineDialectBase
 {
@@ -42,6 +42,15 @@ public sealed partial class HyperFramesDialect : EngineDialectBase
 
     /// <inheritdoc />
     public override bool ShowsPicture(string code) => Picture().IsMatch(code);
+
+    /// <inheritdoc />
+    /// <remarks>1 Dec 2026: a HyperFrames file may add a 3D layer with the local three.js (<c>THREE</c>, the app's <c>TM3</c>); that layer is
+    /// drawn by time like a Three.js video, so the same rules apply to the whole file.</remarks>
+    public override bool DrawsByTime(string code) => Three().IsMatch(code ?? string.Empty);
+
+    // The global THREE or the app's TM3 helpers (1 Dec 2026).
+    [GeneratedRegex(@"\b(THREE|TM3)\s*\.")]
+    private static partial Regex Three();
 
     [GeneratedRegex(@"window\.__timelines\s*\[\s*[""']concept[""']\s*\]\s*=")]
     private static partial Regex Timeline();

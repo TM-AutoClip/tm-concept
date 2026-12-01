@@ -673,8 +673,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         row.ListTip = _notes.ListTip(row.Options.Where(o => o.Model is not null).Select(o => (o.Model!, Facts(o.Model!))).ToList(), _language);
         foreach (var engine in _engines)
         {
-            row.Engines.Add(new EngineOption(engine.Kind, engine.Name + " · " + text[engine.Experimental ? "engines.tag.experimental"
-                : engine.NeedsLicenseConsent ? "engines.tag.license" : "engines.tag.default"]));
+            row.Engines.Add(new EngineOption(engine.Kind, engine.Name + " · " + text[engine.TagKey]));
         }
 
         return row;
@@ -899,7 +898,8 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         var install = false;
         if (row.IsEngineStep && _engines.FirstOrDefault(e => e.Kind == row.Engine?.Kind) is { } engine)
         {
-            parts.Add(text[engine.Experimental ? "engines.experimental" : engine.NeedsLicenseConsent ? "engines.license_short" : "engines.default"]);
+            // 1 Dec 2026: the note names how this model writes the code (Three.js: free code online, the tested templates on this computer).
+            parts.Add(text[engine.NoteKey(engine.CodeMode(model.RunsHere))]);
             install = !engine.Status().Ready;
         }
 
