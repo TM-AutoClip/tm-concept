@@ -111,7 +111,7 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
                 ["PYTHONUNBUFFERED"] = "1",
                 ["PYTHONPATH"] = string.Empty,
                 ["PYTHONHOME"] = string.Empty,
-            },
+            }.Concat(layout.Temp.Variables()).ToDictionary(StringComparer.Ordinal),
             Heartbeat = MusicGenerationRules.Heartbeat,
         };
         logger.LogInformation("rakkase: {Seconds} s, seed {Seed}", request.Seconds, request.Seed);

@@ -11,6 +11,11 @@ namespace TMConcept.Providers.OpenAICompatible;
 /// </summary>
 public sealed class OpenRouterProvider(ProviderHttp http, ILogger<OpenRouterProvider> logger) : OpenAICompatibleProviderBase(http, logger)
 {
+    private static readonly IProviderErrorReader OwnErrors = new OpenRouterErrorReader();
+
+    /// <inheritdoc />
+    public override IProviderErrorReader Errors => OwnErrors;
+
     /// <inheritdoc />
     public override string Code => "openrouter";
 

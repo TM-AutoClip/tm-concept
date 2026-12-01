@@ -125,6 +125,9 @@ public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller pytho
         await File.WriteAllTextAsync(layout.Settings, SettingsJson(layout.AceFolder), cancellationToken).ConfigureAwait(false);
         await File.WriteAllTextAsync(layout.EnvironmentMarker, EnvironmentFingerprint, cancellationToken).ConfigureAwait(false);
         Files.TryDelete(layout.Downloads);
+
+        // The sync filled the voices' uv cache (UV_CACHE_DIR): pruned as after their own installs (plan L6).
+        await python.PruneCacheAsync(cancellationToken).ConfigureAwait(false);
         progress?.Report(new ToolProgress(1, "ACE-Step 1.5"));
         logger.LogInformation("The local music model's environment is installed (rakkase {Rakkase}, ACE-Step {Ace})", RakkasePins.RakkaseCommit[..12],
             RakkasePins.AceCommit[..12]);

@@ -10,6 +10,18 @@ public sealed class PortraitFrame : FrameShapeBase
     public override int SecondsMax => Profiles.ProfileLimits.ShortSecondsMax;
 
     /// <inheritdoc />
+    public override string Key => "vertical";
+
+    /// <inheritdoc />
+    protected override (int Width, int Height) FullSize => (1080, 1920);
+
+    /// <inheritdoc />
+    protected override string EnglishVideoName => "vertical short video";
+
+    /// <inheritdoc />
+    protected override string TurkishVideoName => "dikey kısa video";
+
+    /// <inheritdoc />
     protected override string Words => "a tall 9:16 portrait frame";
 
     /// <inheritdoc />

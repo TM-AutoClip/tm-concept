@@ -35,6 +35,9 @@ public sealed class SpeechWorkerClient(IChildProcessGuard children, ILogger<Spee
     /// <summary>The log folder the worker writes its own file in (<see cref="SpeechWorker.LogDirectoryVariable"/>); empty: none.</summary>
     public string LogDirectory { get; init; } = string.Empty;
 
+    /// <summary>The library folder the worker's log masks (<see cref="SpeechWorker.LibraryDirectoryVariable"/>); empty: none.</summary>
+    public string LibraryDirectory { get; init; } = string.Empty;
+
     /// <summary>The program started as the worker (the app's own executable; tests give their own).</summary>
     public string ProgramPath { get; init; } = Environment.ProcessPath ?? string.Empty;
 
@@ -291,6 +294,11 @@ public sealed class SpeechWorkerClient(IChildProcessGuard children, ILogger<Spee
         if (LogDirectory.Length > 0)
         {
             info.Environment[SpeechWorker.LogDirectoryVariable] = LogDirectory;
+        }
+
+        if (LibraryDirectory.Length > 0)
+        {
+            info.Environment[SpeechWorker.LibraryDirectoryVariable] = LibraryDirectory;
         }
         var process = new Process { StartInfo = info };
         process.ErrorDataReceived += (_, e) => Error(e.Data);

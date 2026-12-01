@@ -19,12 +19,13 @@ public sealed class FileLoggerProvider : ILoggerProvider
     private readonly TimeProvider _clock;
 
     /// <summary>Writes the file of <paramref name="kind"/> (<see cref="LogRules.Kinds"/>) in <paramref name="directory"/>.</summary>
-    public FileLoggerProvider(string directory, string kind, TimeProvider clock, LogScrubber? scrubber = null, long maxBytes = LogRules.MaxFileBytes)
+    public FileLoggerProvider(string directory, string kind, TimeProvider clock, LogScrubber? scrubber = null, long maxBytes = LogRules.MaxFileBytes,
+        long reserveBytes = LogRules.WarningReserveBytes)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
         _scrubber = scrubber ?? LogScrubber.ForCurrentUser;
-        _file = new DailyLogFile(directory, kind, clock, maxBytes, _scrubber);
+        _file = new DailyLogFile(directory, kind, clock, maxBytes, _scrubber, reserveBytes);
     }
 
     /// <summary>The file written now.</summary>

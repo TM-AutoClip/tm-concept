@@ -21,6 +21,10 @@ public sealed partial class RevideoDialect : EngineDialectBase
     public override string RequiredExportDescription => "export default makeScene2D('scene', function* (view) { … })";
 
     /// <inheritdoc />
+    /// <remarks>The engine serves its project's public/ folder (Remotion: <c>staticFile</c>, Revideo: an address starting with "/").</remarks>
+    public override string ImageFolder => "public";
+
+    /// <inheritdoc />
     public override string ImageUseHint => "read each scene's scene.image and show it full frame with <Img src={'/' + scene.image} />.";
 
     /// <inheritdoc />

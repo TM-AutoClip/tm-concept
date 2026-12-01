@@ -17,6 +17,29 @@ public abstract class FrameShapeBase : IFrameShape
     /// <inheritdoc />
     public abstract int SecondsMax { get; }
 
+    /// <inheritdoc />
+    public abstract string Key { get; }
+
+    /// <summary>The full render size (scale 1).</summary>
+    protected abstract (int Width, int Height) FullSize { get; }
+
+    /// <summary>The channel prompt's name of these videos in English.</summary>
+    protected abstract string EnglishVideoName { get; }
+
+    /// <summary>The channel prompt's name of these videos in Turkish.</summary>
+    protected abstract string TurkishVideoName { get; }
+
+    /// <inheritdoc />
+    public (int Width, int Height) Size(double scale = 1)
+    {
+        static int Even(double x) => Math.Max(2, (int)Math.Round(x / 2) * 2);
+        var (w, h) = FullSize;
+        return (Even(w * scale), Even(h * scale));
+    }
+
+    /// <inheritdoc />
+    public string VideoName(bool turkish) => turkish ? TurkishVideoName : EnglishVideoName;
+
     /// <summary>How the shape is named in the prompts ("a tall 9:16 portrait frame").</summary>
     protected abstract string Words { get; }
 

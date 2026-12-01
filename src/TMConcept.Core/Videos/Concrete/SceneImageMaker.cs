@@ -172,7 +172,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
                 File.Copy(file, kept, overwrite: true);
             }
 
-            Place(work, file, Path.GetFileName(file));
+            run.Engine.Dialect.PlaceImage(Path.Combine(work, "project"), file, Path.GetFileName(file));
             names.Add(Path.GetFileName(file));
             steps.Report(VideoStepKind.Images, (i + 1.0) / prompts.Count, done: i + 1, total: prompts.Count);
         }
@@ -182,15 +182,6 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
     /// <summary>The file name of scene <paramref name="number"/>'s image (in the cache, the project and its public/ folder).</summary>
     private static string SceneImageName(int number) => "scene-" + number.ToString(CultureInfo.InvariantCulture) + ".png";
-
-    /// <summary>Copies a scene image where the engine looks for it: the project's public/ folder and its root.</summary>
-    private static void Place(string work, string source, string name)
-    {
-        var publicFolder = Path.Combine(work, "project", "public");
-        Directory.CreateDirectory(publicFolder);
-        File.Copy(source, Path.Combine(publicFolder, name), overwrite: true);
-        File.Copy(source, Path.Combine(work, "project", name), overwrite: true);
-    }
 
     /// <inheritdoc />
     public async Task<List<string>> PlaceholdersAsync(VideoRun run, int count, CancellationToken cancellationToken)
@@ -203,7 +194,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         for (var i = 0; i < count; i++)
         {
             names.Add(SceneImageName(i + 1));
-            Place(work, file, names[^1]);
+            run.Engine.Dialect.PlaceImage(Path.Combine(work, "project"), file, names[^1]);
         }
 
         return names;

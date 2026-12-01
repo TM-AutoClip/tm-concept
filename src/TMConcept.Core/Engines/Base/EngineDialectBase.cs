@@ -47,4 +47,33 @@ public abstract class EngineDialectBase : IEngineDialect
 
     /// <inheritdoc />
     public abstract bool ShowsPicture(string code);
+
+    /// <inheritdoc />
+    public virtual string ImageFolder => string.Empty;
+
+    /// <inheritdoc />
+    public void PlaceImage(string project, string file, string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(project);
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        Directory.CreateDirectory(project);
+        var root = Path.Combine(project, name);
+        if (!SamePath(file, root))
+        {
+            File.Copy(file, root, overwrite: true);
+        }
+
+        if (ImageFolder.Length == 0)
+        {
+            return;
+        }
+
+        var folder = Path.Combine(project, ImageFolder);
+        Directory.CreateDirectory(folder);
+        File.Copy(file, Path.Combine(folder, name), overwrite: true);
+    }
+
+    private static bool SamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 }

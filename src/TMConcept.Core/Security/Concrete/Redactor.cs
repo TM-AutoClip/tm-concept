@@ -22,6 +22,7 @@ public static partial class Redactor
 
         var result = KeyLike().Replace(text, "***");
         result = QueryValue().Replace(result, m => m.Groups[1].Value + "=***");
+        result = QueryCode().Replace(result, m => m.Groups[1].Value + "=***");
         result = Bearer().Replace(result, m => m.Groups[1].Value + " ***");
         result = HeaderValue().Replace(result, m => m.Groups[1].Value + "***");
         result = JsonValue().Replace(result, m => m.Groups[1].Value + "\"***\"");
@@ -60,13 +61,22 @@ public static partial class Redactor
         return key.Length <= 12 ? new string('•', key.Length) : key[..4] + "…" + key[^4..];
     }
 
-    // Provider keys (OpenAI / Anthropic / OpenRouter / DeepSeek "sk-…", Google "AIza…", fal "uuid:hex", Z.ai "hex.secret"), GitHub tokens,
-    // AWS access key ids, Slack tokens and JSON web tokens.
-    [GeneratedRegex(@"(?<![A-Za-z0-9_-])(?:sk-(?:ant-|proj-|or-v1-)?[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{30,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{32}|[0-9a-f]{32}\.[A-Za-z0-9]{16}|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})")]
+    // Provider keys (OpenAI / Anthropic / OpenRouter / DeepSeek "sk-…", Google "AIza…", fal "uuid:hex", Z.ai "hex.secret", NVIDIA API
+    // "nvapi-…"), Google OAuth access tokens ("ya29.…") and refresh tokens ("1//0…"), GitHub tokens, AWS access key ids, Slack tokens and JSON
+    // web tokens (an OpenID id_token is one). nvapi- and the OAuth shapes came on 1 Dec 2026 (plan "gelistirici-todo-concept-plani" G6),
+    // before the NVIDIA provider and the OpenRouter sign-in, so their first error body is already masked.
+    [GeneratedRegex(@"(?<![A-Za-z0-9_-])(?:sk-(?:ant-|proj-|or-v1-)?[A-Za-z0-9_-]{16,}|nvapi-[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9._-]{16,}|1//0[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{32}|[0-9a-f]{32}\.[A-Za-z0-9]{16}|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})")]
     private static partial Regex KeyLike();
 
-    [GeneratedRegex(@"\b((?:api_key|apikey|key|access_token|token|password|secret)\s*)=[^&\s""']+", RegexOptions.IgnoreCase)]
+    // A secret's name in a query or a form body: the plain names and any word_ in front of them (refresh_token, id_token, client_secret,
+    // code_verifier; until 1 Dec 2026 "\btoken" missed refresh_token because "_" is a word character).
+    [GeneratedRegex(@"\b((?:[A-Za-z0-9]+_)*(?:api_?key|key|token|password|secret|verifier)\s*)=[^&\s""']+", RegexOptions.IgnoreCase)]
     private static partial Regex QueryValue();
+
+    // The OAuth authorization code of a redirect (…/callback?code=…&state=…). Only as a query or form value (after ? or &): a log line's own
+    // "code=429" is a status, not a secret.
+    [GeneratedRegex(@"([?&]code)=[^&\s""'#]+", RegexOptions.IgnoreCase)]
+    private static partial Regex QueryCode();
 
     [GeneratedRegex(@"\b(Bearer|Key|Basic)\s+[A-Za-z0-9._~+/=:-]{8,}", RegexOptions.IgnoreCase)]
     private static partial Regex Bearer();
@@ -74,6 +84,8 @@ public static partial class Redactor
     [GeneratedRegex(@"((?:x-api-key|x-goog-api-key|authorization)\s*[:=]\s*)[^\s,;""']{8,}", RegexOptions.IgnoreCase)]
     private static partial Regex HeaderValue();
 
-    [GeneratedRegex(@"(""(?:api_key|apiKey|key|access_token|token|password|secret)""\s*:\s*)""[^""]*""", RegexOptions.IgnoreCase)]
+    // JSON fields by the same names as the query (refresh_token, id_token, client_secret, code_verifier...). A JSON "code" is not one: error
+    // bodies use it for the error's kind ("code": "invalid_api_key"), which the log needs.
+    [GeneratedRegex(@"(""(?:[A-Za-z0-9]+_)*(?:api_?key|key|token|password|secret|verifier)""\s*:\s*)""[^""]*""", RegexOptions.IgnoreCase)]
     private static partial Regex JsonValue();
 }

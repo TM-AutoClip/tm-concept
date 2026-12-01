@@ -174,7 +174,8 @@ internal static class Program
         var folder = Environment.GetEnvironmentVariable(Speech.Speech.SpeechWorker.LogDirectoryVariable);
         using var provider = string.IsNullOrEmpty(folder)
             ? null
-            : new FileLoggerProvider(folder, LogRules.SpeechWorkerKind, TimeProvider.System, LogScrubber.ForLogFolder(folder));
+            : new FileLoggerProvider(folder, LogRules.SpeechWorkerKind, TimeProvider.System,
+                LogScrubber.ForWorker(folder, Environment.GetEnvironmentVariable(Speech.Speech.SpeechWorker.LibraryDirectoryVariable)));
         var logger = provider?.CreateLogger(typeof(Speech.Speech.SpeechWorker).FullName!) ?? NullLogger.Instance;
         new CrashLog(logger).Attach();
         try

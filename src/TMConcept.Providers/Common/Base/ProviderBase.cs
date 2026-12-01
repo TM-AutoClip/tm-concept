@@ -9,6 +9,8 @@ namespace TMConcept.Providers.Common;
 /// </summary>
 public abstract class ProviderBase(ProviderHttp http, ILogger logger) : IProvider
 {
+    private static readonly IProviderErrorReader StandardErrors = new StandardErrorReader();
+
     /// <inheritdoc />
     public abstract string Code { get; }
 
@@ -29,6 +31,18 @@ public abstract class ProviderBase(ProviderHttp http, ILogger logger) : IProvide
 
     /// <summary>Logger of the provider.</summary>
     protected ILogger Logger { get; } = logger;
+
+    /// <summary>
+    /// The response headers that carry this provider's request id, the first present one wins (1 Dec 2026, plan G2): the common names unless
+    /// a provider names its own.
+    /// </summary>
+    public virtual IReadOnlyList<string> RequestIdHeaders => ProviderHeaders.RequestIdDefaults;
+
+    /// <summary>How this provider's error bodies are read (1 Dec 2026, plan G5): the common shapes unless a provider has its own.</summary>
+    public virtual IProviderErrorReader Errors => StandardErrors;
+
+    /// <summary>A request of this provider for <paramref name="model"/> (empty: no model, e.g. the key test), for <see cref="ProviderHttp"/>.</summary>
+    public ProviderCall Call(string model = "") => new(Name, model, RequestIdHeaders, Errors);
 
     /// <summary>Relative path of the free test request.</summary>
     protected virtual string TestPath => "models";
@@ -51,7 +65,7 @@ public abstract class ProviderBase(ProviderHttp http, ILogger logger) : IProvide
                 var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Address, TestPath));
                 Authorize(request, apiKey);
                 return request;
-            }, Name, apiKey, cancellationToken).ConfigureAwait(false);
+            }, Call(), apiKey, cancellationToken).ConfigureAwait(false);
             Logger.LogInformation("{Provider}: key test succeeded", Name);
             return new ConnectionTest(true, "ok", string.Empty);
         }

@@ -163,6 +163,118 @@ public sealed class ProviderTests
         fake.Requests.Count.ShouldBe(2);
     }
 
+    // 1 Dec 2026 (plan G3/G4): a failed answer's line names the model and carries the waiting and limit headers, never the key.
+    [Fact]
+    public async Task AFailedChatLogsItsModelAndItsLimitHeaders()
+    {
+        var fake = new FakeHttp()
+            .Answer(HttpStatusCode.TooManyRequests, """{"error":{"message":"slow down"}}""", edit: r =>
+            {
+                r.Headers.RetryAfter = new(TimeSpan.FromSeconds(120));
+                r.Headers.Add("x-ratelimit-remaining-requests", "0");
+                r.Headers.Add("x-ratelimit-reset-requests", "2m");
+                r.Headers.Add("set-cookie", "session=never-logged");
+            });
+        var log = new TMConcept.Tests.Documents.RecordingLogger<ProviderHttp>();
+        var provider = new OpenAIProvider(new ProviderHttp(fake.Transport, log), NullLogger<OpenAIProvider>.Instance);
+        var model = Catalog.All.First(m => m.Provider == "openai" && m.Capabilities.HasFlag(ModelCapability.Chat));
+        var client = provider.CreateChat(model, Key);
+
+        var error = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
+
+        error.Code.ShouldBe("rate");
+        log.All.ShouldContain("[" + model.Id + "]");
+        log.All.ShouldContain("OpenAI " + model.Id + ": HTTP 429 (rate)");
+        log.All.ShouldContain("retry-after=120");
+        log.All.ShouldContain("x-ratelimit-remaining-requests=0");
+        log.All.ShouldContain("x-ratelimit-reset-requests=2m");
+        log.All.ShouldNotContain("never-logged");
+        log.All.ShouldNotContain(Key);
+    }
+
+    // 1 Dec 2026 (plan G2): the request id comes from the headers the provider names.
+    [Fact]
+    public async Task TheRequestIdIsReadFromTheProvidersOwnHeaders()
+    {
+        var fake = new FakeHttp().Answer(HttpStatusCode.BadGateway, "{}", edit: r => r.Headers.Add("x-own-id", "abc-123"));
+        var call = new ProviderCall("Own", "own-model", ["x-own-id"], new StandardErrorReader());
+
+        var error = await Should.ThrowAsync<ProviderException>(() => Http(fake).SendAsync(() => new HttpRequestMessage(HttpMethod.Get, "https://own.example/x"),
+            call, Key, CancellationToken.None));
+
+        error.RequestId.ShouldBe("abc-123");
+        error.Code.ShouldBe("busy");
+        ProviderHttp.Named("Own").RequestIdHeaders.ShouldBe(ProviderHeaders.RequestIdDefaults);
+    }
+
+    // 0.1.75: every failed status becomes its error kind through a ProviderCall too, with the reader's detail and the model on the line.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, """{"error":{"message":"bad field"}}""", "bad_request")]
+    [InlineData(HttpStatusCode.BadRequest, """{"error":{"message":"Your credit balance is too low"}}""", "billing")]
+    [InlineData(HttpStatusCode.Unauthorized, """{"error":{"message":"invalid key"}}""", "auth")]
+    [InlineData(HttpStatusCode.PaymentRequired, """{"detail":"pay"}""", "billing")]
+    [InlineData(HttpStatusCode.Forbidden, """{"message":"no"}""", "forbidden")]
+    [InlineData(HttpStatusCode.NotFound, """{"error":"no such model"}""", "model")]
+    [InlineData(HttpStatusCode.RequestEntityTooLarge, "too big", "too_large")]
+    [InlineData(HttpStatusCode.TooManyRequests, """{"error":{"message":"slow down"}}""", "rate")]
+    [InlineData(HttpStatusCode.InternalServerError, "oops", "busy")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "", "busy")]
+    [InlineData((HttpStatusCode)418, "teapot", "http")]
+    public async Task AFailedCallGetsItsErrorKind(HttpStatusCode status, string body, string code)
+    {
+        // A wait over a minute: the 429 is not tried again, so one answer is enough.
+        var fake = new FakeHttp().Answer(status, body, edit: r => r.Headers.RetryAfter = new(TimeSpan.FromSeconds(120)));
+        var log = new TMConcept.Tests.Documents.RecordingLogger<ProviderHttp>();
+        var call = new ProviderCall("Own", "own-model", ProviderHeaders.RequestIdDefaults, new StandardErrorReader());
+
+        var error = await Should.ThrowAsync<ProviderException>(() => new ProviderHttp(fake.Transport, log).SendAsync(
+            () => new HttpRequestMessage(HttpMethod.Post, "https://own.example/v1/chat"), call, Key, CancellationToken.None));
+
+        error.Code.ShouldBe(code);
+        log.All.ShouldContain("Own own-model: HTTP " + ((int)status).ToString(System.Globalization.CultureInfo.InvariantCulture) + " (" + code + ")");
+        log.All.ShouldNotContain(Key);
+    }
+
+    // 1 Dec 2026 (plan G5): OpenRouter's upstream message under error.metadata reaches the message; other providers read the plain shapes.
+    [Fact]
+    public async Task OpenRoutersUpstreamErrorIsReadFromItsMetadata()
+    {
+        const string Body = """{"error":{"code":502,"message":"Provider returned error","metadata":{"provider_name":"Upstream AI","raw":"model overloaded, try later"}}}""";
+        var fake = new FakeHttp().Answer(HttpStatusCode.OK, Body.Replace("{\"error\"", "{\"usage\":{\"prompt_tokens\":0},\"error\"", StringComparison.Ordinal));
+        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var client = provider.CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
+
+        var error = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
+
+        error.Message.ShouldContain("Provider returned error");
+        error.Message.ShouldContain("upstream Upstream AI: model overloaded, try later");
+        new StandardErrorReader().Detail(Body).ShouldBe("Provider returned error");
+        new OpenRouterErrorReader().Detail("""{"error":{"message":"plain"}}""").ShouldBe("plain");
+        new OpenRouterErrorReader().Detail("not json").ShouldBe("not json");
+    }
+
+    // 0.1.75 review: a 200 with finish_reason "error" carries its error in choices[0].error; only that object is the detail, so OpenRouter's
+    // upstream metadata is read and the answer's id and partial text never stand in the message.
+    [Fact]
+    public async Task AFinishReasonErrorReadsTheChoicesErrorAndItsMetadata()
+    {
+        var fake = new FakeHttp().Answer(HttpStatusCode.OK, """
+            {"id":"gen-secret-partial","choices":[{"message":{"content":"partial text"},"finish_reason":"error",
+             "error":{"code":502,"message":"Provider returned error","metadata":{"provider_name":"Upstream AI","raw":"stream reset"}}}],
+             "usage":{"prompt_tokens":10,"completion_tokens":3}}
+            """);
+        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var client = provider.CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
+
+        var error = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
+
+        error.Code.ShouldBe("busy");
+        error.Message.ShouldContain("Provider returned error (upstream Upstream AI: stream reset)");
+        error.Message.ShouldNotContain("gen-secret-partial");
+        error.Message.ShouldNotContain("partial text");
+        error.ChargedUsage!.Output.ShouldBe(3);
+    }
+
     [Fact]
     public async Task AFailureNeverCarriesTheKey()
     {

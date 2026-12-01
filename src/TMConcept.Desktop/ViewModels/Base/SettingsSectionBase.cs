@@ -21,4 +21,11 @@ public abstract partial class SettingsSectionBase : ObservableObject
 
     /// <summary>Called whenever the section is shown.</summary>
     public virtual Task ActivateAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Whether the tab may be left now (another tab, another page, another profile): a section with work that must not be left in the middle
+    /// asks here and answers false to stay (1 Dec 2026, plan "gelistirici-todo-concept-plani": the guard the voice recordings' locked page
+    /// needs; no section asks yet, so every tab may be left).
+    /// </summary>
+    public virtual Task<bool> CanLeaveAsync() => Task.FromResult(true);
 }

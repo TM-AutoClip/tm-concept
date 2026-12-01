@@ -176,7 +176,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
         return await assembler.GuardAsync(job.Profile.Id, job.CodeModel, work, target, steps, watch, async () =>
         {
             steps.Report(VideoStepKind.Prepare, 0);
-            PlaceImages(source, Path.Combine(work, "project"));
+            PlaceImages(source, job.Engine.Dialect, Path.Combine(work, "project"));
             var clips = input.Scenes.Select(s => VersionFolders.Clip(source.Folder, s.Number))
                 .Select(f => File.Exists(f) ? new SpeechClip(f, WaveFile.DurationMs(f), 0, 0, "kept") : null).ToList();
             var options = settings.ForVersion(source.Record);
@@ -276,23 +276,21 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
         }
     }
 
-    /// <summary>The kept scene images go where the engine looks for them (the project's public/ folder and its root), nothing of the old engine.</summary>
-    private static void PlaceImages(VersionSource source, string project)
+    /// <summary>
+    /// The kept scene images go where the new engine (<paramref name="dialect"/>) and the app's checks look for them, nothing of the old
+    /// engine. They are read from the kept source's root (every version has them there; since 1 Dec 2026 a HyperFrames version has no public/
+    /// copy, plan L3), so a version for an engine that reads public/ gets them there too.
+    /// </summary>
+    private static void PlaceImages(VersionSource source, Engines.IEngineDialect dialect, string project)
     {
         var kept = Path.Combine(source.Folder, VideoFolders.Source);
         Directory.CreateDirectory(project);
-        var publicFolder = Path.Combine(kept, "public");
-        if (Directory.Exists(publicFolder))
-        {
-            VideoAssembler.CopyProject(publicFolder, Path.Combine(project, "public"));
-        }
-
         foreach (var image in source.Input.Scenes.Select(s => s.Image).Where(i => i.Length > 0).Distinct(StringComparer.Ordinal))
         {
             var file = Path.Combine(kept, image);
             if (File.Exists(file) && !Path.IsPathRooted(image) && !image.Contains("..", StringComparison.Ordinal))
             {
-                File.Copy(file, Path.Combine(project, image), overwrite: true);
+                dialect.PlaceImage(project, file, image);
             }
         }
     }

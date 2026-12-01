@@ -35,7 +35,7 @@ public sealed class WhisperCppRecognizer(IToolInstaller tools, Media.IFfmpeg ffm
         }
 
         await _one.WaitAsync(cancellationToken).ConfigureAwait(false);
-        var work = Path.Combine(paths.WorkDirectory, "whisper", Guid.NewGuid().ToString("N"));
+        var work = Path.Combine(paths.WorkDirectory, WorkFolders.Whisper, Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(work);
@@ -80,7 +80,8 @@ public sealed class WhisperCppRecognizer(IToolInstaller tools, Media.IFfmpeg ffm
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                logger.LogInformation("The whisper.cpp work folder stays until the next clean-up ({Error})", ex.Message);
+                // The start-up clean-up empties the folder (VideoPipeline.CleanWork; until 1 Dec 2026 nothing did, plan L2).
+                logger.LogInformation("The whisper.cpp work folder stays until the next start ({Error})", ex.Message);
             }
         }
     }

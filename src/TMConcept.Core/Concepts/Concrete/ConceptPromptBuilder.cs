@@ -52,7 +52,7 @@ public static partial class ConceptPromptBuilder
         var guide = input.Guide ?? PromptGuide.None;
         var file = input.Grounding is null ? "concepts" : "concepts-documents";
         var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, file, guide.TemplateSuffix);
-        var values = Channel(input.Profile, words, guide.Length);
+        var values = Channel(input.Profile, words, guide);
         values["kind"] = KindLines(guide);
         Types(values, input.Types ?? ConceptTypeGuide.None, input.Interest ?? ChannelInterest.Empty);
         Memory(values, input.Memory);
@@ -181,7 +181,7 @@ public static partial class ConceptPromptBuilder
         {
             ["kind"] = KindLines(input.Guide ?? PromptGuide.None),
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
-            ["format"] = input.Profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
+            ["format"] = words[(input.Guide ?? PromptGuide.None).Frame.Key],
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, (input.Guide ?? PromptGuide.None).Length),
             ["subject"] = string.IsNullOrWhiteSpace(input.Subject) ? null : PromptText.Data(input.Subject, ConceptLimits.ExtraPromptMax),
@@ -240,7 +240,7 @@ public static partial class ConceptPromptBuilder
         var (words, template, used) = Template(OutputLanguages.Of(input.Profile.ContentLanguage).PromptLanguage, "concept-edit", guide.TemplateSuffix);
 
         // A "{concept}" typed into the content stays as typed (Fill does not search a value again).
-        var values = Channel(input.Profile, words, guide.Length);
+        var values = Channel(input.Profile, words, guide);
         values["kind"] = KindLines(guide);
         values["title"] = PromptText.Data(input.Title, ConceptLimits.TitleHardMax);
         values["summary"] = PromptText.Data(input.Summary, ConceptLimits.SummaryMax);
@@ -266,7 +266,7 @@ public static partial class ConceptPromptBuilder
         {
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["video_language"] = code == ContentLanguages.Turkish ? video.Turkish : video.English,
-            ["format"] = input.Profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
+            ["format"] = words[guide.Frame.Key],
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, guide.Length),
         };
@@ -309,9 +309,12 @@ public static partial class ConceptPromptBuilder
     private static string? Lines(IReadOnlyList<string> topics) =>
         topics.Count == 0 ? null : string.Concat(topics.Select(s => "\n- " + PromptText.Line(s, TopicLimits.TopicMax)));
 
-    /// <summary>The channel part of the concept and edit prompts (no name: see the class summary) for a video of <paramref name="length"/>.</summary>
-    private static Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words, Lengths.IVideoLength length)
+    /// <summary>
+    /// The channel part of the concept and edit prompts (no name: see the class summary) for a video of the guide's length and frame shape.
+    /// </summary>
+    private static Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words, PromptGuide guide)
     {
+        var length = guide.Length;
         var language = OutputLanguages.Of(profile.ContentLanguage);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -319,13 +322,13 @@ public static partial class ConceptPromptBuilder
             // The output language by name in the prompt's language; the user's « » texts may be in another one (the language rule).
             ["language"] = language.PromptLanguage == ContentLanguages.Turkish ? language.Turkish : language.English,
             ["part"] = language.PartWord,
-            ["format"] = profile.Format == VideoFormat.Vertical ? words["vertical"] : words["horizontal"],
+            ["format"] = words[guide.Frame.Key],
             ["seconds"] = profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
             ["words"] = Words(profile.ContentLanguage, profile.TargetSeconds).ToString(CultureInfo.InvariantCulture),
 
             // 0.1.71 (report "concept-konu-istem-yatay" §4): what the on-screen lines fit, a tall or a wide frame. The words are the template's
             // own (@screen_<format>), one per format, so a new format is a new line in the prompt files; none = the line is left out.
-            ["screen"] = words.GetValueOrDefault("screen_" + profile.Format),
+            ["screen"] = words.GetValueOrDefault("screen_" + guide.Frame.Format),
             ["length"] = LengthLine(words, length),
         };
         Scenes(values, profile, length);

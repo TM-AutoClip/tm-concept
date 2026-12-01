@@ -51,4 +51,18 @@ public interface IEngineDialect
 
     /// <summary>About how much its packages download (shown in the confirmation; npm gives no size before the install).</summary>
     long PackageBytes { get; }
+
+    /// <summary>
+    /// The project folder the engine itself reads the scene images from, relative to the project (empty: the project's root, beside the
+    /// code; "public": the folder the engine serves).
+    /// </summary>
+    string ImageFolder { get; }
+
+    /// <summary>
+    /// Puts the scene image <paramref name="file"/> into <paramref name="project"/> as <paramref name="name"/>: in the project's root (the
+    /// app's own readers look there: the scene plan's image anchors, the frame check, the text backdrop) and, when the engine reads another
+    /// folder (<see cref="ImageFolder"/>), there too. 1 Dec 2026 (plan "gelistirici-todo-concept-plani" L3): until then every image went into
+    /// both places for every engine, so a HyperFrames version kept each picture twice in its source folder.
+    /// </summary>
+    void PlaceImage(string project, string file, string name);
 }

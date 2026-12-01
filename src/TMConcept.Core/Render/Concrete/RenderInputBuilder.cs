@@ -148,12 +148,4 @@ public static class RenderInputBuilder
 
     /// <summary>The source-generated contract of <see cref="RenderInput"/> under <paramref name="options"/> (no reflection).</summary>
     private static JsonTypeInfo<RenderInput> Info(JsonSerializerOptions options) => (JsonTypeInfo<RenderInput>)options.GetTypeInfo(typeof(RenderInput));
-
-    /// <summary>Video size of a format, scaled (even numbers; H.264 rejects odd sizes).</summary>
-    public static (int Width, int Height) Size(Profiles.VideoFormat format, double scale = 1)
-    {
-        var (w, h) = format == Profiles.VideoFormat.Vertical ? (1080, 1920) : (1920, 1080);
-        static int Even(double x) => Math.Max(2, (int)Math.Round(x / 2) * 2);
-        return (Even(w * scale), Even(h * scale));
-    }
 }

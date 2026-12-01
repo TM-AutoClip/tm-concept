@@ -29,4 +29,7 @@ public static class OpenverseRules
 
     /// <summary>The folder of picked tracks under the data folder.</summary>
     public const string Folder = "music";
+
+    /// <summary>The extension of a track while it downloads (renamed to the track's own when complete; plan L1: a leftover goes at start).</summary>
+    public const string PartExtension = ".part";
 }

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Providers;
 using TMConcept.Core.Security;
@@ -11,22 +10,38 @@ namespace TMConcept.Providers.Common;
 /// Sends provider requests with the shared rules: one retry after a 429 when the provider asks to wait at most a minute; network and
 /// timeout errors become <see cref="ProviderException"/>; a long answer is read line by line as it streams (<see cref="StreamAsync"/>); a
 /// failed answer becomes one with a code by status and a short detail where the key and anything key-like are masked. The key is never logged.
+/// A request made with a <see cref="ProviderCall"/> (1 Dec 2026, plan "gelistirici-todo-concept-plani" G2-G5) logs its model, reads the
+/// request id from the provider's own headers and the error detail with the provider's reader; a failed answer's line carries the
+/// waiting and limit headers (<see cref="ProviderHeaders.LimitPrefixes"/>). A request made with a bare name uses the common ones; those
+/// overloads are internal (local servers, the token and price addresses), so a provider's own request cannot bypass its reader and headers.
 /// </summary>
 public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHttp> logger) : IDisposable
 {
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(60);
+    private static readonly IProviderErrorReader StandardErrors = new StandardErrorReader();
     private readonly HttpClient _http = new(transport.CreateHandler(), disposeHandler: true) { Timeout = transport.Timeout };
 
+    /// <summary>A call of <paramref name="providerName"/> without a model, with the common request id headers and error shapes.</summary>
+    internal static ProviderCall Named(string providerName) => new(providerName, string.Empty, ProviderHeaders.RequestIdDefaults, StandardErrors);
+
     /// <summary>Sends; <paramref name="create"/> builds a new request for every try.</summary>
-    public Task<ProviderReply> SendAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, CancellationToken cancellationToken) =>
-        SendAsync(create, providerName, apiKey, logSuccess: true, cancellationToken);
+    internal Task<ProviderReply> SendAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, CancellationToken cancellationToken) =>
+        SendAsync(create, Named(providerName), apiKey, logSuccess: true, cancellationToken);
+
+    /// <summary>Sends for <paramref name="call"/>; <paramref name="create"/> builds a new request for every try.</summary>
+    public Task<ProviderReply> SendAsync(Func<HttpRequestMessage> create, ProviderCall call, string apiKey, CancellationToken cancellationToken) =>
+        SendAsync(create, call, apiKey, logSuccess: true, cancellationToken);
 
     /// <summary>
     /// Sends a status poll (one a second while a job waits): a successful answer is not logged, the caller writes one line for the whole
     /// wait; a failure is logged as for <see cref="SendAsync(Func{HttpRequestMessage}, string, string, CancellationToken)"/>.
     /// </summary>
-    public Task<ProviderReply> PollAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, CancellationToken cancellationToken) =>
-        SendAsync(create, providerName, apiKey, logSuccess: false, cancellationToken);
+    internal Task<ProviderReply> PollAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, CancellationToken cancellationToken) =>
+        SendAsync(create, Named(providerName), apiKey, logSuccess: false, cancellationToken);
+
+    /// <summary>A status poll for <paramref name="call"/> (see <see cref="PollAsync(Func{HttpRequestMessage}, string, string, CancellationToken)"/>).</summary>
+    public Task<ProviderReply> PollAsync(Func<HttpRequestMessage> create, ProviderCall call, string apiKey, CancellationToken cancellationToken) =>
+        SendAsync(create, call, apiKey, logSuccess: false, cancellationToken);
 
     /// <summary>
     /// Sends a streamed request (server-sent events) and hands every line of the answer to <paramref name="line"/> as it arrives, so a long
@@ -35,11 +50,20 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
     /// with <c>timeout</c>, a broken connection with <c>network</c> (both carry the request id; the caller adds the usage it has read). A
     /// failed status is read whole and handled as in <see cref="SendAsync(Func{HttpRequestMessage}, string, string, CancellationToken)"/>.
     /// </summary>
-    public async Task<StreamReply> StreamAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, Action<string> line,
+    internal Task<StreamReply> StreamAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, Action<string> line,
+        CancellationToken cancellationToken) => StreamAsync(create, Named(providerName), apiKey, line, cancellationToken);
+
+    /// <summary>
+    /// A streamed request for <paramref name="call"/> (see
+    /// <see cref="StreamAsync(Func{HttpRequestMessage}, string, string, Action{string}, CancellationToken)"/>).
+    /// </summary>
+    public async Task<StreamReply> StreamAsync(Func<HttpRequestMessage> create, ProviderCall call, string apiKey, Action<string> line,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(call);
         ArgumentNullException.ThrowIfNull(line);
-        var (request, response, requestId, operation, watch) = await OpenAsync(create, providerName, apiKey, HttpCompletionOption.ResponseHeadersRead,
+        var providerName = call.Provider;
+        var (request, response, requestId, operation, watch) = await OpenAsync(create, call, apiKey, HttpCompletionOption.ResponseHeadersRead,
             cancellationToken).ConfigureAwait(false);
         using (request)
         using (response)
@@ -90,10 +114,12 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
         }
     }
 
-    private async Task<ProviderReply> SendAsync(Func<HttpRequestMessage> create, string providerName, string apiKey, bool logSuccess,
+    private async Task<ProviderReply> SendAsync(Func<HttpRequestMessage> create, ProviderCall call, string apiKey, bool logSuccess,
         CancellationToken cancellationToken)
     {
-        var (request, response, requestId, operation, watch) = await OpenAsync(create, providerName, apiKey, HttpCompletionOption.ResponseContentRead,
+        ArgumentNullException.ThrowIfNull(call);
+        var providerName = call.Provider;
+        var (request, response, requestId, operation, watch) = await OpenAsync(create, call, apiKey, HttpCompletionOption.ResponseContentRead,
             cancellationToken).ConfigureAwait(false);
         using (request)
         using (response)
@@ -114,13 +140,17 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
     /// with its request (the caller disposes both); a failed status, a network error and a timeout become a <see cref="ProviderException"/>.
     /// </summary>
     private async Task<(HttpRequestMessage Request, HttpResponseMessage Response, string RequestId, string Operation, Stopwatch Watch)> OpenAsync(
-        Func<HttpRequestMessage> create, string providerName, string apiKey, HttpCompletionOption completion, CancellationToken cancellationToken)
+        Func<HttpRequestMessage> create, ProviderCall call, string apiKey, HttpCompletionOption completion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(create);
+        var providerName = call.Provider;
         for (var attempt = 1; ; attempt++)
         {
             var request = create();
-            var operation = request.Method + " " + (request.RequestUri?.AbsolutePath ?? string.Empty);
+
+            // The model goes into every line of the call (G4): the path alone did not tell which of a provider's models failed.
+            var operation = request.Method + " " + (request.RequestUri?.AbsolutePath ?? string.Empty)
+                + (call.Model.Length > 0 ? " [" + call.Model + "]" : string.Empty);
             var watch = Stopwatch.StartNew();
             HttpResponseMessage response;
             try
@@ -145,7 +175,7 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
                 throw;
             }
 
-            var requestId = RequestId(response);
+            var requestId = RequestId(response, call.RequestIdHeaders);
             if (response.IsSuccessStatusCode)
             {
                 return (request, response, requestId, operation, watch);
@@ -156,17 +186,18 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
             {
                 var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
                 var wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
+                var limits = Limits(response);
                 if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt == 1 && wait <= MaxRetryAfter)
                 {
-                    logger.LogWarning("{Provider} {Operation}: HTTP 429 after {Ms} ms, retrying once in {Seconds} s", providerName, operation,
-                        watch.ElapsedMilliseconds, wait.TotalSeconds);
+                    logger.LogWarning("{Provider} {Operation}: HTTP 429 after {Ms} ms, retrying once in {Seconds} s (headers: {Limits})", providerName,
+                        operation, watch.ElapsedMilliseconds, wait.TotalSeconds, limits);
                     await transport.Delay(wait, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
-                logger.LogInformation("{Provider} {Operation}: HTTP {Status} in {Ms} ms", providerName, operation, (int)response.StatusCode,
-                    watch.ElapsedMilliseconds);
-                throw Failure(providerName, (int)response.StatusCode, System.Text.Encoding.UTF8.GetString(body), requestId, apiKey);
+                logger.LogInformation("{Provider} {Operation}: HTTP {Status} in {Ms} ms (headers: {Limits})", providerName, operation,
+                    (int)response.StatusCode, watch.ElapsedMilliseconds, limits);
+                throw Failure(call, (int)response.StatusCode, System.Text.Encoding.UTF8.GetString(body), requestId, apiKey);
             }
         }
     }
@@ -175,9 +206,15 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
     /// A failed answer as an exception (also used for errors reported inside a stream or inside a 200 body); <paramref name="charged"/> is
     /// the usage the provider already billed, when the failing answer reported one.
     /// </summary>
-    public ProviderException Failure(string providerName, int status, string body, string requestId, string apiKey, Core.Chat.ChatUsage? charged = null)
+    internal ProviderException Failure(string providerName, int status, string body, string requestId, string apiKey, Core.Chat.ChatUsage? charged = null) =>
+        Failure(Named(providerName), status, body, requestId, apiKey, charged);
+
+    /// <summary>A failed answer of <paramref name="call"/>: its model on the log line, its provider's error reader (see the other overload).</summary>
+    public ProviderException Failure(ProviderCall call, int status, string body, string requestId, string apiKey, Core.Chat.ChatUsage? charged = null)
     {
-        var detail = Redactor.Redact(Detail(body), [apiKey]);
+        ArgumentNullException.ThrowIfNull(call);
+        var providerName = call.Provider;
+        var detail = Redactor.Redact(call.Errors.Detail(body), [apiKey]);
         if (detail.Length > 300)
         {
             detail = detail[..300] + "…";
@@ -196,7 +233,8 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
             >= 500 => "busy",
             _ => "http",
         };
-        logger.LogWarning("{Provider}: HTTP {Status} ({Code}), request {RequestId}: {Detail}", providerName, status, code, requestId.Length > 0 ? requestId : "-", detail);
+        logger.LogWarning("{Provider} {Model}: HTTP {Status} ({Code}), request {RequestId}: {Detail}", providerName, call.Model.Length > 0 ? call.Model : "-",
+            status, code, requestId.Length > 0 ? requestId : "-", detail);
         return new ProviderException($"{providerName}: HTTP {status}. {detail}".Trim())
         {
             Code = code,
@@ -209,9 +247,9 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
     /// <inheritdoc />
     public void Dispose() => _http.Dispose();
 
-    private static string RequestId(HttpResponseMessage response)
+    private static string RequestId(HttpResponseMessage response, IReadOnlyList<string> names)
     {
-        foreach (var name in new[] { "request-id", "x-request-id", "x-fal-request-id" })
+        foreach (var name in names)
         {
             if (response.Headers.TryGetValues(name, out var values))
             {
@@ -222,36 +260,21 @@ public sealed class ProviderHttp(ProviderTransport transport, ILogger<ProviderHt
         return string.Empty;
     }
 
-    private static string Detail(string body)
+    /// <summary>
+    /// The waiting and limit headers of a failed answer as "name=value" pairs (G3: a 429 or a 5xx said nothing about how long to wait or
+    /// which limit was hit); "-" when there are none. Only names that start like <see cref="ProviderHeaders.LimitPrefixes"/>, values cut and
+    /// masked all the same.
+    /// </summary>
+    private static string Limits(HttpResponseMessage response)
     {
-        if (string.IsNullOrWhiteSpace(body))
-        {
-            return string.Empty;
-        }
-
-        try
-        {
-            var node = JsonNode.Parse(body);
-            return Field(node, "error", "message") ?? Field(node, "error") ?? Field(node, "detail") ?? Field(node, "message") ?? body;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return body;
-        }
+        var pairs = response.Headers.Concat(response.Content.Headers)
+            .Where(h => ProviderHeaders.LimitPrefixes.Any(p => h.Key.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+            .Take(ProviderHeaders.LimitCountMax)
+            .Select(h => h.Key.ToLowerInvariant() + "=" + Cut(string.Join(",", h.Value)))
+            .ToList();
+        return pairs.Count == 0 ? "-" : Redactor.Redact(string.Join(" ", pairs));
     }
 
-    private static string? Field(JsonNode? node, string name, string? inner = null)
-    {
-        if (node is not JsonObject obj || !obj.TryGetPropertyValue(name, out var value) || value is null)
-        {
-            return null;
-        }
-
-        if (inner is null)
-        {
-            return value is JsonValue ? value.ToString() : value.ToJsonString();
-        }
-
-        return value is JsonObject child && child.TryGetPropertyValue(inner, out var nested) && nested is not null ? nested.ToString() : null;
-    }
+    private static string Cut(string value) =>
+        value.Length > ProviderHeaders.LimitValueMax ? value[..ProviderHeaders.LimitValueMax] + "…" : value;
 }

@@ -49,6 +49,27 @@ public sealed class ImageProviderTests
         JsonNode.Parse(fake.Requests[0].Body)!["image_size"]!["height"]!.GetValue<int>().ShouldBe(1920);
     }
 
+    // 0.1.75 review: fal's submit, polls and download go through the provider's call, so a failed poll's line names the model.
+    [Fact]
+    public async Task AFailedFalPollNamesTheModel()
+    {
+        var fake = new FakeHttp()
+            .Answer(HttpStatusCode.OK, """{"status_url":"https://queue.fal.run/s","response_url":"https://queue.fal.run/r"}""")
+            .Answer(HttpStatusCode.InternalServerError, """{"detail":"queue down"}""");
+        var log = new TMConcept.Tests.Documents.RecordingLogger<ProviderHttp>();
+        var http = new ProviderHttp(fake.Transport, log);
+        var engine = new FalImageEngine(new FalProvider(http, NullLogger<FalProvider>.Instance), http, fake.Transport, NullLogger<FalImageEngine>.Instance);
+        using var paths = new TempPaths();
+
+        var error = await Should.ThrowAsync<ProviderException>(() =>
+            engine.GenerateAsync(new ImageRequest("x", 512, 512, Path.Combine(paths.WorkDirectory, "x.png"), Model("fal", "fal-ai/flux-2/flash")), CancellationToken.None));
+
+        error.Code.ShouldBe("busy");
+        log.All.ShouldContain("GET /s [fal-ai/flux-2/flash]: HTTP 500");
+        log.All.ShouldContain("fal-ai/flux-2/flash: HTTP 500 (busy)");
+        log.All.ShouldNotContain(Key);
+    }
+
     [Fact]
     public async Task FalRefusesAnImageFromAnUnknownHost()
     {

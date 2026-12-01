@@ -44,7 +44,7 @@ public sealed class ElevenLabsVoiceSource(ElevenLabsProvider provider, ProviderH
                 var request = new HttpRequestMessage(HttpMethod.Get, address);
                 provider.Authorize(request, key.Secret);
                 return request;
-            }, provider.Name, key.Secret, cancellationToken).ConfigureAwait(false);
+            }, provider.Call(), key.Secret, cancellationToken).ConfigureAwait(false);
             var (voices, next) = ParsePage(reply.Body);
             all.AddRange(voices.Where(v => seen.Add(v.Id)));
             if (next is null || next == token)

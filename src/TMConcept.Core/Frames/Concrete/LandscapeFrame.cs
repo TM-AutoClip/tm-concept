@@ -10,6 +10,18 @@ public sealed class LandscapeFrame : FrameShapeBase
     public override int SecondsMax => Profiles.ProfileLimits.SecondsMax;
 
     /// <inheritdoc />
+    public override string Key => "horizontal";
+
+    /// <inheritdoc />
+    protected override (int Width, int Height) FullSize => (1920, 1080);
+
+    /// <inheritdoc />
+    protected override string EnglishVideoName => "horizontal video";
+
+    /// <inheritdoc />
+    protected override string TurkishVideoName => "yatay video";
+
+    /// <inheritdoc />
     protected override string Words => "a wide 16:9 landscape frame";
 
     /// <inheritdoc />

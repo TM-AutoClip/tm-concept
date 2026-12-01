@@ -155,6 +155,12 @@ public sealed class ReportTests
         launcher.Opened.Single().ShouldBe(IssueLink.ForThisProgram());
         launcher.Opened.Single().Host.ShouldBe("github.com");
         model.HasStatus.ShouldBeTrue();
+
+        // 1 Dec 2026 (plan G9): the log folder opens beside the report, nothing is sent either.
+        model.OpenLogFolderCommand.Execute(null);
+        launcher.OpenedPaths.ShouldBe(new[] { h.Paths.LogDirectory });
+        Directory.Exists(h.Paths.LogDirectory).ShouldBeTrue();
+        launcher.Opened.Count.ShouldBe(1);
     }
 
     [AvaloniaFact]
@@ -195,9 +201,9 @@ public sealed class ReportTests
 
         public void Open(Uri address) => Opened.Add(address);
 
-        public void OpenPath(string path)
-        {
-        }
+        public List<string> OpenedPaths { get; } = [];
+
+        public void OpenPath(string path) => OpenedPaths.Add(path);
 
         public void Reveal(string file) => Revealed.Add(file);
     }

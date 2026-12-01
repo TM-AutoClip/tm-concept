@@ -176,8 +176,14 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
             usage.CacheRead, requestId.Length > 0 ? requestId : "-", watch.ElapsedMilliseconds);
         if (node?["error"] is not null || finish == "error")
         {
-            var status = ErrorStatus(node?["error"] ?? choice?["error"]);
-            throw http.Failure(provider.Name, status, node?.ToJsonString() ?? string.Empty, requestId, apiKey, usage);
+            // Only the error object goes to the reader, as {"error": ...}: the whole answer (id, choices, partial text) is no detail, and
+            // OpenRouter's upstream metadata of a mid-stream failure stands in choices[0].error.
+            var error = node?["error"] ?? choice?["error"];
+            var status = ErrorStatus(error);
+            var detail = error is null
+                ? "The answer ended with finish_reason \"error\" and no error object."
+                : new JsonObject { ["error"] = error.DeepClone() }.ToJsonString();
+            throw http.Failure(provider.Call(Model.Id), status, detail, requestId, apiKey, usage);
         }
 
         if (choice is null)
@@ -290,12 +296,12 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
         progress.Sent();
         if (!stream)
         {
-            var reply = await http.SendAsync(Create, provider.Name, apiKey, cancellationToken).ConfigureAwait(false);
+            var reply = await http.SendAsync(Create, provider.Call(Model.Id), apiKey, cancellationToken).ConfigureAwait(false);
             return (JsonNode.Parse(reply.Text), reply.RequestId, false);
         }
 
         var reader = new OpenAICompatibleStreamReader();
-        var streamed = await http.StreamAsync(Create, provider.Name, apiKey, line =>
+        var streamed = await http.StreamAsync(Create, provider.Call(Model.Id), apiKey, line =>
         {
             reader.Add(line);
             if (provider.StripsThinking)

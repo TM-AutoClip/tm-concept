@@ -56,7 +56,7 @@ public sealed class RenderInputTests
     [Fact]
     public void SizesAreEven()
     {
-        RenderInputBuilder.Size(VideoFormat.Vertical).ShouldBe((1080, 1920));
-        RenderInputBuilder.Size(VideoFormat.Horizontal, 0.5).ShouldBe((960, 540));
+        Styled.Frames.Of(VideoFormat.Vertical).Size().ShouldBe((1080, 1920));
+        Styled.Frames.Of(VideoFormat.Horizontal).Size(0.5).ShouldBe((960, 540));
     }
 }

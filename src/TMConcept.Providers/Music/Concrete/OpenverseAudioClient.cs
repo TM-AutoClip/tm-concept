@@ -47,7 +47,7 @@ public sealed class OpenverseAudioClient(ProviderTransport transport, ILogger<Op
 
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, LibraryPaths.SafeName(track.Id[MusicLibraryRules.OpenversePrefix.Length..], "track") + extension);
-        var part = file + ".part";
+        var part = file + OpenverseRules.PartExtension;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(OpenverseRules.Timeout * 5);
         using var response = await _http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);

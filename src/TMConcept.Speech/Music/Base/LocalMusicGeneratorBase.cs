@@ -79,21 +79,32 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     /// output (0.1.59: the script and its stage processes pass every line on at once, not when a pipe buffer fills), the user's own Python
     /// variables emptied.
     /// </summary>
-    public IReadOnlyDictionary<string, string> RunEnvironment() => new Dictionary<string, string>
+    public IReadOnlyDictionary<string, string> RunEnvironment()
     {
-        ["HF_HOME"] = Path.Combine(Layout.Home, "hf"),
-        ["HF_HUB_OFFLINE"] = "1",
-        ["TRANSFORMERS_OFFLINE"] = "1",
-        ["HF_HUB_DISABLE_TELEMETRY"] = "1",
-        ["TORCH_HOME"] = Path.Combine(Layout.Home, "torch"),
-        ["NUMBA_CACHE_DIR"] = Path.Combine(Layout.Home, "numba"),
-        ["TQDM_DISABLE"] = "1",
-        ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True",
-        ["PYTHONIOENCODING"] = "utf-8",
-        ["PYTHONUNBUFFERED"] = "1",
-        ["PYTHONPATH"] = string.Empty,
-        ["PYTHONHOME"] = string.Empty,
-    };
+        var variables = new Dictionary<string, string>
+        {
+            ["HF_HOME"] = Path.Combine(Layout.Home, "hf"),
+            ["HF_HUB_OFFLINE"] = "1",
+            ["TRANSFORMERS_OFFLINE"] = "1",
+            ["HF_HUB_DISABLE_TELEMETRY"] = "1",
+            ["TORCH_HOME"] = Path.Combine(Layout.Home, "torch"),
+            ["NUMBA_CACHE_DIR"] = Path.Combine(Layout.Home, "numba"),
+            ["TQDM_DISABLE"] = "1",
+            ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True",
+            ["PYTHONIOENCODING"] = "utf-8",
+            ["PYTHONUNBUFFERED"] = "1",
+            ["PYTHONPATH"] = string.Empty,
+            ["PYTHONHOME"] = string.Empty,
+        };
+
+        // A killed run's temporary files stay under the app's work folder (emptied at start), not in the user's %TEMP% (plan L5).
+        foreach (var (name, value) in pythonLayout.Temp.Variables())
+        {
+            variables[name] = value;
+        }
+
+        return variables;
+    }
 
     /// <inheritdoc />
     public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)

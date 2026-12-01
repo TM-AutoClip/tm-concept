@@ -13,10 +13,11 @@ namespace TMConcept.Desktop.ViewModels;
 /// <summary>
 /// "Report a problem": says plainly that nothing is sent automatically and what the zip holds. Prepare logs builds the zip
 /// (<see cref="ProblemReport"/>) and shows it in the file manager; Report on GitHub opens the issue form in the browser with the version and
-/// system filled in (<see cref="IssueLink"/>); Copy details copies <see cref="SystemReport"/>'s text.
+/// system filled in (<see cref="IssueLink"/>); Copy details copies <see cref="SystemReport"/>'s text; Open log folder (1 Dec 2026, plan G9)
+/// opens the data folder's <c>logs</c> folder, for a user who wants to read the unmasked files themselves.
 /// </summary>
 public sealed partial class ReportProblemViewModel(ProblemReport report, SystemReport system, IShellLauncher shell, WindowHost host, Localizer text,
-    ILogger<ReportProblemViewModel> logger) : ObservableObject
+    Paths.AppPaths paths, ILogger<ReportProblemViewModel> logger) : ObservableObject
 {
     /// <summary>The line under the explanation (what happened last).</summary>
     [ObservableProperty]
@@ -74,6 +75,24 @@ public sealed partial class ReportProblemViewModel(ProblemReport report, SystemR
         {
             await CopyAsync(address.AbsoluteUri).ConfigureAwait(true);
             Status = text.Format("report.github_failed", ex.Message);
+        }
+    }
+
+    /// <summary>Opens the log folder in the file manager (created first: a fresh data folder may have none yet).</summary>
+    [RelayCommand]
+    public void OpenLogFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(paths.LogDirectory);
+            shell.OpenPath(paths.LogDirectory);
+            logger.LogInformation("The log folder was opened");
+            Status = text["report.logs_opened"];
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "The log folder could not be opened");
+            Status = text.Format("report.logs_failed", ex.Message);
         }
     }
 

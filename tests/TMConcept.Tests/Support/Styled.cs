@@ -88,7 +88,7 @@ internal static class Styled
         new TMConcept.Core.PromptStyles.FullPromptStyle(), new TMConcept.Core.PromptStyles.SmallModelPromptStyle());
 
     /// <summary>The one provider every prompt asks (0.1.72).</summary>
-    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths);
+    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths, Frames);
 
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
@@ -161,7 +161,7 @@ internal static class Styled
             lines.Add(new MusicCostLine(music));
         }
 
-        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions);
+        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions, Frames);
     }
 
     /// <summary>The music checks.</summary>

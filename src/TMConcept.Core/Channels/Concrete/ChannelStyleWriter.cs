@@ -18,7 +18,8 @@ namespace TMConcept.Core.Channels;
 /// (the prompt counted as an estimate then) — so the month's spending counts it. Only the numbers and the outcome are logged, never the
 /// channel's texts or the answer.
 /// </summary>
-public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator costs, IRunStore runs, TimeProvider clock, ILogger<ChannelStyleWriter> logger)
+public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator costs, IRunStore runs, TimeProvider clock, Frames.IFrameShapeCatalog frames,
+    ILogger<ChannelStyleWriter> logger)
     : IChannelStyleWriter
 {
     /// <summary>max_tokens for <paramref name="model"/>: <see cref="ChannelLimits.OutputMax"/>, or the model's limit when it is smaller.</summary>
@@ -44,7 +45,7 @@ public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator
     public CostEstimate Estimate(CatalogModel model, string language)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var prompt = ChannelPromptBuilder.Build(Largest(), language);
+        var prompt = ChannelPromptBuilder.Build(Largest(), language, frames);
         var roof = OutputFor(model);
         return costs.EstimateChat(model, costs.Tokens(prompt.System + prompt.User, language), 0, Math.Min(ChannelLimits.OutputMin, roof),
             Math.Min(ChannelLimits.OutputExpected, roof));
@@ -56,7 +57,7 @@ public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator
     {
         ArgumentNullException.ThrowIfNull(inspiration);
         ArgumentNullException.ThrowIfNull(model);
-        var prompt = ChannelPromptBuilder.Build(inspiration, language);
+        var prompt = ChannelPromptBuilder.Build(inspiration, language, frames);
         var run = new Run
         {
             Kind = RunKind.ChannelInspiration,

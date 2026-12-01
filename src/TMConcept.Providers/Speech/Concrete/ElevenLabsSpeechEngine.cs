@@ -96,7 +96,7 @@ public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, Provider
             };
             provider.Authorize(message, online.Key.Secret);
             return message;
-        }, provider.Name, online.Key.Secret, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(online.Model.Id), online.Key.Secret, cancellationToken).ConfigureAwait(false);
 
         await SpeechAudio.WriteAsync(request.OutputWav, reply.Body, PcmRate, cancellationToken).ConfigureAwait(false);
         var cost = request.Text.Length * online.Model.SpeechUsdPerMillionCharacters / 1_000_000m;

@@ -24,6 +24,12 @@ public static class SpeechWorker
     /// <summary>The environment variable that names the log folder of the worker (the app's own; empty: no log file).</summary>
     public const string LogDirectoryVariable = "TMCONCEPT_LOG_DIR";
 
+    /// <summary>
+    /// The environment variable that names the app's library folder (1 Dec 2026, plan G7): the worker's log masks it and the profile and video
+    /// folder names under it the way the app's log does (before, only a problem report masked them in the worker's file).
+    /// </summary>
+    public const string LibraryDirectoryVariable = "TMCONCEPT_LIBRARY_DIR";
+
     /// <summary>Runs the worker; returns the exit code (0: input closed; 2: wrong arguments; 3: the libraries or the model could not be loaded).</summary>
     public static int Run(IReadOnlyList<string> arguments, Stream input, Stream output, TextWriter error, ILogger? logger = null)
     {

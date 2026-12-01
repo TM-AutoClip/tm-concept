@@ -189,6 +189,12 @@ public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, P
             ["OMP_NUM_THREADS"] = count,
             ["MKL_NUM_THREADS"] = count,
         };
+        // A killed worker's temporary files stay under the app's work folder (emptied at start), not in the user's %TEMP% (plan L5).
+        foreach (var (name, value) in layout.Temp.Variables())
+        {
+            variables[name] = value;
+        }
+
         if (!cuda)
         {
             // On the processor the card is not even looked at (CUDA sees no device), so it stays free for the next model.

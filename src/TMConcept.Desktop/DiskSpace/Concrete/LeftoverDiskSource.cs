@@ -19,7 +19,8 @@ namespace TMConcept.Desktop.DiskSpace;
 /// folders (<c>tools/images/&lt;id&gt;</c>) this copy does not know are a row of their own that only the full delete takes;</item>
 /// <item>old components folders next to <c>tools/</c> left by "Reinstall from scratch" of a version up to 0.1.56 (<c>tools.old-*</c>,
 /// <c>tools.failed-*</c>, <c>tools.aside-*</c>; the start-up sweep deletes them too);</item>
-/// <item>the work caches: voice sample files, the listen and sample-render files, the scene images of concepts that no longer exist, and
+/// <item>the work caches: voice sample files, the listen and sample-render files, whisper.cpp's left work folders and the Python
+/// children's temporary files (1 Dec 2026), the scene images of concepts that no longer exist, and
 /// cached narration, run folders and scene images older than the work keep time (the clean-up takes those; the recent ones that a retry
 /// still uses go only with the full delete: a retry of a failed video would otherwise pay the online voice and the online images again).</item>
 /// </list>
@@ -99,6 +100,8 @@ public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, Comp
         yield return Folder("work:voices", "storage.item.voice_files", DiskArea.Work, [Path.Combine(work, "voices")], true);
         yield return Folder("work:listen", "storage.item.listen", DiskArea.Work, [Path.Combine(work, "listen")], true);
         yield return Folder("work:sample", "storage.item.sample_render", DiskArea.Work, [Path.Combine(work, "sample")], true);
+        yield return Folder("work:whisper", "storage.item.whisper", DiskArea.Work, [Path.Combine(work, WorkFolders.Whisper)], true);
+        yield return Folder("work:child-temp", "storage.item.child_temp", DiskArea.Work, [Path.Combine(work, WorkFolders.ChildTemp)], true);
         var sceneImages = Path.Combine(work, "scene-images");
         var orphanImages = Directory.Exists(sceneImages)
             ? Directory.EnumerateDirectories(sceneImages).Where(d => goneConcepts.Contains(Path.GetFileName(d))).ToList()

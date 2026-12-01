@@ -96,6 +96,38 @@ public sealed partial class FrameShapeTests
         Styled.Frames.Of((VideoFormat)99).Format.ShouldBe(VideoFormat.Vertical, "an unknown format reads as the first shape");
     }
 
+    // 1 Dec 2026 (§36): the format's prompt word, render size and channel name come from its shape, not from ternaries on the format.
+    [Fact]
+    public void EachShapeGivesItsKeySizeAndName()
+    {
+        var tall = Styled.Frames.Of(VideoFormat.Vertical);
+        var wide = Styled.Frames.Of(VideoFormat.Horizontal);
+        tall.Key.ShouldBe("vertical");
+        wide.Key.ShouldBe("horizontal");
+        tall.Size().ShouldBe((1080, 1920));
+        wide.Size().ShouldBe((1920, 1080));
+        tall.Size(0.5).ShouldBe((540, 960));
+        wide.Size(0.001).ShouldBe((2, 2), "never below two pixels, always even");
+        tall.VideoName(turkish: true).ShouldBe("dikey kısa video");
+        wide.VideoName(turkish: false).ShouldBe("horizontal video");
+        Styled.Guidance.For(new Profile { Name = "p", Format = VideoFormat.Horizontal, TargetSeconds = 60 }, null,
+            TMConcept.Core.ContentKinds.PromptPart.Topics, "en").Frame.ShouldBeSameAs(wide);
+    }
+
+    [Theory]
+    [InlineData("en", VideoFormat.Horizontal, "horizontal video")]
+    [InlineData("en", VideoFormat.Vertical, "vertical short video")]
+    public void TheTopicAndConceptPromptsNameTheFormatOfTheGuide(string language, VideoFormat format, string words)
+    {
+        var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSeconds = 60, ConceptText = "Byzantium." };
+        var topics = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
+            Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Topics, language)));
+        (topics.System + topics.User).ShouldContain(words);
+        var concept = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
+            Guide: Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language)));
+        (concept.System + concept.User).ShouldContain(words);
+    }
+
     [Fact]
     public void ThePlanPromptKnowsTheFrameAndItsSubtitlesBottom()
     {
@@ -164,10 +196,13 @@ public sealed partial class FrameShapeTests
     public void TheConceptPromptsOnScreenLinesFollowTheFormat(string language, VideoFormat format, string line)
     {
         var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSeconds = 60, ConceptText = "Byzantium." };
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2));
+
+        // The frame comes from the guidance (1 Dec 2026, §36: PromptGuide.Frame), as in every prompt the app builds.
+        var guide = Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language);
+        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
         prompt.System.ShouldContain(line, customMessage: "the screen line is in the cached fixed part");
         prompt.System.ShouldNotContain("{screen}");
-        var edit = ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter"));
+        var edit = ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
         (edit.System + edit.User).ShouldContain(line[..10]);
         (edit.System + edit.User).ShouldNotContain("{screen}");
     }

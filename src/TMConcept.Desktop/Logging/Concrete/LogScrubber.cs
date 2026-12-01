@@ -66,10 +66,13 @@ public sealed partial class LogScrubber
         return new(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), paths.LibraryDirectory, paths.DataDirectory, paths.DocumentsDirectory);
     }
 
-    /// <summary>The speech worker's scrubber: it knows only its log folder, inside the data folder.</summary>
-    public static LogScrubber ForLogFolder(string logDirectory) =>
-        new(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), data: Path.GetDirectoryName(Path.GetFullPath(logDirectory)),
-            documents: Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+    /// <summary>
+    /// The speech worker's scrubber: its log folder (inside the data folder) and the app's <paramref name="libraryDirectory"/> (empty: not
+    /// passed), so its file masks the library, profile and video folders like the app's (1 Dec 2026, plan G7).
+    /// </summary>
+    public static LogScrubber ForWorker(string logDirectory, string? libraryDirectory) =>
+        new(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), libraryDirectory, Path.GetDirectoryName(Path.GetFullPath(logDirectory)),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 
     /// <summary>
     /// The same scrubber that also masks <paramref name="names"/> (profile names, concept and video titles) as <c>&lt;name&gt;</c>, as whole

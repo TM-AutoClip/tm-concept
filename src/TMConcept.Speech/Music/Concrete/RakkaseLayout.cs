@@ -15,6 +15,9 @@ public sealed class RakkaseLayout(IAppPaths paths)
     /// <summary>The root.</summary>
     public string Root => Path.Combine(paths.ToolsDirectory, "music-py");
 
+    /// <summary>The temporary folder of its Python process (TEMP / TMP / TMPDIR; plan L5, 1 Dec 2026).</summary>
+    public IChildTempFolder Temp { get; } = new ChildTempFolder(paths);
+
     /// <summary>rakkase's folder.</summary>
     public string RakkaseFolder => Path.Combine(Root, "rakkase");
 

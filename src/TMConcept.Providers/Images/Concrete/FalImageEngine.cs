@@ -32,6 +32,7 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
     {
         ArgumentNullException.ThrowIfNull(request);
         var key = request.Model.Key.Secret;
+        var call = provider.Call(request.Model.Model.Id);
         var body = new JsonObject
         {
             ["prompt"] = request.Prompt,
@@ -39,7 +40,7 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
             ["num_images"] = 1,
             ["enable_safety_checker"] = true,
         }.ToJsonString();
-        var submitted = JsonNode.Parse((await SendAsync(HttpMethod.Post, ModelAddress(request.Model.Model.Id), body, key, poll: false, cancellationToken)
+        var submitted = JsonNode.Parse((await SendAsync(HttpMethod.Post, ModelAddress(request.Model.Model.Id), body, key, call, poll: false, cancellationToken)
             .ConfigureAwait(false)).Text);
         var status = Own(submitted?["status_url"]?.ToString());
         var result = Own(submitted?["response_url"]?.ToString());
@@ -48,7 +49,7 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
         while (true)
         {
             polls++;
-            var state = JsonNode.Parse((await SendAsync(HttpMethod.Get, status, null, key, poll: true, cancellationToken).ConfigureAwait(false)).Text)?["status"]?.ToString();
+            var state = JsonNode.Parse((await SendAsync(HttpMethod.Get, status, null, key, call, poll: true, cancellationToken).ConfigureAwait(false)).Text)?["status"]?.ToString();
             if (state == "COMPLETED")
             {
                 break;
@@ -64,7 +65,7 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
             await transport.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
         }
 
-        var answer = JsonNode.Parse((await SendAsync(HttpMethod.Get, result, null, key, poll: false, cancellationToken).ConfigureAwait(false)).Text);
+        var answer = JsonNode.Parse((await SendAsync(HttpMethod.Get, result, null, key, call, poll: false, cancellationToken).ConfigureAwait(false)).Text);
         var url = answer?["images"]?[0]?["url"]?.ToString() ?? throw new ProviderException("fal: the answer has no image.") { Code = "incomplete" };
         if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps
             || !ImageHosts.Any(h => address.Host == h || address.Host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase)))
@@ -72,7 +73,7 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
             throw new ProviderException("fal: the image address is not one of fal's hosts.") { Code = "bad_request" };
         }
 
-        var image = await http.SendAsync(() => new HttpRequestMessage(HttpMethod.Get, address), provider.Name, key, cancellationToken).ConfigureAwait(false);
+        var image = await http.SendAsync(() => new HttpRequestMessage(HttpMethod.Get, address), call, key, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(Path.GetDirectoryName(request.Output)!);
         await File.WriteAllBytesAsync(request.Output, image.Body, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("fal image {Model} done in {Seconds:0} s ({Polls} status checks)", request.Model.Model.Id,
@@ -113,7 +114,7 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
         return uri;
     }
 
-    private Task<ProviderReply> SendAsync(HttpMethod method, Uri address, string? body, string key, bool poll, CancellationToken cancellationToken)
+    private Task<ProviderReply> SendAsync(HttpMethod method, Uri address, string? body, string key, ProviderCall call, bool poll, CancellationToken cancellationToken)
     {
         Func<HttpRequestMessage> create = () =>
         {
@@ -126,6 +127,6 @@ public sealed class FalImageEngine(FalProvider provider, ProviderHttp http, Prov
             provider.Authorize(message, key);
             return message;
         };
-        return poll ? http.PollAsync(create, provider.Name, key, cancellationToken) : http.SendAsync(create, provider.Name, key, cancellationToken);
+        return poll ? http.PollAsync(create, call, key, cancellationToken) : http.SendAsync(create, call, key, cancellationToken);
     }
 }

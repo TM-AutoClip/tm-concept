@@ -4,7 +4,10 @@ namespace TMConcept.Core.Speech;
 
 /// <summary>
 /// A voice engine: local (a model file on this computer, free) or online (a provider, paid; the key comes with the request). Engines come
-/// from DI; a profile names one by <see cref="Code"/>. No voice cloning and no reference voice: only the engine's own voices.
+/// from DI; a profile names one by <see cref="Code"/>. The voices are the engine's own (<see cref="Voices"/>); an engine that copies a voice
+/// lists the user's voice samples among them (<c>sample:&lt;id&gt;</c>, read from <see cref="IVoiceSampleStore"/> at synthesis time, no
+/// training): Pocket TTS and Chatterbox speak only with a sample (<see cref="SpeaksOnlyWithSamples"/>), the Python voices that copy one
+/// (XTTS-v2, VoxCPM2) take it next to their own. (Until 1 Dec 2026 this said "no voice cloning", which had not been true since the samples came.)
 /// </summary>
 public interface ISpeechEngine
 {

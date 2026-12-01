@@ -80,7 +80,10 @@ public sealed class RakkaseInstallTests : IDisposable
         downloader.Asked.Select(a => a.Url.Host).ShouldBe([RakkasePins.ArchiveHost, RakkasePins.ArchiveHost]);
         File.Exists(_layout.Script).ShouldBeTrue();
         File.Exists(Path.Combine(_layout.AceFolder, "pyproject.toml")).ShouldBeTrue();
-        var sync = runner.Runs.ShouldHaveSingleItem();
+        runner.Runs.Count.ShouldBe(2, "uv sync, then uv cache prune (plan L6: the shared cache is pruned after the sync too)");
+        runner.Runs[1].Arguments.ShouldBe(["cache", "prune"]);
+        runner.Runs[1].Environment["UV_CACHE_DIR"].ShouldBe(_python.CacheFolder);
+        var sync = runner.Runs[0];
         sync.Arguments.Take(2).ShouldBe(["sync", "--frozen"], "exactly ACE-Step's lock");
         sync.Arguments.ShouldContain("--no-python-downloads");
         sync.Arguments[sync.Arguments.ToList().IndexOf("--python") + 1].ShouldBe(PythonInterpreter());
@@ -375,6 +378,10 @@ public sealed class RakkaseInstallTests : IDisposable
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(layout.Python)!);
                 File.WriteAllText(layout.Python, "fake");
+            }
+            else if (start.Arguments.FirstOrDefault() == "cache")
+            {
+                // uv cache prune after the sync: nothing to fake.
             }
             else if (WritesWav)
             {

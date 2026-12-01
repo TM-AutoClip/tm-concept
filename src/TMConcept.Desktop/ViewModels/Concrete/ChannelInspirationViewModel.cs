@@ -527,7 +527,8 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
         var lines = new List<string> { _text["inspire.draft.intro"] };
         if (facts.Format is { } format)
         {
-            lines.Add(_text[format == VideoFormat.Vertical ? "inspire.draft.vertical" : "inspire.draft.horizontal"]);
+            // The text of the shape's key (inspire.draft.vertical / .horizontal; §36: no ternary on the format).
+            lines.Add(_text["inspire.draft." + _services.Frames.Of(format).Key]);
         }
 
         if (facts.TargetSeconds is { } seconds)

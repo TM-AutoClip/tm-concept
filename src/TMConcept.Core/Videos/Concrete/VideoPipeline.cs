@@ -111,7 +111,9 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
     /// Called once at start, before any video runs (no run can own a work folder then). A run's work folder left by an app that was closed
     /// or killed mid-run is an orphan: it is emptied at once, except a rejected code kept for reading (the folder goes with it after
     /// <see cref="WorkKeep"/>). Scene images that were paid for stay for a retry until <see cref="WorkKeep"/>. 0.1.28: also what
-    /// <see cref="CleanOld"/> takes, and the listen and sample-render files (nothing plays or renders them at start).
+    /// <see cref="CleanOld"/> takes, and the listen and sample-render files (nothing plays or renders them at start). 1 Dec 2026 (plan
+    /// "gelistirici-todo-concept-plani" L2, L5): whisper.cpp's work folders a hearing could not delete and the Python children's temporary
+    /// folder (nothing hears or runs Python at start).
     /// </summary>
     public void CleanWork()
     {
@@ -127,6 +129,12 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
         CleanOld();
         assembler.TryDelete(Path.Combine(paths.WorkDirectory, "listen"));
         assembler.TryDelete(Path.Combine(paths.WorkDirectory, "sample"));
+        assembler.TryDelete(Path.Combine(paths.WorkDirectory, WorkFolders.Whisper));
+        assembler.TryDelete(Path.Combine(paths.WorkDirectory, WorkFolders.ChildTemp));
+
+        // Plan L1 (1 Dec 2026): an Openverse download the app was closed or killed in the middle of leaves its ".part" file in the picked
+        // music folder (a finished or failed download deletes its own); nothing downloads at start.
+        DeleteOlder(Path.Combine(paths.DataDirectory, Music.OpenverseRules.Folder), DateTimeOffset.MaxValue, "*" + Music.OpenverseRules.PartExtension);
 
         // 0.1.52 (S1): a reference measure's folder left by a closed or killed app (with a downloaded video in it); nothing measures at start.
         assembler.TryDelete(Path.Combine(paths.WorkDirectory, References.ReferenceLimits.Folder));
@@ -157,15 +165,18 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
         DeleteOlder(Path.Combine(paths.WorkDirectory, "voices"), now - TimeSpan.FromDays(1));
     }
 
-    /// <summary>Deletes the files of <paramref name="folder"/> last written before <paramref name="before"/>.</summary>
-    private void DeleteOlder(string folder, DateTimeOffset before)
+    /// <summary>
+    /// Deletes the files of <paramref name="folder"/> (those matching <paramref name="pattern"/>, all by default) last written before
+    /// <paramref name="before"/>.
+    /// </summary>
+    private void DeleteOlder(string folder, DateTimeOffset before, string pattern = "*")
     {
         if (!Directory.Exists(folder))
         {
             return;
         }
 
-        foreach (var file in Directory.EnumerateFiles(folder).Where(f => File.GetLastWriteTimeUtc(f) < before.UtcDateTime))
+        foreach (var file in Directory.EnumerateFiles(folder, pattern).Where(f => File.GetLastWriteTimeUtc(f) < before.UtcDateTime))
         {
             try
             {

@@ -99,7 +99,7 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
             };
             provider.Authorize(message, online.Key.Secret);
             return message;
-        }, provider.Name, online.Key.Secret, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(online.Model.Id), online.Key.Secret, cancellationToken).ConfigureAwait(false);
 
         var data = JsonNode.Parse(reply.Body)?["candidates"]?[0]?["content"]?["parts"]?[0]?["inlineData"]?["data"]?.GetValue<string>();
         if (string.IsNullOrEmpty(data))

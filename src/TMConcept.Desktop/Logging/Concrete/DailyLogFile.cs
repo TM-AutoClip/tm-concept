@@ -12,7 +12,8 @@ namespace TMConcept.Desktop.Logging;
 /// through to the disk (<c>Flush(true)</c>) right after a warning or worse, otherwise at most <see cref="LogRules.DiskFlushEvery"/> later
 /// (so Explorer shows the real size of the open file and the lines survive a crash). Processes of the same kind take a named lock around
 /// "go to the end and write", so a second start or a second worker never overwrites lines of the other. After the daily size limit one
-/// warning line is written and nothing more until the next day. Old files are swept (<see cref="LogRetention"/>) at start and
+/// warning line is written and only warnings, errors and crash records go on, in a reserve above the limit
+/// (<see cref="LogRules.WarningReserveBytes"/>; its last eighth only for Critical entries), until the next day. Old files are swept (<see cref="LogRetention"/>) at start and
 /// at every day change; a file that cannot be deleted is written as a warning line. When a day's file cannot be opened at first, the
 /// header and the sweep come with the first entry that opens it.
 /// </summary>
@@ -23,6 +24,7 @@ public sealed class DailyLogFile : IDisposable
     private readonly string _kind;
     private readonly TimeProvider _clock;
     private readonly long _maxBytes;
+    private readonly long _reserveBytes;
     private readonly LogScrubber _scrubber;
     private readonly Mutex? _shared;
     private readonly Lock _gate = new();
@@ -30,13 +32,15 @@ public sealed class DailyLogFile : IDisposable
     private DateOnly _day = DateOnly.MinValue;
     private DateOnly _headerDay = DateOnly.MinValue;
     private readonly ITimer _flusher;
-    private bool _full;
+    // The lowest level still written today: Trace until the daily limit, Warning in the reserve, Critical in its last part, None after it.
+    private LogLevel _floor = LogLevel.Trace;
     private bool _disposed;
     private bool _dirty;
     private long _flushedAt;
 
     /// <summary>Opens today's file of <paramref name="kind"/> in <paramref name="directory"/> (created if missing) and writes the header.</summary>
-    public DailyLogFile(string directory, string kind, TimeProvider clock, long maxBytes = LogRules.MaxFileBytes, LogScrubber? scrubber = null)
+    public DailyLogFile(string directory, string kind, TimeProvider clock, long maxBytes = LogRules.MaxFileBytes, LogScrubber? scrubber = null,
+        long reserveBytes = LogRules.WarningReserveBytes)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);
         ArgumentException.ThrowIfNullOrEmpty(kind);
@@ -45,6 +49,7 @@ public sealed class DailyLogFile : IDisposable
         _kind = kind;
         _clock = clock;
         _maxBytes = maxBytes;
+        _reserveBytes = Math.Max(0, reserveBytes);
         _scrubber = scrubber ?? LogScrubber.ForCurrentUser;
         Directory.CreateDirectory(directory);
         _shared = SharedLock(directory, kind);
@@ -88,7 +93,7 @@ public sealed class DailyLogFile : IDisposable
                 Open(today);
             }
 
-            Append(entry, warnWhenFull: true);
+            Append(entry, level, warnWhenFull: true);
             _dirty = true;
             if (level >= LogLevel.Warning || _clock.GetElapsedTime(_flushedAt) >= LogRules.DiskFlushEvery)
             {
@@ -178,7 +183,7 @@ public sealed class DailyLogFile : IDisposable
         _stream = null;
         if (today != _day)
         {
-            _full = false;
+            _floor = LogLevel.Trace;
         }
 
         _day = today;
@@ -200,10 +205,10 @@ public sealed class DailyLogFile : IDisposable
         }
 
         _headerDay = today;
-        Append(AppIdentity.Header(_kind), warnWhenFull: false);
+        Append(AppIdentity.Header(_kind), LogLevel.Information, warnWhenFull: false);
         foreach (var failure in Sweep(today))
         {
-            Append(failure, warnWhenFull: false);
+            Append(failure, LogLevel.Warning, warnWhenFull: false);
         }
     }
 
@@ -225,9 +230,38 @@ public sealed class DailyLogFile : IDisposable
 
     private string Entry(LogLevel level, string message) => _scrubber.Scrub(LogLine.Format(_clock.GetLocalNow(), level, Category, default, message, null));
 
-    private void Append(string entry, bool warnWhenFull)
+    /// <summary>The size an entry of <paramref name="level"/> may grow the file to.</summary>
+    private long Limit(LogLevel level) => level switch
     {
-        if (_stream is null || _full)
+        >= LogLevel.Critical => _maxBytes + _reserveBytes,
+        >= LogLevel.Warning => _maxBytes + _reserveBytes - (_reserveBytes / 8),
+        _ => _maxBytes,
+    };
+
+    /// <summary>The lowest level written after an entry of <paramref name="level"/> found no room.</summary>
+    private static LogLevel FloorAfter(LogLevel level) => level switch
+    {
+        >= LogLevel.Critical => LogLevel.None,
+        >= LogLevel.Warning => LogLevel.Critical,
+        _ => LogLevel.Warning,
+    };
+
+    /// <summary>The one line written when the floor rises (none once nothing more is written).</summary>
+    private string? Notice(LogLevel floor)
+    {
+        var megabytes = (_maxBytes / (1024.0 * 1024)).ToString("0.#", CultureInfo.InvariantCulture);
+        return floor switch
+        {
+            LogLevel.Warning => Entry(LogLevel.Warning, "This log file reached its daily size limit (" + megabytes
+                + " MB); until tomorrow only warnings, errors and crash records are written to it"),
+            LogLevel.Critical => Entry(LogLevel.Warning, "This log file's room for warnings is full too; until tomorrow only crash records are written to it"),
+            _ => null,
+        };
+    }
+
+    private void Append(string entry, LogLevel level, bool warnWhenFull)
+    {
+        if (_stream is null || level < _floor)
         {
             return;
         }
@@ -238,14 +272,19 @@ public sealed class DailyLogFile : IDisposable
             // Another process of the same kind may have written meanwhile: always at the end, under the shared lock.
             var length = _stream.Seek(0, SeekOrigin.End);
             var bytes = Utf8.GetBytes(entry + Environment.NewLine);
-            if (length + bytes.Length > _maxBytes)
+            if (length + bytes.Length > Limit(level))
             {
-                _full = true;
-                if (warnWhenFull)
+                // The floor only rises (a warning finding no room while Information was still written moves it straight to Critical).
+                var floor = FloorAfter(level);
+                if (floor <= _floor)
                 {
-                    var megabytes = (_maxBytes / (1024.0 * 1024)).ToString("0.#", CultureInfo.InvariantCulture);
-                    _stream.Write(Utf8.GetBytes(Entry(LogLevel.Warning,
-                        "This log file reached its daily size limit (" + megabytes + " MB); nothing more is written to it until tomorrow") + Environment.NewLine));
+                    return;
+                }
+
+                _floor = floor;
+                if (warnWhenFull && Notice(floor) is { } notice)
+                {
+                    _stream.Write(Utf8.GetBytes(notice + Environment.NewLine));
                     _stream.Flush();
                 }
 

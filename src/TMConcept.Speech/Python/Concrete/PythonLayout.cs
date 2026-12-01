@@ -35,6 +35,9 @@ public sealed class PythonLayout(IAppPaths paths)
     /// <summary>The folder libraries write their settings and caches to (instead of the user's home).</summary>
     public string HomeFolder => Path.Combine(Root, "home");
 
+    /// <summary>The temporary folder of the Python processes (TEMP / TMP / TMPDIR; plan L5, 1 Dec 2026).</summary>
+    public IChildTempFolder Temp { get; } = new ChildTempFolder(paths);
+
     /// <summary>The folder of an environment.</summary>
     public string EnvironmentFolder(string key) => Path.Combine(Root, "env-" + key);
 

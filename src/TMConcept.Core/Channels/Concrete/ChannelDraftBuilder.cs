@@ -49,22 +49,16 @@ public static class ChannelDraftBuilder
     public static VideoFormat? Format(IReadOnlyList<ChannelVideo> videos)
     {
         ArgumentNullException.ThrowIfNull(videos);
-        var vertical = 0;
-        var horizontal = 0;
-        foreach (var video in videos)
+
+        // Counted per format, not with a switch on each one (§36, 0.1.75): a new format is counted without a new case.
+        var counts = videos.Select(Shape).OfType<VideoFormat>().GroupBy(f => f).Select(g => (Format: g.Key, Count: g.Count()))
+            .OrderByDescending(c => c.Count).ToList();
+        if (counts.Count == 0 || (counts.Count > 1 && counts[0].Count == counts[1].Count))
         {
-            switch (Shape(video))
-            {
-                case VideoFormat.Vertical:
-                    vertical++;
-                    break;
-                case VideoFormat.Horizontal:
-                    horizontal++;
-                    break;
-            }
+            return null;
         }
 
-        return vertical == horizontal ? null : vertical > horizontal ? VideoFormat.Vertical : VideoFormat.Horizontal;
+        return counts[0].Format;
     }
 
     /// <summary>The shape of one video, or null when it does not tell.</summary>

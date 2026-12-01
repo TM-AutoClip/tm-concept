@@ -12,7 +12,9 @@ namespace TMConcept.Engines.Engines;
 /// unpacked into <c>&lt;tools&gt;/engines/&lt;name&gt;</c>. Install = <c>npm ci --ignore-scripts</c> with the app's own Node (package install
 /// scripts never run). A marker keeps the SHA-256 of the lock file the install was made with; a new app version with a new lock needs a
 /// new install. 0.1.37: npm's cache is the package's own <c>npm-cache</c> folder (not <c>%LOCALAPPDATA%/npm-cache</c>), so the storage page
-/// counts it and the full delete takes it; the package's <c>tmp</c> folder is deleted when an install or a Node script of it ends.
+/// counts it and the full delete takes it; the package's <c>tmp</c> folder is deleted when an install or a Node script of it ends. 1 Dec 2026
+/// (plan "gelistirici-todo-concept-plani" L7): the cache is deleted after a successful install, like the other install leftovers (§24); until
+/// then it stayed for good next to the packages. The price: the install of a new lock downloads every package again.
 /// </summary>
 public sealed class EnginePackage(string name, IAppPaths paths, IToolLocator tools, IProcessRunner runner, ILogger logger)
 {
@@ -92,6 +94,7 @@ public sealed class EnginePackage(string name, IAppPaths paths, IToolLocator too
         }
 
         await File.WriteAllTextAsync(Path.Combine(Root, Marker), LockSha, cancellationToken).ConfigureAwait(false);
+        RemoveNpmCache();
         logger.LogInformation("Engine packages {Engine} installed", name);
     }
 
@@ -167,6 +170,22 @@ public sealed class EnginePackage(string name, IAppPaths paths, IToolLocator too
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             logger.LogDebug(ex, "The tmp folder of the engine packages {Engine} could not be deleted; the start-up sweep takes it", name);
+        }
+    }
+
+    /// <summary>Deletes npm's cache of the package after a successful install; one that cannot be deleted now stays for the storage page.</summary>
+    private void RemoveNpmCache()
+    {
+        try
+        {
+            if (Directory.Exists(NpmCache))
+            {
+                Directory.Delete(NpmCache, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogInformation("npm's cache of the engine packages {Engine} could not be deleted after the install ({Error})", name, ex.Message);
         }
     }
 

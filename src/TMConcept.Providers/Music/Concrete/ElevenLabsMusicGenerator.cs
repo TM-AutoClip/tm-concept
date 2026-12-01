@@ -54,7 +54,7 @@ public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, Provid
             };
             provider.Authorize(message, request.Model.Key.Secret);
             return message;
-        }, provider.Name, request.Model.Key.Secret, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(model.Id), request.Model.Key.Secret, cancellationToken).ConfigureAwait(false);
 
         if (!IsAudio(reply.Body))
         {

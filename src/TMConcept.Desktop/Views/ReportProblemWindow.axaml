@@ -16,6 +16,7 @@
       <Button Name="PrepareButton" Classes="accent" Margin="0,0,8,8" Content="{DynamicResource report.prepare}" Command="{Binding PrepareLogsCommand}" />
       <Button Name="GitHubButton" Margin="0,0,8,8" Content="{DynamicResource report.github}" Command="{Binding ReportOnGitHubCommand}" />
       <Button Name="CopyButton" Margin="0,0,8,8" Content="{DynamicResource report.copy}" Command="{Binding CopyDetailsCommand}" />
+      <Button Name="LogFolderButton" Margin="0,0,8,8" Content="{DynamicResource report.logs}" Command="{Binding OpenLogFolderCommand}" />
       <Button Name="CloseButton" Margin="0,0,0,8" Content="{DynamicResource common.close}" IsCancel="True" />
     </WrapPanel>
   </StackPanel>

@@ -95,7 +95,7 @@ public sealed class AnthropicChatClient(AnthropicProvider provider, ProviderHttp
                 };
                 provider.Authorize(message, apiKey);
                 return message;
-            }, provider.Name, apiKey, line =>
+            }, provider.Call(Model.Id), apiKey, line =>
             {
                 reader.Add(line);
                 progress.Line(reader.TextLength, () => reader.Text);
@@ -118,7 +118,7 @@ public sealed class AnthropicChatClient(AnthropicProvider provider, ProviderHttp
 
         if (answer.Error is { } error)
         {
-            throw http.Failure(provider.Name, StatusOf(error.Type), error.Raw, reply.RequestId, apiKey);
+            throw http.Failure(provider.Call(Model.Id), StatusOf(error.Type), error.Raw, reply.RequestId, apiKey);
         }
 
         var bad = answer.StopReason is "refusal" or "max_tokens" or "model_context_window_exceeded" || (answer.StopReason.Length == 0 && answer.Streamed);

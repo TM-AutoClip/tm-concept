@@ -224,6 +224,13 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
     }
 
     /// <summary>
+    /// <c>uv cache prune</c> after another install that fills the same cache (the local music model's <c>uv sync</c>; plan
+    /// "gelistirici-todo-concept-plani" L6, 1 Dec 2026: it never pruned, so its unused entries stayed). Like the voices' own prune: a failure
+    /// only writes a warning.
+    /// </summary>
+    public Task PruneCacheAsync(CancellationToken cancellationToken) => PruneCacheAsync(Uv(), cancellationToken);
+
+    /// <summary>
     /// <c>uv cache prune</c> with the same variables as the install (the cache is the app's own): the install has ended well already, so a
     /// failure or a cancel here only writes a warning.
     /// </summary>

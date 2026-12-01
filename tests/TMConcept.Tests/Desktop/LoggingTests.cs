@@ -151,6 +151,58 @@ public sealed class LoggingTests : IDisposable
         Lines("app-2026-11-07.log").ShouldContain(l => l.EndsWith("Big: next day", StringComparison.Ordinal));
     }
 
+    // 1 Dec 2026 (plan G1): a day whose file was full wrote nothing more, not even the crash record.
+    [Fact]
+    public void AfterTheDailyLimitWarningsAndCrashesStillGoIntoTheReserve()
+    {
+        var clock = Clock(new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero));
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, maxBytes: 4000, reserveBytes: 4000);
+        var logger = provider.CreateLogger("Big");
+        for (var i = 0; i < 200; i++)
+        {
+            logger.LogInformation("line {Number} {Padding}", i, new string('x', 60));
+        }
+
+        logger.LogInformation("an info after the limit");
+        logger.LogError("the error after the limit");
+        logger.LogCritical(new InvalidOperationException("boom"), "the crash after the limit");
+
+        var lines = Lines("app-2026-11-06.log");
+        lines.Count(l => l.Contains("reached its daily size limit", StringComparison.Ordinal)).ShouldBe(1);
+        lines.ShouldNotContain(l => l.Contains("an info after the limit", StringComparison.Ordinal));
+        lines.ShouldContain(l => l.Contains("[Error] Big: the error after the limit", StringComparison.Ordinal));
+        lines.ShouldContain(l => l.Contains("[Critical] Big: the crash after the limit", StringComparison.Ordinal));
+
+        // A flood of warnings fills its part of the reserve; the crash keeps the last eighth of it.
+        for (var i = 0; i < 100; i++)
+        {
+            logger.LogWarning("warning {Number} {Padding}", i, new string('w', 60));
+        }
+
+        logger.LogCritical("the second crash");
+        lines = Lines("app-2026-11-06.log");
+        lines.Count(l => l.Contains("room for warnings is full too", StringComparison.Ordinal)).ShouldBe(1);
+        lines.ShouldNotContain(l => l.Contains("warning 99 ", StringComparison.Ordinal));
+        lines.ShouldContain(l => l.Contains("[Critical] Big: the second crash", StringComparison.Ordinal));
+        new FileInfo(Path.Combine(_folder, "app-2026-11-06.log")).Length.ShouldBeLessThan(4000 + 4000 + 300);
+    }
+
+    // 1 Dec 2026 (plan G7): the speech worker's own file masked only the home folder; the library and the folder names under it waited for a report.
+    [Fact]
+    public void TheWorkersScrubberMasksTheLibraryLikeTheApps()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var library = Path.Combine(_folder, "Library Root");
+        var text = LogScrubber.ForWorker(Path.Combine(_folder, "data", "logs"), library)
+            .Scrub("clip " + Path.Combine(library, "My Channel", "2026-11-06-1-Greek fire", "a.wav") + " from " + Path.Combine(home, "x.txt"));
+
+        text.ShouldNotContain("My Channel");
+        text.ShouldNotContain("Greek fire");
+        text.ShouldContain("<library>");
+        text.ShouldContain("<profile>");
+        LogScrubber.ForWorker(Path.Combine(_folder, "data", "logs"), null).Scrub("x").ShouldBe("x", "no library passed: the rest still works");
+    }
+
     [Fact]
     public void TheScrubberMasksTheHomeFolderEmailAddressesAndTokens()
     {

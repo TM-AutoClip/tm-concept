@@ -9,8 +9,18 @@ public static class LogRules
     /// <summary>Days a log file is kept (by the date in its name): a file from 7 days ago stays, one from 8 days ago is deleted.</summary>
     public const int KeepDays = 7;
 
-    /// <summary>Largest size of one day's file; after it one warning line is written and nothing more until the next day.</summary>
+    /// <summary>
+    /// Largest size of one day's file for Information entries; after it one warning line is written and only warnings, errors and crash
+    /// records go on (in <see cref="WarningReserveBytes"/>) until the next day.
+    /// </summary>
     public const long MaxFileBytes = 20L * 1024 * 1024;
+
+    /// <summary>
+    /// The room above <see cref="MaxFileBytes"/> kept for warnings and worse (1 Dec 2026, plan "gelistirici-todo-concept-plani" G1: a day
+    /// whose file had reached the limit wrote nothing more, not even the crash record, so the crash of a chatty day could not be read). The
+    /// last eighth of it is kept for Critical entries alone (<see cref="CrashLog"/>), so a flood of warnings cannot hide the crash either.
+    /// </summary>
+    public const long WarningReserveBytes = 2L * 1024 * 1024;
 
     /// <summary>
     /// Longest time an entry waits before it is written through to the disk (a warning or an error goes at once). Flushing every line

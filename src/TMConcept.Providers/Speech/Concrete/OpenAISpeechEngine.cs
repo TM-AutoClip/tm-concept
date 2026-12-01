@@ -87,7 +87,7 @@ public sealed class OpenAISpeechEngine(OpenAIProvider provider, ProviderHttp htt
             message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("audio/wav"));
             provider.Authorize(message, online.Key.Secret);
             return message;
-        }, provider.Name, online.Key.Secret, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(online.Model.Id), online.Key.Secret, cancellationToken).ConfigureAwait(false);
 
         Directory.CreateDirectory(Path.GetDirectoryName(request.OutputWav)!);
         await File.WriteAllBytesAsync(request.OutputWav, reply.Body, cancellationToken).ConfigureAwait(false);

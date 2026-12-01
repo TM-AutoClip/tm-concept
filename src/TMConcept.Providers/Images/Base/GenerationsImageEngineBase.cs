@@ -39,7 +39,7 @@ public abstract class GenerationsImageEngineBase(ProviderBase provider, Provider
             };
             provider.Authorize(message, key);
             return message;
-        }, provider.Name, key, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(request.Model.Model.Id), key, cancellationToken).ConfigureAwait(false);
         var item = JsonNode.Parse(reply.Text)?["data"]?[0];
         byte[] bytes;
         if (item?["b64_json"]?.ToString() is { Length: > 0 } base64)
@@ -48,7 +48,8 @@ public abstract class GenerationsImageEngineBase(ProviderBase provider, Provider
         }
         else if (item?["url"]?.ToString() is { } url && Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps)
         {
-            bytes = (await http.SendAsync(() => new HttpRequestMessage(HttpMethod.Get, address), provider.Name, key, cancellationToken).ConfigureAwait(false)).Body;
+            bytes = (await http.SendAsync(() => new HttpRequestMessage(HttpMethod.Get, address), provider.Call(request.Model.Model.Id), key, cancellationToken)
+                .ConfigureAwait(false)).Body;
         }
         else
         {

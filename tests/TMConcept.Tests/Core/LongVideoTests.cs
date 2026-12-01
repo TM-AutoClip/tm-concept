@@ -242,7 +242,7 @@ public sealed partial class LongVideoTests
 
     private static VideoCostEstimator Only(IVideoCostLine line) =>
         new(new CostCalculator(), Styled.Resolver, new VideoCodeCost(new CostCalculator(), Styled.CodePrompt), [line], Styled.SceneFormat, Styled.PlanPrompt,
-            Styled.Tempos, Styled.Motions);
+            Styled.Tempos, Styled.Motions, Styled.Frames);
 
     private static Concept Concept(int scenes, Profile profile)
     {

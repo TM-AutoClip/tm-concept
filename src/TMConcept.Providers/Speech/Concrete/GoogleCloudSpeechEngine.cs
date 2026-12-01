@@ -93,7 +93,7 @@ public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, Provid
             }
 
             return message;
-        }, provider.Name, access?.AccessToken ?? online.Key.Secret, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(online.Model.Id), access?.AccessToken ?? online.Key.Secret, cancellationToken).ConfigureAwait(false);
 
         var data = JsonNode.Parse(reply.Body)?["audioContent"]?.GetValue<string>();
         if (string.IsNullOrEmpty(data))

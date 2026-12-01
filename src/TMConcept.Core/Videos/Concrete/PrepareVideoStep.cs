@@ -17,7 +17,7 @@ namespace TMConcept.Core.Videos;
 /// the background music copied and read, the template's spoken closing added to the last scene.
 /// </summary>
 public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver resolver, IEnumerable<IImageEngine> images, VideoAssembler assembler,
-    Styles.IStyleResolver styles, Scenes.ISceneFormat format, ILogger<PrepareVideoStep> logger) : IVideoStep
+    Styles.IStyleResolver styles, Scenes.ISceneFormat format, Frames.IFrameShapeCatalog frames, ILogger<PrepareVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 100;
@@ -106,7 +106,7 @@ public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver res
 
         // The size and whether the plan is shown first (F10, 0.1.49) are fixed now: nothing after this changes the profile's format, the
         // engine, the template's plan review or the review answerer.
-        (run.Width, run.Height) = RenderInputBuilder.Size(profile.Format);
+        (run.Width, run.Height) = frames.Of(profile.Format).Size();
         run.Reviewing = PlanReviewRules.Waits(run.Engine.Dialect, options.Settings, job.Review);
         run.Steps.Finish(VideoStepKind.Prepare);
     }

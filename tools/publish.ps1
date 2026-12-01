@@ -1,7 +1,7 @@
 # Builds every file of a release into artifacts/release-<version>, ready for upload. Usage:
 #   tools/publish.ps1 [-Rids win-x64,linux-x64,linux-arm64] [-ReleaseDir artifacts/release-0.1.26] [-PublishDir artifacts/publish-0.1.26]
 #                     [-PreviousReleaseDir artifacts/release-0.1.25] [-NoDelta] [-NoInstaller] [-NoAppImage]
-#                     [-NoCompression] [-ReadyToRun]
+#                     [-NoCompression] [-ReadyToRun] [-KeepVersions 2]
 # -ReleaseDir / -PublishDir (relative to the repository, or absolute) default to artifacts/release-<version> and artifacts/publish-<version>.
 #
 # Two editions (0.1.26), the same features and the same data folder:
@@ -24,6 +24,12 @@
 # -NoCompression and -ReadyToRun are for start-up measurements only (0.1.40): -NoCompression leaves the single file uncompressed
 # (EnableCompressionInSingleFile=false), -ReadyToRun precompiles the trimmed assemblies (PublishReadyToRun=true, after trimming). Without
 # them the build is the one every release has used (compressed single file, no ReadyToRun); a release is built without them.
+# -KeepVersions N (default 2): after a successful build only the newest N versioned artifacts/publish-<version> and release-<version>
+# folders stay (next to -PublishDir / -ReleaseDir, newest by [version]: 0.1.100 after 0.1.99); older ones are DELETED FOR GOOD on every
+# system (Remove-Item; developer, 1 Dec 2026), each written with its size (tools/lib/OldBuildFolders.ps1). The folders of this run are
+# never touched, nor folders without exactly a version in the name (publish-yerel, release-yerel, olcum-*...).
+# Two by default because the next release's delta package is cut from the previous release's full package (a local copy saves a download).
+# 7.3 GB in 13 folders had piled up before (Raporlar/gelistirici-todo-concept-plani, L10).
 # The end prints the SHA-256 lines of every file for the release notes' "## SHA-256" block (the app checks its downloads against them).
 #
 # A release is built only from a clean working tree (commit the version bump first): the binaries carry the commit they were built from
@@ -38,7 +44,8 @@ param(
     [switch]$NoInstaller,
     [switch]$NoAppImage,
     [switch]$NoCompression,
-    [switch]$ReadyToRun
+    [switch]$ReadyToRun,
+    [ValidateRange(1, 1000)][int]$KeepVersions = 2
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -264,3 +271,9 @@ Write-Output '```'
 
 $after = & git -C $root status --porcelain
 if ($after) { throw "The build changed tracked files; the binaries may not match commit $($commit):`n$($after -join "`n")" }
+
+# Old build folders are deleted for good (tools/lib/OldBuildFolders.ps1): the uploaded release is the copy that counts.
+. (Join-Path $PSScriptRoot 'lib/OldBuildFolders.ps1')
+$thisRun = @($releaseFolder, $publishFolder)
+Remove-OldBuildFolders -Parent (Split-Path $publishFolder -Parent) -Prefix 'publish-' -Current $thisRun -KeepVersions $KeepVersions
+Remove-OldBuildFolders -Parent (Split-Path $releaseFolder -Parent) -Prefix 'release-' -Current $thisRun -KeepVersions $KeepVersions

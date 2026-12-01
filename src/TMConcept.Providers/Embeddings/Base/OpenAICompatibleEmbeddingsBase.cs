@@ -35,12 +35,12 @@ public abstract class OpenAICompatibleEmbeddingsBase(OpenAICompatibleProviderBas
                 };
                 provider.Authorize(message, apiKey);
                 return message;
-            }, provider.Name, apiKey, cancellationToken).ConfigureAwait(false);
+            }, provider.Call(model.Id), apiKey, cancellationToken).ConfigureAwait(false);
             var node = JsonNode.Parse(reply.Text);
             if (node?["error"] is not null)
             {
                 // OpenRouter reports an upstream failure as a 200 answer with only an error object.
-                throw http.Failure(provider.Name, 502, reply.Text, reply.RequestId, apiKey);
+                throw http.Failure(provider.Call(model.Id), 502, reply.Text, reply.RequestId, apiKey);
             }
 
             var data = node?["data"] as JsonArray ?? throw new ProviderException("The embedding answer has no data.") { Code = "incomplete" };

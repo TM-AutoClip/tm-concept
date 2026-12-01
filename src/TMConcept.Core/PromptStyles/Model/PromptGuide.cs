@@ -6,11 +6,16 @@ namespace TMConcept.Core.PromptStyles;
 /// builders only fill the templates with it; the choices are made by the guidance from DI. <see cref="None"/>: no kind lines, full prompts.
 /// <see cref="MaxConceptsPerCall"/> (review of 0.1.72): the concepts one call of the mode writes at most, so the concept generator reads the
 /// mode from the guide alone. <see cref="Length"/> (release 4): the length of the profile's target (<see cref="Lengths.IVideoLengthCatalog"/>):
-/// the scene numbers of the concept prompts and their <c>@length_&lt;key&gt;</c> line (the chapters of a long video).
+/// the scene numbers of the concept prompts and their <c>@length_&lt;key&gt;</c> line (the chapters of a long video). <see cref="Frame"/>
+/// (1 Dec 2026, §36): the shape of the profile's format (<see cref="Frames.IFrameShapeCatalog"/>); the prompts take the format's word by
+/// its <see cref="Frames.IFrameShape.Key"/> instead of a ternary on the format.
 /// </summary>
 public sealed record PromptGuide(string KindKey, string Kind, string StyleKey, string TemplateSuffix, Lengths.IVideoLength Length,
-    int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize)
+    Frames.IFrameShape Frame, int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize)
 {
-    /// <summary>No kind lines, the full prompts and a short video (a prompt built without a guide).</summary>
-    public static PromptGuide None { get; } = new("auto", string.Empty, "full", string.Empty, new Lengths.ShortVideo());
+    /// <summary>
+    /// No kind lines, the full prompts and a short tall video (a prompt built without a guide; every prompt of the app is built with
+    /// <see cref="IPromptGuidance.For"/>, so only tests use it).
+    /// </summary>
+    public static PromptGuide None { get; } = new("auto", string.Empty, "full", string.Empty, new Lengths.ShortVideo(), new Frames.PortraitFrame());
 }

@@ -86,7 +86,7 @@ public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp ht
             message.Headers.TryAddWithoutValidation("Api-Revision", ApiRevision);
             provider.Authorize(message, request.Model.Key.Secret);
             return message;
-        }, provider.Name, request.Model.Key.Secret, cancellationToken).ConfigureAwait(false);
+        }, provider.Call(model.Id), request.Model.Key.Secret, cancellationToken).ConfigureAwait(false);
 
         var audio = Audio(reply.Body);
         if (audio is not { Length: > 0 })

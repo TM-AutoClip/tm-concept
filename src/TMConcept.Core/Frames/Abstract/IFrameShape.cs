@@ -12,6 +12,25 @@ public interface IFrameShape
     Profiles.VideoFormat Format { get; }
 
     /// <summary>
+    /// The shape's key ("vertical", "horizontal"; review 1 Dec 2026, §36): the word the prompt templates give the format (<c>@vertical</c>,
+    /// <c>@horizontal</c>) and the suffix of the shape's interface texts (<c>inspire.draft.&lt;key&gt;</c>). Before, each prompt picked the
+    /// word with a ternary on the format; a new shape now brings its own key and the templates their line.
+    /// </summary>
+    string Key { get; }
+
+    /// <summary>
+    /// The render size of this shape (1080×1920 tall, 1920×1080 wide) scaled by <paramref name="scale"/>, both sides even (H.264 rejects odd
+    /// sizes). Moved here from <c>RenderInputBuilder.Size(format)</c>, which picked it with a ternary on the format.
+    /// </summary>
+    (int Width, int Height) Size(double scale = 1);
+
+    /// <summary>
+    /// How the channel prompt names a channel's videos of this shape ("vertical short video" / "dikey kısa video"); <paramref name="turkish"/>
+    /// = the Turkish prompt.
+    /// </summary>
+    string VideoName(bool turkish);
+
+    /// <summary>
     /// The longest target length (seconds) of a video of this shape (release 4: a tall video stays a Short of at most three minutes, a wide one
     /// may be a long video of up to 15 minutes; the profile editors and the channel draft check it).
     /// </summary>

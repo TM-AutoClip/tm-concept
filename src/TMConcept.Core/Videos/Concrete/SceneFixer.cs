@@ -226,11 +226,8 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
                     };
                 }
 
-                // Under the scene's own name, where the kept code looks for it (the project's root and its public/ folder).
-                File.Copy(file, Path.Combine(project, scene.Image), overwrite: true);
-                var publicFolder = Path.Combine(project, "public");
-                Directory.CreateDirectory(publicFolder);
-                File.Copy(file, Path.Combine(publicFolder, scene.Image), overwrite: true);
+                // Under the scene's own name, where the kept code's engine and the app's checks look for it (IEngineDialect.PlaceImage).
+                job.Source.Engine.Dialect.PlaceImage(project, file, scene.Image);
                 File.Delete(file);
                 steps.Report(VideoStepKind.Images, (i + 1.0) / wanted.Count, done: i + 1, total: wanted.Count);
             }

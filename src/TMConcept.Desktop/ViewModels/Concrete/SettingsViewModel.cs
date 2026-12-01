@@ -15,6 +15,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     private readonly ILogger<SettingsViewModel> _logger;
     private readonly Func<IEnumerable<SettingsSectionBase>> _sections;
     private ObservableCollection<SettingsSectionBase>? _built;
+    private bool _returning;
 
     /// <summary>Takes the way to build the sections (they are built on first use).</summary>
     public SettingsViewModel(Func<IEnumerable<SettingsSectionBase>> sections, Localizer text, ILogger<SettingsViewModel> logger)
@@ -68,7 +69,43 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         return section;
     }
 
-    partial void OnSelectedSectionChanged(SettingsSectionBase? value) => _ = ActivateSectionAsync(value);
+    /// <inheritdoc />
+    /// <remarks>The shown tab decides (<see cref="SettingsSectionBase.CanLeaveAsync"/>).</remarks>
+    public override Task<bool> CanLeaveAsync() => SelectedSection?.CanLeaveAsync() ?? Task.FromResult(true);
+
+    partial void OnSelectedSectionChanged(SettingsSectionBase? oldValue, SettingsSectionBase? newValue)
+    {
+        if (_returning)
+        {
+            return;
+        }
+
+        _ = SwitchAsync(oldValue, newValue);
+    }
+
+    /// <summary>
+    /// A tab change: the left tab may keep it (<see cref="SettingsSectionBase.CanLeaveAsync"/> false: the tab strip goes back to it), otherwise
+    /// the new tab is shown.
+    /// </summary>
+    private async Task SwitchAsync(SettingsSectionBase? left, SettingsSectionBase? shown)
+    {
+        if (left is not null && !ReferenceEquals(left, shown) && !await left.CanLeaveAsync().ConfigureAwait(true))
+        {
+            _returning = true;
+            try
+            {
+                SelectedSection = left;
+            }
+            finally
+            {
+                _returning = false;
+            }
+
+            return;
+        }
+
+        await ActivateSectionAsync(shown).ConfigureAwait(true);
+    }
 
     private async Task ActivateSectionAsync(SettingsSectionBase? section)
     {
