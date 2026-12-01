@@ -33,6 +33,13 @@
     -->
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
     <!-- Avalonia's XAML compiler is not reached by PathMap: Directory.Build.targets gives it the same "/_/" root. -->
+    <!--
+      0.1.77 (review): the trimmer rewrites every assembly that has symbols (packages that ship a .pdb, HarfBuzzSharp for one) and by default
+      points its debug header at its own output, obj/<config>/<tfm>/<rid>/linked/<name>.pdb, an absolute path in this clone (found by
+      Assert-NoBuildPath in tools/publish.ps1). With this switch it keeps the path the assembly already had: the package author's for a
+      package, the "/_/…" one PathMap gives for ours. Only the debug header path; the symbols themselves stay.
+    -->
+    <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --preserve-symbol-paths</_ExtraTrimmerArgs>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
     <SatelliteResourceLanguages>en;tr</SatelliteResourceLanguages>
