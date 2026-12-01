@@ -988,6 +988,7 @@
   "concepts.unapprove": "Onaydan çıkar",
   "concepts.delete": "Sil",
   "concepts.delete.tip": "Çöpe taşır (D). Neden sildiğini söylemek için detaydaki Sil ▾ düğmesini kullan.",
+  "concepts.approve.failed": "{0} onaylanamadı, yeni konseptlere geri döndü: {1}",
   "concepts.approved.done": "{0} onaylandı.",
   "concepts.unapproved.done": "{0} onaydan çıkarıldı, yeni konseptlere döndü.",
   "concepts.trashed.done": "{0} çöpe taşındı.",

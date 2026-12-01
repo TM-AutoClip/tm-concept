@@ -224,7 +224,8 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
             return;
         }
 
-        var full = await concepts.GetAsync(card.Id, CancellationToken.None).ConfigureAwait(true);
+        // An approval read the whole concept moments ago (0.1.80, B2): its text is shown, not read twice.
+        var full = card.Concept.Content.Length > 0 ? card.Concept : await concepts.GetAsync(card.Id, CancellationToken.None).ConfigureAwait(true);
         if (mine != _load || full is null)
         {
             return;
@@ -238,10 +239,10 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
     }
 
     /// <summary>
-    /// The card's status was changed outside the panel (a row button): the panel follows it. Approving or deleting it closes the editor
-    /// and cancels a running AI edit; a trashed concept leaves the panel.
+    /// The card's status was changed outside the panel (a row button): the panel follows it, closing the editor and canceling a running AI
+    /// edit; a trashed concept leaves the panel. <paramref name="keepWork"/>: a failed approval going back keeps unsaved work (0.1.80 review).
     /// </summary>
-    public void Follow(ConceptCardViewModel card, ConceptStatus status)
+    public void Follow(ConceptCardViewModel card, ConceptStatus status, bool keepWork = false)
     {
         ArgumentNullException.ThrowIfNull(card);
         if (!ReferenceEquals(card, Card))
@@ -249,16 +250,12 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
             return;
         }
 
-        DropWork();
         card.Concept.Status = status;
-        if (status == ConceptStatus.Trashed)
+        if (!keepWork || !Unsaved)
         {
-            Card = null;
-            Mode = DetailMode.Empty;
-        }
-        else
-        {
-            Mode = DetailMode.Viewing;
+            DropWork();
+            Card = status == ConceptStatus.Trashed ? null : Card;
+            Mode = Card is null ? DetailMode.Empty : DetailMode.Viewing;
         }
 
         Notify();
@@ -283,11 +280,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
         }
 
         DropWork();
-        if (Card is not null)
-        {
-            Mode = DetailMode.Viewing;
-        }
-
+        Mode = Card is null ? Mode : DetailMode.Viewing;
         return true;
     }
 
@@ -620,15 +613,16 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
         Mode = Card is null ? DetailMode.Empty : DetailMode.Viewing;
     }
 
-    /// <summary>Approves the concept.</summary>
+    /// <summary>Approves the concept: shown approved at once, written right behind; a failed write puts it back with the reason (0.1.80).</summary>
     [RelayCommand]
-    public Task ApproveAsync() => ChangeAsync(ConceptStatus.Approved, card => actions.ApproveAsync(card.Concept, _owner));
+    public Task ApproveAsync() =>
+        ChangeAsync(ConceptStatus.Approved, (card, show) => actions.ApproveAsync(card.Concept, _owner, show, (back, error) => Show(card, back, error)));
 
-    /// <summary>A change that always goes ahead (it asks nothing).</summary>
-    private static Func<ConceptCardViewModel, Task<bool>> Always(Func<ConceptCardViewModel, Task> change) => async card =>
+    /// <summary>A change that is shown after its write (it asks nothing).</summary>
+    private static Func<ConceptCardViewModel, Func<Task>, Task> Always(Func<ConceptCardViewModel, Task> change) => async (card, show) =>
     {
         await change(card).ConfigureAwait(true);
-        return true;
+        await show().ConfigureAwait(true);
     };
 
     /// <summary>Takes the approved concept back to the new ones.</summary>
@@ -651,7 +645,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
 
     private Task TrashAsync(TrashReason reason) => ChangeAsync(ConceptStatus.Trashed, Always(card => actions.TrashAsync([card.Concept], reason, _owner)));
 
-    private async Task ChangeAsync(ConceptStatus status, Func<ConceptCardViewModel, Task<bool>> change)
+    private async Task ChangeAsync(ConceptStatus status, Func<ConceptCardViewModel, Func<Task>, Task> change)
     {
         if (Card is not { } card)
         {
@@ -660,20 +654,22 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
 
         try
         {
-            if (!await change(card).ConfigureAwait(true))
-            {
-                return;
-            }
+            await change(card, () => Show(card, status)).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "The concept's status could not be changed to {Status}", status);
             Notice = text.Format("error.generic", ex.Message);
-            return;
         }
+    }
 
-        Follow(card, status);
+    // The panel follows the status and tells its page, which moves the card (a failed approval: back, the reason under it, typed work kept).
+    private Task Show(ConceptCardViewModel card, ConceptStatus status, string? notice = null)
+    {
+        Follow(card, status, keepWork: notice is not null);
+        Notice = notice ?? Notice;
         Changed?.Invoke(this, new ConceptStatusChange(card, status));
+        return Task.CompletedTask;
     }
 
     /// <summary>Closes the editor and the AI box and cancels a running AI edit (nothing is saved).</summary>

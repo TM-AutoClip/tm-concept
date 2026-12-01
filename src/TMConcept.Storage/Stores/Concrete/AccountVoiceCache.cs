@@ -14,6 +14,10 @@ public sealed class AccountVoiceCache(ConceptDatabase database) : SettingDocumen
     public const string Prefix = SettingKeys.AccountVoicesPrefix;
 
     /// <inheritdoc />
+    /// <remarks>The lists are read again from the account in the background after every picker load: not a change of the user's settings.</remarks>
+    protected override bool AnnouncesWrites => false;
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<AccountVoice>?> GetAsync(string provider, CancellationToken cancellationToken)
     {
         var name = Prefix + provider;

@@ -52,8 +52,24 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
     /// <inheritdoc />
     public override Task ActivateAsync()
     {
+        Shown = true;
         Attach();
         return ReloadAsync();
+    }
+
+    /// <summary>
+    /// The trash count on the tab while the page is hidden (0.1.80, B3a/B4): one count, no list; the page listens from now on, so a concept
+    /// trashed on another page counts too.
+    /// </summary>
+    public override async Task BadgeAsync()
+    {
+        Attach();
+        var profile = session.Profile;
+        var count = profile is null ? 0 : await concepts.CountAsync(profile.Id, ConceptStatus.Trashed, CancellationToken.None).ConfigureAwait(true);
+        if (session.Profile?.Id == profile?.Id && !Shown)
+        {
+            Badge = count == 0 ? string.Empty : count.ToString(CultureInfo.InvariantCulture);
+        }
     }
 
     /// <inheritdoc />
@@ -208,7 +224,8 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
             {
                 try
                 {
-                    await ReloadAsync().ConfigureAwait(true);
+                    // While hidden only marked and the badge counted (0.1.80, B3a); the list is read when the page is shown again.
+                    await (ReadNowOrMarkStale() ? ReloadAsync() : BadgeAsync()).ConfigureAwait(true);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

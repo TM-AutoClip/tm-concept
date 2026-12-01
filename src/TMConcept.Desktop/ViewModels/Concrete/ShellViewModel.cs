@@ -43,8 +43,11 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IModelCatalog _catalog;
     private readonly UiPreferencesFile _preferences;
     private readonly IStepTimer _timer;
-    private readonly ConceptEvents _events;
+    private readonly Diagnostics.IFrameProbe _frames;
     private bool _loadingProfiles;
+
+    // A concept changed while the window was minimized or hidden (0.1.80, B3a): the month is read when it is shown again.
+    private bool _spendingStale;
 
     /// <summary>Lines the panel shows.</summary>
     public const int ListMax = 100;
@@ -55,10 +58,12 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Builds the tabs from every registered page.</summary>
     public ShellViewModel(IEnumerable<PageViewModelBase> pages, Localizer text, AppSession session, IProfileStore profiles, INotifier notifier,
         IReportDialog report, IActivityFeed feed, WorkStatus work, WindowHost host, SpendingMeter spending, ConceptEvents events, IModelCatalog catalog,
-        UiPreferencesFile preferences, IStepTimer timer, ILogger<ShellViewModel> logger, ILogViewer logs)
+        UiPreferencesFile preferences, IStepTimer timer, ILogger<ShellViewModel> logger, ILogViewer logs, Diagnostics.IFrameProbe frames)
     {
         ArgumentNullException.ThrowIfNull(timer);
+        ArgumentNullException.ThrowIfNull(frames);
         _timer = timer;
+        _frames = frames;
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(feed);
         ArgumentNullException.ThrowIfNull(work);
@@ -67,7 +72,6 @@ public sealed partial class ShellViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(preferences);
         _text = text;
-        _events = events;
         _spending = spending;
         _catalog = catalog;
         _preferences = preferences;
@@ -122,8 +126,18 @@ public sealed partial class ShellViewModel : ObservableObject
         // An action pressed without a profile (it said why): the profile page opens with a new profile.
         session.ProfileWanted += (_, _) => Dispatcher.UIThread.Post(() => _ = OpenNewProfileAsync());
         spending.Changed += (_, _) => RefreshSpending();
-        // A concept run, an edit, a made or failed video: the month is read again (a running work's own part is shown live meanwhile).
-        events.Changed += (_, _) => _ = spending.RefreshAsync();
+        // A concept run, an edit, a made or failed video: the month is read again (a running work's own part is shown live meanwhile); while
+        // the window is minimized or hidden only marked, and read when it is shown again (WindowShown).
+        events.Changed += (_, _) =>
+        {
+            if (WindowHidden)
+            {
+                _spendingStale = true;
+                return;
+            }
+
+            _ = spending.RefreshAsync();
+        };
         RefreshTitles();
         RefreshSpending();
         _text.LanguageChanged += (_, _) =>
@@ -191,6 +205,21 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>The profile can be switched only while no page works for the selected one.</summary>
     public bool CanSwitchProfile => !AnyWorking;
+
+    /// <summary>
+    /// The main window was shown again (activated after being minimized or hidden): a month total marked stale meanwhile is read now.
+    /// </summary>
+    public void WindowShown()
+    {
+        if (_spendingStale)
+        {
+            _spendingStale = false;
+            _ = _spending.RefreshAsync();
+        }
+    }
+
+    // No window yet (tests, the start) counts as shown.
+    private bool WindowHidden => _host.Active is { } window && (!window.IsVisible || window.WindowState == Avalonia.Controls.WindowState.Minimized);
 
     /// <summary>Asks every running work to stop (closing the window).</summary>
     public void CancelWork()
@@ -310,18 +339,32 @@ public sealed partial class ShellViewModel : ObservableObject
             item.IsSelected = item.Page == page;
         }
 
+        // "page.<name>.rendered <ms>" (0.1.80, Ö1): from the tab click until the first frame that shows the page (its view model's work, the
+        // view put back in the window, its layout and drawing). Settings no longer tell the other pages on leaving (B6a): the stores do.
+        var rendered = "page." + page.TimingName + ".rendered";
+        _timer.Begin(rendered);
         if (Current is { } previous && !ReferenceEquals(previous, page))
         {
-            previous.Deactivate();
-            if (previous.ChangesSettings)
-            {
-                // Keys, servers, a profile or the language may have changed there: pages that keep what they read look again.
-                _events.RaiseSettings(previous);
-            }
+            previous.Hide();
         }
 
         Current = page;
         await ActivateCurrentAsync().ConfigureAwait(true);
+        _ = RenderedAsync(rendered);
+    }
+
+    private async Task RenderedAsync(string step)
+    {
+        try
+        {
+            await _frames.NextFrameAsync().ConfigureAwait(true);
+            _timer.End(step);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or TaskCanceledException)
+        {
+            // Only a measurement: the window closed before its frame.
+            _logger.LogWarning(ex, "The first frame of a page could not be awaited");
+        }
     }
 
     partial void OnSelectedProfileChanged(Profile? value)
@@ -357,15 +400,15 @@ public sealed partial class ShellViewModel : ObservableObject
                 await _session.SelectProfileAsync(profile, CancellationToken.None).ConfigureAwait(true);
             }
 
-            foreach (var item in Items)
+            foreach (var item in Items.Where(i => !ReferenceEquals(i.Page, Current)))
             {
-                // "page.<name>.profile_changed <ms>": every page reloads for the new profile, shown or not.
-                using (_timer.Step("page." + item.Page.TimingName + ".profile_changed", countConnections: true))
-                {
-                    await item.Page.ProfileChangedAsync().ConfigureAwait(true);
-                }
+                // 0.1.80 (B4): only the open page loads for the new profile now; the others read when they are shown next. A cheap badge
+                // (the trash count) is counted in the background meanwhile.
+                item.Page.MarkProfileStale();
+                _ = BadgeAsync(item.Page);
             }
 
+            Current?.MarkProfileStale();
             await ActivateCurrentAsync().ConfigureAwait(true);
             await _spending.RefreshAsync().ConfigureAwait(true);
         }
@@ -385,6 +428,15 @@ public sealed partial class ShellViewModel : ObservableObject
 
         try
         {
+            if (page.TakeProfileStale())
+            {
+                // "page.<name>.profile_changed <ms>": the page loads for the profile chosen while it was hidden (or just now, when shown).
+                using (_timer.Step("page." + page.TimingName + ".profile_changed", countConnections: true))
+                {
+                    await page.ProfileChangedAsync().ConfigureAwait(true);
+                }
+            }
+
             // "page.<name>.activate <ms>" with the database connections the page opened meanwhile (background work counts too).
             using (_timer.Step("page." + page.TimingName + ".activate", countConnections: true))
             {
@@ -395,6 +447,18 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             _logger.LogError(ex, "Page {Page} failed to load", page.GetType().Name);
             page.Status = _text.Format("page.load_failed", ex.Message);
+        }
+    }
+
+    private async Task BadgeAsync(PageViewModelBase page)
+    {
+        try
+        {
+            await page.BadgeAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "The badge of page {Page} could not be counted", page.GetType().Name);
         }
     }
 

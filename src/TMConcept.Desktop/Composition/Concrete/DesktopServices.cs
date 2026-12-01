@@ -83,8 +83,7 @@ public static class DesktopServices
         services.AddSingleton<Engines.Tools.ToolDownloader>();
         services.AddSingleton<Core.Tools.IArchiveDownloader>(s => s.GetRequiredService<Engines.Tools.ToolDownloader>());
         services.AddSingleton<Core.Tools.IZipEntryDownloader, Engines.Tools.ZipEntryDownloader>();
-        // S4 (code layout report, B12 + B13): one ffmpeg runner for every ffmpeg class, the mux's command made of parts (a new sound or picture
-        // layer is a new part).
+        // S4 (code layout report, B12 + B13): one ffmpeg runner for every ffmpeg class, the mux's command made of parts (a new layer = a new part).
         services.AddSingleton<Engines.Media.IFfmpeg, Engines.Media.FfmpegRunner>();
         services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.NarrationMixPart>();
         services.AddSingleton<Engines.Media.IMuxFilterPart, Engines.Media.SubtitleBurnPart>();
@@ -280,8 +279,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Styles.IChoiceProblems<Core.Styles.VideoStyle>, Core.Styles.ChoiceProblems<Core.Styles.VideoStyle>>();
         services.AddSingleton<Core.Styles.IChoiceProblems<Core.Styles.VideoMedia>, Core.Styles.ChoiceProblems<Core.Styles.VideoMedia>>();
         services.AddSingleton<Core.Styles.IVideoSettingsProvider, Core.Styles.VideoSettingsProvider>();
-        // The services that turn a video's settings into its tokens, prompt, code check and overlay (S1: no longer static with the resolver as
-        // a parameter).
+        // The services that turn a video's settings into its tokens, prompt, code check and overlay (S1: no longer static methods taking the resolver).
         services.AddSingleton<Core.Render.IRenderStyleContributor, Core.Render.FinishLayerContributor>();
         services.AddSingleton<Core.Render.IRenderStyleContributor, Core.Render.PixelLayerContributor>();
         services.AddSingleton<Core.Render.IRenderStyleBuilder, Core.Render.RenderStyleBuilder>();
@@ -378,6 +376,7 @@ public static class DesktopServices
         services.AddSingleton<PreferencesOcrAcceleration>();
         services.AddSingleton<Core.Hardware.IOcrAccelerationSetting>(s => s.GetRequiredService<PreferencesOcrAcceleration>());
         services.AddSingleton<Engines.Images.ImageBackendSelector>();
+        services.AddSingleton<Catalog.IHardwareSnapshotProvider, Catalog.HardwareSnapshotProvider>();
 
         // 0.1.17 (one pipeline, local and online models mixed): every model is an IModel; a local one on the graphics card is used only inside
         // a lease of the one coordinator, which unloads the previous model and measures the free memory first.
@@ -529,6 +528,7 @@ public static class DesktopServices
         services.AddSingleton<Vault>();
         services.AddSingleton<BackupService>();
         services.AddSingleton<ConceptDatabase>();
+        services.AddSingleton<Core.Settings.ISettingsWriteNotice>(s => s.GetRequiredService<ConceptDatabase>().Writes);
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IProfileStore, ProfileStore>();
         services.AddSingleton<IConceptStore, ConceptStore>();
@@ -585,6 +585,7 @@ public static class DesktopServices
         services.AddSingleton<INotifier>(s => s.GetRequiredService<ToastNotifier>());
         services.AddSingleton<AppStartup>();
         services.AddSingleton<ShellViewModel>();
+        services.AddSingleton<Diagnostics.IFrameProbe, Diagnostics.DispatcherFrameProbe>();
         services.AddTransient<FirstRunViewModel>();
         services.AddTransient<UnlockViewModel>();
 
@@ -617,8 +618,7 @@ public static class DesktopServices
         AddVideoChoice<VideoLookViewModel, VideoLookView>(services);
         AddVideoChoice<VideoMediaViewModel, VideoMediaView>(services);
 
-        // The concept page's parts: the page (a singleton) gets its own bar, runner, sections and detail panel; the status changes are one
-        // service for every page.
+        // The concept page's parts: the page (a singleton) gets its own bar, runner, sections and detail panel; status changes: one service.
         services.AddSingleton<Concepts.ConceptActions>();
         services.AddTransient<Concepts.ConceptRunner>();
         services.AddTransient<ConceptSettingsViewModel>();

@@ -51,6 +51,7 @@ public sealed class ProfileStore(ConceptDatabase database) : IProfileStore
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />
@@ -60,5 +61,6 @@ public sealed class ProfileStore(ConceptDatabase database) : IProfileStore
         {
             await db.Profiles.Where(p => p.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 }

@@ -24,6 +24,16 @@ internal static class DatabaseWork
     public static SemaphoreSlim Writer(string file) => Writers.GetOrAdd(Path.GetFullPath(file), static _ => new SemaphoreSlim(1, 1));
 
     /// <summary>
+    /// Closes the pooled connections of one connection string only (0.1.80, B9): a backup's temporary copy is let go without emptying the
+    /// main database's pool (emptying it made every next connection derive the key again: a page's 9 connections took 76 ms instead of 3).
+    /// </summary>
+    public static void ReleaseCopy(string connectionString)
+    {
+        using var copy = new SqliteConnection(connectionString);
+        SqliteConnection.ClearPool(copy);
+    }
+
+    /// <summary>
     /// Closes every pooled connection (each holds its file open) and checks that <paramref name="file"/> is no longer held by this process:
     /// <c>true</c> when it can be opened alone (or does not exist). A connection that is in use at that moment is closed when its work ends.
     /// </summary>

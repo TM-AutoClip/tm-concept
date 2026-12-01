@@ -173,9 +173,9 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         var copy = TemporaryFile();
         var dek = key.Copy();
         byte[]? plain = null;
+        var passphrase = key.Passphrase();
         try
         {
-            var passphrase = key.Passphrase();
             using (var source = new SqliteConnection(ConceptDatabase.ConnectionString(paths.DatabaseFile, passphrase)))
             using (var destination = new SqliteConnection(ConceptDatabase.ConnectionString(copy, passphrase)))
             {
@@ -237,7 +237,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
                 }
             }
 
-            SqliteConnection.ClearAllPools();
+            DatabaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(copy, passphrase));
             var databaseBytes = await File.ReadAllBytesAsync(copy, cancellationToken).ConfigureAwait(false);
             header.DatabaseLength = databaseBytes.Length;
             var headerBytes = JsonSerializer.SerializeToUtf8Bytes(header, StorageJsonContext.Default.BackupHeader);
@@ -273,7 +273,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
 
             CryptographicOperations.ZeroMemory(dek);
             CryptographicOperations.ZeroMemory(backupKey.Key);
-            Delete(copy);
+            Delete(copy, passphrase);
         }
     }
 
@@ -366,8 +366,8 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         }
         finally
         {
+            Delete(copy, Convert.ToHexString(payload.Key));
             payload.Clear();
-            Delete(copy);
         }
     }
 
@@ -425,8 +425,8 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         }
         finally
         {
+            Delete(copy, Convert.ToHexString(payload.Key));
             payload.Clear();
-            Delete(copy);
         }
     }
 
@@ -749,7 +749,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            DatabaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(file, Convert.ToHexString(dek)));
         }
     }
 
@@ -787,9 +787,9 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         return System.IO.Path.Combine(paths.DataDirectory, "backup-" + Guid.NewGuid().ToString("N") + ".tmp");
     }
 
-    private void Delete(string file)
+    private void Delete(string file, string passphrase)
     {
-        SqliteConnection.ClearAllPools();
+        DatabaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(file, passphrase));
         try
         {
             File.Delete(file);

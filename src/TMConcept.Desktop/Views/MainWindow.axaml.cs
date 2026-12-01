@@ -14,7 +14,13 @@ public sealed partial class MainWindow : Window
     public const double NarrowWidth = 1150;
 
     /// <summary>Creates.</summary>
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        // 0.1.80 (B3a): back from minimized or hidden, what the app bar marked stale meanwhile (the month's spending) is read.
+        Activated += (_, _) => (DataContext as ViewModels.ShellViewModel)?.WindowShown();
+    }
 
     /// <inheritdoc />
     protected override void OnSizeChanged(SizeChangedEventArgs e)

@@ -46,17 +46,68 @@ public abstract partial class PageViewModelBase : ObservableObject
     /// </summary>
     public virtual Task<bool> CanLeaveAsync() => Task.FromResult(true);
 
-    /// <summary>
-    /// Whether the page changes settings other pages read once and keep (keys, servers, models, a profile, the language): leaving it tells
-    /// them to read again (<see cref="Startup.ConceptEvents.SettingsChanged"/>, 0.1.40).
-    /// </summary>
-    public virtual bool ChangesSettings => false;
-
     /// <summary>Called when another page is opened (stop what only makes sense on screen, such as a playing video).</summary>
     public virtual void Deactivate()
     {
     }
 
-    /// <summary>Called when the selected profile changed, whether or not the page is shown (update badges here).</summary>
+    /// <summary>The main window opened another page: the page is no longer <see cref="Shown"/>, then <see cref="Deactivate"/>.</summary>
+    public void Hide()
+    {
+        Shown = false;
+        Deactivate();
+    }
+
+    /// <summary>
+    /// Called when the selected profile changed: at once for the shown page, for a hidden one only when it is shown next (0.1.80, B4: a
+    /// profile change loads the open page only; <see cref="MarkProfileStale"/>).
+    /// </summary>
     public virtual Task ProfileChangedAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Whether the page is on screen: set by the page when it is activated, cleared by <see cref="Hide"/> (0.1.80, B3a: a hidden page that
+    /// hears a change only marks itself <see cref="Stale"/>).
+    /// </summary>
+    public bool Shown { get; protected set; }
+
+    /// <summary>A change was heard while the page was hidden: it reads when it is shown again.</summary>
+    protected bool Stale { get; set; }
+
+    /// <summary>The selected profile changed while the page was hidden: <see cref="ProfileChangedAsync"/> runs before it is shown next.</summary>
+    public bool ProfileStale { get; private set; }
+
+    /// <summary>
+    /// The selected profile changed while the page is hidden: nothing is read now. The badge goes (another profile's number is never shown);
+    /// a page whose badge is cheap to count (<see cref="BadgeAsync"/>) counts it again.
+    /// </summary>
+    public void MarkProfileStale()
+    {
+        ProfileStale = true;
+        Badge = string.Empty;
+    }
+
+    /// <summary>Whether <see cref="MarkProfileStale"/> was called since the last time; clears it.</summary>
+    public bool TakeProfileStale()
+    {
+        var stale = ProfileStale;
+        ProfileStale = false;
+        return stale;
+    }
+
+    /// <summary>
+    /// For a page's change handler: true when the page is shown (read now); otherwise the page is marked <see cref="Stale"/> and false.
+    /// </summary>
+    protected bool ReadNowOrMarkStale()
+    {
+        if (Shown)
+        {
+            return true;
+        }
+
+        Stale = true;
+        return false;
+    }
+
+    /// <summary>Counts the badge again while the page is hidden (one small count, no list); nothing by default.</summary>
+    public virtual Task BadgeAsync() => Task.CompletedTask;
 }

@@ -988,6 +988,7 @@
   "concepts.unapprove": "Unapprove",
   "concepts.delete": "Delete",
   "concepts.delete.tip": "Moves it to the trash (D). To say why, use Delete ▾ in the details.",
+  "concepts.approve.failed": "{0} could not be approved and is back among the new concepts: {1}",
   "concepts.approved.done": "{0} approved.",
   "concepts.unapproved.done": "{0} taken back to the new concepts.",
   "concepts.trashed.done": "{0} moved to the trash.",

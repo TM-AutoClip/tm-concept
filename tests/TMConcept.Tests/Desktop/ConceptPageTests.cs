@@ -1455,14 +1455,16 @@ public sealed class ConceptPageTests
         (await h.Get<IConceptStore>().GetAsync(flat.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.New);
         page.NewConcepts.ShouldContain(flatCard);
 
-        // A complete one is approved without a question.
+        // A complete one is approved without a question (its write follows the screen, 0.1.80).
         await page.ApproveRowAsync(page.NewConcepts.Single(c => c.Id == good.Id));
+        await h.Get<TMConcept.Desktop.Concepts.ConceptActions>().Written;
         confirm.Messages.Count.ShouldBe(1);
         (await h.Get<IConceptStore>().GetAsync(good.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Approved);
 
         // Approved anyway after the question.
         confirm.Answers.Enqueue(true);
         await page.ApproveRowAsync(flatCard);
+        await h.Get<TMConcept.Desktop.Concepts.ConceptActions>().Written;
         (await h.Get<IConceptStore>().GetAsync(flat.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Approved);
     }
 
@@ -1489,9 +1491,10 @@ public sealed class ConceptPageTests
         page.Detail.IsEditing.ShouldBeTrue();
         page.Detail.EditText.ShouldEndWith("My own line.");
 
-        // "Discard": the row's action goes on.
+        // "Discard": the row's action goes on (the write follows the screen, 0.1.80).
         confirm.Answers.Enqueue(true);
         await page.ApproveRowAsync(card);
+        await h.Get<TMConcept.Desktop.Concepts.ConceptActions>().Written;
         (await h.Get<IConceptStore>().GetAsync(walls.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Approved);
         page.Approved.ShouldContain(card);
     }

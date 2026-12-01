@@ -36,7 +36,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// Anything declined, missing, unavailable or failed stops the process before anything is paid for, with the reason on the page and in the log.
 /// </summary>
 public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepModelStore steps, StepModelResolver resolver, IEnumerable<IVideoEngine> engines,
-    SpeechService speech, VoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Engines.Images.ImageBackendSelector backends, IGpuInfo gpu, IAppPaths paths,
+    SpeechService speech, VoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Catalog.IHardwareSnapshotProvider hardware, IAppPaths paths,
     ShellLauncher shell, Localizer text, ILogger<StepPickerViewModel> logger, LocalServerSync localServers, AccountVoiceLibrary accountVoices, IModelListOrder order,
     Catalog.IModelOptionFactory options) : ObservableObject
 {
@@ -213,14 +213,10 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         await accountVoices.LoadAsync(CancellationToken.None).ConfigureAwait(true);
         var saved = profileId is { } id ? await steps.ListAsync(id, CancellationToken.None).ConfigureAwait(true) : [];
 
-        // The graphics cards are looked at once per load (native calls; on Linux maybe a short nvidia-smi run): off the UI thread.
-        // The image build chosen now (the graphics card and its class), for the colour of each local image model.
-        var imageChoice = stepCodes.Contains(PipelineSteps.Images) ? await Task.Run(backends.Choose).ConfigureAwait(true) : null;
-        var speechCards = stepCodes.Contains(PipelineSteps.Speech) ? await Task.Run(gpu.Detect).ConfigureAwait(true) : null;
-
-        // The card the app's Ollama would use, for whether each of its models fits (only when the catalog has such models).
-        var appCards = catalog.All.Any(m => m.Origin == ModelOrigin.AppOllama) ? speechCards ?? await Task.Run(gpu.Detect).ConfigureAwait(true) : null;
-        _hardware = new Catalog.HardwareSnapshot(imageChoice, speechCards, appCards);
+        // The image build chosen now and the graphics cards, read once for every picker (0.1.80, B6b; off the UI thread): the image build
+        // for the colour of each local image model, the cards for the voices and for whether each model of the app's Ollama fits.
+        _hardware = (await hardware.GetAsync().ConfigureAwait(true)).For(stepCodes.Contains(PipelineSteps.Images), stepCodes.Contains(PipelineSteps.Speech),
+            catalog.All.Any(m => m.Origin == ModelOrigin.AppOllama));
         foreach (var old in Rows)
         {
             old.PropertyChanged -= OnRowChanged;
@@ -924,13 +920,13 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         if (model.MinVideoMemoryGb > 0 && row.IsVoiceStep)
         {
             // A Python voice: CUDA on an NVIDIA card, otherwise the processor (there is no AMD or Intel build of PyTorch for it).
-            var report = await Task.Run(gpu.Detect).ConfigureAwait(true);
+            var report = (await hardware.GetAsync().ConfigureAwait(true)).SpeechCards!;
             SpeechMemoryNote(row, parts, model.MinVideoMemoryGb, report);
         }
         else if (model.MinVideoMemoryGb > 0)
         {
-            // The first call looks at the graphics cards (native calls; on Linux maybe a short nvidia-smi run): off the UI thread.
-            var choice = await Task.Run(backends.Choose).ConfigureAwait(true);
+            // The image build of the snapshot every picker shares (read off the UI thread the first time).
+            var choice = (await hardware.GetAsync().ConfigureAwait(true)).Images!;
             parts.Add(text.Format("images.memory", model.MinVideoMemoryGb));
             MemoryNote(row, parts, model.MinVideoMemoryGb, choice);
         }

@@ -304,7 +304,8 @@ public sealed partial class VideoViewModel : PageViewModelBase
             _attached = true;
             _events.Changed += async (sender, _) =>
             {
-                if (!ReferenceEquals(sender, this) && !Busy)
+                // While hidden only marked (0.1.80, B3a): the page reads everything when it is shown again.
+                if (!ReferenceEquals(sender, this) && !Busy && ReadNowOrMarkStale())
                 {
                     await SafeAsync(ReloadAsync).ConfigureAwait(true);
                 }
@@ -317,15 +318,14 @@ public sealed partial class VideoViewModel : PageViewModelBase
             {
                 if (!_loading)
                 {
-                    // This page's pickers include the concept step: the concepts page keeps its model bar (0.1.40) and reads it again.
-                    _events.RaiseSettings(this);
                     await SafeAsync(EstimateAsync).ConfigureAwait(true);
                     await CheckAsync().ConfigureAwait(true);
                 }
             };
         }
 
-        // The shared player has no notes here (the Produced videos page has them).
+        // Shown (0.1.80, B3a); the shared player has no notes here (the Produced videos page has them).
+        Shown = true;
         Player.Notes = null;
         if (!Busy)
         {

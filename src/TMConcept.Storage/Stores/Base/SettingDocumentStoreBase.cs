@@ -20,16 +20,35 @@ public abstract class SettingDocumentStoreBase(ConceptDatabase database)
         where T : class =>
         Database.ReadAsync<T?>(db => ReadAsync(db, key, type, cancellationToken), cancellationToken);
 
+    /// <summary>
+    /// Whether a write of this store is told to the pages that keep settings (<see cref="ConceptDatabase.Writes"/>, 0.1.80 B6a). A cache the
+    /// app fills by itself in the background says no.
+    /// </summary>
+    protected virtual bool AnnouncesWrites => true;
+
     /// <summary>Writes <paramref name="value"/> under <paramref name="key"/> (added or replaced) in its own write.</summary>
-    protected Task SaveAsync<T>(string key, T value, JsonTypeInfo<T> type, CancellationToken cancellationToken)
+    protected async Task SaveAsync<T>(string key, T value, JsonTypeInfo<T> type, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.Serialize(value, type);
-        return Database.WriteAsync(db => WriteValueAsync(db, key, json, cancellationToken), cancellationToken);
+        await Database.WriteAsync(db => WriteValueAsync(db, key, json, cancellationToken), cancellationToken).ConfigureAwait(false);
+        Announce();
     }
 
     /// <summary>Removes the row of <paramref name="key"/> in its own write (nothing when there is none).</summary>
-    protected Task RemoveAsync(string key, CancellationToken cancellationToken) =>
-        Database.WriteAsync(db => DeleteAsync(db, key, cancellationToken), cancellationToken);
+    protected async Task RemoveAsync(string key, CancellationToken cancellationToken)
+    {
+        await Database.WriteAsync(db => DeleteAsync(db, key, cancellationToken), cancellationToken).ConfigureAwait(false);
+        Announce();
+    }
+
+    /// <summary>Tells the pages that keep settings that this store wrote (when it <see cref="AnnouncesWrites"/>).</summary>
+    protected void Announce()
+    {
+        if (AnnouncesWrites)
+        {
+            Database.Writes.Wrote(this);
+        }
+    }
 
     /// <summary>The stored text of <paramref name="key"/>, or <c>null</c>.</summary>
     private protected static async Task<string?> ValueAsync(ConceptDbContext db, string key, CancellationToken cancellationToken)

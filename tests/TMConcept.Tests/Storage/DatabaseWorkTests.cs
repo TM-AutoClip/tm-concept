@@ -199,6 +199,35 @@ public sealed class DatabaseWorkTests
         await Should.ThrowAsync<SqliteException>(() => StorageHarness.QueryAsync(wrong, db => db.Profiles.CountAsync(None)));
     }
 
+    [Fact]
+    public async Task ABackupLetsGoOfItsCopyButNotOfTheMainPool()
+    {
+        // 0.1.80 (B9): emptying every pool after a backup made the next connections derive the key again (76 ms for 9 instead of 3).
+        using var h = await StorageHarness.CreatedAsync();
+        var backup = Service(h);
+        await backup.SetPasswordAsync(BackupPassword, None);
+
+        // The pooled connection of the main file keeps its native handle while it stays in the pool. Other tests empty every pool now
+        // and then (a harness that ends): a few tries, one is enough; emptying it on every backup fails them all.
+        var kept = false;
+        for (var attempt = 0; attempt < 5 && !kept; attempt++)
+        {
+            var before = MainHandle(h);
+            await backup.CreateAsync(Path.Combine(h.Paths.DataDirectory, "pool-" + attempt + BackupRules.Extension), BackupContents.Automatic, None);
+            kept = ReferenceEquals(before, MainHandle(h));
+        }
+
+        kept.ShouldBeTrue("the main database's pooled connection survives a backup");
+        Directory.EnumerateFiles(h.Paths.DataDirectory, "backup-*.tmp").ShouldBeEmpty("the temporary copy was let go and deleted");
+    }
+
+    private static object MainHandle(StorageHarness h)
+    {
+        using var connection = new SqliteConnection(h.ConnectionString);
+        connection.Open();
+        return connection.Handle.ShouldNotBeNull();
+    }
+
     private static BackupService Service(StorageHarness h) =>
         new(h.Paths, h.Key, h.Vault, h.Database, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
 

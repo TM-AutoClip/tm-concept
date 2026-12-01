@@ -31,7 +31,6 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
 {
     private readonly AppSession _session;
     private readonly Core.Scenes.ISceneFormat _format;
-    private readonly IConceptStore _concepts;
     private readonly ConceptActions _actions;
     private readonly ConceptEvents _events;
     private readonly Localizer _text;
@@ -42,17 +41,15 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     private bool _loadedOnce;
     private bool _choosing;
 
-    // What the page read and keeps (0.1.40, "program hantal"): the model bar was read for this profile (null = not yet, or settings may
-    // have changed since), the list belongs to this profile, and a concept changed elsewhere while the page was not shown.
+    // What the page read and keeps (0.1.40, "program hantal"): the model bar was read for this profile (null = not yet, or settings
+    // changed since), the list belongs to this profile (a concept changed elsewhere while the page was hidden: Stale).
     private Guid? _settingsProfile;
     private volatile bool _settingsRead;
     private Guid? _listProfile;
     private bool _listRead;
-    private bool _listStale;
-    private bool _shown;
 
     /// <summary>Creates the page with its bar, its four sections, its runner and its detail panel.</summary>
-    public ConceptsViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, ConceptEvents events, Localizer text,
+    public ConceptsViewModel(AppSession session, ConceptActions actions, ConceptEvents events, Localizer text,
         ConceptSettingsViewModel settings, ConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
         EndpointRegistry endpoints, AppModelRegistry appModels, Core.Scenes.ISceneFormat format)
@@ -67,7 +64,6 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         endpoints.Changed += (_, _) => _settingsRead = false;
         appModels.Changed += (_, _) => _settingsRead = false;
         _session = session;
-        _concepts = concepts;
         _actions = actions;
         _events = events;
         _text = text;
@@ -212,26 +208,26 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     [RelayCommand]
     public void ShowApprovedList() => SetList(approved: true);
 
-    /// <summary>Approves a new concept (row button, key A).</summary>
+    /// <summary>Approves a new concept (row button, key A): shown in "Approved" at once, written right behind (0.1.80, B2).</summary>
     [RelayCommand]
-    public Task ApproveRowAsync(ConceptCardViewModel? card) => RowAsync(card, ConceptStatus.Approved, c => _actions.ApproveAsync(c.Concept, this));
+    public Task ApproveRowAsync(ConceptCardViewModel? card) => RowAsync(card, ConceptStatus.Approved,
+        (c, show) => _actions.ApproveAsync(c.Concept, this, show, (back, error) => Restore(c, back, error)));
 
     /// <summary>Takes an approved concept back to the new ones (row button, key A in the approved list).</summary>
     [RelayCommand]
-    public Task UnapproveRowAsync(ConceptCardViewModel? card) => RowAsync(card, ConceptStatus.New, async c =>
+    public Task UnapproveRowAsync(ConceptCardViewModel? card) => RowAsync(card, ConceptStatus.New, async (c, show) =>
     {
         await _actions.UnapproveAsync(c.Concept, this).ConfigureAwait(true);
-        return true;
+        await show().ConfigureAwait(true);
     });
 
     /// <summary>Deletes at once, without a reason (row button, key D or Delete); the detail panel's Delete asks why.</summary>
     [RelayCommand]
-    public Task TrashRowAsync(ConceptCardViewModel? card) =>
-        RowAsync(card, ConceptStatus.Trashed, async c =>
-        {
-            await _actions.TrashAsync([c.Concept], TrashReason.None, this).ConfigureAwait(true);
-            return true;
-        });
+    public Task TrashRowAsync(ConceptCardViewModel? card) => RowAsync(card, ConceptStatus.Trashed, async (c, show) =>
+    {
+        await _actions.TrashAsync([c.Concept], TrashReason.None, this).ConfigureAwait(true);
+        await show().ConfigureAwait(true);
+    });
 
     /// <summary>Opens <paramref name="card"/> in the detail panel, after asking when unsaved edits would be lost; false when the user stays.</summary>
     public async Task<bool> ChooseAsync(ConceptCardViewModel? card)
@@ -270,30 +266,23 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
             _attached = true;
             _events.Changed += async (sender, _) =>
             {
-                if (ReferenceEquals(sender, this))
+                // Its own change is on screen already; while hidden the page is only marked (read when it is shown again).
+                if (!ReferenceEquals(sender, this) && ReadNowOrMarkStale())
                 {
-                    return;
+                    await SafeAsync(ReloadAsync).ConfigureAwait(true);
                 }
-
-                if (!_shown)
-                {
-                    // Read when the page is shown again, not now.
-                    _listStale = true;
-                    return;
-                }
-
-                await SafeAsync(ReloadAsync).ConfigureAwait(true);
             };
-            _events.SettingsChanged += (sender, _) =>
+            _events.SettingsChanged += (_, _) =>
             {
-                if (!ReferenceEquals(sender, this))
+                // A store wrote settings (0.1.80, B6a). While the page is shown it is the page's own bar (it shows its choice already).
+                if (!Shown)
                 {
                     _settingsRead = false;
                 }
             };
         }
 
-        _shown = true;
+        Shown = true;
         var profile = _session.Profile?.Id;
 
         // Each part's time goes to the log ("page.concepts.<part> <ms>") so a slow page change shows which part holds it.
@@ -327,10 +316,10 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
                 await ReloadAsync().ConfigureAwait(true);
             }
         }
-        else if (_listStale)
+        else if (Stale)
         {
             // The kept list is on screen; what changed meanwhile comes in the background.
-            _listStale = false;
+            Stale = false;
             _ = SafeAsync(async () =>
             {
                 using (_timer.Step("page.concepts.refresh", countConnections: true))
@@ -339,13 +328,6 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
                 }
             });
         }
-    }
-
-    /// <inheritdoc />
-    public override void Deactivate()
-    {
-        _shown = false;
-        base.Deactivate();
     }
 
     /// <inheritdoc />
@@ -421,7 +403,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ShowNew));
     }
 
-    private async Task RowAsync(ConceptCardViewModel? card, ConceptStatus status, Func<ConceptCardViewModel, Task<bool>> change)
+    private async Task RowAsync(ConceptCardViewModel? card, ConceptStatus status, Func<ConceptCardViewModel, Func<Task>, Task> change)
     {
         card ??= ShowApproved ? SelectedApproved : SelectedNew;
         if (card is null)
@@ -438,28 +420,36 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
 
         try
         {
-            if (!await change(card).ConfigureAwait(true))
-            {
-                return;
-            }
+            // The change says when the page shows it: an approval before its write (0.1.80, B2), the others after theirs.
+            await change(card, () => ShowAsync(card, status, open)).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "The concept's status could not be changed to {Status}", status);
             Status = _text.Format("error.generic", ex.Message);
-            return;
         }
+    }
 
+    private async Task ShowAsync(ConceptCardViewModel card, ConceptStatus status, bool open)
+    {
         Detail.Follow(card, status);
+
+        // The developer (19 Nov 2026): after an approval the page goes to "Approved" at once, with the approved concept chosen.
+        Move(card, status, selectNext: open && status != ConceptStatus.Approved);
         if (status == ConceptStatus.Approved)
         {
-            // The developer (19 Nov 2026): after an approval the page goes to "Approved" at once, with the approved concept chosen.
-            Move(card, status, selectNext: false);
             await ShowApprovedAsync(card).ConfigureAwait(true);
-            return;
         }
+    }
 
-        Move(card, status, selectNext: open);
+    /// <summary>The approval of <paramref name="card"/> was not saved: back, the page says why, the panel keeps what was typed.</summary>
+    private void Restore(ConceptCardViewModel card, ConceptStatus status, string error)
+    {
+        Detail.Follow(card, status, keepWork: true);
+        Move(card, status, selectNext: false);
+        SetList(approved: status == ConceptStatus.Approved);
+        Mark(Detail.Card);
+        Status = error;
     }
 
     /// <summary>
@@ -559,14 +549,14 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     /// </summary>
     private async Task ReloadAsync()
     {
-        _listStale = false;
+        Stale = false;
         IReadOnlyList<Concept> fresh = [];
         IReadOnlyList<Concept> approved = [];
         var profile = _session.Profile;
         if (profile is not null)
         {
-            fresh = await _concepts.ListAsync(profile.Id, [ConceptStatus.New], false, CancellationToken.None).ConfigureAwait(true);
-            approved = await _concepts.ListAsync(profile.Id, [ConceptStatus.Approved], false, CancellationToken.None).ConfigureAwait(true);
+            // As the screen shows them: an approval still being written stays approved (0.1.80, B2).
+            (fresh, approved) = await _actions.ListAsync(profile.Id).ConfigureAwait(true);
             if (_session.Profile?.Id != profile.Id)
             {
                 return;

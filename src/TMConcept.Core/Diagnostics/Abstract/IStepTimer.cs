@@ -38,6 +38,13 @@ public interface IStepTimer
     /// <summary>Counts one opened database connection and how long opening it took (no line is written for it).</summary>
     void CountConnection(TimeSpan opening);
 
+    /// <summary>
+    /// Counts the time one write waited for the file's one-writer gate (0.1.80, Ö2; no line is written for it: a step that counts
+    /// connections writes the total waited meanwhile, from 1 ms on). The total is the whole process's: a write of another job that waited
+    /// while the step ran is in the step's line too. A write that found the gate free counts nothing.
+    /// </summary>
+    void CountWriterWait(TimeSpan waited);
+
     /// <summary>Total time of every line written under <paramref name="name"/> (a step that runs again adds up).</summary>
     TimeSpan Total(string name);
 

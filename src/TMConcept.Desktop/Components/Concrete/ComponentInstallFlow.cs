@@ -19,7 +19,7 @@ namespace TMConcept.Desktop.Components;
 /// downloaded without the confirmation. A cancellation during the install is an outcome, not an error. Every step goes to the log file.
 /// </summary>
 public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, Localizer text,
-    Work.WorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger)
+    Work.WorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware)
 {
     /// <summary>The planner.</summary>
     public ComponentPlanner Planner => planner;
@@ -127,6 +127,9 @@ public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialo
         }
 
         activity.Add(ActivityLevel.Info, text.Format("install.done", names));
+
+        // What the pickers know of this computer is read again (0.1.80, B6b): an install can change which image build is there.
+        hardware.Refresh();
         return new InstallOutcome(unsupported.Length == 0, unsupported);
     }
 

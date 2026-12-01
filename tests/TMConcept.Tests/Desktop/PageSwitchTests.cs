@@ -108,7 +108,7 @@ public sealed class PageSwitchTests
     }
 
     [AvaloniaFact]
-    public async Task AnotherProfileIsReadOnceAndLeavingSettingsReadsTheModelBarAgain()
+    public async Task AnotherProfileIsReadOnceAndAWrittenSettingReadsTheModelBarAgain()
     {
         using var c = Harness();
         var h = c.Harness;
@@ -130,8 +130,16 @@ public sealed class PageSwitchTests
         c.Concepts.NewLists.ShouldBe(1, "the lists of the other profile, once");
         page.NewConcepts.ShouldHaveSingleItem().Concept.Title.ShouldBe("Tulips");
 
-        // Settings may change keys, servers and models: back from there the model bar is read again, the lists are not.
+        // Only looking at Settings changes nothing (0.1.80, B6a): back from there nothing is read.
         await shell.NavigateAsync<SettingsViewModel>();
+        c.Reset();
+        await shell.NavigateAsync<ConceptsViewModel>();
+        c.Steps.Lists.ShouldBe(0);
+        c.Concepts.NewLists.ShouldBe(0);
+
+        // A key written there: back from there the model bar is read again, the lists are not.
+        await shell.NavigateAsync<SettingsViewModel>();
+        await h.Get<TMConcept.Core.Keys.IApiKeyStore>().SaveAsync(new TMConcept.Core.Keys.ApiKey { Provider = "anthropic", Label = "mine", Secret = "test-only-key" }, None);
         c.Reset();
         await shell.NavigateAsync<ConceptsViewModel>();
         c.Steps.Lists.ShouldBe(1);
@@ -266,6 +274,14 @@ public sealed class PageSwitchTests
         page.Approved.ShouldContain(walls);
         page.SelectedApproved.ShouldBeSameAs(walls);
         page.Detail.Card.ShouldBeSameAs(walls);
+
+        // Written right behind the screen (0.1.80, B2).
+        for (var i = 0; i < 500 && await h.Get<IConceptStore>().CountAsync(profile.Id, ConceptStatus.Approved, None) < 2; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
         (await h.Get<IConceptStore>().CountAsync(profile.Id, ConceptStatus.Approved, None)).ShouldBe(2);
     }
 

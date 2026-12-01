@@ -12,4 +12,9 @@ namespace TMConcept.Desktop.Catalog;
 /// <param name="SpeechCards">The graphics cards, for the Python voices (CUDA on an NVIDIA card, else the processor).</param>
 /// <param name="AppCards">The graphics cards the app's Ollama would use.</param>
 /// <param name="Music">How the local music models fit this card and system.</param>
-public sealed record HardwareSnapshot(ImageBackendChoice? Images = null, GpuReport? SpeechCards = null, GpuReport? AppCards = null, LocalMusicCard? Music = null);
+public sealed record HardwareSnapshot(ImageBackendChoice? Images = null, GpuReport? SpeechCards = null, GpuReport? AppCards = null, LocalMusicCard? Music = null)
+{
+    /// <summary>Only the parts a page uses (0.1.80, B6b: the snapshot is read once for every page; a page without the step sees no verdict).</summary>
+    public HardwareSnapshot For(bool images, bool speech, bool appModels) =>
+        new(images ? Images : null, speech ? SpeechCards : null, appModels ? AppCards : null, Music);
+}

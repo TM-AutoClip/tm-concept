@@ -100,7 +100,8 @@ public sealed partial class ProducedViewModel(AppSession session, IVideoStore vi
     /// <inheritdoc />
     public override Task ActivateAsync()
     {
-        // The shared player shows this page's notes (the video page clears them).
+        // Shown (0.1.80, B3a); the shared player shows this page's notes (the video page clears them).
+        Shown = true;
         Player.Notes = Notes;
         if (!_attached)
         {
@@ -127,42 +128,35 @@ public sealed partial class ProducedViewModel(AppSession session, IVideoStore vi
             };
             Notes.Made += async (_, record) =>
             {
-                try
-                {
-                    _select = record.Id;
-                    await ReloadAsync().ConfigureAwait(true);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "The video list could not be reloaded");
-                }
+                _select = record.Id;
+                await ReloadLoggedAsync(always: true).ConfigureAwait(true);
             };
             Editor.Made += async (_, record) =>
             {
-                try
-                {
-                    _select = record.Id;
-                    await ReloadAsync().ConfigureAwait(true);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "The video list could not be reloaded");
-                }
+                _select = record.Id;
+                await ReloadLoggedAsync(always: true).ConfigureAwait(true);
             };
-            events.Changed += async (_, _) =>
-            {
-                try
-                {
-                    await ReloadAsync().ConfigureAwait(true);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "The video list could not be reloaded");
-                }
-            };
+
+            // A change made elsewhere: read now when shown, otherwise only marked and read when the page is shown again (0.1.80, B3a).
+            events.Changed += async (_, _) => await ReloadLoggedAsync(always: false).ConfigureAwait(true);
         }
 
         return ReloadAsync();
+    }
+
+    private async Task ReloadLoggedAsync(bool always)
+    {
+        try
+        {
+            if (always || ReadNowOrMarkStale())
+            {
+                await ReloadAsync().ConfigureAwait(true);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "The video list could not be reloaded");
+        }
     }
 
     /// <inheritdoc />

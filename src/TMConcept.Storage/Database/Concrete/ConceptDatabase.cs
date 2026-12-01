@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Diagnostics;
 using TMConcept.Core.Paths;
+using TMConcept.Core.Settings;
 using TMConcept.Storage.Keys;
 
 namespace TMConcept.Storage.Database;
@@ -22,6 +23,12 @@ namespace TMConcept.Storage.Database;
 /// </summary>
 public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
 {
+    /// <summary>
+    /// Told after a store wrote settings that pages read once and keep (0.1.80, B6a: keys, models, profiles, the app settings); one per
+    /// database, given to the pages through the container.
+    /// </summary>
+    public ISettingsWriteNotice Writes { get; } = new SettingsWriteNotice();
+
     /// <summary>Opens the database of this data folder.</summary>
     internal Task<ConceptDbContext> OpenAsync(CancellationToken cancellationToken) =>
         OpenAsync(ConnectionString(paths.DatabaseFile, key.Passphrase()), cancellationToken);
@@ -58,7 +65,17 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
         return DatabaseWork.RunAsync(async () =>
         {
             var writer = DatabaseWork.Writer(paths.DatabaseFile);
-            await writer.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            // How long this write waited for an earlier one (0.1.80 Ö2): counted on the step timer, written on the lines of the steps
+            // that count connections (an approval's "concepts.approve.write" shows whether it waited). A free gate is taken at once and
+            // counts nothing (review: timing the free gate too counted a few ticks for every write, so nearly every line said it waited).
+            if (!writer.Wait(0, cancellationToken))
+            {
+                var waiting = TimeProvider.System.GetTimestamp();
+                await writer.WaitAsync(cancellationToken).ConfigureAwait(false);
+                StepTimer.Process.CountWriterWait(TimeProvider.System.GetElapsedTime(waiting));
+            }
+
             try
             {
                 await using var db = await OpenAsync(cancellationToken).ConfigureAwait(false);

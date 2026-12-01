@@ -34,6 +34,7 @@ public sealed class ApiKeyStore(ConceptDatabase database) : IApiKeyStore
         {
             await db.UpsertAsync(key, k => k.Id == key.Id, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />
@@ -43,6 +44,7 @@ public sealed class ApiKeyStore(ConceptDatabase database) : IApiKeyStore
         {
             await db.ApiKeys.Where(k => k.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />

@@ -45,6 +45,7 @@ public sealed class VoiceSampleStore(ConceptDatabase database) : IVoiceSampleSto
             db.VoiceSamples.Add(sample);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />
@@ -54,5 +55,6 @@ public sealed class VoiceSampleStore(ConceptDatabase database) : IVoiceSampleSto
         {
             await db.VoiceSamples.Where(v => v.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 }

@@ -39,6 +39,7 @@ public sealed class StepModelStore(ConceptDatabase database) : IStepModelStore
             var step = choice.Step;
             await db.UpsertAsync(choice, s => s.ProfileId == profileId && s.Step == step, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />
@@ -48,5 +49,6 @@ public sealed class StepModelStore(ConceptDatabase database) : IStepModelStore
         {
             await db.ProfileStepModels.Where(s => s.ProfileId == profileId && s.Step == step).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 }
