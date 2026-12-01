@@ -139,7 +139,7 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
         bool streamed;
         try
         {
-            (node, requestId, streamed) = await LoadedAnswerAsync(body, request.Stream, progress, cancellationToken).ConfigureAwait(false);
+            (node, requestId, streamed) = await LoadedAnswerAsync(body, request.Stream, provider.Call(Model.Id).WithImages(request.Images), progress, cancellationToken).ConfigureAwait(false);
         }
         catch (ProviderException ex) when (ex.Status is 400 or 422 && Optional.Any(body.ContainsKey))
         {
@@ -150,7 +150,7 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
                 body.Remove(field);
             }
 
-            (node, requestId, streamed) = await LoadedAnswerAsync(body, request.Stream, progress, cancellationToken).ConfigureAwait(false);
+            (node, requestId, streamed) = await LoadedAnswerAsync(body, request.Stream, provider.Call(Model.Id).WithImages(request.Images), progress, cancellationToken).ConfigureAwait(false);
         }
 
         if (streamed && node?["usage"] is null && provider.ReportsUsage)
@@ -235,14 +235,14 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
     /// <see cref="AnswerAsync"/>, with a 503 retried <see cref="OpenAICompatibleProviderBase.LoadingRetries"/> times (a local server loading
     /// its model); every other failure goes to the caller at once.
     /// </summary>
-    private async Task<(JsonNode? Node, string RequestId, bool Streamed)> LoadedAnswerAsync(JsonObject body, bool stream, ChatProgressReporter progress,
-        CancellationToken cancellationToken)
+    private async Task<(JsonNode? Node, string RequestId, bool Streamed)> LoadedAnswerAsync(JsonObject body, bool stream, ProviderCall call,
+        ChatProgressReporter progress, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                return await AnswerAsync(body, stream, progress, cancellationToken).ConfigureAwait(false);
+                return await AnswerAsync(body, stream, call, progress, cancellationToken).ConfigureAwait(false);
             }
             catch (ProviderException ex) when (ex.Status == 503 && attempt <= provider.LoadingRetries)
             {
@@ -279,8 +279,8 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
     }
 
     /// <summary>The answer as a plain <c>chat/completions</c> body (a streamed one is put into that shape), its request id and whether it streamed.</summary>
-    private async Task<(JsonNode? Node, string RequestId, bool Streamed)> AnswerAsync(JsonObject body, bool stream, ChatProgressReporter progress,
-        CancellationToken cancellationToken)
+    private async Task<(JsonNode? Node, string RequestId, bool Streamed)> AnswerAsync(JsonObject body, bool stream, ProviderCall call,
+        ChatProgressReporter progress, CancellationToken cancellationToken)
     {
         var json = body.ToJsonString();
         HttpRequestMessage Create()
@@ -296,12 +296,12 @@ public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase prov
         progress.Sent();
         if (!stream)
         {
-            var reply = await http.SendAsync(Create, provider.Call(Model.Id), apiKey, cancellationToken).ConfigureAwait(false);
+            var reply = await http.SendAsync(Create, call, apiKey, cancellationToken).ConfigureAwait(false);
             return (JsonNode.Parse(reply.Text), reply.RequestId, false);
         }
 
         var reader = new OpenAICompatibleStreamReader();
-        var streamed = await http.StreamAsync(Create, provider.Call(Model.Id), apiKey, line =>
+        var streamed = await http.StreamAsync(Create, call, apiKey, line =>
         {
             reader.Add(line);
             if (provider.StripsThinking)

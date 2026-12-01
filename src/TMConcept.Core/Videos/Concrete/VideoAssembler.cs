@@ -622,11 +622,11 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// The mux's music: looped when the track is shorter than the video, ducked under the narration (each clip's spoken parts at its start;
     /// the whole clip when its format cannot be read), faded out at the end.
     /// </summary>
-    private static MuxMusic MuxMusicOf(PreparedMusic prepared, VideoMusic settings, IReadOnlyList<SpeechClip?> clips, RenderInput input)
+    private MuxMusic MuxMusicOf(PreparedMusic prepared, VideoMusic settings, IReadOnlyList<SpeechClip?> clips, RenderInput input)
     {
         var spoken = clips.Select((c, i) => (Clip: c, Start: (long)Math.Round(input.Scenes[i].StartSeconds * 1000)))
             .Where(x => x.Clip is not null)
-            .Select(x => (x.Start, SpokenOf(x.Clip!)));
+            .Select(x => (x.Start, SpokenOf(x.Clip!, x.Start)));
         var spans = MusicEnvelope.Merge(MusicEnvelope.Timeline(spoken));
         var (level, ducked, fade) = VideoStyleRules.MusicMix(settings);
         var length = input.DurationSeconds;
@@ -644,7 +644,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     }
 
     /// <summary>The spoken parts of a clip; the whole clip when its file cannot be read as a WAV this reads (the music ducks under all of it).</summary>
-    private static IReadOnlyList<NarrationSpan> SpokenOf(SpeechClip clip)
+    private IReadOnlyList<NarrationSpan> SpokenOf(SpeechClip clip, long startMs)
     {
         try
         {
@@ -652,6 +652,8 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
         {
+            // 0.1.77 log sweep: no silent catch. The music ducks under the whole clip instead of its spoken parts.
+            logger.LogWarning(ex, "The narration clip at {Start} ms could not be read for its pauses; the music ducks under all of it", startMs);
             return [new NarrationSpan(0, clip.DurationMs)];
         }
     }
@@ -805,8 +807,9 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// <summary>
     /// The quality report of a version folder (F11, 0.1.50); null when it has none or it cannot be read.
     /// </summary>
-    public static async Task<QualityReport?> ReadQualityAsync(string versionFolder, CancellationToken cancellationToken)
+    public static async Task<QualityReport?> ReadQualityAsync(string versionFolder, ILogger logger, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(logger);
         var file = Path.Combine(versionFolder, VideoFolders.Quality, VideoFolders.QualityReportFile);
         if (!File.Exists(file))
         {
@@ -820,6 +823,8 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
+            // 0.1.77 log sweep: no silent catch.
+            logger.LogWarning(ex, "The quality report of a version could not be read ({File}); it is not shown", VideoFolders.QualityReportFile);
             return null;
         }
     }

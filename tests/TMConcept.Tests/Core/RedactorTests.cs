@@ -27,6 +27,11 @@ public sealed class RedactorTests
     [InlineData("Authorization: ya29." + "abcdefghijklmnop-QRST_uvw")] // split: a fake token, kept out of the secret scan
     [InlineData("token ya29.a0abcdefghijklmnop.QRST")]
     [InlineData("\"refresh\": 1//0abcdefghijklmnopQRSTUV")]
+    // 0.1.77: a form body that starts with the OAuth code, an OpenRouter key and a Google API key (split: fake keys, kept out of the secret scan).
+    [InlineData("code=abcdefghijklmnop&code_verifier=x&grant_type=authorization_code")]
+    [InlineData("used sk-or-" + "v1-abcdefghijklmnop0123456789")]
+    [InlineData("key AIza" + "Syabcdefghijklmnop0123456789abcdefg")]
+    [InlineData("{\"client_secret\": \"abcdefghijklmnop\", \"id_token\": \"abcdefghijklmnop\"}")]
     public void OAuthAndNvidiaSecretsAreMasked(string text)
     {
         var masked = Redactor.Redact(text);
@@ -59,4 +64,19 @@ public sealed class RedactorTests
 
     [Fact]
     public void MaskShowsOnlyTheEnds() => Redactor.Mask("abcd1234567890wxyz").ShouldBe("abcd…wxyz");
+
+    // 0.1.77: an error line's text (a request body, a narration) is masked, then cut to its bytes, never inside a character.
+    [Fact]
+    public void AnExcerptIsMaskedAndCutToItsBytes()
+    {
+        var text = "nvapi-abcdefghijklmnopABCDEFGH1234 " + new string('ş', 2000);
+        var excerpt = Redactor.Excerpt(text, 1024, []);
+
+        excerpt.ShouldNotContain("abcdefghijklmnop");
+        excerpt.ShouldEndWith(" bytes in all)");
+        var kept = excerpt[..excerpt.IndexOf('…', StringComparison.Ordinal)];
+        System.Text.Encoding.UTF8.GetByteCount(kept).ShouldBeLessThanOrEqualTo(1024);
+        kept.ShouldNotContain('�', customMessage: "never cut inside a two-byte letter");
+        Redactor.Cut("short", 1024).ShouldBe("short");
+    }
 }

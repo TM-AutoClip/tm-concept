@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
+using Microsoft.Extensions.Logging;
 using TMConcept.Core.Render;
 
 namespace TMConcept.Core.Videos;
@@ -30,9 +31,10 @@ public static class AssetLedger
     }
 
     /// <summary>The record of a version folder; empty when it has none (made before 0.1.44) or it cannot be read.</summary>
-    public static async Task<IReadOnlyList<AssetEntry>> ReadAsync(string versionFolder, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<AssetEntry>> ReadAsync(string versionFolder, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
+        ArgumentNullException.ThrowIfNull(logger);
         var file = Path.Combine(versionFolder, VideoFolders.AssetsFile);
         if (!File.Exists(file))
         {
@@ -46,6 +48,8 @@ public static class AssetLedger
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. The video shows no attribution note; the line says why.
+            logger.LogWarning(ex, "The asset record of a made video could not be read ({File}); no attribution is shown", VideoFolders.AssetsFile);
             return [];
         }
     }

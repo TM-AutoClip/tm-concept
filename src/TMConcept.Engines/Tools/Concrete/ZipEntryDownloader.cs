@@ -205,7 +205,7 @@ public sealed class ZipEntryDownloader : IZipEntryDownloader, IDisposable
     }
 
     /// <summary>Unpacks the received bytes into the part file; its size and SHA-256 (at most the pinned size plus one byte is written).</summary>
-    private static async Task<(long Bytes, string Sha256)> UnpackAsync(ZipEntryArchive entry, string packed, string part, CancellationToken cancellationToken)
+    private async Task<(long Bytes, string Sha256)> UnpackAsync(ZipEntryArchive entry, string packed, string part, CancellationToken cancellationToken)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[1 << 16];
@@ -230,9 +230,10 @@ public sealed class ZipEntryDownloader : IZipEntryDownloader, IDisposable
                     await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                 }
             }
-            catch (InvalidDataException)
+            catch (InvalidDataException ex)
             {
-                // Not deflate data at all: a hash mismatch.
+                // Not deflate data at all: a hash mismatch (0.1.77 log sweep: with its cause on the line).
+                _logger.LogWarning("A downloaded zip entry is not deflate data ({Error}); it is treated as a hash mismatch", ex.Message);
                 bytes = -1;
             }
         }

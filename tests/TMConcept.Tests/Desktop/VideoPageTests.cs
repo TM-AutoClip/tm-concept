@@ -1259,6 +1259,20 @@ public sealed class VideoPageTests
 
         (failure.Code, failure.Message).ShouldBe(("speech", "fake voice crashed"));
         chat.Requests.ShouldBeEmpty("no silent video and no paid code call after a failed voice");
+
+        // 0.1.77 ("metin evet, medya hayır"): the error line carries the scene's narration text, never a sound.
+        var log = Path.Combine(h.Paths.LogDirectory, TMConcept.Desktop.Logging.LogFileName.For(TMConcept.Desktop.Logging.LogRules.AppKind,
+            DateOnly.FromDateTime(DateTime.Now)));
+        using (var stream = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var reader = new StreamReader(stream))
+        {
+            var line = reader.ReadToEnd().Split('\n').Single(l => l.Contains("on this narration:", StringComparison.Ordinal));
+            line.ShouldContain("[Error]");
+            line.ShouldContain("fake voice crashed");
+            line.ShouldContain("In 672 the city was under siege.");
+            line.ShouldNotContain(".wav");
+            line.ShouldNotContain("RIFF");
+        }
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Queued);
     }
 

@@ -1043,6 +1043,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         catch (MemoryShortfallCanceledException)
         {
             // Cancel in the memory question: the whole queue stops (the app stays open); the activity panel has the step already.
+            _logger.LogWarning("The queue stopped: the memory question was canceled before {Title}", row.Title);
             row.Error = _text["video.queue.stopped.memory"];
             outcome = QueueItemOutcome.Stopped;
         }
@@ -1116,7 +1117,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         try
         {
             var folder = Core.Paths.LibraryPaths.Resolve(_paths.LibraryDirectory, record.Folder);
-            var text = await Task.Run(async () => AssetLedger.AttributionText(await AssetLedger.ReadAsync(folder, CancellationToken.None).ConfigureAwait(false)))
+            var text = await Task.Run(async () => AssetLedger.AttributionText(await AssetLedger.ReadAsync(folder, _logger, CancellationToken.None).ConfigureAwait(false)))
                 .ConfigureAwait(true);
             Attribution = text;
             if (text.Length > 0)

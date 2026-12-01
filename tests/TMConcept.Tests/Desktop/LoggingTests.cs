@@ -42,7 +42,7 @@ public sealed class LoggingTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(_folder, "app-2026-10-29.log"), DateTime.UtcNow);
 
         var failures = new List<string>();
-        var removed = LogRetention.Sweep(_folder, today, (name, _) => failures.Add(name));
+        var removed = new LogRetention().Sweep(_folder, today, (name, _) => failures.Add(name));
 
         removed.Order(StringComparer.Ordinal).ShouldBe(deleted.Order(StringComparer.Ordinal));
         failures.ShouldBeEmpty();

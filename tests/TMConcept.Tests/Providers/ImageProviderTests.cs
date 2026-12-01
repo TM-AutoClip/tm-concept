@@ -65,7 +65,8 @@ public sealed class ImageProviderTests
             engine.GenerateAsync(new ImageRequest("x", 512, 512, Path.Combine(paths.WorkDirectory, "x.png"), Model("fal", "fal-ai/flux-2/flash")), CancellationToken.None));
 
         error.Code.ShouldBe("busy");
-        log.All.ShouldContain("GET /s [fal-ai/flux-2/flash]: HTTP 500");
+        // 0.1.77: one line per failure, the path after the model ("on GET /s [model]").
+        log.All.ShouldContain("HTTP 500 (busy) on GET /s [fal-ai/flux-2/flash]");
         log.All.ShouldContain("fal-ai/flux-2/flash: HTTP 500 (busy)");
         log.All.ShouldNotContain(Key);
     }

@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Diagnostics;
 using TMConcept.Core.Render;
+using TMConcept.Core.Security;
 using TMConcept.Core.Speech;
 using TMConcept.Core.Subtitles;
 
@@ -46,7 +48,8 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<Subti
             var sceneStart = (long)Math.Round(scene.StartSeconds * 1000);
             var clip = clips.ElementAtOrDefault(scene.Number - 1);
             var sources = VideoAssembler.SceneSources(scene, clip);
-            var heard = await HeardAsync(clip, scene.Number, language, hears, cancellationToken).ConfigureAwait(false);
+            var heard = await HeardAsync(clip, scene.Number, string.Join(" ", sources.Select(s => s.Text.Trim()).Where(t => t.Length > 0)), language, hears,
+                cancellationToken).ConfigureAwait(false);
             if (heard is null)
             {
                 estimated |= clip is not null && File.Exists(clip.File) && hears;
@@ -112,8 +115,11 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<Subti
         return text.ToString();
     }
 
-    /// <summary>The clip's words with times in the clip: given by the voice engine, else heard; null when neither (estimate).</summary>
-    private async Task<IReadOnlyList<RecognizedWord>?> HeardAsync(SpeechClip? clip, int scene, string language, bool hears,
+    /// <summary>
+    /// The clip's words with times in the clip: given by the voice engine, else heard; null when neither (estimate). <paramref name="narration"/>:
+    /// the scene's text, for the warning line when whisper.cpp fails.
+    /// </summary>
+    private async Task<IReadOnlyList<RecognizedWord>?> HeardAsync(SpeechClip? clip, int scene, string narration, string language, bool hears,
         CancellationToken cancellationToken)
     {
         if (clip is null)
@@ -137,7 +143,9 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<Subti
         }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException or IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(ex, "Scene {Scene}: whisper.cpp could not hear the narration; its subtitles keep estimated times", scene);
+            // 0.1.77 ("metin evet, medya hayır"): the narration it failed on, masked and cut; the sound never.
+            logger.LogWarning(ex, "Scene {Scene}: whisper.cpp could not hear the narration; its subtitles keep estimated times. Narration: {Text}", scene,
+                Redactor.Excerpt(narration, ErrorTextRules.NarrationMaxBytes, []));
             return null;
         }
     }

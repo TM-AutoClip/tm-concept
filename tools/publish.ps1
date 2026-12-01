@@ -92,11 +92,62 @@ function Publish-Program([string]$rid, [bool]$singleFile, [string]$out) {
     # -NoCompression / -ReadyToRun (measurements only) change just these two properties.
     $compress = if ($singleFile -and -not $NoCompression) { 'true' } else { 'false' }
     # Without -ReadyToRun the property is not passed at all, so the default build's command line is the one releases have always used.
+    # 0.1.77: the symbols stay embedded in every assembly (Directory.Build.props, DebugType embedded), so a release's stack trace has file:line.
     $r2r = @(if ($ReadyToRun) { '-p:PublishReadyToRun=true' })
     Invoke-Checked "publish $rid (single file: $single, compressed: $compress, ReadyToRun: $([bool]$ReadyToRun))" {
         & dotnet publish $project -c Release -r $rid --self-contained true `
             -p:PublishSingleFile=$single -p:IncludeNativeLibrariesForSelfExtract=$single -p:EnableCompressionInSingleFile=$compress `
-            @r2r -p:DebugType=none -p:DebugSymbols=false -p:SourceRevisionId=$commit -m:1 -nodeReuse:false -o $out
+            @r2r -p:SourceRevisionId=$commit -m:1 -nodeReuse:false -o $out
+    }
+}
+
+function Test-CarriesRoot([byte[]]$bytes) {
+    # The repository folder as UTF-8 or UTF-16 text, with either separator, any letter case (Latin-1 keeps every byte as one character).
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    $text = $latin1.GetString($bytes)
+    $plain = $root.TrimEnd('\', '/')
+    foreach ($path in @($plain, $plain.Replace('\', '/')) | Select-Object -Unique) {
+        foreach ($encoding in @([Text.Encoding]::UTF8, [Text.Encoding]::Unicode)) {
+            if ($text.IndexOf($latin1.GetString($encoding.GetBytes($path)), [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+        }
+    }
+    return $false
+}
+
+function Assert-NoBuildPath([string]$out) {
+    # 0.1.77 (review): the symbols are embedded (Directory.Build.props), so a shipped file must not carry the folder this repository was
+    # built in (the build machine's user and folder names would reach every user's stack traces, logs and problem reports). The map to
+    # "/_/" is PathMap in Directory.Build.props; this checks every published file and the decompressed embedded symbols of our assemblies
+    # (inside a compressed single file they are not readable, so the folder build of the same code is what proves it).
+    foreach ($file in Get-ChildItem -File -Recurse $out) {
+        $bytes = [IO.File]::ReadAllBytes($file.FullName)
+        if (Test-CarriesRoot $bytes) { throw "$($file.FullName) carries the repository folder ($root); check PathMap in Directory.Build.props." }
+        if ($file.Name -notlike 'TMConcept*.dll') { continue }
+        $pe = New-Object Reflection.PortableExecutable.PEReader -ArgumentList (, [IO.MemoryStream]::new($bytes))
+        try {
+            $entries = @($pe.ReadDebugDirectory() | Where-Object { $_.Type -eq [Reflection.PortableExecutable.DebugDirectoryEntryType]::EmbeddedPortablePdb })
+            if ($entries.Count -ne 1) { throw "$($file.FullName) has no embedded symbols (Directory.Build.props: DebugType embedded)." }
+            # A source file's name is stored in parts (one blob per folder), so the whole path is never one run of bytes: read the names.
+            $provider = $pe.ReadEmbeddedPortablePdbDebugDirectoryData($entries[0])
+            try {
+                $reader = $provider.GetMetadataReader()
+                foreach ($handle in $reader.Documents) {
+                    $name = $reader.GetString($reader.GetDocument($handle).Name)
+                    if (-not $name.StartsWith('/_/')) { throw "$($file.FullName) names a source outside /_/: $name (PathMap in Directory.Build.props, CompileAvaloniaXaml in Directory.Build.targets)." }
+                }
+            } finally {
+                $provider.Dispose()
+            }
+        } finally {
+            $pe.Dispose()
+        }
+        $entry = $entries[0]
+        if ([Text.Encoding]::ASCII.GetString($bytes, $entry.DataPointer, 4) -ne 'MPDB') { throw "$($file.FullName): unexpected embedded symbols." }
+        $compressed = [IO.MemoryStream]::new($bytes, $entry.DataPointer + 8, $entry.DataSize - 8)
+        $deflate = [IO.Compression.DeflateStream]::new($compressed, [IO.Compression.CompressionMode]::Decompress)
+        $pdb = [IO.MemoryStream]::new()
+        try { $deflate.CopyTo($pdb) } finally { $deflate.Dispose() }
+        if (Test-CarriesRoot $pdb.ToArray()) { throw "The symbols of $($file.FullName) carry the repository folder ($root); check PathMap in Directory.Build.props." }
     }
 }
 
@@ -224,12 +275,14 @@ foreach ($rid in $Rids) {
     $out = Join-Path $publishFolder $rid
     Publish-Program $rid $true $out
     if ($rid.StartsWith('win')) { Assert-ProductVersion (Join-Path $out 'TMConcept.exe') }
+    Assert-NoBuildPath $out
     Invoke-Checked "packing $rid" { & python (Join-Path $PSScriptRoot 'package.py') $out $rid $version $releaseFolder }
 
     $windows = $rid.StartsWith('win')
     if (($windows -and -not $NoInstaller) -or (-not $windows -and -not $NoAppImage)) {
         $folder = Join-Path $publishFolder "$rid-installed"
         Publish-Program $rid $false $folder
+        Assert-NoBuildPath $folder
         if ($windows) {
             Assert-ProductVersion (Join-Path $folder 'TMConcept.exe')
             Pack-Installed $rid $folder @()

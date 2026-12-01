@@ -50,6 +50,37 @@ public static partial class Redactor
         return Redact(result);
     }
 
+    /// <summary>
+    /// The text masked (<see cref="Redact(string?, IEnumerable{string})"/>) and cut to <paramref name="maxBytes"/> UTF-8 bytes
+    /// (<see cref="Cut"/>): a request body or a narration text on an error line (0.1.77).
+    /// </summary>
+    public static string Excerpt(string? text, int maxBytes, IEnumerable<string> secrets) => Cut(Redact(text, secrets), maxBytes);
+
+    /// <summary>
+    /// The text cut to at most <paramref name="maxBytes"/> UTF-8 bytes, never inside a character, with "… (cut, N bytes in all)" after a cut
+    /// (the note is not counted).
+    /// </summary>
+    public static string Cut(string? text, int maxBytes)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
+        var value = text ?? string.Empty;
+        var bytes = System.Text.Encoding.UTF8.GetBytes(value);
+        if (bytes.Length <= maxBytes)
+        {
+            return value;
+        }
+
+        // The first byte left out may be the middle of a character: the cut moves back to that character's start.
+        var cut = maxBytes;
+        while (cut > 0 && (bytes[cut] & 0xC0) == 0x80)
+        {
+            cut--;
+        }
+
+        return System.Text.Encoding.UTF8.GetString(bytes, 0, cut) + "… (cut, " + bytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " bytes in all)";
+    }
+
     /// <summary>Masks a key for display: only the first four and the last four characters (<c>sk-a…wxyz</c>).</summary>
     public static string Mask(string? key)
     {
@@ -73,9 +104,10 @@ public static partial class Redactor
     [GeneratedRegex(@"\b((?:[A-Za-z0-9]+_)*(?:api_?key|key|token|password|secret|verifier)\s*)=[^&\s""']+", RegexOptions.IgnoreCase)]
     private static partial Regex QueryValue();
 
-    // The OAuth authorization code of a redirect (…/callback?code=…&state=…). Only as a query or form value (after ? or &): a log line's own
-    // "code=429" is a status, not a secret.
-    [GeneratedRegex(@"([?&]code)=[^&\s""'#]+", RegexOptions.IgnoreCase)]
+    // The OAuth authorization code of a redirect (…/callback?code=…&state=…). Only as a query or form value (after ? or &, or at the very
+    // start of the text: a form body "code=…&code_verifier=…", 0.1.77): a log line's own "code=429" is a status, not a secret, and a log line
+    // never starts with it (it starts with its time).
+    [GeneratedRegex(@"((?:^|[?&])code)=[^&\s""'#]+", RegexOptions.IgnoreCase)]
     private static partial Regex QueryCode();
 
     [GeneratedRegex(@"\b(Bearer|Key|Basic)\s+[A-Za-z0-9._~+/=:-]{8,}", RegexOptions.IgnoreCase)]

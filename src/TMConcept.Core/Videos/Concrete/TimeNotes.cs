@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
+using Microsoft.Extensions.Logging;
 using TMConcept.Core.Render;
 
 namespace TMConcept.Core.Videos;
@@ -69,9 +70,10 @@ public static class TimeNotes
     }
 
     /// <summary>The notes of a version; empty when it has none or the file cannot be read.</summary>
-    public static async Task<IReadOnlyList<TimeNote>> ReadAsync(string versionFolder, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<TimeNote>> ReadAsync(string versionFolder, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
+        ArgumentNullException.ThrowIfNull(logger);
         var file = Path.Combine(versionFolder, VideoFolders.NotesFile);
         if (!File.Exists(file))
         {
@@ -84,6 +86,8 @@ public static class TimeNotes
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. The version shows no notes; the line says why.
+            logger.LogWarning(ex, "The time notes of a version could not be read ({File}); none are shown", VideoFolders.NotesFile);
             return [];
         }
     }

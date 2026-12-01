@@ -439,7 +439,7 @@ public sealed partial class ProducedViewModel(AppSession session, IVideoStore vi
             }
 
             // F11 + F14 (0.1.50): the quality mode's report of this version, read off the window's thread.
-            if (await Task.Run(() => VideoAssembler.ReadQualityAsync(row.Folder, CancellationToken.None)).ConfigureAwait(true) is { } quality)
+            if (await Task.Run(() => VideoAssembler.ReadQualityAsync(row.Folder, logger, CancellationToken.None)).ConfigureAwait(true) is { } quality)
             {
                 details.Append(QualityText(quality));
             }

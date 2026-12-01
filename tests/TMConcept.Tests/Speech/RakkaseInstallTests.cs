@@ -286,7 +286,7 @@ public sealed class RakkaseInstallTests : IDisposable
 
     private (IComponent Environment, IComponent Weights) Components(FakeRunner runner, FakeDownloader downloader)
     {
-        var source = new MusicComponentSource(Installer(runner, downloader), _layout);
+        var source = new MusicComponentSource(Installer(runner, downloader), _layout, Microsoft.Extensions.Logging.Abstractions.NullLogger<MusicWeightsComponent>.Instance);
         return (source.Components.Single(c => c.Code == ComponentCodes.MusicEnvironment), source.Components.Single(c => c.Code == ComponentCodes.MusicModel));
     }
 

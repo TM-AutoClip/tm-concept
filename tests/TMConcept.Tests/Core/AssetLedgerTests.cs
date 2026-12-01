@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Videos;
 
@@ -42,7 +43,7 @@ public sealed class AssetLedgerTests : IDisposable
         var json = await File.ReadAllTextAsync(file, CancellationToken.None);
         json.ShouldContain("\"license\": \"CC BY 4.0\"", customMessage: "readable, camelCase, indented");
         json.ShouldContain("Gymnopédie", customMessage: "not escaped");
-        var read = await AssetLedger.ReadAsync(_folder, CancellationToken.None);
+        var read = await AssetLedger.ReadAsync(_folder, NullLogger.Instance, CancellationToken.None);
         read.Count.ShouldBe(1);
         read[0].Name.ShouldBe("Gymnopédie");
         read[0].Kind.ShouldBe(AssetKinds.Music);
@@ -54,14 +55,14 @@ public sealed class AssetLedgerTests : IDisposable
     {
         await AssetLedger.WriteAsync(_folder, [], CancellationToken.None);
         (await File.ReadAllTextAsync(Path.Combine(_folder, VideoFolders.AssetsFile), CancellationToken.None)).Trim().ShouldBe("[]");
-        (await AssetLedger.ReadAsync(_folder, CancellationToken.None)).ShouldBeEmpty();
+        (await AssetLedger.ReadAsync(_folder, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty();
 
         var old = Path.Combine(_folder, "old");
         Directory.CreateDirectory(old);
-        (await AssetLedger.ReadAsync(old, CancellationToken.None)).ShouldBeEmpty("made before 0.1.44");
+        (await AssetLedger.ReadAsync(old, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty("made before 0.1.44");
 
         await File.WriteAllTextAsync(Path.Combine(old, VideoFolders.AssetsFile), "{ not json", CancellationToken.None);
-        (await AssetLedger.ReadAsync(old, CancellationToken.None)).ShouldBeEmpty("a damaged record shows no note");
+        (await AssetLedger.ReadAsync(old, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty("a damaged record shows no note");
     }
 
     [Theory]

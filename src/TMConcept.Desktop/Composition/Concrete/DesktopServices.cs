@@ -57,6 +57,11 @@ public static class DesktopServices
         services.AddSingleton(TimeProvider.System);
         // The app's step timer: the start steps before the services are measured on the same one (Program).
         services.AddSingleton<Core.Diagnostics.IStepTimer>(Core.Diagnostics.StepTimer.Process);
+        // 0.1.77: the log folder's retention (7 days, 12 MB all together; the report reads it too), the unreadable model answers kept masked
+        // (G8) and the one JSON answer retry that keeps them.
+        services.AddSingleton<ILogRetention>(new LogRetention());
+        services.AddSingleton<Core.Diagnostics.IFailedAnswerLog, Diagnostics.FileFailedAnswerLog>();
+        services.AddSingleton<Core.Chat.IJsonAnswerRetry, Core.Chat.JsonAnswerRetry>();
         services.AddSingleton(s => new CrashLog(s.GetRequiredService<ILoggerFactory>().CreateLogger("TMConcept.Crash")));
         services.AddSingleton(paths);
         services.AddSingleton<IAppPaths>(paths);

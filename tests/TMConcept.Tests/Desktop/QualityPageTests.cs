@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Chat;
 using TMConcept.Core.Concepts;
@@ -131,7 +132,7 @@ public sealed class QualityPageTests
         video.Warnings.Split(',').ShouldContain(VideoWarnings.QualityBlocker);
         video.Warnings.Split(',').ShouldContain(VideoWarnings.QualityFails);
         var folder = Path.Combine(h.Get<IAppPaths>().LibraryDirectory, video.Folder);
-        var report = (await VideoAssembler.ReadQualityAsync(folder, CancellationToken.None)).ShouldNotBeNull();
+        var report = (await VideoAssembler.ReadQualityAsync(folder, NullLogger.Instance, CancellationToken.None)).ShouldNotBeNull();
         report.Mode.ShouldBe(QualityMode.Standard);
         report.Frames.ShouldHaveSingleItem().Findings.ShouldHaveSingleItem().Scene.ShouldBe(2);
         report.Critic.ShouldHaveSingleItem().Fails.ShouldBeTrue();

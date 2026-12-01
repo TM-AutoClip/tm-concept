@@ -22,7 +22,8 @@ namespace TMConcept.Core.Documents;
 /// passage of the chosen pages instead of the passages that fit the call. 0.1.72: the profile's content kind adds its topic lines.
 /// </summary>
 public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemorySource memory, ITopicHistorySource topicHistory,
-    IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, ILogger<DocumentTopicFinder> logger)
+    IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry,
+    ILogger<DocumentTopicFinder> logger)
 {
     /// <summary>The asked number of topics kept within <see cref="DocumentLimits.TopicCountMin"/>–<see cref="DocumentLimits.TopicCountMax"/>.</summary>
     public static int Clamp(int count) => Math.Clamp(count, DocumentLimits.TopicCountMin, DocumentLimits.TopicCountMax);
@@ -77,7 +78,7 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
         try
         {
             var client = chats.Create(model.Model, model.Key.Secret);
-            var topics = await JsonAnswerRetry.RunAsync<IReadOnlyList<DocumentTopic>>($"Document topics {run.Id}", async (_, token) =>
+            var topics = await retry.RunAsync<IReadOnlyList<DocumentTopic>>($"Document topics {run.Id}", async (_, token) =>
             {
                 string text;
                 try
@@ -99,7 +100,7 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
                     text = ex.PartialText;
                 }
 
-                return DocumentTopicParser.Parse(text, grounding, count);
+                return new JsonAttempt<IReadOnlyList<DocumentTopic>>(DocumentTopicParser.Parse(text, grounding, count), text);
             }, logger, cancellationToken).ConfigureAwait(false);
             var earlier = (await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false)).Blocked;
             var fresh = topics.Where(t => !earlier.Contains(TurkishFold.Fold(t.Text))).ToList();

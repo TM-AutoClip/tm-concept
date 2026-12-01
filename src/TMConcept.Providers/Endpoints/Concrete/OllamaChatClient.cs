@@ -109,7 +109,7 @@ public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? save
         Answer answer;
         try
         {
-            answer = await AnswerAsync(body, request.Stream, progress, cancellationToken).ConfigureAwait(false);
+            answer = await AnswerAsync(body, request.Stream, ProviderHttp.Named(ServerName).WithImages(request.Images), progress, cancellationToken).ConfigureAwait(false);
         }
         catch (ProviderException ex) when (ex.Status == 400 && Optional.Any(body.ContainsKey))
         {
@@ -120,7 +120,7 @@ public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? save
                 body.Remove(field);
             }
 
-            answer = await AnswerAsync(body, request.Stream, progress, cancellationToken).ConfigureAwait(false);
+            answer = await AnswerAsync(body, request.Stream, ProviderHttp.Named(ServerName).WithImages(request.Images), progress, cancellationToken).ConfigureAwait(false);
         }
 
         var usage = new ChatUsage(answer.Prompt, 0, 0, answer.Output);
@@ -185,7 +185,8 @@ public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? save
         }
     }
 
-    private async Task<Answer> AnswerAsync(JsonObject body, bool stream, ChatProgressReporter progress, CancellationToken cancellationToken)
+    private async Task<Answer> AnswerAsync(JsonObject body, bool stream, ProviderCall call, ChatProgressReporter progress,
+        CancellationToken cancellationToken)
     {
         var json = body.ToJsonString();
         var address = new Uri(_root, "api/chat");
@@ -199,14 +200,14 @@ public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? save
         progress.Sent();
         if (!stream)
         {
-            var reply = await http.Http.SendAsync(Create, ServerName, token, cancellationToken).ConfigureAwait(false);
+            var reply = await http.Http.SendAsync(Create, call, token, cancellationToken).ConfigureAwait(false);
             var answer = new Answer();
             answer.Add(reply.Text);
             return answer;
         }
 
         var streamed = new Answer();
-        await http.Http.StreamAsync(Create, ServerName, token, line =>
+        await http.Http.StreamAsync(Create, call, token, line =>
         {
             streamed.Add(line);
             progress.Line(() => ThinkBlocks.Strip(streamed.Text));

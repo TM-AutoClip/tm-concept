@@ -95,7 +95,7 @@ public sealed class AnthropicChatClient(AnthropicProvider provider, ProviderHttp
                 };
                 provider.Authorize(message, apiKey);
                 return message;
-            }, provider.Call(Model.Id), apiKey, line =>
+            }, provider.Call(Model.Id).WithImages(request.Images), apiKey, line =>
             {
                 reader.Add(line);
                 progress.Line(reader.TextLength, () => reader.Text);

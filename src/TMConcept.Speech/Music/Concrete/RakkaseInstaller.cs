@@ -39,6 +39,8 @@ public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller pytho
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // 0.1.77 log sweep: no silent catch. Not ready: it is offered for install again.
+                logger.LogWarning(ex, "The music environment's marker could not be read; it counts as not installed");
                 return false;
             }
         }
@@ -56,6 +58,8 @@ public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller pytho
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
+                // 0.1.77 log sweep: no silent catch. Not ready: they are offered for download again.
+                logger.LogWarning(ex, "The music weights' marker or list could not be read; they count as not installed");
                 return false;
             }
         }

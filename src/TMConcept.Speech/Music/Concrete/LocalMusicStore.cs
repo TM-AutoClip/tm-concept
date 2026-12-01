@@ -38,6 +38,8 @@ public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. Not ready: it is offered for install again.
+            logger.LogWarning(ex, "The local music model's marker could not be read; it counts as not installed");
             return false;
         }
     }
@@ -59,6 +61,8 @@ public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. Not ready: it is offered for install again.
+            logger.LogWarning(ex, "The local music source's marker could not be read; it counts as not installed");
             return false;
         }
     }

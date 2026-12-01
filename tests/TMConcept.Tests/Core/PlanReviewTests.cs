@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Concepts;
 using TMConcept.Core.Costs;
@@ -172,10 +173,10 @@ public sealed class PlanReviewTests
         var notes = new[] { new TimeNote { AtMs = 4200, Scene = 2, Text = "Şehir daha büyük" }, new TimeNote { AtMs = 100, Scene = 1, Text = "a" } };
         await TimeNotes.WriteAsync(folder, notes, CancellationToken.None);
         File.ReadAllText(Path.Combine(folder, VideoFolders.NotesFile)).ShouldContain("Şehir daha büyük");
-        (await TimeNotes.ReadAsync(folder, CancellationToken.None)).Select(n => n.AtMs).ShouldBe([100L, 4200L]);
+        (await TimeNotes.ReadAsync(folder, NullLogger.Instance, CancellationToken.None)).Select(n => n.AtMs).ShouldBe([100L, 4200L]);
         await TimeNotes.WriteAsync(folder, [], CancellationToken.None);
         File.Exists(Path.Combine(folder, VideoFolders.NotesFile)).ShouldBeFalse();
-        (await TimeNotes.ReadAsync(folder, CancellationToken.None)).ShouldBeEmpty();
+        (await TimeNotes.ReadAsync(folder, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]

@@ -23,7 +23,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IAppPaths paths, IGpuCoordinator gpu,
     QualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, IImagePromptContext imageContext,
-    ILogger<SceneImageMaker> logger) : ISceneImageMaker
+    IJsonAnswerRetry retry, ILogger<SceneImageMaker> logger) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -355,10 +355,10 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             }
         }
 
-        var first = await JsonAnswerRetry.RunAsync("Scene image prompts", async (_, token) =>
+        var first = await retry.RunAsync("Scene image prompts", async (_, token) =>
         {
             var text = await AskAsync(ImagePromptBuilder.User(job.Profile.Name, visuals, drawStyle, character, frame, extras), token).ConfigureAwait(false);
-            return ImagePromptBuilder.Read(text).Count > 0 ? new[] { text } : null;
+            return new JsonAttempt<string[]>(ImagePromptBuilder.Read(text).Count > 0 ? [text] : null, text);
         }, logger, cancellationToken).ConfigureAwait(false);
         var items = ImagePromptBuilder.Read(first[0]);
         var style = choose ? StyleWords(first[0]) : string.Empty;

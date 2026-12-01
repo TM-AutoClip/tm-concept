@@ -5,7 +5,7 @@ namespace TMConcept.Desktop.Logging;
 
 /// <summary>
 /// Daily log files in the data folder's <c>logs</c> folder, one per process kind (<see cref="DailyLogFile"/>): Information and above (no
-/// Debug), kept 7 days. Every entry goes through <see cref="LogScrubber"/> before it is written: secrets never reach the file even when a
+/// Debug), kept 7 days and at most <see cref="LogRules.MaxTotalBytes"/> all together. Every entry goes through <see cref="LogScrubber"/> before it is written: secrets never reach the file even when a
 /// provider or a tool echoes them, the user's home folder is written as <c>~</c> and e-mail addresses are masked.
 /// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider
@@ -20,12 +20,12 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     /// <summary>Writes the file of <paramref name="kind"/> (<see cref="LogRules.Kinds"/>) in <paramref name="directory"/>.</summary>
     public FileLoggerProvider(string directory, string kind, TimeProvider clock, LogScrubber? scrubber = null, long maxBytes = LogRules.MaxFileBytes,
-        long reserveBytes = LogRules.WarningReserveBytes)
+        long reserveBytes = LogRules.WarningReserveBytes, long maxTotalBytes = LogRules.MaxTotalBytes)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
         _scrubber = scrubber ?? LogScrubber.ForCurrentUser;
-        _file = new DailyLogFile(directory, kind, clock, maxBytes, _scrubber, reserveBytes);
+        _file = new DailyLogFile(directory, kind, clock, maxBytes, _scrubber, reserveBytes, maxTotalBytes);
     }
 
     /// <summary>The file written now.</summary>

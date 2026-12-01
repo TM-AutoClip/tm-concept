@@ -22,7 +22,7 @@ namespace TMConcept.Core.Concepts;
 /// developer, 10 Nov 2026), and an edit the user cancels or throws away leaves no wish behind.
 /// </summary>
 public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, IChatClientFactory chats, ICostCalculator costs,
-    TimeProvider clock, PromptStyles.IPromptGuidance guidance, ILogger<ConceptEditor> logger)
+    TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, ILogger<ConceptEditor> logger)
 {
     /// <summary>The estimate of one edit of <paramref name="concept"/> (its content read) with <paramref name="model"/> at <paramref name="effort"/>.</summary>
     public Task<CostEstimate> EstimateAsync(Profile profile, Concept concept, string instruction, CatalogModel model, string effort,
@@ -70,7 +70,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
         ConceptParseResult parsed;
         try
         {
-            parsed = await JsonAnswerRetry.RunAsync($"AI edit of concept #{concept.Number}", async (_, token) =>
+            parsed = await retry.RunAsync($"AI edit of concept #{concept.Number}", async (_, token) =>
             {
                 var answer = await client.SendAsync(new ChatRequest(prompt.System, prompt.User, Schema: prompt.Schema,
                     MaxOutputTokens: maxTokens, Effort: model.Effort, Stream: true, Progress: progress), token).ConfigureAwait(false);
@@ -90,7 +90,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
                     throw new ProviderException("The edited concept was cut off.") { Code = "incomplete" };
                 }
 
-                return read.Concepts.Count > 0 ? read : null;
+                return new JsonAttempt<ConceptParseResult>(read.Concepts.Count > 0 ? read : null, answer.Text);
             }, logger, cancellationToken).ConfigureAwait(false);
         }
         catch (ProviderException ex)

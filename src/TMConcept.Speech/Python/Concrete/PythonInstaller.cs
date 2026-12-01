@@ -56,8 +56,10 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
             {
                 return File.Exists(layout.PythonMarker) && File.ReadAllText(layout.PythonMarker).Trim() is { Length: > 0 } path && File.Exists(path) ? path : null;
             }
-            catch (IOException)
+            catch (IOException ex)
             {
+                // 0.1.77 log sweep: no silent catch. Not installed: it is offered for install again.
+                logger.LogWarning(ex, "The Python marker could not be read; Python counts as not installed");
                 return null;
             }
         }
@@ -92,6 +94,8 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. Not ready: the environment is offered for install again.
+            logger.LogWarning(ex, "A Python environment's marker could not be read; it counts as not installed");
             return false;
         }
     }

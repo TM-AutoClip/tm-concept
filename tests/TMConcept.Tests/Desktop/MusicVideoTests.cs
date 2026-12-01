@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Chat;
 using TMConcept.Core.Concepts;
@@ -104,7 +105,7 @@ public sealed class MusicVideoTests
         // The version keeps the track and its asset record with the attribution the user wrote.
         var folder = Folder(h, video);
         File.Exists(Path.Combine(folder, VideoFolders.Music, "My Song.mp3")).ShouldBeTrue();
-        var assets = await AssetLedger.ReadAsync(folder, CancellationToken.None);
+        var assets = await AssetLedger.ReadAsync(folder, NullLogger.Instance, CancellationToken.None);
         var entry = assets.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(AssetKinds.Music);
         entry.Name.ShouldBe("My Song");
@@ -124,7 +125,7 @@ public sealed class MusicVideoTests
 
         var (profile, first) = await MakeAsync(h, style);
         media.Requests.Single().Music.ShouldNotBeNull().Loop.ShouldBeTrue("a half-second track plays again until the video ends");
-        AssetLedger.AttributionText(await AssetLedger.ReadAsync(Folder(h, first), CancellationToken.None)).ShouldBeEmpty("no attribution written");
+        AssetLedger.AttributionText(await AssetLedger.ReadAsync(Folder(h, first), NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty("no attribution written");
 
         // The original is gone: a new voice still has the music kept with the video.
         File.Delete(style.Music.File);
@@ -137,7 +138,7 @@ public sealed class MusicVideoTests
         media.Overlays.Count.ShouldBe(2);
         media.Requests[1].Music.ShouldNotBeNull();
         File.Exists(Path.Combine(Folder(h, second), VideoFolders.Music, "My Song.mp3")).ShouldBeTrue();
-        (await AssetLedger.ReadAsync(Folder(h, second), CancellationToken.None)).ShouldHaveSingleItem();
+        (await AssetLedger.ReadAsync(Folder(h, second), NullLogger.Instance, CancellationToken.None)).ShouldHaveSingleItem();
     }
 
     [AvaloniaFact]
@@ -179,7 +180,7 @@ public sealed class MusicVideoTests
         media.MusicRead.ShouldBeEmpty();
         var folder = Folder(h, video);
         Directory.Exists(Path.Combine(folder, VideoFolders.Music)).ShouldBeFalse();
-        (await AssetLedger.ReadAsync(folder, CancellationToken.None)).ShouldBeEmpty();
+        (await AssetLedger.ReadAsync(folder, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty();
         File.Exists(Path.Combine(folder, VideoFolders.AssetsFile)).ShouldBeTrue();
     }
 }

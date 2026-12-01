@@ -314,6 +314,8 @@ public sealed class ToolDownloader : IArchiveDownloader, IDisposable
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. The download goes on; a full disk then fails it with its own error.
+            _logger.LogWarning(ex, "The free space for a download could not be read; it is not checked before the download");
             return;
         }
 

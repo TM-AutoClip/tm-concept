@@ -1,0 +1,56 @@
+<Project>
+  <!--
+    0.1.77 (review): Avalonia's XAML compiler names every .axaml file in the assembly's symbols (sequence points) and, in Debug, in its source
+    info by joining the task's ProjectDirectory with the file's path in the project. Avalonia passes $(MSBuildProjectDirectory), the absolute
+    folder this repository was cloned into, and the compiler's PathMap (Directory.Build.props) does not reach it, so a released program
+    carried the build machine's user and folder names in a stack trace through XAML code.
+    This target replaces Avalonia's CompileAvaloniaXaml (Avalonia.Build.Tasks, buildTransitive/AvaloniaBuildTasks.targets of the version in
+    Directory.Packages.props; imported before this file, so the later definition wins) and differs from it ONLY in ProjectDirectory: the
+    project's folder under the same "/_/" root the C# compiler uses. The XAML itself is read from the assembly's resources, not from that
+    folder. If an Avalonia update renames or changes the target, tests/TMConcept.Tests/Architecture/SourcePathMapTests.cs fails (the .axaml
+    files would carry the absolute folder again) and tools/publish.ps1 refuses to publish; copy the new target and change the same line.
+  -->
+  <Target
+    Name="CompileAvaloniaXaml"
+    DependsOnTargets="$(CompileAvaloniaXamlDependsOn)"
+    Condition="'@(AvaloniaResource)@(AvaloniaXaml)' != '' AND $(DesignTimeBuild) != true AND $(EnableAvaloniaXamlCompilation) != false">
+
+    <PropertyGroup>
+      <AvaloniaXamlIlVerifyIl Condition="'$(AvaloniaXamlIlVerifyIl)' == ''">false</AvaloniaXamlIlVerifyIl>
+      <AvaloniaXamlIlDebuggerLaunch Condition="'$(AvaloniaXamlIlDebuggerLaunch)' == ''">false</AvaloniaXamlIlDebuggerLaunch>
+      <AvaloniaXamlVerboseExceptions Condition="'$(AvaloniaXamlVerboseExceptions)' == ''">false</AvaloniaXamlVerboseExceptions>
+      <AvaloniaXamlCreateSourceInfo Condition="'$(AvaloniaXamlCreateSourceInfo)' == '' AND '$(Configuration)' == 'Debug'">true</AvaloniaXamlCreateSourceInfo>
+      <AvaloniaXamlCreateSourceInfo Condition="'$(AvaloniaXamlCreateSourceInfo)' == '' AND '$(Configuration)' != 'Debug'">false</AvaloniaXamlCreateSourceInfo>
+      <_TmcXamlProjectDirectory>/_/$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)'))</_TmcXamlProjectDirectory>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <IntermediateAssembly Update="*" AvaloniaCompileOutput="%(FullPath)"/>
+      <_DebugSymbolsIntermediatePath Update="*" AvaloniaCompileOutput="%(FullPath)"/>
+      <IntermediateRefAssembly Update="*" AvaloniaCompileOutput="%(FullPath)"/>
+    </ItemGroup>
+
+    <!-- $(IntermediateOutputPath)/Avalonia/references is read by AvaloniaVS for the library references. -->
+    <WriteLinesToFile
+      File="$(IntermediateOutputPath)/Avalonia/references"
+      Lines="@(ReferencePathWithRefAssemblies)"
+      Overwrite="true" />
+
+    <CompileAvaloniaXamlTask
+      AssemblyFile="@(IntermediateAssembly)"
+      References="@(ReferencePathWithRefAssemblies)"
+      RefAssemblyFile="@(IntermediateRefAssembly)"
+      ProjectDirectory="$(_TmcXamlProjectDirectory)"
+      VerifyIl="$(AvaloniaXamlIlVerifyIl)"
+      ReportImportance="$(AvaloniaXamlReportImportance)"
+      AssemblyOriginatorKeyFile="$(AssemblyOriginatorKeyFile)"
+      SignAssembly="$(SignAssembly)"
+      DelaySign="$(DelaySign)"
+      SkipXamlCompilation="$(_AvaloniaSkipXamlCompilation)"
+      DebuggerLaunch="$(AvaloniaXamlIlDebuggerLaunch)"
+      CreateSourceInfo="$(AvaloniaXamlCreateSourceInfo)"
+      DefaultCompileBindings="$(AvaloniaUseCompiledBindingsByDefault)"
+      VerboseExceptions="$(AvaloniaXamlVerboseExceptions)"
+      AnalyzerConfigFiles="@(EditorConfigFiles)"/>
+  </Target>
+</Project>

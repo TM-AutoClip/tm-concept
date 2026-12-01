@@ -52,7 +52,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
 
         if ((keptVersion is null ? null : VideoAssembler.KeptMusic(keptVersion)) is { } kept)
         {
-            var keptEntry = (await AssetLedger.ReadAsync(keptVersion!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
+            var keptEntry = (await AssetLedger.ReadAsync(keptVersion!, logger, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
             return await copier.CopyAsync(kept, keptEntry ?? MusicAssetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
         }
 
@@ -208,7 +208,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     }
 
     /// <summary>Moves the scene changes inside the music onto its beats; returns how many moved.</summary>
-    private static int Align(RenderInput input, IReadOnlyList<SpeechClip?> clips, MusicWindow window, BeatGrid grid, double startSeconds, ITempoProfile tempo)
+    private int Align(RenderInput input, IReadOnlyList<SpeechClip?> clips, MusicWindow window, BeatGrid grid, double startSeconds, ITempoProfile tempo)
     {
         var frames = input.Scenes.Select(s => s.FrameCount).ToList();
         var slack = input.Scenes.Select((s, i) => Slack(s, i < clips.Count ? clips[i] : null, input.Fps)).ToList();
@@ -224,7 +224,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     }
 
     /// <summary>The frames a scene may lose: its clip's silence after the last word, less what stays (none for a silent scene).</summary>
-    private static int Slack(RenderScene scene, SpeechClip? clip, int fps)
+    private int Slack(RenderScene scene, SpeechClip? clip, int fps)
     {
         if (clip is null)
         {
@@ -238,6 +238,9 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
         {
+            // 0.1.77 log sweep: no silent catch. The scene keeps its whole clip (no frames taken from its silence).
+            logger.LogWarning(ex, "Scene {Scene}: its narration clip could not be read for the silence after the last word; nothing is taken from it",
+                scene.Number);
             spokenEnd = clip.DurationMs;
         }
 

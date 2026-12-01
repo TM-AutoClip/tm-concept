@@ -273,7 +273,8 @@ public sealed partial class LongVideoTests
     private static ChatResponse Answer(string text) => new(text, new ChatUsage(100, 0, 0, 100), null, "end_turn", "r");
 
     private static ScenePlanner Planner(FakeChat chat) =>
-        new(chat, new CostCalculator(), Styled.PlanPrompt, Styled.PlanReader, Styled.Transitions, NullLogger<ScenePlanner>.Instance);
+        new(chat, new CostCalculator(), Styled.PlanPrompt, Styled.PlanReader, Styled.Transitions, Styled.JsonRetry,
+            NullLogger<ScenePlanner>.Instance);
 
     private static VideoStepProgress Steps() => new([(VideoStepKind.Code, 1)], null);
 

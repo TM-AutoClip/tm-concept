@@ -38,8 +38,9 @@ for rid in "$@"; do
   out="$publish_dir/$rid"
   # Compressed inside the single file on every system (0.1.3, measured: since the trimmed build the compressed and the uncompressed file
   # use the same memory within 2-5 MB, and the compressed one is half the size on disk). Without --ready-to-run its property is not passed.
+  # 0.1.77: the symbols stay embedded in every assembly (Directory.Build.props, DebugType embedded), so a release's stack trace has file:line.
   dotnet publish "$root/src/TMConcept.Desktop/TMConcept.Desktop.csproj" -c Release -r "$rid" --self-contained true \
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile="$compress" -p:DebugType=none -p:DebugSymbols=false \
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile="$compress" \
     -p:SourceRevisionId="$commit" ${ready_to_run:+"$ready_to_run"} -m:1 -nodeReuse:false -o "$out"
   python3 "$root/tools/package.py" "$out" "$rid" "$version" "$release_dir"
 done

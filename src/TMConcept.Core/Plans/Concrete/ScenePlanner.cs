@@ -20,7 +20,7 @@ namespace TMConcept.Core.Plans;
 /// note costs nothing).
 /// </summary>
 public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs, IPlanPrompt prompt, IPlanReader reader,
-    Scenes.ITransitionCatalog transitions, ILogger<ScenePlanner> logger)
+    Scenes.ITransitionCatalog transitions, IJsonAnswerRetry retry, ILogger<ScenePlanner> logger)
 {
     /// <summary>Plans every scene of <paramref name="request"/>'s input (sets <see cref="Render.RenderScene.Plan"/>); returns the scenes without a plan of their own.</summary>
     public async Task<int> PlanAsync(PlanRequest request, VideoStepProgress steps, CancellationToken cancellationToken) =>
@@ -140,10 +140,10 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             logger.LogInformation("The scene plan is made again with {Count} notes of the user", notes.Count);
         }
 
-        var first = await JsonAnswerRetry.RunAsync("Scene plan", async (_, token) =>
+        var first = await retry.RunAsync("Scene plan", async (_, token) =>
         {
             var text = await AskAsync(call, user, token).ConfigureAwait(false);
-            return reader.Read(text).Count > 0 ? new[] { text } : null;
+            return new JsonAttempt<string[]>(reader.Read(text).Count > 0 ? [text] : null, text);
         }, logger, cancellationToken).ConfigureAwait(false);
         var items = reader.Read(first[0]);
         var answer = first[0];

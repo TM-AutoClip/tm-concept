@@ -12,6 +12,9 @@ namespace TMConcept.Tests;
 /// </summary>
 internal static class Styled
 {
+    /// <summary>The JSON answer retry (0.1.77) without a failed answer folder.</summary>
+    public static TMConcept.Core.Chat.IJsonAnswerRetry JsonRetry { get; } = new TMConcept.Core.Chat.JsonAnswerRetry(new DiscardedFailedAnswers());
+
     /// <summary>The narration tempos (S6), as DI makes them.</summary>
     public static TMConcept.Core.Speech.ITempoCatalog Tempos { get; } =
         new TMConcept.Core.Speech.TempoCatalog([new TMConcept.Core.Speech.TightTempo(), new TMConcept.Core.Speech.NaturalTempo(), new TMConcept.Core.Speech.RelaxedTempo()]);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using TMConcept.Core.Components;
 using TMConcept.Core.Music;
 using TMConcept.Core.Tools;
@@ -9,7 +10,7 @@ namespace TMConcept.Speech.Music;
 /// a model is never downloaded by itself): ACE-Step 1.5 (MIT) and its Qwen3-Embedding-0.6B text encoder (Apache-2.0), about 6.4 GB from
 /// Hugging Face, each file pinned by rakkase's list.
 /// </summary>
-public sealed class MusicWeightsComponent(RakkaseInstaller installer, RakkaseLayout layout) : IComponent
+public sealed class MusicWeightsComponent(RakkaseInstaller installer, RakkaseLayout layout, ILogger<MusicWeightsComponent> logger) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.MusicModel;
@@ -44,6 +45,8 @@ public sealed class MusicWeightsComponent(RakkaseInstaller installer, RakkaseLay
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
+            // 0.1.77 log sweep: no silent catch. The download size shown is the measured total of the pinned list.
+            logger.LogWarning(ex, "The music weights' list could not be read; the download size shown is the pinned total");
             bytes = MusicGenerationRules.LocalWeightBytes;
         }
 

@@ -35,7 +35,8 @@ namespace TMConcept.Core.Concepts;
 /// channel's weighted interest (<see cref="IInterestReader"/>: themes with their share; they steer about 70 % of the topics, the rest explore).
 /// </summary>
 public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
-    ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ITopicHistorySource topicHistory, IInterestReader interest, ILogger<TopicSuggester> logger)
+    ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ITopicHistorySource topicHistory, IInterestReader interest, IJsonAnswerRetry retry,
+    ILogger<TopicSuggester> logger)
 {
 
     /// <summary>
@@ -153,7 +154,7 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
             var client = chats.Create(model.Model, model.Key.Secret);
 
             // An answer without one readable topic is asked again, at most twice (JsonAnswerRetry); every attempt is paid and counted here.
-            parsed = await JsonAnswerRetry.RunAsync<IReadOnlyList<string>>("Topic suggestions", async (_, token) =>
+            parsed = await retry.RunAsync<IReadOnlyList<string>>("Topic suggestions", async (_, token) =>
             {
                 string answerText;
                 var answerCut = false;
@@ -183,12 +184,12 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
                 if (topics.Count == 0 && !answerCut && !HasTopicList(answerText))
                 {
                     // Not readable: asked again. A readable answer with no topic is an answer (the page says none came).
-                    return null;
+                    return new JsonAttempt<IReadOnlyList<string>>(null, answerText);
                 }
 
                 text = answerText;
                 cut = answerCut;
-                return topics;
+                return new JsonAttempt<IReadOnlyList<string>>(topics, answerText);
             }, logger, cancellationToken).ConfigureAwait(false);
         }
         catch (ProviderException ex)

@@ -44,7 +44,7 @@ namespace TMConcept.Core.Concepts;
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, ICostCalculator costs,
     IPromptMemorySource memory, IEmbeddingStore embeddings, IEmbeddingService embedder, IEnumerable<IConceptSource> sources, TimeProvider clock,
     Scenes.ISceneFormat format, IPromptGuidance guidance, ITopicHistorySource topicHistory, IConceptTypeCatalog conceptTypes, IInterestReader interest,
-    ILogger<ConceptGenerator> logger)
+    IJsonAnswerRetry retry, ILogger<ConceptGenerator> logger)
 {
     private readonly List<ConceptEmbedding> _pendingEmbeddings = [];
     private readonly IReadOnlyList<IConceptSource> _sources = [.. sources];
@@ -284,7 +284,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
 
                 // An answer without one readable concept is asked again (the same request, at most twice; JsonAnswerRetry). Every attempt is
                 // charged to the run. A cut-off answer is not asked again: its complete concepts are kept and the run ends after this batch.
-                var parsed = await JsonAnswerRetry.RunAsync($"Concept run {run.Id}: batch {batchNumber}", async (_, token) =>
+                var parsed = await retry.RunAsync($"Concept run {run.Id}: batch {batchNumber}", async (_, token) =>
                 {
                     string answer;
                     cut = null;
@@ -328,7 +328,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         throw cut;
                     }
 
-                    return read.Concepts.Count > 0 ? read : null;
+                    return new JsonAttempt<ConceptParseResult>(read.Concepts.Count > 0 ? read : null, answer);
                 }, logger, cancellationToken).ConfigureAwait(false);
                 var checkedConcepts = await RepairScenesAsync(client, request, run, prompt, [.. parsed.Concepts.Take(sizes[index])],
                     sourceBatch.Grounding, maxTokens, label, cancellationToken).ConfigureAwait(false);

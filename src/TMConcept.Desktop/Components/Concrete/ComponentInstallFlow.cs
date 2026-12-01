@@ -177,6 +177,8 @@ public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialo
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
         {
+            // 0.1.77 log sweep: no silent catch. The install goes on without the space check.
+            logger.LogWarning(ex, "The free space of the tools drive could not be read; the install is not checked for space");
             return null;
         }
     }

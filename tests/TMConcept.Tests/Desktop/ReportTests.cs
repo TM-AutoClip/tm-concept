@@ -72,6 +72,27 @@ public sealed class ReportTests
         system.ShouldContain("Local OCR reads on: the processor", Case.Sensitive, "the DirectML runtime is not installed in a test");
     }
 
+    // 0.1.77 G8: the kept unreadable model answers go into the zip, scrubbed like the logs.
+    [Fact]
+    public async Task TheZipHoldsTheKeptUnreadableAnswersScrubbed()
+    {
+        using var h = new DesktopHarness();
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        h.Get<TMConcept.Core.Diagnostics.IFailedAnswerLog>().Keep("Scene plan (attempt 1)",
+            "Here is the plan {\"scenes\": [ cut, read from " + Path.Combine(home, "notes.txt") + " with Authorization: Bearer abcdefgh12345678");
+
+        var zip = await h.Get<ProblemReport>().CreateAsync(CancellationToken.None);
+
+        using var archive = ZipFile.OpenRead(zip);
+        var entry = archive.Entries.Where(e => e.FullName.StartsWith("logs/failed-answers/answer-", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        var text = Read(entry);
+        text.ShouldContain("Work: Scene plan (attempt 1)");
+        text.ShouldContain("Here is the plan {\"scenes\": [ cut");
+        text.ShouldNotContain(home, Case.Insensitive);
+        text.ShouldNotContain("abcdefgh12345678");
+        Read(archive.GetEntry(ReportRules.SystemFile)!).ShouldContain("Unreadable model answers: 1");
+    }
+
     [AvaloniaFact]
     public async Task ProfileNamesAndTitlesOfTheDatabaseAndLibraryFolderNamesAreMaskedInTheZip()
     {

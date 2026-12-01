@@ -99,7 +99,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
             var (source, notes) = await Task.Run(async () =>
             {
                 var loaded = remaker.Load(record);
-                return (loaded, await TimeNotes.ReadAsync(loaded.Folder, CancellationToken.None).ConfigureAwait(false));
+                return (loaded, await TimeNotes.ReadAsync(loaded.Folder, logger, CancellationToken.None).ConfigureAwait(false));
             }).ConfigureAwait(true);
             if (mine != _load)
             {
@@ -142,7 +142,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
         try
         {
             var folder = LibraryPaths.Resolve(paths.LibraryDirectory, record.Folder);
-            var notes = await Task.Run(() => TimeNotes.ReadAsync(folder, CancellationToken.None)).ConfigureAwait(true);
+            var notes = await Task.Run(() => TimeNotes.ReadAsync(folder, logger, CancellationToken.None)).ConfigureAwait(true);
             if (mine != _load)
             {
                 return;
