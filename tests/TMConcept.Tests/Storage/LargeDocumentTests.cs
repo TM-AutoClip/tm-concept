@@ -38,7 +38,7 @@ public sealed class LargeDocumentTests
     };
 
     private static DocumentLibrary Library(StorageHarness h) =>
-        new(h.Paths, new DocumentStore(h.Database), [new PdfExtractor(), new PlainTextExtractor()], [], new OffEmbedder(), TimeProvider.System,
+        new(h.Paths, new DocumentStore(h.Database), [TestPdfExtractor.TextOnly(), new PlainTextExtractor()], [], new OffEmbedder(), TimeProvider.System,
             NullLogger<DocumentLibrary>.Instance, new DocumentStore(h.Database));
 
     private static async Task<Profile> ProfileAsync(StorageHarness h)
@@ -58,7 +58,7 @@ public sealed class LargeDocumentTests
 
         var probe = await library.ProbeAsync(file, None);
         probe.Pages.ShouldBe(30);
-        var range = await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(12, 18)), null, None);
+        var range = await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(12, 18), null), null, None);
         var whole = await library.AddFileAsync(profile.Id, file, null, None);
 
         (range.Document.Title, range.Document.Pages).ShouldBe(("volume (p. 12–18)", 7));
@@ -67,7 +67,7 @@ public sealed class LargeDocumentTests
         var chunks = await new DocumentStore(h.Database).ChunksAsync(profile.Id, [range.Document.Id], None);
         chunks.ShouldAllBe(c => c.Page >= 12 && c.Page <= 18);
         var again = await Should.ThrowAsync<DocumentRejectedException>(() =>
-            library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(12, 18)), null, None));
+            library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(12, 18), null), null, None));
         again.Code.ShouldBe("duplicate");
     }
 
@@ -83,7 +83,7 @@ public sealed class LargeDocumentTests
         var key = new ApiKey { Provider = "anthropic", Label = "mine", Secret = "fake-test-key" };
 
         var recognizer = await reader.StartAsync(profile.Id, new ResolvedModel(Paid, key, string.Empty), "scan.pdf", 4, None);
-        var added = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(Recognizer: recognizer), null, None);
+        var added = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(null, recognizer), null, None);
         await reader.FinishAsync(recognizer, RunStatus.Succeeded, string.Empty);
 
         (added.PagesRecognized, added.PagesUnread, added.Document.PagesWithoutText).ShouldBe((4, 0, 0));

@@ -21,7 +21,7 @@ public sealed class MusicProgressDisplayTests
     [InlineData("en", "Stage 2/3 · block 16/40 · 40 %")]
     public void ACountedStageReadsWithItsStageCountAndPercentage(string language, string expected)
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use(language);
         var labels = new MusicProgressText(text);
 
@@ -32,7 +32,7 @@ public sealed class MusicProgressDisplayTests
     [Fact]
     public void AStageWithoutACountAndAModelThatCountsNothingReadWithoutAPercentage()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         var labels = new MusicProgressText(text);
 
@@ -52,7 +52,7 @@ public sealed class MusicProgressDisplayTests
     [AvaloniaFact]
     public void TheBarFillsForACountedStageAndMovesWithoutAShareOtherwise()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         var bar = new MusicProgressViewModel(new MusicProgressText(text));
 

@@ -33,14 +33,18 @@ namespace TMConcept.Desktop.Composition;
 /// <summary>The composition root: every service of the app. Lists (pages, settings sections, providers, engines) come from here.</summary>
 public static class DesktopServices
 {
-    private static readonly IOsModule[] OsModules = [new WindowsOsModule(), new LinuxOsModule()];
+    /// <summary>Every operating system module; the tests validate the container with each (0.1.78), not only the test machine's.</summary>
+    internal static IReadOnlyList<IOsModule> AllOs { get; } = [new WindowsOsModule(), new LinuxOsModule()];
 
     /// <summary>The operating system module of this computer.</summary>
     public static IOsModule CurrentOs { get; } =
-        OsModules.FirstOrDefault(m => m.IsCurrent) ?? throw new PlatformNotSupportedException("TM Concept runs on Windows and Linux.");
+        AllOs.FirstOrDefault(m => m.IsCurrent) ?? throw new PlatformNotSupportedException("TM Concept runs on Windows and Linux.");
 
-    /// <summary>Builds the service provider.</summary>
-    public static ServiceProvider Build(AppPaths paths, Action<IServiceCollection>? overrides = null)
+    /// <summary>Builds the service provider with this computer's services (<see cref="CurrentOs"/>).</summary>
+    public static ServiceProvider Build(AppPaths paths, Action<IServiceCollection>? overrides = null) => Build(paths, CurrentOs, overrides);
+
+    /// <summary>Builds the service provider with <paramref name="os"/>'s services (the tests validate every system's, 0.1.78).</summary>
+    internal static ServiceProvider Build(AppPaths paths, IOsModule os, Action<IServiceCollection>? overrides)
     {
         ArgumentNullException.ThrowIfNull(paths);
         var services = new ServiceCollection();
@@ -69,10 +73,10 @@ public static class DesktopServices
         services.AddSingleton<Localizer>();
         services.AddSingleton<ILocalizer>(s => s.GetRequiredService<Localizer>());
         services.AddSingleton<LanguageResources>();
-        services.AddSingleton(CurrentOs);
+        services.AddSingleton(os);
         services.AddSingleton<ITemplateSource, EmbeddedTemplateSource>();
 
-        AddStorage(services);
+        AddStorage(services, os);
         ProviderServices.Add(services);
         services.AddSingleton<Core.Processes.IProcessRunner, Engines.Processes.ProcessRunner>();
         services.AddSingleton(Engines.Tools.DownloadTransport.Network);
@@ -514,14 +518,14 @@ public static class DesktopServices
         services.AddSingleton<TMConcept.Documents.Research.ResearchBackendSet>();
     }
 
-    private static void AddStorage(IServiceCollection services)
+    private static void AddStorage(IServiceCollection services, IOsModule os)
     {
         services.AddSingleton<DatabaseKey>();
         services.AddSingleton(KdfParameters.Default);
         services.AddSingleton<UiMasterPassword>();
         services.AddSingleton<IMasterPasswordSource>(s => s.GetRequiredService<UiMasterPassword>());
         services.AddSingleton<IKeyProtector, PasswordKeyProtector>();
-        CurrentOs.Register(services);
+        os.Register(services);
         services.AddSingleton<Vault>();
         services.AddSingleton<BackupService>();
         services.AddSingleton<ConceptDatabase>();
@@ -754,10 +758,8 @@ public static class DesktopServices
         return outcome.Ready;
     }
 
-    /// <summary>
-    /// The text model of "Kanaldan esinlen": the concept step's choice of the selected profile (the model is chosen per step); null when there is
-    /// no profile, the step is off or its model is not ready (then only the numbers are drafted).
-    /// </summary>
+    /// <summary>The text model of "Kanaldan esinlen": the concept step's choice of the selected profile (the model is chosen per step); null when there is
+    /// no profile, the step is off or its model is not ready (then only the numbers are drafted).</summary>
     private static async Task<ResolvedModel?> ChannelModelAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         if (services.GetRequiredService<AppSession>().Profile is not { } profile)
@@ -783,10 +785,8 @@ public static class DesktopServices
         }
     }
 
-    /// <summary>
-    /// Registers a local music family's generator (S8): one instance, both the sound generator of its models and the family the components are
-    /// made for, so a family is offered exactly when its generator is registered.
-    /// </summary>
+    /// <summary>Registers a local music family's generator (S8): one instance, both the sound generator of its models and the family the components are
+    /// made for, so a family is offered exactly when its generator is registered.</summary>
     internal static void AddLocalMusicFamily<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TGenerator>(
         IServiceCollection services)
         where TGenerator : class, Core.Music.IAudioGenerator, Speech.Music.ILocalMusicFamilyGenerator

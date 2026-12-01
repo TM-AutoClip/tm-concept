@@ -53,12 +53,12 @@ public sealed class LargePdfTests
         using var paths = new TempPaths();
         var file = WritePdf(paths, "five.pdf", 5, _ => true);
 
-        var document = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(new DocumentPageRange(2, 4)), None);
+        var document = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(new DocumentPageRange(2, 4), null), None);
 
         document.Pages.ShouldBe(3, "the pages read");
         document.Sections.Select(s => s.Page).ShouldBe([2, 3, 4]);
         document.Sections[0].Text.ShouldContain(Line(2));
-        var outside = await Should.ThrowAsync<InvalidDataException>(() => new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(new DocumentPageRange(9, 12)), None));
+        var outside = await Should.ThrowAsync<InvalidDataException>(() => TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(new DocumentPageRange(9, 12), null), None));
         outside.Message.ShouldContain("5 pages");
     }
 
@@ -70,7 +70,7 @@ public sealed class LargePdfTests
         var file = WritePdf(paths, "volume.pdf", pages, _ => true);
         var reports = new List<DocumentProgress>();
 
-        var document = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Progress: new Sync<DocumentProgress>(reports.Add), Name: "volume.pdf"), None);
+        var document = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, null, Progress: new Sync<DocumentProgress>(reports.Add), Name: "volume.pdf"), None);
 
         pages.ShouldBeGreaterThan(DocumentLimits.PdfReopenPages * 4, "the reader is opened again several times on the way");
         document.Pages.ShouldBe(pages);
@@ -88,7 +88,7 @@ public sealed class LargePdfTests
                 cancel.Cancel();
             }
         });
-        await Should.ThrowAsync<OperationCanceledException>(() => new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Progress: progress), cancel.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, null, Progress: progress), cancel.Token));
         seen.ShouldBe(40, "nothing is read after the cancel");
     }
 
@@ -98,7 +98,7 @@ public sealed class LargePdfTests
         using var paths = new TempPaths();
         var file = WritePdf(paths, "mixed.pdf", 40, page => page <= 10);
 
-        var probe = await new PdfExtractor().ProbeAsync(file, None);
+        var probe = await TestPdfExtractor.TextOnly().ProbeAsync(file, None);
 
         probe.Pages.ShouldBe(40);
         probe.Sampled.ShouldBe(DocumentLimits.ProbePages);
@@ -115,11 +115,11 @@ public sealed class LargePdfTests
         using var paths = new TempPaths();
         var file = WritePdf(paths, "scan.pdf", 4, page => page % 2 == 1);
 
-        var plain = await new PdfExtractor().ExtractAsync(file, None);
+        var plain = await TestPdfExtractor.TextOnly().ExtractAsync(file, None);
         (plain.Pages, plain.PagesWithoutText, plain.PagesRecognized).ShouldBe((4, 2, 0));
 
         var reader = new FakeRecognizer(page => "Şehrin surları, sayfa " + page.Page + ".");
-        var read = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         (read.Pages, read.PagesWithoutText, read.PagesRecognized, read.PagesUnread).ShouldBe((4, 0, 2, 0));
         read.Sections.Select(s => s.Page).ShouldBe([1, 2, 3, 4]);
@@ -136,19 +136,19 @@ public sealed class LargePdfTests
 
         var once = 0;
         var flaky = new FakeRecognizer(page => ++once == 1 ? throw new ProviderException("busy") { Code = "busy" } : "text " + page.Page);
-        var read = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Recognizer: flaky), None);
+        var read = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, flaky), None);
         (read.PagesRecognized, read.PagesUnread, read.PagesWithoutText).ShouldBe((3, 1, 1));
         (flaky.Recognized, flaky.Failed).ShouldBe((3, 1));
 
         var broken = new FakeRecognizer(_ => throw new ProviderException("the service is busy") { Code = "busy" });
-        var stopped = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Recognizer: broken), None);
+        var stopped = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, broken), None);
         broken.Failed.ShouldBe(DocumentLimits.RecognitionFailuresInARowMax, "no page is asked for after the stop");
         stopped.RecognitionStopped.ShouldBe("busy", "the provider's error code: the page says it in the user's language");
         stopped.PagesUnread.ShouldBe(4);
         stopped.Sections.Select(s => s.Page).ShouldBe([1, 3], "the text pages are still read and kept");
 
         var key = new FakeRecognizer(_ => throw new ProviderException("bad key") { Code = "auth" });
-        var wrong = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Recognizer: key), None);
+        var wrong = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, key), None);
         key.Failed.ShouldBe(1, "a wrong key fails every page: the engine is not asked again");
         wrong.RecognitionStopped.ShouldBe("auth");
     }
@@ -156,7 +156,7 @@ public sealed class LargePdfTests
     [Fact]
     public async Task APdfLargerThanATextFileIsAccepted()
     {
-        new PdfExtractor().MaxBytes.ShouldBe(DocumentLimits.PdfBytesMax);
+        TestPdfExtractor.TextOnly().MaxBytes.ShouldBe(DocumentLimits.PdfBytesMax);
         new PlainTextExtractor().MaxBytes.ShouldBe(DocumentLimits.FileBytesMax);
         DocumentLimits.PdfBytesMax.ShouldBeGreaterThan(DocumentLimits.FileBytesMax);
         using var paths = new TempPaths();
@@ -168,7 +168,7 @@ public sealed class LargePdfTests
         }
 
         // Past the size check: it is not refused for its size, only for not being a PDF.
-        var error = await Should.ThrowAsync<InvalidDataException>(() => new PdfExtractor().ProbeAsync(big, None));
+        var error = await Should.ThrowAsync<InvalidDataException>(() => TestPdfExtractor.TextOnly().ProbeAsync(big, None));
         error.Message.ShouldStartWith("The PDF could not be read");
     }
 

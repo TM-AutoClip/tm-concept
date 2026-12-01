@@ -34,7 +34,7 @@ public sealed class SpeechWorkerTests
     {
         using var error = new StringWriter();
 
-        SpeechWorker.Run([SpeechWorker.Argument], new MemoryStream(), new MemoryStream(), error).ShouldBe(2);
+        SpeechWorker.Run([SpeechWorker.Argument], new MemoryStream(), new MemoryStream(), error, NullLogger.Instance).ShouldBe(2);
 
         error.ToString().ShouldContain("usage");
     }
@@ -48,7 +48,7 @@ public sealed class SpeechWorkerTests
         using var output = new MemoryStream();
         using var error = new StringWriter();
 
-        var exit = SpeechWorker.Run([SpeechWorker.Argument, Path.Combine(paths.ToolsDirectory, "none"), "2"], input, output, error);
+        var exit = SpeechWorker.Run([SpeechWorker.Argument, Path.Combine(paths.ToolsDirectory, "none"), "2"], input, output, error, NullLogger.Instance);
 
         exit.ShouldBe(3);
         var lines = Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries);

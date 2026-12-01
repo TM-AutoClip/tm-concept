@@ -199,7 +199,7 @@ public sealed class StartupSequenceTests
     [AvaloniaFact]
     public void TheSplashNamesTheStageAndAfterAFailureShowsWhyWithClose()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         var exit = new FakeExit();
         var model = new SplashViewModel(text, new StartupSequence(exit));

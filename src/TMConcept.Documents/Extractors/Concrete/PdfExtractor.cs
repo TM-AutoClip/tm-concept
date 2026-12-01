@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using TMConcept.Core.Chat;
 using TMConcept.Core.Documents;
 using TMConcept.Documents.Pdf;
@@ -38,23 +37,25 @@ public sealed class PdfExtractor : DocumentExtractorBase
     /// <summary>Most pixels of a drawn page (16 million: an A3 page at 200 dpi fits; larger pages are drawn smaller).</summary>
     public const long RenderPixelsMax = 16_000_000;
 
-    private readonly IPdfPageRenderer? _renderer;
-    private readonly IPageImageEncoder? _encoder;
+    private readonly IPdfPageRenderer _renderer;
+    private readonly IPageImageEncoder _encoder;
     private readonly ILogger _logger;
 
-    /// <summary>Reads with PdfPig only (no page renderer).</summary>
-    public PdfExtractor()
-        : this(null, null, NullLogger<PdfExtractor>.Instance)
+    /// <summary>
+    /// Reads with PdfPig and draws pages without a usable text layer with <paramref name="renderer"/> (0.1.27). 0.1.78 (review): one
+    /// constructor, every service required: the parameterless one (PdfPig only) let the container fall back to it silently when the renderer's
+    /// registration was missing, and scanned pages stopped being drawn. A renderer that cannot draw says so with <see cref="IPdfPageRenderer.Ready"/>.
+    /// </summary>
+    public PdfExtractor(IPdfPageRenderer renderer, IPageImageEncoder encoder, ILogger<PdfExtractor> logger)
     {
-    }
-
-    /// <summary>Reads with PdfPig and draws pages without a usable text layer with <paramref name="renderer"/> (0.1.27).</summary>
-    public PdfExtractor(IPdfPageRenderer? renderer, IPageImageEncoder? encoder, ILogger<PdfExtractor> logger)
-    {
+        ArgumentNullException.ThrowIfNull(renderer);
+        ArgumentNullException.ThrowIfNull(encoder);
+        ArgumentNullException.ThrowIfNull(logger);
         _renderer = renderer;
         _encoder = encoder;
-        _logger = logger ?? NullLogger<PdfExtractor>.Instance;
+        _logger = logger;
     }
+
     /// <inheritdoc />
     public override DocumentKind Kind => DocumentKind.Pdf;
 
@@ -89,7 +90,7 @@ public sealed class PdfExtractor : DocumentExtractorBase
     {
         ArgumentNullException.ThrowIfNull(options);
         IPdfRenderDocument? drawn = null;
-        var drawing = options.Recognizer is not null && _renderer is { Ready: true } && _encoder is not null;
+        var drawing = options.Recognizer is not null && _renderer.Ready;
 
         // PdfPig cannot open the file at all (an encryption or a structure it does not know): when the renderer can, every page is drawn.
         var whole = false;
@@ -219,7 +220,7 @@ public sealed class PdfExtractor : DocumentExtractorBase
                     {
                         try
                         {
-                            images = [_encoder!.Encode(drawn.Render(number, RenderDpi, RenderPixelsMax))];
+                            images = [_encoder.Encode(drawn.Render(number, RenderDpi, RenderPixelsMax))];
                         }
                         catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
                         {
@@ -347,7 +348,7 @@ public sealed class PdfExtractor : DocumentExtractorBase
     {
         try
         {
-            return _renderer!.Open(file);
+            return _renderer.Open(file);
         }
         catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
         {

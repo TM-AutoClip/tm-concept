@@ -80,7 +80,8 @@ public sealed class OnlineVoiceTests : IDisposable
     {
         var fake = new FakeHttp().Answer(() => new ByteArrayContent(Pcm(12000))).Answer(() => new ByteArrayContent(Encoding.UTF8.GetBytes("{\"error\":1}")));
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
-        var engine = new ElevenLabsSpeechEngine(new ElevenLabsProvider(http, NullLogger<ElevenLabsProvider>.Instance), http);
+        var engine = new ElevenLabsSpeechEngine(new ElevenLabsProvider(http, NullLogger<ElevenLabsProvider>.Instance), http,
+            new AccountVoiceLibrary(new Fakes.FakeAccountVoiceCache(), [], new Fakes.FakeApiKeyStore(), TimeProvider.System, NullLogger<AccountVoiceLibrary>.Instance));
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Selam.", "tr", "pNInz6obpgDQGcFmaJgB", 1, Path.Combine(_folder, "e.wav"),
             Model("elevenlabs", "eleven_v4", 80m), SpeechDeliveries.Whisper), CancellationToken.None);
 
@@ -106,7 +107,9 @@ public sealed class OnlineVoiceTests : IDisposable
     {
         var fake = new FakeHttp().Answer(HttpStatusCode.OK, new JsonObject { ["audioContent"] = Convert.ToBase64String(Wave(4800)) }.ToJsonString());
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
-        var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http);
+        var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http,
+            new TMConcept.Providers.GoogleAuth.GoogleCloudSignIn(new Fakes.FakeSignInStore(), new TMConcept.Providers.GoogleAuth.GoogleTokenClient(http, TimeProvider.System),
+                TimeProvider.System, NullLogger<TMConcept.Providers.GoogleAuth.GoogleCloudSignIn>.Instance));
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Bir.", "tr", "Achernar", 1.2, Path.Combine(_folder, "c.wav"),
             Model("google-cloud", "chirp3-hd", 30m)), CancellationToken.None);
 

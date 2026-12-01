@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using TMConcept.Core.Speech;
 
 namespace TMConcept.Speech.Speech;
@@ -31,9 +30,9 @@ public static class SpeechWorker
     public const string LibraryDirectoryVariable = "TMCONCEPT_LIBRARY_DIR";
 
     /// <summary>Runs the worker; returns the exit code (0: input closed; 2: wrong arguments; 3: the libraries or the model could not be loaded).</summary>
-    public static int Run(IReadOnlyList<string> arguments, Stream input, Stream output, TextWriter error, ILogger? logger = null)
+    public static int Run(IReadOnlyList<string> arguments, Stream input, Stream output, TextWriter error, ILogger logger)
     {
-        logger ??= NullLogger.Instance;
+        ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);

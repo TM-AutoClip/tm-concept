@@ -1,7 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using TMConcept.Core.Diagnostics;
 using TMConcept.Core.Paths;
 using TMConcept.Storage.Keys;
@@ -138,8 +137,8 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
     /// one goes through every schema step it lacks after a copy of it is kept under the backup folder, a file that cannot be upgraded throws
     /// <see cref="DatabaseVersionException"/> and stays as it was. Called before the file is used (unlock, first start).
     /// </summary>
-    public Task<SchemaUpgradeResult> UpgradeAsync(ILogger? logger, CancellationToken cancellationToken) =>
-        new SchemaUpgrader(EfSchemaSteps.Instance, logger ?? NullLogger.Instance).UpgradeFileAsync(paths.DatabaseFile, key.Passphrase(),
+    public Task<SchemaUpgradeResult> UpgradeAsync(ILogger logger, CancellationToken cancellationToken) =>
+        new SchemaUpgrader(EfSchemaSteps.Instance, logger, TimeProvider.System).UpgradeFileAsync(paths.DatabaseFile, key.Passphrase(),
             Path.Combine(paths.BackupDirectory, ConceptSchema.UpgradeBackupFolder), cancellationToken);
 
     /// <summary>
@@ -147,6 +146,6 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
     /// copy (a backup being restored, an older one too) goes through the schema steps it lacks. The same refusals as
     /// <see cref="UpgradeAsync"/>; an SQLite build without secure delete is refused.
     /// </summary>
-    internal static Task<SchemaUpgradeResult> EnsureSchemaAsync(ConceptDbContext db, CancellationToken cancellationToken, ILogger? logger = null) =>
-        new SchemaUpgrader(EfSchemaSteps.Instance, logger ?? NullLogger.Instance).UpgradeInPlaceAsync(db, cancellationToken);
+    internal static Task<SchemaUpgradeResult> EnsureSchemaAsync(ConceptDbContext db, CancellationToken cancellationToken, ILogger logger) =>
+        new SchemaUpgrader(EfSchemaSteps.Instance, logger, TimeProvider.System).UpgradeInPlaceAsync(db, cancellationToken);
 }

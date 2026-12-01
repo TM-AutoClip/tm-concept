@@ -15,8 +15,9 @@ public sealed class GpuTryAcquireTests
     private const long GiB = 1024L * 1024 * 1024;
 
     private static GpuCoordinator Coordinator(FakeVramProbe? probe = null, IMemoryShortfallHandler? handler = null) =>
-        new(new ModelDirectory([]), probe ?? new FakeVramProbe(new VramReading(16 * GiB, 14 * GiB, true, "test")), TestWaiters.Fast(handler),
-            TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        new(TestModelDirectory.Of([]), probe ?? new FakeVramProbe(new VramReading(16 * GiB, 14 * GiB, true, "test")), TestWaiters.Fast(handler),
+            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
 
     [Fact]
     public async Task AFreeCardIsLeasedAtOnce()
@@ -76,14 +77,14 @@ public sealed class GpuTryAcquireTests
     [Fact]
     public async Task TooLittleMemoryAnswersNullWithoutAskingTheUser()
     {
-        var handler = new CountingHandler();
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Cancel);
         var gpu = Coordinator(new FakeVramProbe(new VramReading(8 * GiB, GiB / 4, true, "test")), handler);
         var ocr = new FakeLocalModel("pp-ocr-latin", videoGb: 1);
 
         var page = await gpu.TryAcquireAsync(ocr, TimeSpan.FromSeconds(2), CancellationToken.None);
 
         page.ShouldBeNull();
-        handler.Asked.ShouldBe(0, "a page never opens the memory question");
+        handler.Asked.ShouldBeEmpty("a page never opens the memory question");
         ocr.Loads.ShouldBe(0);
 
         // The reservation was given back: another model gets the card at once.
@@ -129,16 +130,5 @@ public sealed class GpuTryAcquireTests
         await using var lease = await gpu.TryAcquireAsync(ocr, TimeSpan.Zero, CancellationToken.None);
         lease.ShouldNotBeNull();
         lease.OnCard.ShouldBeFalse();
-    }
-
-    private sealed class CountingHandler : IMemoryShortfallHandler
-    {
-        public int Asked { get; private set; }
-
-        public Task<MemoryShortfallChoice> AskAsync(MemoryShortfall shortfall, CancellationToken cancellationToken)
-        {
-            Asked++;
-            return Task.FromResult(MemoryShortfallChoice.Cancel);
-        }
     }
 }

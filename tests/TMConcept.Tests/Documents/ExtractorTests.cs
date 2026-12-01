@@ -29,7 +29,7 @@ public sealed class ExtractorTests
         Directory.CreateDirectory(paths.DataDirectory);
         await File.WriteAllBytesAsync(file, builder.Build(), None);
 
-        var document = await new PdfExtractor().ExtractAsync(file, None);
+        var document = await TestPdfExtractor.TextOnly().ExtractAsync(file, None);
 
         document.Pages.ShouldBe(3);
         document.PagesWithoutText.ShouldBe(1);
@@ -45,7 +45,7 @@ public sealed class ExtractorTests
         Directory.CreateDirectory(paths.DataDirectory);
         var file = Path.Combine(paths.DataDirectory, "broken.pdf");
         await File.WriteAllTextAsync(file, "%PDF-1.7 this is not a real pdf", None);
-        await Should.ThrowAsync<InvalidDataException>(() => new PdfExtractor().ExtractAsync(file, None));
+        await Should.ThrowAsync<InvalidDataException>(() => TestPdfExtractor.TextOnly().ExtractAsync(file, None));
     }
 
     [Fact]

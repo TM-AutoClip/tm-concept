@@ -36,7 +36,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly INotifier _notifier;
     private readonly ILogger<ShellViewModel> _logger;
     private readonly IReportDialog _report;
-    private readonly ILogViewer? _logs;
+    private readonly ILogViewer _logs;
     private readonly WorkStatus _work;
     private readonly WindowHost _host;
     private readonly SpendingMeter _spending;
@@ -55,7 +55,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Builds the tabs from every registered page.</summary>
     public ShellViewModel(IEnumerable<PageViewModelBase> pages, Localizer text, AppSession session, IProfileStore profiles, INotifier notifier,
         IReportDialog report, IActivityFeed feed, WorkStatus work, WindowHost host, SpendingMeter spending, ConceptEvents events, IModelCatalog catalog,
-        UiPreferencesFile preferences, IStepTimer timer, ILogger<ShellViewModel> logger, ILogViewer? logs = null)
+        UiPreferencesFile preferences, IStepTimer timer, ILogger<ShellViewModel> logger, ILogViewer logs)
     {
         ArgumentNullException.ThrowIfNull(timer);
         _timer = timer;
@@ -426,7 +426,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Opens the detailed log page (every line of the kept log files, filtered, followed live).</summary>
     [RelayCommand]
-    private void ShowAllLogs() => _logs?.Show();
+    private void ShowAllLogs() => _logs.Show();
 
     /// <summary>Empties the panel; the log file keeps every line.</summary>
     [RelayCommand]

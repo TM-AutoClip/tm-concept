@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using TMConcept.Desktop.Composition;
+using TMConcept.Desktop.Os;
 using TMConcept.Desktop.Paths;
 using TMConcept.Storage.Crypto;
 
@@ -17,10 +18,19 @@ internal sealed class DesktopHarness : IDisposable
 
     /// <summary>On <paramref name="folder"/> (a test that puts files there first); removed at the end.</summary>
     public DesktopHarness(string folder, Action<IServiceCollection>? overrides = null)
+        : this(folder, DesktopServices.CurrentOs, overrides)
+    {
+    }
+
+    /// <summary>
+    /// With the services of <paramref name="os"/>, also another system's than the test machine's (0.1.78: the container of every system is
+    /// validated; nothing native is resolved).
+    /// </summary>
+    public DesktopHarness(string folder, IOsModule os, Action<IServiceCollection>? overrides)
     {
         _folder = folder;
         Paths = new AppPaths(_folder, DesktopServices.CurrentOs);
-        Services = DesktopServices.Build(Paths, s =>
+        Services = DesktopServices.Build(Paths, os, s =>
         {
             s.AddSingleton(KdfParameters.Fast);
 

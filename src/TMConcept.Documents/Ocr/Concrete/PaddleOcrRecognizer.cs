@@ -17,13 +17,10 @@ public sealed class PaddleOcrRecognizer : OcrRecognizerBase, IDisposable
     private readonly OcrDictionary _dictionary;
     private OcrPageNetworks? _page;
 
-    /// <summary>The same two networks for every page.</summary>
-    public PaddleOcrRecognizer(IPageImageDecoder decoder, IOcrNetwork detector, IOcrNetwork recognizer, OcrDictionary dictionary, ILogger logger)
-        : this(decoder, new FixedOcrNetworkSource(detector, recognizer), dictionary, logger)
-    {
-    }
-
-    /// <summary>The networks of each page from <paramref name="source"/>.</summary>
+    /// <summary>
+    /// The networks of each page from <paramref name="source"/> (the same two for every page: <see cref="FixedOcrNetworkSource"/>; 0.1.78
+    /// review: one constructor, the second one made its own source).
+    /// </summary>
     public PaddleOcrRecognizer(IPageImageDecoder decoder, IOcrNetworkSource source, OcrDictionary dictionary, ILogger logger)
         : base(decoder, logger)
     {

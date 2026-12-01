@@ -332,7 +332,7 @@ public sealed class ImageBackendTests
     [Fact]
     public async Task UnderAutomaticAFailedGpuBuildIsFollowedByTheInstalledProcessorBuild()
     {
-        var notices = new RecordingNotices();
+        var notices = new Fakes.FakeMemoryNotices();
         using var paths = new TempPaths();
         var installer = Installer(paths, "win-x64");
         Install(installer, ToolKind.ImageRuntimeVulkan);
@@ -413,7 +413,7 @@ public sealed class ImageBackendTests
         var runner = new PictureRunner(Png(8, 8, (x, y) => [(byte)(x * 30), (byte)(y * 30), 7]));
         // 16 GB card, 13 GiB free (the 11.9 GB diffusion model and its working memory do not fit), 3 GiB of main memory free: the disk level,
         // no question (0.1.17 refused it), and a yellow line says it is slower.
-        var notices = new RecordingNotices();
+        var notices = new Fakes.FakeMemoryNotices();
         var engine = Engine(installer, store, selector, new FakeProbe(), runner, mainMemory: 3 * GiB, notices: notices);
         var model = new ResolvedModel(new CatalogModel { Provider = ModelProviders.Local, Id = LocalImageModels.QwenImage.Id }, new ApiKey(), string.Empty);
 
@@ -440,7 +440,7 @@ public sealed class ImageBackendTests
         // A game holds the 6 GB card (1.5 GiB free: 0.5 GiB after the reserve); the user closes it and presses Retry: 4.3 GiB free.
         var low = new VramReading((long)(5.9 * GiB), (long)(1.5 * GiB), true, "PDH");
         var freed = new VramReading((long)(5.9 * GiB), (long)(4.3 * GiB), true, "PDH");
-        var handler = new Core.ScriptedShortfallHandler(MemoryShortfallChoice.Retry);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry);
         var engine = Engine(installer, store, selector, new FakeProbe(), runner, mainMemory: (long)(2.2 * GiB), vram: new Core.FakeVramProbe(low, low, freed),
             waiter: Core.TestWaiters.Fast(handler));
 
@@ -665,19 +665,7 @@ public sealed class ImageBackendTests
         var gpu = new FakeCoordinator();
         runner.Coordinator = gpu;
         return new SdCppImageEngine(installer, store, selector, probe, runner, gpu, vram ?? new FakeVram(memory ?? new VramReading(16 * GiB, 13 * GiB, true, "test")),
-            new FakeMainMemory(mainMemory), waiter ?? Core.TestWaiters.Fast(), NullLogger<SdCppImageEngine>.Instance, notices);
-    }
-
-    /// <summary>Keeps every memory notice.</summary>
-    internal sealed class RecordingNotices : IMemoryNotices
-    {
-        public List<MemoryNotice> Notices { get; } = [];
-
-        public IReadOnlyList<MemoryNoticeKind> Kinds => Notices.Select(n => n.Kind).ToList();
-
-        public IReadOnlyList<MemoryPlacement> Placed => Notices.Where(n => n.Kind == MemoryNoticeKind.Placed).Select(n => n.Placement).ToList();
-
-        public void Report(MemoryNotice notice) => Notices.Add(notice);
+            new Fakes.FakeSystemMemory(mainMemory), waiter ?? Core.TestWaiters.Fast(), NullLogger<SdCppImageEngine>.Instance, notices ?? new Fakes.FakeMemoryNotices());
     }
 
     /// <summary>Grants every lease at once and counts the leases held now.</summary>
@@ -741,11 +729,6 @@ public sealed class ImageBackendTests
     internal sealed class FakeVram(VramReading reading) : IVramProbe
     {
         public Task<VramReading> MeasureAsync(GpuAdapter? adapter, CancellationToken cancellationToken) => Task.FromResult(reading);
-    }
-
-    internal sealed class FakeMainMemory(long? bytes) : ISystemMemory
-    {
-        public long? AvailableBytes() => bytes;
     }
 
     private sealed class FakeSetting : IImageAccelerationSetting

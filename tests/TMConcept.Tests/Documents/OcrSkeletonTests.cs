@@ -29,7 +29,7 @@ public sealed class OcrSkeletonTests
         var file = LargePdfTests.WritePdf(paths, "scan.pdf", 2, page => page == 2);
         var engine = new MockedEngine();
 
-        var read = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Recognizer: engine), CancellationToken.None);
+        var read = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, engine), CancellationToken.None);
 
         (read.PagesRecognized, read.PagesWithoutText).ShouldBe((1, 0));
         read.Sections[0].Text.ShouldBe("Ayasofya\nİstanbul, Şubat");

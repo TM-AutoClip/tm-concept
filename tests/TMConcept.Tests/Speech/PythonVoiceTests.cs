@@ -87,7 +87,8 @@ public sealed class PythonVoiceTests
         var models = new PythonModelStore(layout, null!, NullLogger<PythonModelStore>.Instance);
         var engines = PythonVoices.All.Select(v => PythonWorkerTests.Engine(paths, null!, gpu, v)).ToList();
         var source = new PythonComponentSource(engines, new EmbeddedModelCatalog(), installer, layout, models);
-        var planner = new ComponentPlanner([source, new FakeComponents(new FakeComponent(ComponentCodes.Uv, ready: false))], NullLogger<ComponentPlanner>.Instance);
+        var planner = new ComponentPlanner([source, new FakeComponents(new FakeComponent(ComponentCodes.Uv, ready: false))], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
 
         var plan = await planner.PlanAsync([ComponentCodes.VoicePrefix + SpeechEngines.Ahenk], CancellationToken.None);
         plan.Missing.Select(c => c.Code).ShouldBe([ComponentCodes.Uv, ComponentCodes.Python, "speech-env.voxcpm", "voice.voxcpm2", "voice.ahenk"]);

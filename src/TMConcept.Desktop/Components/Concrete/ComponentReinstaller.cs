@@ -26,7 +26,7 @@ namespace TMConcept.Desktop.Components;
 /// </summary>
 public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInstallFlow flow, Core.DiskSpace.IFolderDiscard discard, AppPaths paths,
     Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IActivityLog activity, Localizer text, IComponentWorkGate gate,
-    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer? ollama = null)
+    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama)
 {
     /// <summary>The text of what an install confirmation says a cancel means here.</summary>
     public const string PurposeKey = "install.purpose.update";
@@ -149,7 +149,7 @@ public sealed class ComponentReinstaller(ComponentPlanner planner, ComponentInst
     /// <summary>Ends the app's own Ollama (it runs from the components folder; a running server keeps its files from being deleted).</summary>
     private async Task StopOllamaAsync()
     {
-        if (ollama is not { Running: true })
+        if (!ollama.Running)
         {
             return;
         }

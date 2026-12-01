@@ -31,7 +31,7 @@ public sealed partial class LogViewerViewModel : ObservableObject
     private readonly Localizer _text;
     private readonly TimeProvider _clock;
     private readonly ILogger<LogViewerViewModel> _logger;
-    private readonly IActivityFeed? _feed;
+    private readonly IActivityFeed _feed;
     private readonly List<LogEntry> _all = [];
     private readonly Dictionary<string, long> _read = new(StringComparer.Ordinal);
     private readonly DateTimeOffset _sessionStart;
@@ -40,7 +40,7 @@ public sealed partial class LogViewerViewModel : ObservableObject
 
     /// <summary>Creates.</summary>
     public LogViewerViewModel(AppPaths paths, IShellLauncher shell, Localizer text, TimeProvider clock, ILogger<LogViewerViewModel> logger,
-        IActivityFeed? feed = null)
+        IActivityFeed feed)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(text);
@@ -250,7 +250,7 @@ public sealed partial class LogViewerViewModel : ObservableObject
     /// <summary>The entries with the names of this session's activity lines (<see cref="ActivityNames"/>).</summary>
     private List<LogEntry> Named(IReadOnlyList<LogEntry> entries)
     {
-        var recent = _feed?.Recent() ?? [];
+        var recent = _feed.Recent();
         var title = _text["logs.hidden.title"];
         var name = _text["logs.hidden.name"];
         return entries.Select(e => ActivityNames.Fill(e, recent, title, name)).ToList();

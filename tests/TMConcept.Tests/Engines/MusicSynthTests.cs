@@ -91,7 +91,7 @@ public sealed class MusicSynthTests
 
     internal static (SpessaSynthRenderer Renderer, SoundFontStore Store) Synth(TempPaths paths)
     {
-        var runner = new ProcessRunner(ChildProcessTests.Guard(), NullLogger<ProcessRunner>.Instance);
+        var runner = new ProcessRunner(ChildProcessTests.Guard(), NullLogger<ProcessRunner>.Instance, TimeProvider.System);
         IToolPlatform platform = OperatingSystem.IsWindows() ? new WindowsToolPlatform(runner) : new LinuxToolPlatform(runner);
         var downloader = new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance);
         var tools = new ToolInstaller(paths, platform, downloader, NullLogger<ToolInstaller>.Instance);

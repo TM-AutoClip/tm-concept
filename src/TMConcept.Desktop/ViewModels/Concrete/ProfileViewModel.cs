@@ -30,7 +30,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class ProfileViewModel(AppSession session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, FileDialogs dialogs,
     IConfirmDialog confirm, IActivityLog activity, Localizer text, ILogger<ProfileViewModel> logger, BackupService backup,
     Core.Deletion.ProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
-    IChannelInspirationDialog? inspiration = null)
+    IChannelInspirationDialog inspiration)
     : PageViewModelBase
 {
     /// <summary>The channel photo's folder under the profile's library folder.</summary>
@@ -326,11 +326,6 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
     [RelayCommand]
     public async Task InspireFromChannelAsync()
     {
-        if (inspiration is null)
-        {
-            return;
-        }
-
         await inspiration.ShowAsync(CreateFromChannelAsync).ConfigureAwait(true);
     }
 

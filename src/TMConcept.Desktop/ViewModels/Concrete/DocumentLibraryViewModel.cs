@@ -607,7 +607,7 @@ public sealed partial class DocumentLibraryViewModel(AppSession session, Documen
         var error = string.Empty;
         try
         {
-            var result = await library.ReadMissingAsync(row.Document, new DocumentReadOptions(Recognizer: engine.Recognizer), progress, token).ConfigureAwait(true);
+            var result = await library.ReadMissingAsync(row.Document, new DocumentReadOptions(null, engine.Recognizer), progress, token).ConfigureAwait(true);
             status = RunStatus.Succeeded;
             Tell(result, engine);
             var state = (await library.PageStatesAsync(profile, [result.Document], CancellationToken.None).ConfigureAwait(true))[result.Document.Id];

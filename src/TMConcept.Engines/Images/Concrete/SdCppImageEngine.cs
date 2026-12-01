@@ -33,7 +33,7 @@ namespace TMConcept.Engines.Images;
 /// </summary>
 public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store, ImageBackendSelector backends, IComputeRuntimeProbe probe,
     IProcessRunner runner, IGpuCoordinator gpu, IVramProbe vram, ISystemMemory memory, IMemoryWaiter waiter, ILogger<SdCppImageEngine> logger,
-    IMemoryNotices? notices = null) : IImageEngine
+    IMemoryNotices notices) : IImageEngine
 {
     /// <summary>The long side of a generated picture.</summary>
     public const int LongSide = 1024;
@@ -125,7 +125,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
             {
                 logger.LogWarning(LogEvents.OnScreen, "{Model}: the {Backend} build failed; the processor build makes this picture and the next ones of this "
                     + "session (the same model, much slower)", model.Id, choice.Backend);
-                notices?.Report(new MemoryNotice(MemoryNoticeKind.ProcessorFallback, model.Name, request.Model.Model.Provider + "/" + model.Id));
+                notices.Report(new MemoryNotice(MemoryNoticeKind.ProcessorFallback, model.Name, request.Model.Model.Provider + "/" + model.Id));
                 _failedBackend = choice.Backend;
                 failure = await RunPlannedAsync(model, request, choice with { Backend = ImageBackend.Cpu, Device = null }, cancellationToken).ConfigureAwait(false);
             }
@@ -316,7 +316,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
 
         logger.LogWarning(LogEvents.OnScreen, "{Model} does not fit on the graphics card; it uses {Level} ({Flags}) and makes pictures slower", local.Id, plan.Level,
             string.Join(' ', plan.Flags));
-        notices?.Report(new MemoryNotice(MemoryNoticeKind.Placed, local.Name, local.Key) { Placement = plan.Placement });
+        notices.Report(new MemoryNotice(MemoryNoticeKind.Placed, local.Name, local.Key) { Placement = plan.Placement });
     }
 
     /// <summary>One sd-cli run; the error text (null when it made a picture) and whether its output says the memory ran out.</summary>

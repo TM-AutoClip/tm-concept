@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace TMConcept.Storage.Keys;
 
@@ -9,9 +8,9 @@ namespace TMConcept.Storage.Keys;
 /// program, its first argument (the command: <c>store</c>, <c>lookup</c>, <c>clear</c>, <c>trash</c>), the exit code and the duration;
 /// never the other arguments (paths, keyring ids), the input (a key) or the output. The caller writes what a failure means.
 /// </summary>
-public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner>? logger = null) : ICommandRunner
+public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) : ICommandRunner
 {
-    private readonly ILogger _logger = logger ?? NullLogger<ProcessCommandRunner>.Instance;
+    private readonly ILogger _logger = logger;
 
     /// <inheritdoc />
     public bool Exists(string program)

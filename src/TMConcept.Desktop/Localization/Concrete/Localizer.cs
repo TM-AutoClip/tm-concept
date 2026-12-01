@@ -16,11 +16,11 @@ public sealed class Localizer : ILocalizer
     private const string Prefix = "TMConcept.Lang.";
     private readonly Dictionary<string, string> _english = Load("en");
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
-    private readonly ILogger<Localizer>? _logger;
+    private readonly ILogger<Localizer> _logger;
     private Dictionary<string, string> _current;
 
     /// <summary>Loads English.</summary>
-    public Localizer(ILogger<Localizer>? logger = null)
+    public Localizer(ILogger<Localizer> logger)
     {
         _logger = logger;
         _current = _english;
@@ -55,7 +55,7 @@ public sealed class Localizer : ILocalizer
 
             if (Language != "en" && _reported.Add(key))
             {
-                _logger?.LogWarning("Text key {Key} is missing in {Language}; English is used", key, Language);
+                _logger.LogWarning("Text key {Key} is missing in {Language}; English is used", key, Language);
             }
 
             return _english.GetValueOrDefault(key, key);

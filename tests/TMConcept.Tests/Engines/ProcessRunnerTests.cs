@@ -21,7 +21,7 @@ public sealed class ProcessRunnerTests
     {
         using var guard = ChildProcessTests.Guard();
         var logger = new RecordingLogger<ProcessRunner>();
-        var runner = new ProcessRunner(guard, logger);
+        var runner = new ProcessRunner(guard, logger, TimeProvider.System);
         var (program, arguments) = LongRunning();
         using var cancel = new CancellationTokenSource();
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -91,7 +91,7 @@ public sealed class ProcessRunnerTests
     public async Task ProgressLinesGoToTheHandlerButNotIntoTheKeptLastLines()
     {
         using var guard = ChildProcessTests.Guard();
-        var runner = new ProcessRunner(guard, new RecordingLogger<ProcessRunner>());
+        var runner = new ProcessRunner(guard, new RecordingLogger<ProcessRunner>(), TimeProvider.System);
         var (program, arguments) = OperatingSystem.IsWindows()
             ? (Path.Combine(Environment.SystemDirectory, "cmd.exe"), new[] { "/d", "/c", "echo TMC-P: 1/1 1/2 steps&echo a real line&echo TMC-P: 1/1 2/2 steps" })
             : ("/bin/sh", ["-c", "echo 'TMC-P: 1/1 1/2 steps'; echo 'a real line'; echo 'TMC-P: 1/1 2/2 steps'"]);

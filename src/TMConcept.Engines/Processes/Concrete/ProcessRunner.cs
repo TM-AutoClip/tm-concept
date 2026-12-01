@@ -11,7 +11,7 @@ namespace TMConcept.Engines.Processes;
 /// writes those last lines to the log. With <see cref="ProcessStart.Heartbeat"/> a line goes to the log at every interval while it runs.
 /// Every child is handed to the <see cref="ChildProcessGuardBase"/>, so it cannot outlive the app.
 /// </summary>
-public sealed class ProcessRunner(ChildProcessGuardBase children, ILogger<ProcessRunner> logger, TimeProvider? clock = null) : IProcessRunner
+public sealed class ProcessRunner(ChildProcessGuardBase children, ILogger<ProcessRunner> logger, TimeProvider clock) : IProcessRunner
 {
     /// <summary>
     /// How long a cancel waits for the killed program to exit (0.1.59: a CUDA program takes a few seconds to close; its folder could not be
@@ -27,7 +27,7 @@ public sealed class ProcessRunner(ChildProcessGuardBase children, ILogger<Proces
 
     private static readonly string[] SecretWords = ["KEY", "TOKEN", "SECRET", "PASSWORD", "PASS", "AUTH", "CREDENTIAL"];
 
-    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly TimeProvider _clock = clock;
 
     /// <inheritdoc />
     public async Task<ProcessResult> RunAsync(ProcessStart start, Action<string>? onLine, CancellationToken cancellationToken)

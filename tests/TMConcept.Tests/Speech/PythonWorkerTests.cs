@@ -140,8 +140,9 @@ public sealed class PythonWorkerTests
         var nvidia = new FakeGpu(new GpuReport([new GpuAdapter(GpuVendor.Nvidia, "RTX", 12 * GiB)], true, true));
         var engine = Engine(setup.Paths, client, nvidia, PythonVoices.XttsV2);
         var source = new PythonModelSource([engine]);
-        var coordinator = new GpuCoordinator(new ModelDirectory([source]), new FakeVramProbe(new VramReading(12 * GiB, 11 * GiB, true, "test")),
-            Core.TestWaiters.Fast(), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var coordinator = new GpuCoordinator(TestModelDirectory.Of([source]), new FakeVramProbe(new VramReading(12 * GiB, 11 * GiB, true, "test")),
+            Core.TestWaiters.Fast(), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         var xtts = new CatalogModel { Provider = ModelProviders.Local, Id = SpeechEngines.XttsV2, Capabilities = ModelCapability.Speech, MinVideoMemoryGb = 4 };
 
         await using (var lease = await coordinator.AcquireAsync(xtts, TestContext.Current.CancellationToken))

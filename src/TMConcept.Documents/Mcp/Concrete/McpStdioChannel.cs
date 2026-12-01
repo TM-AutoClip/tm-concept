@@ -12,8 +12,7 @@ namespace TMConcept.Documents.Mcp;
 /// program needs to run: PATH, the system and temporary folders, the user's folders, the locale), so keys that sit in environment variables
 /// do not reach it. Like every program the app starts, it is handed to the app's <see cref="IChildProcessGuard"/> at once, so it never
 /// outlives the app (a closed window, a crash). What it writes to its error output is kept (the last part) to say why it ended. Disposing
-/// ends it with its child processes and waits at most <see cref="ExitWaitMax"/> for that (a descendant that kept the error output open
-/// cannot hold the page busy).
+/// ends it (<see cref="IMcpServerProgram"/>) with its child processes and waits at most <see cref="ExitWaitMax"/> for that.
 /// </summary>
 public sealed class McpStdioChannel : McpChannelBase
 {
@@ -32,8 +31,7 @@ public sealed class McpStdioChannel : McpChannelBase
 
     private readonly Stream _fromServer;
     private readonly Stream _toServer;
-    private readonly Process? _process;
-    private readonly IDisposable? _adoption;
+    private readonly IMcpServerProgram _program;
     private readonly StringBuilder _errors = new();
     private readonly Decoder _decoder = new UTF8Encoding(false).GetDecoder();
     private readonly byte[] _buffer = new byte[16_384];
@@ -42,14 +40,16 @@ public sealed class McpStdioChannel : McpChannelBase
     private readonly Queue<string> _pending = new();
     private bool _ended;
 
-    /// <summary>A channel over the streams of a server (<paramref name="fromServer"/>: its output; <paramref name="toServer"/>: its input).</summary>
-    public McpStdioChannel(Stream fromServer, Stream toServer, ILogger logger, Process? process = null, IDisposable? adoption = null)
+    /// <summary>
+    /// A channel over the streams of a server (<paramref name="fromServer"/>: its output; <paramref name="toServer"/>: its input), which is
+    /// <paramref name="program"/>.
+    /// </summary>
+    public McpStdioChannel(Stream fromServer, Stream toServer, ILogger logger, IMcpServerProgram program)
         : base(logger)
     {
         _fromServer = fromServer ?? throw new ArgumentNullException(nameof(fromServer));
         _toServer = toServer ?? throw new ArgumentNullException(nameof(toServer));
-        _process = process;
-        _adoption = adoption;
+        _program = program ?? throw new ArgumentNullException(nameof(program));
     }
 
     /// <summary>The arguments of <paramref name="text"/>: split at spaces, double quotes keep spaces ("C:\My tools\server.js").</summary>
@@ -140,7 +140,8 @@ public sealed class McpStdioChannel : McpChannelBase
         }
 
         var adoption = children.Adopt(process);
-        var channel = new McpStdioChannel(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, logger, process, adoption);
+        var channel = new McpStdioChannel(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, logger,
+            new McpServerProgram(process, adoption, logger));
         process.ErrorDataReceived += (_, e) => channel.KeepError(e.Data);
         process.BeginErrorReadLine();
         logger.LogInformation("An MCP server program was started (stdio)");
@@ -183,43 +184,13 @@ public sealed class McpStdioChannel : McpChannelBase
     {
         try
         {
-            if (_process is { HasExited: false })
-            {
-                _process.Kill(entireProcessTree: true);
-                using var wait = new CancellationTokenSource(ExitWaitMax);
-                try
-                {
-                    await _process.WaitForExitAsync(wait.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    // Something the program started still holds its error output: the app goes on (the guard ends it with the app).
-                    Logger.LogWarning("An MCP server program did not end within {Seconds} s", ExitWaitMax.TotalSeconds);
-                }
-            }
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
-        {
-            Logger.LogWarning(ex, "An MCP server program could not be ended");
+            await _program.EndAsync().ConfigureAwait(false);
         }
         finally
         {
-            if (_process is not null)
-            {
-                try
-                {
-                    _process.CancelErrorRead();
-                }
-                catch (InvalidOperationException ex)
-                {
-                    Logger.LogDebug(ex, "The MCP server's error output was not being read");
-                }
-            }
-
             await _toServer.DisposeAsync().ConfigureAwait(false);
             await _fromServer.DisposeAsync().ConfigureAwait(false);
-            _process?.Dispose();
-            _adoption?.Dispose();
+            _program.Dispose();
         }
     }
 

@@ -44,18 +44,19 @@ public sealed class DailyLogFile : IDisposable
     private long _sinceSweep;
 
     /// <summary>Opens today's file of <paramref name="kind"/> in <paramref name="directory"/> (created if missing) and writes the header.</summary>
-    public DailyLogFile(string directory, string kind, TimeProvider clock, long maxBytes = LogRules.MaxFileBytes, LogScrubber? scrubber = null,
+    public DailyLogFile(string directory, string kind, TimeProvider clock, LogScrubber scrubber, long maxBytes = LogRules.MaxFileBytes,
         long reserveBytes = LogRules.WarningReserveBytes, long maxTotalBytes = LogRules.MaxTotalBytes)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);
         ArgumentException.ThrowIfNullOrEmpty(kind);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(scrubber);
         Folder = directory;
         _kind = kind;
         _clock = clock;
         _maxBytes = maxBytes;
         _reserveBytes = Math.Max(0, reserveBytes);
-        _scrubber = scrubber ?? LogScrubber.ForCurrentUser;
+        _scrubber = scrubber;
         // The log file is made before the services exist (it logs their start, and the speech worker has none): its retention is made here.
         _retention = new LogRetention(maxTotalBytes);
         Directory.CreateDirectory(directory);

@@ -49,7 +49,8 @@ public sealed class AppBoot
         _instance = instance;
         _texts = Task.Run(() =>
         {
-            var texts = new Localizer();
+            // The texts of the window before the services: a missing key is not logged (no log yet).
+            var texts = new Localizer(NullLogger<Localizer>.Instance);
             texts.Use(language.Length > 0 ? language : Localizer.SystemLanguage());
             return texts;
         });

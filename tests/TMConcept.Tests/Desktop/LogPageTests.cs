@@ -185,7 +185,7 @@ public sealed class LogPageTests : IDisposable
     }
 
     private LogViewerViewModel Page(DesktopHarness h) => new(new AppPaths(_folder, DesktopServices.CurrentOs), h.Get<IShellLauncher>(), h.Get<Localizer>(),
-        TimeProvider.System, NullLogger<LogViewerViewModel>.Instance);
+        TimeProvider.System, NullLogger<LogViewerViewModel>.Instance, new Fakes.FakeActivityFeed());
 
     private static string Line(DateTimeOffset at, LogLevel level, string message) =>
         LogLine.Format(at, level, "TMConcept.Core.Test", default, message, null);

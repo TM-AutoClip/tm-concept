@@ -8,6 +8,12 @@ namespace TMConcept.Core.Models;
 /// </summary>
 public interface IMemoryShortfallHandler
 {
+    /// <summary>
+    /// Whether someone is there to answer (0.1.78, was "no handler"): false means nobody is asked and the use fails at once with
+    /// <see cref="MemoryShortfallException"/>, as in an unattended run (<see cref="MemoryShortfallScope"/>).
+    /// </summary>
+    bool Attended { get; }
+
     /// <summary>Shows the figures and waits for the user's choice.</summary>
     /// <param name="shortfall">What is free and what is needed.</param>
     /// <param name="cancellationToken">Closes the question without a choice.</param>

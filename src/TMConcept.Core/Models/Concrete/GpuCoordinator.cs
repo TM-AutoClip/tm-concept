@@ -20,7 +20,7 @@ namespace TMConcept.Core.Models;
 /// Waiting leases are not ordered. Each change is logged (model codes and memory figures only).
 /// </summary>
 public sealed class GpuCoordinator(IModelDirectory directory, IVramProbe probe, IMemoryWaiter waiter, TimeProvider clock, ILogger<GpuCoordinator> logger,
-    IEnumerable<IResidentModelSweep>? sweeps = null, ISystemMemory? memory = null, IMemoryNotices? notices = null)
+    IEnumerable<IResidentModelSweep> sweeps, ISystemMemory memory, IMemoryNotices notices)
     : IGpuCoordinator
 {
     private const double Gibibyte = 1024.0 * 1024 * 1024;
@@ -29,7 +29,7 @@ public sealed class GpuCoordinator(IModelDirectory directory, IVramProbe probe, 
     private static readonly AsyncLocal<List<string>?> Held = new();
 
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly IReadOnlyList<IResidentModelSweep> _sweeps = sweeps?.ToList() ?? [];
+    private readonly IReadOnlyList<IResidentModelSweep> _sweeps = sweeps.ToList();
 
     // Models whose unload failed: they may still hold memory, so they are asked again later (never the one about to be used).
     private readonly List<ILocalModel> _stuck = [];
@@ -307,7 +307,7 @@ public sealed class GpuCoordinator(IModelDirectory directory, IVramProbe probe, 
         try
         {
             var reading = await probe.MeasureAsync(null, cancellationToken).ConfigureAwait(false);
-            var plan = model.PlanMemory(new MemorySnapshot(reading, memory?.AvailableBytes()), null);
+            var plan = model.PlanMemory(new MemorySnapshot(reading, memory.AvailableBytes()), null);
             if (reading.Measured && plan.Placement != MemoryPlacement.Card)
             {
                 logger.LogInformation("{Model} does not take the graphics card: {Free:0.0} GiB free is too little ({Placement})", model.Key,
@@ -374,7 +374,7 @@ public sealed class GpuCoordinator(IModelDirectory directory, IVramProbe probe, 
                 // models again first: they may be what holds the card.
                 IReadOnlyList<string> stuck = readings++ == 0 ? [] : await RetryStuckAsync(model, token).ConfigureAwait(false);
                 var reading = await probe.MeasureAsync(null, token).ConfigureAwait(false);
-                var free = memory?.AvailableBytes();
+                var free = memory.AvailableBytes();
                 plan = model.PlanMemory(new MemorySnapshot(reading, free), need);
                 logger.LogInformation("{Model}: memory plan {Placement} ({Free:0.0} of {Total:0.0} GiB graphics memory free, {Source})", model.Key, plan.Placement,
                     reading.FreeBytes / Gibibyte, reading.TotalBytes / Gibibyte, reading.Source);
@@ -388,7 +388,7 @@ public sealed class GpuCoordinator(IModelDirectory directory, IVramProbe probe, 
             {
                 logger.LogWarning(Activity.LogEvents.OnScreen, "{Model} does not fit on the graphics card; it uses {Placement} and runs slower", model.Key,
                     plan.Placement);
-                notices?.Report(new MemoryNotice(MemoryNoticeKind.Placed, model.Name, model.Key) { Placement = plan.Placement });
+                notices.Report(new MemoryNotice(MemoryNoticeKind.Placed, model.Name, model.Key) { Placement = plan.Placement });
             }
 
             if (!model.IsLoaded)

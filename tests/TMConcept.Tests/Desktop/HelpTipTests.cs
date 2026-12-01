@@ -34,7 +34,7 @@ public sealed partial class HelpTipTests
     [AvaloniaFact]
     public void HoverShowsAShortTipAndAClickOpensTheWholeTextWithAName()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         var (window, tip) = Show(text);
         try
@@ -68,7 +68,7 @@ public sealed partial class HelpTipTests
     [AvaloniaFact]
     public void TheKeyboardReachesItAndOpensAndClosesThePanel()
     {
-        var (window, tip) = Show(new Localizer());
+        var (window, tip) = Show(new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance));
         try
         {
             tip.Focus(NavigationMethod.Tab).ShouldBeTrue();
@@ -95,7 +95,7 @@ public sealed partial class HelpTipTests
     [AvaloniaFact]
     public void AnExplicitSummaryIsTheTooltipAndAnEmptyTextOpensNothing()
     {
-        var (window, tip) = Show(new Localizer());
+        var (window, tip) = Show(new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance));
         try
         {
             tip.Summary = "Short.";
@@ -121,7 +121,7 @@ public sealed partial class HelpTipTests
                 new DockPanel { Children = { new HelpTip { Text = Text, [DockPanel.DockProperty] = Dock.Right }, new TextBlock { Text = item } } }),
         };
         var window = new Window { Content = new StackPanel { Children = { box } }, Width = 400, Height = 300 };
-        new LanguageResources(new Localizer()).Attach(window.Resources.MergedDictionaries);
+        new LanguageResources(new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance)).Attach(window.Resources.MergedDictionaries);
         window.Show();
         try
         {
@@ -148,7 +148,7 @@ public sealed partial class HelpTipTests
     [AvaloniaFact]
     public void ARightClickOpensNothingAndAHoverOnlyMarkOnlyShowsItsTip()
     {
-        var (window, tip) = Show(new Localizer());
+        var (window, tip) = Show(new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance));
         try
         {
             var at = tip.TranslatePoint(new Point(tip.Bounds.Width / 2, tip.Bounds.Height / 2), window)!.Value;
@@ -186,7 +186,7 @@ public sealed partial class HelpTipTests
     [InlineData("dark")]
     public void ItKeepsItsSizeInLightAndDark(string theme)
     {
-        var (window, tip) = Show(new Localizer(), theme == "dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light);
+        var (window, tip) = Show(new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance), theme == "dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light);
         try
         {
             tip.Bounds.Width.ShouldBeInRange(16, 24, "a small round sign next to a title, never wider in one theme");
@@ -222,7 +222,7 @@ public sealed partial class HelpTipTests
         help.Count.ShouldBeGreaterThan(25);
         foreach (var language in new[] { "en", "tr" })
         {
-            var text = new Localizer();
+            var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
             text.Use(language);
             foreach (var key in help.Where(k => k != "help.name"))
             {

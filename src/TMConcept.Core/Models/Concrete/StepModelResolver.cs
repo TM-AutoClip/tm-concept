@@ -15,10 +15,10 @@ namespace TMConcept.Core.Models;
 /// signed in, and the sign-in comes before its API keys (a reversible choice: signing out brings the key back into use).
 /// </summary>
 public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, IModelCatalog catalog, IEnumerable<IProvider> providers,
-    EndpointRegistry endpoints, TimeProvider clock, ILogger<StepModelResolver> logger, IEnumerable<IProviderSignIn>? signIns = null)
+    EndpointRegistry endpoints, TimeProvider clock, ILogger<StepModelResolver> logger, IEnumerable<IProviderSignIn> signIns)
 {
     private readonly IReadOnlyList<IProvider> _providers = providers.ToList();
-    private readonly IReadOnlyList<IProviderSignIn> _signIns = signIns?.ToList() ?? [];
+    private readonly IReadOnlyList<IProviderSignIn> _signIns = signIns.ToList();
 
     /// <summary>The profile's saved choice of a step (also an explicit "off"); null = none, or no profile.</summary>
     public async Task<StepModelChoice?> ChoiceAsync(string step, Guid? profileId, CancellationToken cancellationToken) =>

@@ -9,15 +9,15 @@ namespace TMConcept.Core.Components;
 /// Every component of the app (from the DI sources) and what a set of them needs: <see cref="PlanAsync"/> lists the missing ones with their
 /// dependencies first and what they download; <see cref="InstallAsync"/> installs a plan the user confirmed, one component at a time (one
 /// install at a time in the whole app); <see cref="Size"/> and <see cref="RemoveAsync"/> serve the installed components list. Every
-/// finished install and every removal goes into the install record (<see cref="IInstallRecord"/>, when there is one).
+/// finished install and every removal goes into the install record (<see cref="IInstallRecord"/>).
 /// 28 Nov 2026 (the developer: "sıfırdan kur ve güncellerde modelleri silecek önce, kalıcı tekte silecek, geri dönüşüm değil, sonra indirecek.
 /// yarıda kapattı, son yarım kalanı siler, onu tekrar indirerek devam eder"): an install first writes its components into the install journal
 /// (<see cref="IInstallJournal"/>), then, for each one, deletes its old files for good (<see cref="IComponent.ReplacedPaths"/>, only inside
 /// the components folder, never what another component names as its own) and only then downloads it; a component leaves the journal once it
 /// is ready. <see cref="ClearUnfinishedAsync"/> deletes the files of what a closed app left unfinished, so its next install starts clean.
 /// </summary>
-public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILogger<ComponentPlanner> logger, IInstallRecord? record = null,
-    IInstallJournal? journal = null, DiskSpace.IKeepingWipe? wipe = null, Paths.IAppPaths? paths = null)
+public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILogger<ComponentPlanner> logger, IInstallRecord record,
+    IInstallJournal journal, DiskSpace.IKeepingWipe wipe, Paths.IAppPaths paths)
 {
     private readonly IReadOnlyList<IComponentSource> _sources = [.. sources];
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -169,8 +169,8 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
         }
     }
 
-    /// <summary>The record of what was installed (empty without one).</summary>
-    public IReadOnlyList<InstalledComponent> Recorded() => record?.List() ?? [];
+    /// <summary>The record of what was installed.</summary>
+    public IReadOnlyList<InstalledComponent> Recorded() => record.List();
 
     /// <summary>
     /// The codes of the components that were installed: the record's (also when the components folder was deleted or emptied) and those
@@ -204,11 +204,6 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
     /// </summary>
     public async Task<IReadOnlyList<string>> ClearUnfinishedAsync(CancellationToken cancellationToken)
     {
-        if (journal is null)
-        {
-            return [];
-        }
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -247,8 +242,8 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
         }
     }
 
-    /// <summary>The codes the install journal names as unfinished (empty without a journal).</summary>
-    public IReadOnlyList<string> Unfinished() => journal?.Unfinished() ?? [];
+    /// <summary>The codes the install journal names as unfinished.</summary>
+    public IReadOnlyList<string> Unfinished() => journal.Unfinished();
 
     /// <summary>Takes <paramref name="codes"/> out of the install journal (the user chose to install them later, when a step needs them).</summary>
     public void Forget(IEnumerable<string> codes)
@@ -264,15 +259,10 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
     /// Deletes for good what an install of <paramref name="component"/> replaces, before its download: only paths strictly inside the
     /// components folder (the database, the key file and the library are never reached), and never a folder another component names as its
     /// own or shared, nor this component's shared folders (each is kept, everything around it goes). Nothing when the component has nothing
-    /// of its own to download (it waits only for a dependency), and nothing without the wipe and the paths.
+    /// of its own to download (it waits only for a dependency).
     /// </summary>
     private async Task ClearAsync(IComponent component, CancellationToken cancellationToken)
     {
-        if (wipe is null || paths is null)
-        {
-            return;
-        }
-
         // A component with nothing of its own to download is not ready only because of a dependency (an image model whose weights are
         // complete while a new stable-diffusion.cpp build is pinned, a voice whose libraries are missing): its files stay, otherwise its
         // install would download gigabytes again that the confirmation never listed.
@@ -305,11 +295,6 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
     /// <summary>Writes to the install journal; a failure is logged (the install itself goes on).</summary>
     private void Journal(Action<IInstallJournal> write)
     {
-        if (journal is null)
-        {
-            return;
-        }
-
         try
         {
             write(journal);
@@ -325,7 +310,7 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
     {
         try
         {
-            record?.Installed(code, appVersion);
+            record.Installed(code, appVersion);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -384,7 +369,7 @@ public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILog
             logger.LogInformation("{Component} removed (deleted permanently)", component.Code);
             try
             {
-                record?.Removed(component.Code);
+                record.Removed(component.Code);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

@@ -164,7 +164,8 @@ public sealed class AppOllamaModelTests : IDisposable
         var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
         var source = new AppModelComponentSource(Store, registry, new FakeAppOllamaRuntime(), new Providers.FakeRunningAppServer("http://127.0.0.1:11534"), new FakeAppOllamaApi(),
             NullLoggerFactory.Instance);
-        var planner = new ComponentPlanner([source], NullLogger<ComponentPlanner>.Instance);
+        var planner = new ComponentPlanner([source], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
 
         var old = planner.Find(ComponentCodes.AppOllamaModelPrefix + "qwen3:8b").ShouldNotBeNull();
         planner.All.Count.ShouldBe(AppModelCatalog.Models.Count + 1);
@@ -232,8 +233,9 @@ public sealed class AppOllamaModelTests : IDisposable
         AppModelFiles.Write(Store, "gemma4:e4b-it-qat", "weights");
         var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
         var source = new AppOllamaModelSource(registry, server, api, new FakeCardInfo(8 * GiB), NullLogger<AppOllamaModelSource>.Instance);
-        var gpu = new GpuCoordinator(new ModelDirectory([source]), new FakeVramProbe(new VramReading(8 * GiB, 7 * GiB, true, "test")), TestWaiters.Fast(),
-            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [new AppOllamaResidentSweep(server, api, NullLogger<AppOllamaResidentSweep>.Instance)]);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([source]), new FakeVramProbe(new VramReading(8 * GiB, 7 * GiB, true, "test")), TestWaiters.Fast(),
+            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [new AppOllamaResidentSweep(server, api, NullLogger<AppOllamaResidentSweep>.Instance)],
+            new Fakes.FakeSystemMemory(null), new Fakes.FakeMemoryNotices());
 
         var model = registry.Find("gemma4:e4b-it-qat")!;
         await using (var lease = await gpu.AcquireAsync(model, CancellationToken.None))
@@ -295,7 +297,8 @@ public sealed class AppOllamaModelTests : IDisposable
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
         var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
         var component = new AppModelComponent(info, Store, registry, new FakeAppOllamaRuntime(), server, api, NullLogger<AppModelComponent>.Instance);
-        var planner = new ComponentPlanner([new ListSource(component)], NullLogger<ComponentPlanner>.Instance);
+        var planner = new ComponentPlanner([new ListSource(component)], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
 
         // Planning (what the confirmation lists) and refreshing never download or start anything.
         var plan = await planner.PlanAsync([component.Code], CancellationToken.None);

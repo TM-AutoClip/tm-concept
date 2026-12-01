@@ -27,7 +27,7 @@ public sealed class ModelDirectoryTests
         await registry.SaveAsync(here, CancellationToken.None);
         await registry.SaveAsync(there, CancellationToken.None);
         var control = new RecordingControl();
-        var directory = new ModelDirectory([new EndpointModelSource(registry, [control], NullLogger<EndpointModelSource>.Instance)]);
+        var directory = new ModelDirectory([new EndpointModelSource(registry, [control], NullLogger<EndpointModelSource>.Instance)], registry);
 
         var local = directory.Get(EndpointCodes.Catalog(here)[0]).ShouldBeAssignableTo<ILocalModel>()!;
         local.Device.ShouldBe(ModelDevice.Gpu);

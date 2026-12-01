@@ -28,7 +28,7 @@ internal static class TestWaiters
         throw new Shouldly.ShouldAssertException($"{typeof(TException).Name} was expected, but nothing was thrown.");
     }
 
-    /// <summary>A waiter with <see cref="FastOptions"/> on the system clock.</summary>
+    /// <summary>A waiter with <see cref="FastOptions"/> on the system clock; without a handler nobody is asked.</summary>
     public static MemoryWaiter Fast(IMemoryShortfallHandler? handler = null, IMemoryNotices? notices = null) =>
-        new(TimeProvider.System, FastOptions, NullLogger<MemoryWaiter>.Instance, handler, notices);
+        new(TimeProvider.System, FastOptions, NullLogger<MemoryWaiter>.Instance, handler ?? Fakes.FakeShortfallHandler.Nobody, notices ?? new Fakes.FakeMemoryNotices());
 }

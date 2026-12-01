@@ -337,9 +337,10 @@ public sealed class LocalServerTests
         var image = new FakeLocalModel("z-image-turbo");
         var directory = new ModelDirectory([
             new EndpointModelSource(registry, [new OllamaModelControl(transport), new LmStudioModelControl(transport)], NullLogger<EndpointModelSource>.Instance),
-            new FakeModelSource(image)]);
+            new FakeModelSource(image)], registry);
         var gpu = new GpuCoordinator(directory, new FakeVramProbe(new VramReading(16L << 30, 14L << 30, true, "test")), TestWaiters.Fast(), TimeProvider.System,
-            NullLogger<GpuCoordinator>.Instance);
+            NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         var chats = new LeasedChatClientFactory(new SingleChatFactory(transport), gpu);
 
         await chats.Create(EndpointCodes.Catalog(endpoint)[0], string.Empty).SendAsync(new ChatRequest("s", "u"), None);

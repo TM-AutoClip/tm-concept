@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.DiskSpace;
 
 /// <inheritdoc cref="ILeftoverSweeper" />
 public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, IComponentWorkGate gate, IFolderDiscard discard, IActivityLog activity,
-    Localizer text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer? channels = null, Core.Music.IMusicMaker? music = null) : ILeftoverSweeper
+    Localizer text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer channels, Core.Music.IMusicMaker music) : ILeftoverSweeper
 {
     /// <inheritdoc />
     public async Task<long> SweepAsync(CancellationToken cancellationToken)
@@ -119,14 +119,14 @@ public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, ICompo
         var channel = Path.Combine(paths.WorkDirectory, Core.Channels.ChannelLimits.Folder);
         if (Directory.Exists(channel))
         {
-            targets.AddRange(sweep.ChannelTemps(paths.WorkDirectory, Folders(channel, "*"), channels?.ActiveFolders ?? []));
+            targets.AddRange(sweep.ChannelTemps(paths.WorkDirectory, Folders(channel, "*"), channels.ActiveFolders));
         }
 
         // 0.1.59: work folders of "Müzik üret" a closed or stopped app left (never the folder of a piece being made now).
         var pieces = Path.Combine(paths.WorkDirectory, Core.Music.MusicGenerationRules.MakeWorkFolder);
         if (Directory.Exists(pieces))
         {
-            targets.AddRange(sweep.MusicTemps(paths.WorkDirectory, Folders(pieces, "*"), music?.ActiveFolders ?? []));
+            targets.AddRange(sweep.MusicTemps(paths.WorkDirectory, Folders(pieces, "*"), music.ActiveFolders));
         }
 
         foreach (var target in targets)

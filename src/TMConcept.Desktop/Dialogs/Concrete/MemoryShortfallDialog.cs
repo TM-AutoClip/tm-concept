@@ -22,6 +22,9 @@ public sealed class MemoryShortfallDialog(WindowHost host, Localizer text, INoti
     private const double Gigabyte = 1024.0 * 1024 * 1024;
 
     /// <inheritdoc />
+    public bool Attended => true;
+
+    /// <inheritdoc />
     public Task<MemoryShortfallChoice> AskAsync(MemoryShortfall shortfall, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(shortfall);

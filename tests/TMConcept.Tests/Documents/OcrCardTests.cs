@@ -224,7 +224,7 @@ public sealed class OcrCardTests : IDisposable
 
     private PaddleOcrRecognizer Engine(OcrGpuModel model, Factory cpu, Factory gpu, Coordinator coordinator, TimeProvider? clock = null)
     {
-        var source = new HybridOcrNetworkSource(_paths.ToolsDirectory, cpu, gpu, model, coordinator, NullLogger.Instance, clock: clock);
+        var source = new HybridOcrNetworkSource(_paths.ToolsDirectory, cpu, gpu, model, coordinator, NullLogger.Instance, clock ?? TimeProvider.System);
         return new PaddleOcrRecognizer(new LocalOcrTests.FixedDecoder(LocalOcrTests.Page(400, 200, (20, 40, 200, 30))), source, Latin, NullLogger.Instance);
     }
 

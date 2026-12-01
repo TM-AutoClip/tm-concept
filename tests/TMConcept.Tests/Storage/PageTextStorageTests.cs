@@ -24,7 +24,7 @@ public sealed class PageTextStorageTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static DocumentLibrary Library(StorageHarness h) =>
-        new(h.Paths, new DocumentStore(h.Database), [new PdfExtractor()], [], new LargeDocumentTests.OffEmbedder(), TimeProvider.System,
+        new(h.Paths, new DocumentStore(h.Database), [TestPdfExtractor.TextOnly()], [], new LargeDocumentTests.OffEmbedder(), TimeProvider.System,
             NullLogger<DocumentLibrary>.Instance, new DocumentStore(h.Database));
 
     private static async Task<Profile> ProfileAsync(StorageHarness h)
@@ -47,7 +47,7 @@ public sealed class PageTextStorageTests
 
         var part = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(1, 3), first), null, None);
         var second = new LargePdfTests.FakeRecognizer(p => "Yeni okuma " + p.Page);
-        var whole = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(Recognizer: second), null, None);
+        var whole = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(null, second), null, None);
 
         first.Pages.ShouldBe([2]);
         second.Pages.ShouldBe([4, 6], "page 2 was read for the first range and is kept");
@@ -73,7 +73,7 @@ public sealed class PageTextStorageTests
         state.Missing.ShouldBe([2, 4, 6]);
 
         var engine = new LargePdfTests.FakeRecognizer(p => "Hipodrom yarışları " + p.Page);
-        var read = await library.ReadMissingAsync(added.Document, new DocumentReadOptions(Recognizer: engine), null, None);
+        var read = await library.ReadMissingAsync(added.Document, new DocumentReadOptions(null, engine), null, None);
 
         engine.Pages.ShouldBe([2, 4, 6]);
         (read.PagesRecognized, read.PagesReused).ShouldBe((3, 3));
@@ -86,7 +86,7 @@ public sealed class PageTextStorageTests
 
         // Nothing is missing any more: a second read asks no engine.
         var never = new LargePdfTests.FakeRecognizer(_ => throw new InvalidOperationException("no page is missing"));
-        await library.ReadMissingAsync(stored, new DocumentReadOptions(Recognizer: never), null, None);
+        await library.ReadMissingAsync(stored, new DocumentReadOptions(null, never), null, None);
         never.Pages.ShouldBeEmpty();
     }
 
@@ -108,13 +108,13 @@ public sealed class PageTextStorageTests
         });
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(Recognizer: first), null, cancel.Token));
+            Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(null, first), null, cancel.Token));
         (await new DocumentStore(h.Database).ListAsync(profile.Id, None)).ShouldBeEmpty();
         var marks = await new DocumentStore(h.Database).MarksAsync(profile.Id, None);
         marks.Select(m => m.Page).Order().ToList().ShouldBe([1, 2, 3, 4], "pages 1 to 4 were read before the cancel");
 
         var second = new LargePdfTests.FakeRecognizer(p => "İkinci okuma " + p.Page);
-        var added = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(Recognizer: second), null, None);
+        var added = await Library(h).AddFileAsync(profile.Id, file, new DocumentReadOptions(null, second), null, None);
 
         second.Pages.ShouldBe([6]);
         added.PagesReused.ShouldBe(4);
@@ -128,7 +128,7 @@ public sealed class PageTextStorageTests
         var file = Scan(h);
         var library = Library(h);
         var store = new DocumentStore(h.Database);
-        var part = await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(1, 2)), null, None);
+        var part = await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(1, 2), null), null, None);
         var whole = await library.AddFileAsync(profile.Id, file, null, None);
 
         await store.DeleteAsync(part.Document.Id, None);
@@ -152,8 +152,8 @@ public sealed class PageTextStorageTests
 
         // Pages 1-3 with the local OCR (fake networks), then the rest of the file with an online vision model (a fake one).
         var page = LocalOcrTests.Page(400, 200, (20, 30, 280, 14));
-        using (var ocr = new PaddleOcrRecognizer(new LocalOcrTests.FixedDecoder(page), new LocalOcrTests.FakeDetector(), new LocalOcrTests.FakeRecognizer("Ayasofya"),
-            OcrDictionary.Latin(), NullLogger.Instance))
+        using (var ocr = new PaddleOcrRecognizer(new LocalOcrTests.FixedDecoder(page),
+            new FixedOcrNetworkSource(new LocalOcrTests.FakeDetector(), new LocalOcrTests.FakeRecognizer("Ayasofya")), OcrDictionary.Latin(), NullLogger.Instance))
         {
             await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(new DocumentPageRange(1, 3), ocr), null, None);
         }
@@ -162,7 +162,7 @@ public sealed class PageTextStorageTests
         var reader = new DocumentTextReader(vision, new CostCalculator(), runs, TimeProvider.System, NullLogger<DocumentTextReader>.Instance);
         var key = new ApiKey { Provider = "anthropic", Label = "mine", Secret = "fake-test-key" };
         var online = await reader.StartAsync(profile.Id, new ResolvedModel(LargeDocumentTests.Paid, key, string.Empty), "scan.pdf", 2, None);
-        var whole = await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(Recognizer: online), null, None);
+        var whole = await library.AddFileAsync(profile.Id, file, new DocumentReadOptions(null, online), null, None);
         await reader.FinishAsync(online, RunStatus.Succeeded, string.Empty);
 
         vision.Requests.Select(r => r.User).ShouldBe(["Page 4.", "Page 6."], "the OCR's page 2 is kept, never sent online");

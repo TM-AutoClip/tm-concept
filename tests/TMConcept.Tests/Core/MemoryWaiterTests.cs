@@ -15,15 +15,15 @@ public sealed class MemoryWaiterTests
     private static readonly IModel Model = new FakeLocalModel("z-image-turbo");
 
     private static MemoryWaiter Waiter(CountingTimeProvider clock, IMemoryShortfallHandler? handler, IMemoryNotices? notices = null) =>
-        new(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance, handler, notices);
+        new(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance, handler ?? Fakes.FakeShortfallHandler.Nobody, notices ?? new Fakes.FakeMemoryNotices());
 
     [Fact]
     public async Task AfterAnUnloadItMeasuresAt3sAnd5Point5sThenAsks()
     {
         var clock = new CountingTimeProvider();
         var start = clock.GetUtcNow();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Cancel) { Clock = clock };
-        var notices = new Engines.ImageBackendTests.RecordingNotices();
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Cancel) { Clock = clock };
+        var notices = new Fakes.FakeMemoryNotices();
         var readings = new List<TimeSpan>();
         var waiting = Waiter(clock, handler, notices).WaitAsync(Model, start, _ =>
         {
@@ -50,7 +50,7 @@ public sealed class MemoryWaiterTests
     public async Task EnoughAtTheSecondReadingAsksNothing()
     {
         var clock = new CountingTimeProvider();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Cancel);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Cancel);
         var reads = 0;
         var waiting = Waiter(clock, handler).WaitAsync(Model, null, _ => Task.FromResult(++reads == 1 ? Short : null), CancellationToken.None);
 
@@ -75,7 +75,7 @@ public sealed class MemoryWaiterTests
     {
         var clock = new CountingTimeProvider();
         var start = clock.GetUtcNow();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry) { Clock = clock };
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry) { Clock = clock };
         var readings = new List<TimeSpan>();
         var waiting = Waiter(clock, handler).WaitAsync(Model, null, _ =>
         {
@@ -97,7 +97,7 @@ public sealed class MemoryWaiterTests
     public async Task RetryRetryCancelThrowsTheCancel()
     {
         var clock = new CountingTimeProvider();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry, MemoryShortfallChoice.Retry, MemoryShortfallChoice.Cancel);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry, MemoryShortfallChoice.Retry, MemoryShortfallChoice.Cancel);
         var reads = 0;
         var waiting = Waiter(clock, handler).WaitAsync(Model, null, _ =>
         {
@@ -118,8 +118,8 @@ public sealed class MemoryWaiterTests
     public async Task InNightModeNobodyIsAskedAndTheUseFails()
     {
         var clock = new CountingTimeProvider();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry);
-        var notices = new Engines.ImageBackendTests.RecordingNotices();
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry);
+        var notices = new Fakes.FakeMemoryNotices();
         var night = true;
         Task waiting;
         using (MemoryShortfallScope.Begin(() => night))
@@ -142,7 +142,7 @@ public sealed class MemoryWaiterTests
     {
         // Ticked after the work started (the user goes to bed at video 50): the next shortfall asks nobody.
         var clock = new CountingTimeProvider();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry);
         var night = false;
         Task waiting;
         using (MemoryShortfallScope.Begin(() => night))
@@ -160,7 +160,7 @@ public sealed class MemoryWaiterTests
     public async Task TheQueuesCancelClosesAnOpenQuestion()
     {
         var clock = new CountingTimeProvider();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry) { Hold = true };
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry) { Hold = true };
         using var cancel = new CancellationTokenSource();
         var waiting = Waiter(clock, handler).WaitAsync(Model, null, _ => Task.FromResult<MemoryShortfall?>(Short), cancel.Token);
 

@@ -24,9 +24,9 @@ namespace TMConcept.Storage.Database;
 /// Every database file goes through here: the first start, every unlock, and a restored backup (an older backup is upgraded the same way).
 /// Every statement comes from EF Core: no SQL is written by hand.
 /// </summary>
-internal sealed partial class SchemaUpgrader(ISchemaSteps steps, ILogger logger, TimeProvider? clock = null)
+internal sealed partial class SchemaUpgrader(ISchemaSteps steps, ILogger logger, TimeProvider clock)
 {
-    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly TimeProvider _clock = clock;
 
     /// <summary>The name of a step (<c>20261116120000_Version0117</c> → <c>Version0117</c>).</summary>
     public static string Name(string step)

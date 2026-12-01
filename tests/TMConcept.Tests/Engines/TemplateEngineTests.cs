@@ -20,7 +20,7 @@ public sealed class TemplateEngineTests
 {
     private static IVideoEngine[] All(TempPaths paths)
     {
-        IProcessRunner runner = new ProcessRunner(ChildProcessTests.Guard(), NullLogger<ProcessRunner>.Instance);
+        IProcessRunner runner = new ProcessRunner(ChildProcessTests.Guard(), NullLogger<ProcessRunner>.Instance, TimeProvider.System);
         var platform = new WindowsToolPlatform(runner);
         var tools = new ToolInstaller(paths, platform, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance),
             NullLogger<ToolInstaller>.Instance);

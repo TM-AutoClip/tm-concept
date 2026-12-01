@@ -80,7 +80,7 @@ public sealed class ModelNotesTests
     [Fact]
     public void AnUnknownFactIsLeftOutNeverGuessed()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         var online = new CatalogModel { Provider = "openai", Id = "gpt-x", Name = "GPT X", Capabilities = ModelCapability.Chat, InputUsd = 1.25m, OutputUsd = 10m };
 
         var lines = new ModelNotes(text).Lines(online, ModelFacts.None);
@@ -94,7 +94,7 @@ public sealed class ModelNotesTests
         using var h = new DesktopHarness();
         foreach (var language in new[] { "en", "tr" })
         {
-            var text = new Localizer();
+            var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
             text.Use(language);
             var notes = new ModelNotes(text);
             var templates = Localizer.Keys("en").Where(k => k.StartsWith("notes.", StringComparison.Ordinal) && !k.StartsWith("notes.tip.", StringComparison.Ordinal))
@@ -163,7 +163,7 @@ public sealed class ModelNotesTests
     [Fact]
     public void AServerModelIsNotCalledFreeAndAnOnlineOneNamesItsProvider()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         var notes = new ModelNotes(text);
         var server = new CatalogModel { Provider = TMConcept.Core.Endpoints.EndpointCodes.For(Guid.NewGuid()), Id = "m", Name = "M · box", Capabilities = ModelCapability.Chat };
         var local = new CatalogModel { Provider = ModelProviders.Local, Id = "l", Name = "L", Capabilities = ModelCapability.Speech };
@@ -178,7 +178,7 @@ public sealed class ModelNotesTests
     [Fact]
     public void TheLongContextPriceIsNamedNextToTheShortOne()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         var model = new CatalogModel
         {
             Provider = "anthropic", Id = "h", Name = "H", Capabilities = ModelCapability.Chat, InputUsd = 0.10m, OutputUsd = 0.50m,
@@ -191,7 +191,7 @@ public sealed class ModelNotesTests
     [Fact]
     public void ProcessorChosenUnderImageAccelerationIsNotCalledNoCard()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         var model = new CatalogModel { Provider = ModelProviders.Local, Id = "img", Name = "Img", Capabilities = ModelCapability.Image, MinVideoMemoryGb = 6 };
 
         var chosen = new ModelNotes(text).Lines(model, ModelFactLookup.For(model, null, null, noCard: false, processorChosen: true));
@@ -205,7 +205,7 @@ public sealed class ModelNotesTests
     [Fact]
     public void AnAppOllamaModelSaysItsContextImagesAndThinking()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         var model = TMConcept.Core.AppOllama.AppModelCatalog.Models.First(m => m.Vision);
 
         var notes = new ModelNotes(text).Text(model).Split('\n');
@@ -259,7 +259,7 @@ public sealed class ModelNotesTests
 
     private static Localizer Turkish()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         return text;
     }

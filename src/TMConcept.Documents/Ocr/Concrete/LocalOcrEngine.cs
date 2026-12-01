@@ -11,11 +11,11 @@ namespace TMConcept.Documents.Ocr;
 /// each add or read (<see cref="Create"/>: the models are loaded for it, about 13 MB on disk and some 100 MB of memory while it works, and let
 /// go with it).
 /// 0.1.27: with the graphics card's parts (<paramref name="gpu"/>, <paramref name="card"/>, <paramref name="coordinator"/>), each page is read on
-/// the card when it can be had (<see cref="HybridOcrNetworkSource"/>), otherwise on the processor; without them (Linux, the tests) always on
-/// the processor.
+/// the card when it can be had (<see cref="HybridOcrNetworkSource"/>), otherwise on the processor; where the card may not be used
+/// (<see cref="OcrGpuModel.Device"/>: Linux, "Processor only") always on the processor.
 /// </summary>
 public sealed class LocalOcrEngine(IAppPaths paths, IArchiveDownloader downloader, IPageImageDecoder decoder, ILoggerFactory loggers,
-    OcrGpuModel? gpu = null, DirectMlOcrNetworkFactory? card = null, IGpuCoordinator? coordinator = null)
+    OcrGpuModel gpu, DirectMlOcrNetworkFactory card, IGpuCoordinator coordinator, TimeProvider clock)
 {
     private readonly ILogger _logger = loggers.CreateLogger<LocalOcrEngine>();
 
@@ -51,14 +51,16 @@ public sealed class LocalOcrEngine(IAppPaths paths, IArchiveDownloader downloade
         }
 
         var processor = new CpuOcrNetworkFactory();
-        var onCard = gpu is not null && card is not null && coordinator is not null && gpu.Device == ModelDevice.Gpu;
+        var onCard = gpu.Device == ModelDevice.Gpu;
         try
         {
-            // The processor's networks are opened now unless the card will be tried first (then only when a page needs them).
-            var opened = onCard ? null : processor.Open(Folder);
-            IOcrNetworkSource source = gpu is not null && card is not null && coordinator is not null
-                ? new HybridOcrNetworkSource(Folder, processor, card, gpu, coordinator, loggers.CreateLogger<HybridOcrNetworkSource>(), opened)
-                : new FixedOcrNetworkSource(opened!.Detector, opened.Recognizer);
+            var source = new HybridOcrNetworkSource(Folder, processor, card, gpu, coordinator, loggers.CreateLogger<HybridOcrNetworkSource>(), clock);
+            if (!onCard)
+            {
+                // The processor's networks are opened now unless the card will be tried first (then only when a page needs them).
+                source.OpenProcessor();
+            }
+
             _logger.LogInformation("Local OCR loaded ({Name}, {Threads} processor threads, graphics card {Card})", LocalOcrModels.Name,
                 Core.Documents.PageTextEngines.OcrThreads(Environment.ProcessorCount), onCard ? "when free" : "not used");
             return new PaddleOcrRecognizer(decoder, source, OcrDictionary.Latin(), loggers.CreateLogger<PaddleOcrRecognizer>());

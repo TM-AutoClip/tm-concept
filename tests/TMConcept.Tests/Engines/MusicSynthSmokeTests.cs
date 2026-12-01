@@ -36,7 +36,7 @@ public sealed class MusicSynthSmokeTests
         }
 
         using var paths = new TempPaths();
-        IProcessRunner runner = new ProcessRunner(ChildProcessTests.Guard(), NullLogger<ProcessRunner>.Instance);
+        IProcessRunner runner = new ProcessRunner(ChildProcessTests.Guard(), NullLogger<ProcessRunner>.Instance, TimeProvider.System);
         IToolPlatform platform = OperatingSystem.IsWindows() ? new WindowsToolPlatform(runner) : new LinuxToolPlatform(runner);
         var downloader = new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance);
         var tools = new ToolInstaller(paths, platform, downloader, NullLogger<ToolInstaller>.Instance);

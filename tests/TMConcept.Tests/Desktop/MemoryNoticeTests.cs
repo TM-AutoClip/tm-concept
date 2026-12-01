@@ -19,7 +19,7 @@ public sealed class MemoryNoticeTests
     [Fact]
     public void EveryStepIsALineAndASlowerPlacementIsYellowOncePerCheck()
     {
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         var activity = new Lines();
         var log = new MemoryNoticeLog(activity, text);
@@ -47,7 +47,7 @@ public sealed class MemoryNoticeTests
     public void AModelThatWouldSpillAsksWithFreeAndNeededMemoryAndSaysSoWhenTriedAnyway()
     {
         // 0.1.59 (K24-a): a model in a process of its own that does not fit is not started; the question names free and needed memory.
-        var text = new Localizer();
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");
         var dialog = new MemoryShortfallDialog(new WindowHost(), text, new SilentNotifier());
         var spill = new MemoryShortfall("YuE", 6 * GiB, (long)(3.8 * GiB), "PDH", 6 * GiB, 20 * GiB, 16 * GiB) { CanTryAnyway = true };

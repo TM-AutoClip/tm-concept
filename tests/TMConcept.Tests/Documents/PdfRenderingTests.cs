@@ -4,6 +4,7 @@ using TMConcept.Core.Chat;
 using TMConcept.Core.Documents;
 using TMConcept.Documents.Extractors;
 using TMConcept.Documents.Pdf;
+using TMConcept.Tests.Fakes;
 using TMConcept.Tests.Storage;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Core;
@@ -41,12 +42,12 @@ public sealed class PdfRenderingTests
     {
         using var paths = new TempPaths();
         var file = Write(paths, "mixed.pdf", Text, Image, Blank, Stray, Text);
-        var renderer = new FakeRenderer();
+        var renderer = new FakePdfPageRenderer();
 
         // Different words on every page (a line that repeats on most pages, digits aside, would be left out as a running header).
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan " + LargePdfTests.Line(page.Page));
 
-        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         reader.Pages.ShouldBe([2, 3, 4], "the scan, the drawn-only page and the page with a stray number");
         reader.Images.ShouldAllBe(i => i.MimeType == "image/jpeg");
@@ -65,7 +66,7 @@ public sealed class PdfRenderingTests
         var file = Write(paths, "mixed.pdf", Text, Image, Blank, Stray);
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan sayfa " + page.Page);
 
-        var read = await Extractor(new FakeRenderer { Ready = false }).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await Extractor(new FakePdfPageRenderer { Ready = false }).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         reader.Pages.ShouldBe([2]);
         reader.Images.ShouldAllBe(i => i.MimeType == "image/png");
@@ -77,10 +78,10 @@ public sealed class PdfRenderingTests
     {
         using var paths = new TempPaths();
         var file = Write(paths, "mixed.pdf", Image, Blank, Image);
-        var renderer = new FakeRenderer { FailOn = [1, 2] };
+        var renderer = new FakePdfPageRenderer { FailOn = [1, 2] };
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan sayfa " + page.Page);
 
-        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         reader.Pages.ShouldBe([1, 3], "page 1 went with its PNG, page 3 was drawn");
         reader.Images.Select(i => i.MimeType).ShouldBe(["image/png", "image/jpeg"]);
@@ -93,10 +94,10 @@ public sealed class PdfRenderingTests
     {
         using var paths = new TempPaths();
         var file = Write(paths, "mixed.pdf", Image, Image);
-        var renderer = new FakeRenderer { FailOpen = true };
+        var renderer = new FakePdfPageRenderer { FailOpen = true };
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan sayfa " + page.Page);
 
-        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         reader.Pages.ShouldBe([1, 2]);
         reader.Images.ShouldAllBe(i => i.MimeType == "image/png");
@@ -109,10 +110,10 @@ public sealed class PdfRenderingTests
     {
         using var paths = new TempPaths();
         var file = WriteWithBrokenPage(paths, "broken.pdf");
-        var renderer = new FakeRenderer();
+        var renderer = new FakePdfPageRenderer();
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan " + LargePdfTests.Line(page.Page));
 
-        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         renderer.Drawn.ShouldBe([2], "only the page PdfPig could not read");
         reader.Pages.ShouldBe([2]);
@@ -121,13 +122,13 @@ public sealed class PdfRenderingTests
         (read.PagesRecognized, read.PagesUnread).ShouldBe((1, 0));
 
         // The renderer cannot draw it either: the page stays unread, the others are kept.
-        var failing = new FakeRenderer { FailOn = [2] };
-        var again = await Extractor(failing).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var failing = new FakePdfPageRenderer { FailOn = [2] };
+        var again = await Extractor(failing).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
         again.Sections.Select(s => s.Page).ShouldBe([1, 3]);
         again.PagesUnread.ShouldBe(1);
 
         // Without the renderer (or without an engine) the page cannot be read at all: as before 0.1.27, the document is refused.
-        await Should.ThrowAsync<InvalidDataException>(() => Extractor(new FakeRenderer { Ready = false }).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None));
+        await Should.ThrowAsync<InvalidDataException>(() => Extractor(new FakePdfPageRenderer { Ready = false }).ExtractAsync(file, new DocumentReadOptions(null, reader), None));
     }
 
     [Fact]
@@ -137,16 +138,16 @@ public sealed class PdfRenderingTests
         Directory.CreateDirectory(paths.DataDirectory);
         var file = Path.Combine(paths.DataDirectory, "locked.pdf");
         File.WriteAllText(file, "%PDF-1.7\nnot something PdfPig can open\n");
-        var renderer = new FakeRenderer { PageCount = 3 };
+        var renderer = new FakePdfPageRenderer { PageCount = 3 };
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan " + LargePdfTests.Line(page.Page));
 
-        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None);
+        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader), None);
 
         renderer.Drawn.ShouldBe([1, 2, 3]);
         (read.PagesRecognized, read.Sections.Count).ShouldBe((3, 3));
         renderer.Closed.ShouldBe(1);
 
-        await Should.ThrowAsync<InvalidDataException>(() => Extractor(new FakeRenderer { FailOpen = true }).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), None));
+        await Should.ThrowAsync<InvalidDataException>(() => Extractor(new FakePdfPageRenderer { FailOpen = true }).ExtractAsync(file, new DocumentReadOptions(null, reader), None));
         await Should.ThrowAsync<InvalidDataException>(() => Extractor(renderer).ExtractAsync(file, None), "without an engine nothing is drawn");
     }
 
@@ -158,10 +159,10 @@ public sealed class PdfRenderingTests
         var memory = new FakeMemory();
         await memory.KeepAsync(1, "Daha önce okundu", PageTextSources.OcrPrefix + "test", None);
         await memory.KeepAsync(3, string.Empty, PageTextSources.OcrPrefix + "test", None);
-        var renderer = new FakeRenderer();
+        var renderer = new FakePdfPageRenderer();
         var reader = new LargePdfTests.FakeRecognizer(page => "Okunan sayfa " + page.Page);
 
-        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader) { Memory = memory }, None);
+        var read = await Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader) { Memory = memory }, None);
 
         renderer.Drawn.ShouldBe([2]);
         reader.Pages.ShouldBe([2]);
@@ -174,7 +175,7 @@ public sealed class PdfRenderingTests
     {
         using var paths = new TempPaths();
         var file = Write(paths, "scan.pdf", Image, Image, Image);
-        var renderer = new FakeRenderer();
+        var renderer = new FakePdfPageRenderer();
         using var cancel = new CancellationTokenSource();
         var reader = new LargePdfTests.FakeRecognizer(page =>
         {
@@ -182,7 +183,7 @@ public sealed class PdfRenderingTests
             return "Okunan sayfa " + page.Page;
         });
 
-        await Should.ThrowAsync<OperationCanceledException>(() => Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(Recognizer: reader), cancel.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => Extractor(renderer).ExtractAsync(file, new DocumentReadOptions(null, reader), cancel.Token));
 
         renderer.Opened.ShouldBe(1);
         renderer.Closed.ShouldBe(1);
@@ -194,7 +195,7 @@ public sealed class PdfRenderingTests
     {
         using var paths = new TempPaths();
         var file = Write(paths, "mixed.pdf", Text, Stray, Blank, Text);
-        var renderer = new FakeRenderer();
+        var renderer = new FakePdfPageRenderer();
 
         var plain = await Extractor(renderer).ExtractAsync(file, None);
         var probe = await Extractor(renderer).ProbeAsync(file, None);
@@ -230,7 +231,7 @@ public sealed class PdfRenderingTests
         Should.Throw<InvalidDataException>(() => new TMConcept.Desktop.Documents.SkiaPageImageEncoder().Encode(new RenderedPage(10, 10, new byte[8])));
     }
 
-    private static PdfExtractor Extractor(FakeRenderer renderer) => new(renderer, new FakeEncoder(), NullLogger<PdfExtractor>.Instance);
+    private static PdfExtractor Extractor(FakePdfPageRenderer renderer) => new(renderer, new FakePageImageEncoder(), NullLogger<PdfExtractor>.Instance);
 
     private const int Text = 0;
     private const int Image = 1;
@@ -308,66 +309,6 @@ public sealed class PdfRenderingTests
         var file = Path.Combine(paths.DataDirectory, name);
         File.WriteAllText(file, pdf.ToString(), System.Text.Encoding.ASCII);
         return file;
-    }
-
-    /// <summary>Draws a page as a white picture of 10 × 14 pixels; may refuse given pages, or the file.</summary>
-    private sealed class FakeRenderer : IPdfPageRenderer
-    {
-        public bool Ready { get; init; } = true;
-
-        public int PageCount { get; init; } = 99;
-
-        public bool FailOpen { get; init; }
-
-        public int[] FailOn { get; init; } = [];
-
-        public int Opened { get; private set; }
-
-        public int OpenTries { get; private set; }
-
-        public int Closed { get; private set; }
-
-        public List<int> Drawn { get; } = [];
-
-        public IPdfRenderDocument Open(string file)
-        {
-            OpenTries++;
-            if (FailOpen)
-            {
-                throw new InvalidDataException("PDFium could not open the PDF (not a PDF, or damaged).");
-            }
-
-            Opened++;
-            return new Document(this);
-        }
-
-        private sealed class Document(FakeRenderer owner) : IPdfRenderDocument
-        {
-            public int Pages => owner.PageCount;
-
-            public RenderedPage Render(int page, int dpi, long pixelsMax)
-            {
-                dpi.ShouldBe(PdfExtractor.RenderDpi);
-                pixelsMax.ShouldBe(PdfExtractor.RenderPixelsMax);
-                if (owner.FailOn.Contains(page))
-                {
-                    throw new InvalidDataException("PDFium could not load page " + page + ".");
-                }
-
-                owner.Drawn.Add(page);
-                var pixels = new byte[10 * 14 * 4];
-                Array.Fill(pixels, (byte)255);
-                return new RenderedPage(10, 14, pixels);
-            }
-
-            public void Dispose() => owner.Closed++;
-        }
-    }
-
-    /// <summary>"Encodes" a drawn page as a few bytes marked as a JPEG.</summary>
-    private sealed class FakeEncoder : IPageImageEncoder
-    {
-        public ImagePart Encode(RenderedPage page) => new([0xFF, 0xD8, 0xFF, (byte)page.Width, (byte)page.Height], "image/jpeg");
     }
 
     private sealed class FakeMemory : IPageTextMemory

@@ -15,8 +15,9 @@ public sealed class GpuCoordinatorTests
     private const long GiB = 1024L * 1024 * 1024;
 
     private static GpuCoordinator Coordinator(FakeVramProbe? probe = null, params ILocalModelSource[] sources) =>
-        new(new ModelDirectory(sources), probe ?? new FakeVramProbe(new VramReading(16 * GiB, 14 * GiB, true, "test")), TestWaiters.Fast(), TimeProvider.System,
-            NullLogger<GpuCoordinator>.Instance);
+        new(TestModelDirectory.Of(sources), probe ?? new FakeVramProbe(new VramReading(16 * GiB, 14 * GiB, true, "test")), TestWaiters.Fast(), TimeProvider.System,
+            NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
 
     [Fact]
     public async Task OnlineAndProcessorModelsNeverTakeTheCard()
@@ -82,10 +83,10 @@ public sealed class GpuCoordinatorTests
     {
         // 8 GB free, a 12 GB model that places itself (a server: what does not fit goes to main memory): it goes ahead, slower, with a warning.
         var probe = new FakeVramProbe(new VramReading(16 * GiB, 8 * GiB, true, "test"));
-        var notices = new Engines.ImageBackendTests.RecordingNotices();
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Cancel);
-        var gpu = new GpuCoordinator(new ModelDirectory([]), probe, TestWaiters.Fast(handler), TimeProvider.System, NullLogger<GpuCoordinator>.Instance,
-            notices: notices);
+        var notices = new Fakes.FakeMemoryNotices();
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Cancel);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, TestWaiters.Fast(handler), TimeProvider.System, NullLogger<GpuCoordinator>.Instance,
+            [], new Fakes.FakeSystemMemory(null), notices);
         await (await gpu.AcquireAsync(new FakeLocalModel("a"), null, CancellationToken.None)).DisposeAsync();
         var reads = probe.Reads;
 
@@ -103,8 +104,10 @@ public sealed class GpuCoordinatorTests
         // The 0.1.17 incident path: the voice was freed (FreeAsync) and the image model's lease measured at once, with no wait at all.
         var clock = new CountingTimeProvider();
         var probe = new FakeVramProbe(new VramReading(6 * GiB, (long)(4.3 * GiB), true, "PDH"));
-        var waiter = new MemoryWaiter(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance);
-        var gpu = new GpuCoordinator(new ModelDirectory([]), probe, waiter, clock, NullLogger<GpuCoordinator>.Instance);
+        var waiter = new MemoryWaiter(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance, Fakes.FakeShortfallHandler.Nobody,
+            new Fakes.FakeMemoryNotices());
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, waiter, clock, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         await (await gpu.AcquireAsync(new FakeLocalModel("f5-tts"), null, CancellationToken.None)).DisposeAsync();
         await gpu.FreeAsync(CancellationToken.None);
         var reads = probe.Reads;
@@ -124,9 +127,10 @@ public sealed class GpuCoordinatorTests
     {
         // A voice that cannot leave weights off the card (its minimum is three quarters of its 8 GB class) finds 2 GiB free.
         var probe = new FakeVramProbe(new VramReading(16 * GiB, 2 * GiB, true, "PDH"));
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Cancel) { Hold = true };
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Cancel) { Hold = true };
         using var close = new CancellationTokenSource();
-        var gpu = new GpuCoordinator(new ModelDirectory([]), probe, TestWaiters.Fast(handler), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, TestWaiters.Fast(handler), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         var voice = new StrictModel("voxcpm2", 8);
 
         var asking = Task.Run(() => gpu.AcquireAsync(voice, null, close.Token), TestContext.Current.CancellationToken);
@@ -152,15 +156,17 @@ public sealed class GpuCoordinatorTests
     public async Task TheUsersCancelThrowsTheQueueStopAndRetryGoesOn()
     {
         var probe = new FakeVramProbe(new VramReading(16 * GiB, 2 * GiB, true, "PDH"));
-        var cancel = new ScriptedShortfallHandler(MemoryShortfallChoice.Cancel);
-        var gpu = new GpuCoordinator(new ModelDirectory([]), probe, TestWaiters.Fast(cancel), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var cancel = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Cancel);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, TestWaiters.Fast(cancel), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         await TestWaiters.CatchAsync<MemoryShortfallCanceledException>(() => gpu.AcquireAsync(new StrictModel("voxcpm2", 8), null, CancellationToken.None));
 
         // Retry after the user closed a game: 2 GiB, 2 GiB, then 12 GiB.
         var freed = new FakeVramProbe(new VramReading(16 * GiB, 2 * GiB, true, "PDH"), new VramReading(16 * GiB, 2 * GiB, true, "PDH"),
             new VramReading(16 * GiB, 12 * GiB, true, "PDH"));
-        var retry = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry);
-        var again = new GpuCoordinator(new ModelDirectory([]), freed, TestWaiters.Fast(retry), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var retry = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry);
+        var again = new GpuCoordinator(TestModelDirectory.Of([]), freed, TestWaiters.Fast(retry), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         var voice = new StrictModel("voxcpm2", 8);
         await using var lease = await again.AcquireAsync(voice, null, CancellationToken.None);
         retry.Asked.Count.ShouldBe(1);
@@ -175,8 +181,9 @@ public sealed class GpuCoordinatorTests
         // server finally lets go. Only the coordinator could ask it again: the check holds the card, so no change of model happens meanwhile.
         var llm = new FakeLocalModel("qwen", videoGb: 1);
         var probe = new FuncProbe(() => new VramReading(16 * GiB, llm.FailUnload ? 2 * GiB : 12 * GiB, true, "PDH"));
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry);
-        var gpu = new GpuCoordinator(new ModelDirectory([]), probe, TestWaiters.Fast(handler), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, TestWaiters.Fast(handler), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         await (await gpu.AcquireAsync(llm, null, CancellationToken.None)).DisposeAsync();
         llm.FailUnload = true;
         var voice = new StrictModel("voxcpm2", 8);
@@ -198,9 +205,9 @@ public sealed class GpuCoordinatorTests
     public async Task APyTorchVoiceThatFitsAboveItsMinimumRunsOnTheCardWithoutASlowerNotice()
     {
         // 7 GiB free for a voice of the 8 GB class (minimum 6 GiB): PyTorch keeps every weight on the card, nothing goes to main memory.
-        var notices = new Engines.ImageBackendTests.RecordingNotices();
-        var gpu = new GpuCoordinator(new ModelDirectory([]), new FakeVramProbe(new VramReading(16 * GiB, 7 * GiB, true, "PDH")), TestWaiters.Fast(),
-            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, notices: notices);
+        var notices = new Fakes.FakeMemoryNotices();
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), new FakeVramProbe(new VramReading(16 * GiB, 7 * GiB, true, "PDH")), TestWaiters.Fast(),
+            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null), notices);
         var voice = new StrictModel("voxcpm2", 8);
 
         var plan = voice.PlanMemory(new MemorySnapshot(new VramReading(16 * GiB, 7 * GiB, true, "PDH"), 32 * GiB), null);
@@ -346,7 +353,8 @@ public sealed class GpuCoordinatorTests
     public async Task AStopWhileTheMemoryIsReadLeavesNoUserBehind()
     {
         var probe = new CancelingProbe();
-        var gpu = new GpuCoordinator(new ModelDirectory([]), probe, TestWaiters.Fast(), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, TestWaiters.Fast(), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         var llm = new FakeLocalModel("llm");
 
         // Stop pressed during the short memory reading after the load (nvidia-smi runs with the caller's token).
@@ -363,8 +371,9 @@ public sealed class GpuCoordinatorTests
     public async Task WhatServersHoldFromBeforeIsSweptOnceBeforeTheFirstCardLease()
     {
         var sweep = new CountingSweep();
-        var gpu = new GpuCoordinator(new ModelDirectory([]), new FakeVramProbe(new VramReading(16 * GiB, 14 * GiB, true, "test")), TestWaiters.Fast(),
-            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [sweep]);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([]), new FakeVramProbe(new VramReading(16 * GiB, 14 * GiB, true, "test")), TestWaiters.Fast(),
+            TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [sweep], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         var llm = new FakeLocalModel("llm");
 
         await (await gpu.AcquireAsync(new OnlineModel(new CatalogModel { Provider = "openai", Id = "gpt" }, true), null, CancellationToken.None)).DisposeAsync();

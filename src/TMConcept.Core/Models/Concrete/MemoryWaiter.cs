@@ -7,14 +7,14 @@ namespace TMConcept.Core.Models;
 /// <see cref="IMemoryWaiter"/> with a <see cref="TimeProvider"/> (tests move a fake clock). The first reading comes
 /// <see cref="MemoryWaitOptions.Settle"/> after the last unload (at once when nothing was unloaded or the time has passed); a second one
 /// <see cref="MemoryWaitOptions.Recheck"/> later; then the user is asked (<see cref="IMemoryShortfallHandler"/>), unless the flow runs
-/// unattended (<see cref="MemoryShortfallScope"/>) or there is nobody to ask: then the use fails with <see cref="MemoryShortfallException"/>.
+/// unattended (<see cref="MemoryShortfallScope"/>) or there is nobody to ask (<see cref="IMemoryShortfallHandler.Attended"/>): then the use fails with <see cref="MemoryShortfallException"/>.
 /// "Try anyway" (a model in a process of its own, <see cref="MemoryShortfall.CanTryAnyway"/>) ends the wait without enough memory.
 /// Retry waits exactly <see cref="MemoryWaitOptions.Retry"/> and measures again; the user decides how often. The caller's token ends a wait
 /// and closes the question. Every step is reported (<see cref="IMemoryNotices"/>) and logged: the first reading is reported only after an
 /// unload (a run of images measures before every picture; a reading that finds enough at once says nothing).
 /// </summary>
-public sealed class MemoryWaiter(TimeProvider clock, MemoryWaitOptions options, ILogger<MemoryWaiter> logger, IMemoryShortfallHandler? handler = null,
-    IMemoryNotices? notices = null) : IMemoryWaiter
+public sealed class MemoryWaiter(TimeProvider clock, MemoryWaitOptions options, ILogger<MemoryWaiter> logger, IMemoryShortfallHandler handler,
+    IMemoryNotices notices) : IMemoryWaiter
 {
     /// <summary>The readings before the user is asked.</summary>
     public const int Readings = 2;
@@ -49,7 +49,7 @@ public sealed class MemoryWaiter(TimeProvider clock, MemoryWaitOptions options, 
         shortfall = await measure(cancellationToken).ConfigureAwait(false);
         while (shortfall is not null)
         {
-            if (handler is null || MemoryShortfallScope.IsUnattended)
+            if (!handler.Attended || MemoryShortfallScope.IsUnattended)
             {
                 // Night mode: nobody is at the computer; the video fails and the queue goes on (or stops after three failures in a row).
                 logger.LogError(LogEvents.OnScreen, "{Model}: not enough memory after {Readings} readings; nobody is asked (night mode): {Figures}", model.Key,
@@ -87,5 +87,5 @@ public sealed class MemoryWaiter(TimeProvider clock, MemoryWaitOptions options, 
         Report(new MemoryNotice(MemoryNoticeKind.Enough, model.Name, model.Key));
     }
 
-    private void Report(MemoryNotice notice) => notices?.Report(notice);
+    private void Report(MemoryNotice notice) => notices.Report(notice);
 }

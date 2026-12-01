@@ -33,8 +33,8 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
 
     /// <inheritdoc />
     public PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0) =>
-        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, music, references.Target(style), frames.Frame(width, height),
-            guidance.KindLines(contentKind, ContentKinds.PromptPart.Plan), seconds > 0 ? lengths.Of((int)Math.Round(seconds)) : null, seconds);
+        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, seconds > 0 ? lengths.Of((int)Math.Round(seconds)) : null, music,
+            references.Target(style), frames.Frame(width, height), guidance.KindLines(contentKind, ContentKinds.PromptPart.Plan), seconds);
 
     /// <inheritdoc />
     public string System(PlanPromptContext context)

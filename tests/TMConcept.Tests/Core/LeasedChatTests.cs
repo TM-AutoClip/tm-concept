@@ -15,8 +15,9 @@ public sealed class LeasedChatTests
     {
         var llm = new FakeLocalModel("qwen3");
         var image = new FakeLocalModel("z-image");
-        var gpu = new GpuCoordinator(new ModelDirectory([new Source(llm), new Source(image)]),
-            new FakeVramProbe(new VramReading(16L << 30, 14L << 30, true, "test")), TestWaiters.Fast(), TimeProvider.System, NullLogger<GpuCoordinator>.Instance);
+        var gpu = new GpuCoordinator(TestModelDirectory.Of([new Source(llm), new Source(image)]),
+            new FakeVramProbe(new VramReading(16L << 30, 14L << 30, true, "test")), TestWaiters.Fast(), TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
+            new Fakes.FakeMemoryNotices());
         ILocalModel? onCardWhileAnswering = null;
         var fake = new FakeChat().Answer(_ =>
         {

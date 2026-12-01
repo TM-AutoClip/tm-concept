@@ -83,7 +83,7 @@ public sealed class SceneFormatAndTempoTests
             {
                 foreach (var music in new[] { false, true })
                 {
-                    prompt.System(new PlanPromptContext(Styled.Motions.Of(motion), Styled.Tempos.Of(tempo), [], music))
+                    prompt.System(new PlanPromptContext(Styled.Motions.Of(motion), Styled.Tempos.Of(tempo), [], null, music))
                         .ShouldBe(Styled.PlanSystem(motion, tempo, music: music));
                 }
             }

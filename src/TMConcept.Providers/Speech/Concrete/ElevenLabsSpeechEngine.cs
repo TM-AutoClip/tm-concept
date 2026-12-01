@@ -16,7 +16,7 @@ namespace TMConcept.Providers.Speech;
 /// <see cref="AccountVoiceFilter"/>). No speed of its own here (its range is 0.7–1.2; the app stretches the clip instead). The cost is the
 /// catalog's price per character.
 /// </summary>
-public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, ProviderHttp http, AccountVoiceLibrary? account = null) : ISpeechEngine
+public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, ProviderHttp http, AccountVoiceLibrary account) : ISpeechEngine
 {
     /// <summary>The premade voices offered (id, name).</summary>
     public static readonly IReadOnlyList<SpeechVoice> Premade =
@@ -48,7 +48,7 @@ public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, Provider
     public bool Supports(string language) => true;
 
     /// <inheritdoc />
-    public IReadOnlyList<SpeechVoice> Voices(string language) => Merge(Premade, account?.Voices(Code) ?? [], language);
+    public IReadOnlyList<SpeechVoice> Voices(string language) => Merge(Premade, account.Voices(Code), language);
 
     /// <summary>
     /// The fixed voices first, then the account's voices that speak <paramref name="language"/> by name (a premade voice of the account is

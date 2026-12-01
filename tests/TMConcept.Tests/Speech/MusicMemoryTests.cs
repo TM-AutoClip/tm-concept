@@ -17,12 +17,12 @@ public sealed class MusicMemoryTests
 
     private static MusicLocalModel Yue() => new(new CatalogModel { Provider = ModelProviders.Local, Id = "yue-v1-exl2", Name = "YuE", MinVideoMemoryGb = 8, MemoryGb = 16 }, true);
 
-    private static (GpuCoordinator Gpu, Engines.ImageBackendTests.RecordingNotices Notices) Coordinator(long freeBytes, ScriptedShortfallHandler handler)
+    private static (GpuCoordinator Gpu, Fakes.FakeMemoryNotices Notices) Coordinator(long freeBytes, Fakes.FakeShortfallHandler handler)
     {
-        var notices = new Engines.ImageBackendTests.RecordingNotices();
+        var notices = new Fakes.FakeMemoryNotices();
         var probe = new FakeVramProbe(new VramReading(6 * GiB, freeBytes, true, "test"));
-        return (new GpuCoordinator(new ModelDirectory([]), probe, TestWaiters.Fast(handler, notices), TimeProvider.System, NullLogger<GpuCoordinator>.Instance,
-            notices: notices), notices);
+        return (new GpuCoordinator(TestModelDirectory.Of([]), probe, TestWaiters.Fast(handler, notices), TimeProvider.System, NullLogger<GpuCoordinator>.Instance,
+            [], new Fakes.FakeSystemMemory(null), notices), notices);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class MusicMemoryTests
     [Fact]
     public async Task TooLittleMemoryAsksFirstAndTryAnywayStartsItWithAWarning()
     {
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.TryAnyway);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.TryAnyway);
         var (gpu, notices) = Coordinator((long)(3.8 * GiB), handler);
 
         await using var lease = await gpu.AcquireAsync(Yue(), null, CancellationToken.None);
@@ -64,7 +64,7 @@ public sealed class MusicMemoryTests
     [Fact]
     public async Task TryAgainMeasuresAgainAndCancelDoesNotStartIt()
     {
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.Retry, MemoryShortfallChoice.Cancel);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry, MemoryShortfallChoice.Cancel);
         var (gpu, _) = Coordinator(2 * GiB, handler);
 
         await TestWaiters.CatchAsync<MemoryShortfallCanceledException>(() => gpu.AcquireAsync(Yue(), null, CancellationToken.None));
@@ -76,7 +76,7 @@ public sealed class MusicMemoryTests
     public async Task TryAnywayIsIgnoredForAModelThatCannotRunAtAll()
     {
         // A model refused outright (a Python voice below its minimum) offers no "Try anyway": the answer counts as Cancel.
-        var handler = new ScriptedShortfallHandler(MemoryShortfallChoice.TryAnyway);
+        var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.TryAnyway);
         var waiter = TestWaiters.Fast(handler);
         var shortfall = new MemoryShortfall("voice", 6 * GiB, GiB, "test", 4 * GiB, null, 0);
 

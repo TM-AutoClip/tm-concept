@@ -1,0 +1,16 @@
+# Source files under src/ longer than 600 lines (0.1.78). Format: repository path | line count (its ceiling).
+# A listed file may not grow; when it shrinks its ceiling comes down; at 600 lines or fewer it leaves the list. Empty and deleted in 0.1.88.
+src/TMConcept.Core/Concepts/Concrete/ConceptGenerator.cs | 740
+src/TMConcept.Core/Videos/Concrete/VideoAssembler.cs | 1301
+src/TMConcept.Desktop/Composition/Concrete/DesktopServices.cs | 835
+src/TMConcept.Desktop/ViewModels/Concrete/ChannelInspirationViewModel.cs | 607
+src/TMConcept.Desktop/ViewModels/Concrete/ConceptDetailViewModel.cs | 791
+src/TMConcept.Desktop/ViewModels/Concrete/ConceptsViewModel.cs | 659
+src/TMConcept.Desktop/ViewModels/Concrete/DocumentLibraryViewModel.cs | 1074
+src/TMConcept.Desktop/ViewModels/Concrete/DocumentSectionViewModel.cs | 660
+src/TMConcept.Desktop/ViewModels/Concrete/GeneralSettingsViewModel.cs | 615
+src/TMConcept.Desktop/ViewModels/Concrete/ProducedViewModel.cs | 638
+src/TMConcept.Desktop/ViewModels/Concrete/ProfileViewModel.cs | 663
+src/TMConcept.Desktop/ViewModels/Concrete/StepPickerViewModel.cs | 1151
+src/TMConcept.Desktop/ViewModels/Concrete/VideoViewModel.cs | 1357
+src/TMConcept.Storage/Backup/Concrete/BackupService.cs | 803

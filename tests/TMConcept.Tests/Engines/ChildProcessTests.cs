@@ -22,7 +22,7 @@ public sealed class ChildProcessTests
     public async Task KillAllEndsAChildTheRunnerStarted()
     {
         using var guard = Guard();
-        var runner = new ProcessRunner(guard, NullLogger<ProcessRunner>.Instance);
+        var runner = new ProcessRunner(guard, NullLogger<ProcessRunner>.Instance, TimeProvider.System);
         var (program, arguments) = LongRunning(SystemProgram());
 
         // The child is handed to the guard before RunAsync first waits, so it is tracked when the call returns.

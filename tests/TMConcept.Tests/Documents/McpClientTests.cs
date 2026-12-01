@@ -30,7 +30,7 @@ public sealed class McpClientTests
         var server = new FakeStdioServer();
         var serving = Task.Run(() => server.ServeAsync(serverIn, serverOut), TestContext.Current.CancellationToken);
 
-        await using (var client = new McpClient(new McpStdioChannel(serverToClient, clientToServer, NullLogger.Instance), NullLogger<McpClient>.Instance)
+        await using (var client = new McpClient(new McpStdioChannel(serverToClient, clientToServer, NullLogger.Instance, new Fakes.FakeMcpServerProgram()), NullLogger<McpClient>.Instance)
             { TimeLimit = TimeSpan.FromSeconds(20) })
         {
             await client.InitializeAsync(None);

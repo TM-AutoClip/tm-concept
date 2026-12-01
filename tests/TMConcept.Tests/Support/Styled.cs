@@ -108,7 +108,7 @@ internal static class Styled
     /// <summary>The same for a style with several transition families and a reference video's targets.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo, IReadOnlyList<string> styleFamilies, bool music = false,
         TMConcept.Core.Speech.TempoTarget? target = null) =>
-        PlanPrompt.System(new TMConcept.Core.Plans.PlanPromptContext(Motions.Of(motion), Tempos.Of(tempo), styleFamilies, music, target));
+        PlanPrompt.System(new TMConcept.Core.Plans.PlanPromptContext(Motions.Of(motion), Tempos.Of(tempo), styleFamilies, null, music, target));
 
     /// <summary>What the plan rules check, with a tempo and a motion (natural and normal when not given).</summary>
     public static TMConcept.Core.Plans.PlanCheck Check(IReadOnlyList<TMConcept.Core.Plans.PlanScene> scenes, IReadOnlyList<bool> pictures, bool subtitles,

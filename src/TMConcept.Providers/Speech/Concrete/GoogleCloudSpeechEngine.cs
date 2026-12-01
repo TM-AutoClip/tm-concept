@@ -17,7 +17,7 @@ namespace TMConcept.Providers.Speech;
 /// goes in <c>x-goog-api-key</c> (C). With both, the sign-in is used (a reversible choice: signing out brings the key back). No delivery
 /// markers. Cost: the catalog's price per character.
 /// </summary>
-public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, ProviderHttp http, GoogleCloudSignIn? signIn = null) : ISpeechEngine
+public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, ProviderHttp http, GoogleCloudSignIn signIn) : ISpeechEngine
 {
     /// <summary>The Chirp 3: HD voice stars (the same thirty names as Gemini's voices).</summary>
     public static IReadOnlyList<string> Stars => GeminiSpeechEngine.VoiceIds;
@@ -71,7 +71,7 @@ public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, Provid
         ArgumentNullException.ThrowIfNull(request);
         var online = request.Online ?? throw new SpeechException("No online speech model was given.") { Code = "model" };
         var body = Body(request.Text, request.Language, request.Voice, request.Speed);
-        var access = signIn is null ? null : await signIn.AccessAsync(cancellationToken).ConfigureAwait(false);
+        var access = await signIn.AccessAsync(cancellationToken).ConfigureAwait(false);
         if (access is null && online.Key.Secret.Length == 0)
         {
             throw new SpeechException("Google Cloud: neither a sign-in nor an API key.") { Code = "model" };

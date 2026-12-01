@@ -56,7 +56,7 @@ public sealed class LoggingTests : IDisposable
     public void AWarningIsWrittenThroughToTheDiskAtOnceOtherLinesWithinAFewSeconds()
     {
         var clock = Clock(new DateTimeOffset(2026, 11, 8, 13, 0, 0, TimeSpan.Zero));
-        using var file = new DailyLogFile(_folder, LogRules.AppKind, clock);
+        using var file = new DailyLogFile(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser);
         var start = file.DiskFlushes;
 
         file.Write("an information line", Microsoft.Extensions.Logging.LogLevel.Information);
@@ -87,7 +87,7 @@ public sealed class LoggingTests : IDisposable
     {
         var clock = Clock(new DateTimeOffset(2026, 11, 6, 23, 59, 59, TimeSpan.Zero));
         File.WriteAllText(Path.Combine(_folder, "app-2026-10-30.log"), "old");
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock);
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser);
         var logger = provider.CreateLogger("Test");
 
         logger.LogInformation("before midnight");
@@ -109,7 +109,8 @@ public sealed class LoggingTests : IDisposable
     [Fact]
     public void DebugIsNotWrittenAndEveryOtherLevelIs()
     {
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, Clock(new DateTimeOffset(2026, 11, 6, 10, 0, 0, TimeSpan.Zero)));
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, Clock(new DateTimeOffset(2026, 11, 6, 10, 0, 0, TimeSpan.Zero)),
+            LogScrubber.ForCurrentUser);
         var logger = provider.CreateLogger("Levels");
         logger.LogTrace("trace line");
         logger.LogDebug("debug line");
@@ -132,7 +133,7 @@ public sealed class LoggingTests : IDisposable
     public void AfterTheDailySizeLimitOneWarningIsWrittenAndNothingMoreUntilTheNextDay()
     {
         var clock = Clock(new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero));
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, maxBytes: 4000);
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser, maxBytes: 4000);
         var logger = provider.CreateLogger("Big");
         for (var i = 0; i < 200; i++)
         {
@@ -156,7 +157,7 @@ public sealed class LoggingTests : IDisposable
     public void AfterTheDailyLimitWarningsAndCrashesStillGoIntoTheReserve()
     {
         var clock = Clock(new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero));
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, maxBytes: 4000, reserveBytes: 4000);
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser, maxBytes: 4000, reserveBytes: 4000);
         var logger = provider.CreateLogger("Big");
         for (var i = 0; i < 200; i++)
         {
@@ -227,7 +228,8 @@ public sealed class LoggingTests : IDisposable
     public void EveryWrittenEntryIsScrubbed()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        using var provider = new FileLoggerProvider(_folder, LogRules.SpeechWorkerKind, Clock(new DateTimeOffset(2026, 11, 6, 9, 0, 0, TimeSpan.Zero)));
+        using var provider = new FileLoggerProvider(_folder, LogRules.SpeechWorkerKind, Clock(new DateTimeOffset(2026, 11, 6, 9, 0, 0, TimeSpan.Zero)),
+            LogScrubber.ForCurrentUser);
         provider.CreateLogger("Scrub").LogWarning("tool said {Text}", Path.Combine(home, "secret-folder") + " from someone@example.org");
 
         var text = string.Join('\n', Lines("speech-worker-2026-11-06.log"));
@@ -315,7 +317,7 @@ public sealed class LoggingTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "app-2026-10-30.log"), "old");
         var blocker = Path.Combine(_folder, "app-2026-11-07.log");
         Directory.CreateDirectory(blocker);
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock);
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser);
         var logger = provider.CreateLogger("Test");
         logger.LogInformation("before midnight");
 
@@ -334,8 +336,8 @@ public sealed class LoggingTests : IDisposable
     public void TwoProcessesOfOneKindNeverOverwriteEachOthersLines()
     {
         var clock = Clock(new DateTimeOffset(2026, 11, 6, 8, 0, 0, TimeSpan.Zero));
-        using var first = new FileLoggerProvider(_folder, LogRules.SpeechWorkerKind, clock);
-        using var second = new FileLoggerProvider(_folder, LogRules.SpeechWorkerKind, clock);
+        using var first = new FileLoggerProvider(_folder, LogRules.SpeechWorkerKind, clock, LogScrubber.ForCurrentUser);
+        using var second = new FileLoggerProvider(_folder, LogRules.SpeechWorkerKind, clock, LogScrubber.ForCurrentUser);
 
         // Two writers with their own file handles, as two processes have: every line ends up in the file once.
         Parallel.For(0, 2, writer =>

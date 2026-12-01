@@ -119,7 +119,7 @@ public sealed class LocalOcrTests
     {
         var page = Page(400, 200, (20, 100, 230, 14), (20, 30, 280, 14));
         var recognizer = new FakeRecognizer("İstanbul", "Şişli çarşı");
-        using var engine = new PaddleOcrRecognizer(new FixedDecoder(page), new FakeDetector(), recognizer, Latin, NullLogger.Instance);
+        using var engine = new PaddleOcrRecognizer(new FixedDecoder(page), new FixedOcrNetworkSource(new FakeDetector(), recognizer), Latin, NullLogger.Instance);
 
         var read = await engine.RecognizeAsync(new PageImage(1, [new ImagePart([1, 2, 3], "image/png")]), CancellationToken.None);
 
@@ -133,9 +133,10 @@ public sealed class LocalOcrTests
     {
         using var paths = new TempPaths();
         var file = LargePdfTests.WritePdf(paths, "scan.pdf", 3, page => page != 2);
-        using var engine = new PaddleOcrRecognizer(new SkiaPageImageDecoder(), new FakeDetector(), new FakeRecognizer("Ayasofya"), Latin, NullLogger.Instance);
+        using var engine = new PaddleOcrRecognizer(new SkiaPageImageDecoder(), new FixedOcrNetworkSource(new FakeDetector(), new FakeRecognizer("Ayasofya")), Latin,
+            NullLogger.Instance);
 
-        var read = await new PdfExtractor().ExtractAsync(file, new DocumentReadOptions(Recognizer: engine), CancellationToken.None);
+        var read = await TestPdfExtractor.TextOnly().ExtractAsync(file, new DocumentReadOptions(null, engine), CancellationToken.None);
 
         (read.PagesRecognized, read.PagesWithoutText, read.PagesUnread).ShouldBe((1, 0, 0));
         read.Sections.Single(s => s.Page == 2).Text.ShouldBe("Ayasofya");
@@ -155,7 +156,7 @@ public sealed class LocalOcrTests
     [Fact]
     public async Task APageWhoseImagesCannotBeDecodedFailsAndIsCounted()
     {
-        using var engine = new PaddleOcrRecognizer(new SkiaPageImageDecoder(), new FakeDetector(), new FakeRecognizer(), Latin, NullLogger.Instance);
+        using var engine = new PaddleOcrRecognizer(new SkiaPageImageDecoder(), new FixedOcrNetworkSource(new FakeDetector(), new FakeRecognizer()), Latin, NullLogger.Instance);
 
         var read = await engine.RecognizeAsync(new PageImage(4, [new ImagePart([0, 1, 2, 3], "image/png")]), CancellationToken.None);
 
@@ -182,7 +183,9 @@ public sealed class LocalOcrTests
     public void TheComponentListsItsDownloadsWithSizesAndTheEngineNeedsThemInstalled()
     {
         using var paths = new TempPaths();
-        var engine = new LocalOcrEngine(paths, new RefusingDownloader(), new SkiaPageImageDecoder(), NullLoggerFactory.Instance);
+        using var h = new Desktop.DesktopHarness();
+        var engine = new LocalOcrEngine(paths, new RefusingDownloader(), new SkiaPageImageDecoder(), NullLoggerFactory.Instance, h.Get<OcrGpuModel>(),
+            h.Get<DirectMlOcrNetworkFactory>(), h.Get<IGpuCoordinator>(), TimeProvider.System);
         var component = new LocalOcrComponentSource(engine).Components.ShouldHaveSingleItem();
 
         component.Code.ShouldBe(PageTextEngines.LocalOcrComponent);

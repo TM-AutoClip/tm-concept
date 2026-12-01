@@ -60,7 +60,7 @@ public sealed class LogLimitTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "notes.txt"), new string('n', 1000));
         Total().ShouldBe(16 * Megabyte);
 
-        using (var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock))
+        using (var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser))
         {
             provider.CreateLogger("Crash").LogCritical(new InvalidOperationException("boom"), "the crash after the trim");
         }
@@ -79,7 +79,7 @@ public sealed class LogLimitTests : IDisposable
         var clock = Clock(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
         var today = new DateOnly(2026, 12, 1);
         var yesterday = Write(LogFileName.For(LogRules.SpeechWorkerKind, today.AddDays(-1)), 100 * 1024);
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, maxTotalBytes: 300 * 1024);
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser, maxTotalBytes: 300 * 1024);
         File.Exists(yesterday).ShouldBeTrue("100 KB fit at start");
 
         var logger = provider.CreateLogger("Busy");
@@ -95,7 +95,7 @@ public sealed class LogLimitTests : IDisposable
     public void ACrashRecordIsWrittenEvenPastTheReserve()
     {
         var clock = Clock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
-        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, maxBytes: 4000, reserveBytes: 800);
+        using var provider = new FileLoggerProvider(_folder, LogRules.AppKind, clock, LogScrubber.ForCurrentUser, maxBytes: 4000, reserveBytes: 800);
         var logger = provider.CreateLogger("Big");
         for (var i = 0; i < 100; i++)
         {

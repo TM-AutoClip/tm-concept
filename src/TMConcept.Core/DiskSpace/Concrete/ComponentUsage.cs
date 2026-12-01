@@ -15,7 +15,7 @@ namespace TMConcept.Core.DiskSpace;
 /// unused" does not take it while documents use it.
 /// </summary>
 public sealed class ComponentUsage(IProfileStore profiles, IStepModelStore steps, IModelCatalog catalog, ComponentPlanner planner,
-    IDocumentStore? documents = null, IDocumentEmbedder? documentEmbedder = null) : IComponentUsage
+    IDocumentStore documents, IDocumentEmbedder documentEmbedder) : IComponentUsage
 {
     /// <summary>
     /// What the app itself needs whatever is chosen: ffmpeg (voice samples, the final video, playback) and the music library once it is there
@@ -38,14 +38,12 @@ public sealed class ComponentUsage(IProfileStore profiles, IStepModelStore steps
             Add(direct, code, new DiskUse(string.Empty, string.Empty));
         }
 
-        HashSet<Guid> withDocuments = documents is null || documentEmbedder is null
-            ? []
-            : (await documents.ListAllAsync(cancellationToken).ConfigureAwait(false)).Select(d => d.ProfileId).ToHashSet();
+        var withDocuments = (await documents.ListAllAsync(cancellationToken).ConfigureAwait(false)).Select(d => d.ProfileId).ToHashSet();
         foreach (var profile in await profiles.ListAsync(cancellationToken).ConfigureAwait(false))
         {
             if (withDocuments.Contains(profile.Id))
             {
-                Add(direct, documentEmbedder!.ComponentCode, new DiskUse(profile.Name, "documents"));
+                Add(direct, documentEmbedder.ComponentCode, new DiskUse(profile.Name, "documents"));
             }
 
             foreach (var choice in await steps.ListAsync(profile.Id, cancellationToken).ConfigureAwait(false))

@@ -17,25 +17,23 @@ public sealed class MergedModelCatalog : IModelCatalog
 {
     private readonly EmbeddedModelCatalog _embedded;
     private readonly EndpointRegistry _endpoints;
-    private readonly AppModelRegistry? _appModels;
+    private readonly AppModelRegistry _appModels;
     private volatile IReadOnlyList<CatalogModel> _local = [];
 
     /// <summary>
-    /// Merges <paramref name="embedded"/> with the models of <paramref name="endpoints"/> and of <paramref name="appModels"/> (when given) and
+    /// Merges <paramref name="embedded"/> with the models of <paramref name="endpoints"/> and of <paramref name="appModels"/> and
     /// follows their changes.
     /// </summary>
-    public MergedModelCatalog(EmbeddedModelCatalog embedded, EndpointRegistry endpoints, AppModelRegistry? appModels = null)
+    public MergedModelCatalog(EmbeddedModelCatalog embedded, EndpointRegistry endpoints, AppModelRegistry appModels)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(appModels);
         _embedded = embedded;
         _endpoints = endpoints;
         _appModels = appModels;
         Rebuild();
         endpoints.Changed += (_, _) => Rebuild();
-        if (appModels is not null)
-        {
-            appModels.Changed += (_, _) => Rebuild();
-        }
+        appModels.Changed += (_, _) => Rebuild();
     }
 
     /// <inheritdoc />
@@ -58,5 +56,5 @@ public sealed class MergedModelCatalog : IModelCatalog
     /// <inheritdoc />
     public void ApplyPrices(IReadOnlyList<PriceTable> tables) => _embedded.ApplyPrices(tables);
 
-    private void Rebuild() => _local = [.. _appModels?.Offered ?? [], .. _endpoints.All.SelectMany(EndpointCodes.Catalog)];
+    private void Rebuild() => _local = [.. _appModels.Offered, .. _endpoints.All.SelectMany(EndpointCodes.Catalog)];
 }

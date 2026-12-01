@@ -17,14 +17,12 @@ public sealed class ModelDirectory : IModelDirectory
     // Server models kept at a change because they were loaded then: made again once they are unloaded.
     private readonly ConcurrentDictionary<string, bool> _stale = new(StringComparer.Ordinal);
 
-    /// <summary>Creates; <paramref name="registry"/> (when given) makes the server models be made again after every change of the saved servers.</summary>
-    public ModelDirectory(IEnumerable<ILocalModelSource> sources, EndpointRegistry? registry = null)
+    /// <summary>Creates; <paramref name="registry"/> makes the server models be made again after every change of the saved servers.</summary>
+    public ModelDirectory(IEnumerable<ILocalModelSource> sources, EndpointRegistry registry)
     {
+        ArgumentNullException.ThrowIfNull(registry);
         _sources = sources.ToList();
-        if (registry is not null)
-        {
-            registry.Changed += (_, _) => ForgetServerModels();
-        }
+        registry.Changed += (_, _) => ForgetServerModels();
     }
 
     /// <inheritdoc />

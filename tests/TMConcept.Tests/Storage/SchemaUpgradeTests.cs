@@ -257,7 +257,7 @@ public sealed class SchemaUpgradeTests
         error.Message.ShouldContain("0.1.16 or earlier");
     }
 
-    private static SchemaUpgrader Upgrader(FakeSchemaSteps steps) => new(steps, NullLogger.Instance);
+    private static SchemaUpgrader Upgrader(FakeSchemaSteps steps) => new(steps, NullLogger.Instance, TimeProvider.System);
 
     private static string Backups(TempPaths paths) => Path.Combine(paths.BackupDirectory, ConceptSchema.UpgradeBackupFolder);
 

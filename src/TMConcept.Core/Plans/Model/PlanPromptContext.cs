@@ -8,10 +8,11 @@ namespace TMConcept.Core.Plans;
 /// may stand above the subtitles (<see cref="Frames.VideoFrame.TextBottom"/>); null = not known (no frame line, the tall video's 0.75).
 /// <paramref name="KindLines"/> (0.1.72): the profile's content kind lines for the plan (<see cref="PlanKindSection"/>); empty = none.
 /// <paramref name="Length"/> and <paramref name="Seconds"/> (release 4): the video's length and its seconds (<see cref="PlanLengthSection"/>,
-/// the scenes of one plan call); null = not known (a short video's one call, no length line).
+/// the scenes of one plan call); null = not known (a short video's one call, no length line). 0.1.78: the length has no default, a caller
+/// that does not know it says so (null).
 /// </summary>
-public sealed record PlanPromptContext(Styles.IMotionProfile Motion, Speech.ITempoProfile Tempo, IReadOnlyList<string> StyleFamilies, bool Music = false,
-    Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "", Lengths.IVideoLength? Length = null, double Seconds = 0)
+public sealed record PlanPromptContext(Styles.IMotionProfile Motion, Speech.ITempoProfile Tempo, IReadOnlyList<string> StyleFamilies, Lengths.IVideoLength? Length,
+    bool Music = false, Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "", double Seconds = 0)
 {
     /// <summary>The lowest y of a box or text point with subtitles on (the frame's, else <see cref="PlanLimits.SubtitleTop"/>).</summary>
     public double TextBottom => Frame?.TextBottom ?? PlanLimits.SubtitleTop;
