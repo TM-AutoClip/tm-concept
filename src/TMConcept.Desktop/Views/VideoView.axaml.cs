@@ -14,7 +14,7 @@ public sealed partial class VideoView : ViewBase
     {
         if (DataContext is VideoViewModel page)
         {
-            page.CloseModels();
+            page.Bar.ModelsOpen = false;
             e.Handled = true;
         }
     }

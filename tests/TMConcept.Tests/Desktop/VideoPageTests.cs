@@ -18,6 +18,8 @@ using TMConcept.Core.Tools;
 using TMConcept.Core.Videos;
 using TMConcept.Desktop.Startup;
 using TMConcept.Desktop.ViewModels;
+using TMConcept.Desktop.Videos;
+using TMConcept.Tests.Fakes;
 using TMConcept.Tests.Providers;
 
 namespace TMConcept.Tests.Desktop;
@@ -603,6 +605,34 @@ public sealed class VideoPageTests
 
         // The item keeps no settings: the models and the subtitles choice are read when it starts.
         (await h.Get<IQueueStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single().ConceptId.ShouldBe(concept.Id);
+    }
+
+    [AvaloniaFact]
+    public async Task AModelChangeChecksTheListAgainEvenWhenTheEstimateFails()
+    {
+        // Review fix (big classes 1): the estimate is guarded on its own, so a failed estimate does not leave the checklist stale.
+        var estimate = new FakeVideoEstimate();
+        using var h = Harness(new FakeChat(), new FakeEngine(), s =>
+        {
+            s.RemoveAll<IVideoEstimate>();
+            s.AddSingleton<IVideoEstimate>(estimate);
+            s.RemoveAll<IVideoChecks>();
+            s.AddSingleton<IVideoChecks, FakeVideoChecks>();
+        });
+        var (page, _) = await OpenAsync(h);
+        var checks = (FakeVideoChecks)h.Get<IVideoChecks>();
+        var row = page.Picker.Row(PipelineSteps.Concepts)!;
+        await page.Bar.Saves;
+
+        // A model change while the estimate throws: the checklist is still checked (only the model change checks it here), the failure is
+        // on the status line.
+        estimate.Fail = true;
+        var before = checks.Checks;
+        row.Selected = row.Options.First(o => o.Model?.Id == "claude-haiku-5-5");
+        await page.Bar.Saves;
+
+        checks.Checks.ShouldBeGreaterThan(before);
+        page.Status.ShouldContain("estimate failed");
     }
 
     [AvaloniaFact]

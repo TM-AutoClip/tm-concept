@@ -578,8 +578,8 @@ public static class DesktopServices
 
         // The one order of every model list (0.1.60): what runs here, online, red last.
         services.AddSingleton<IModelListOrder, ModelListOrder>();
-        // One set of model pickers per page that uses models (Generate concepts, Concept → video, Profile).
-        services.AddTransient<StepPickerViewModel>();
+        new ModelPickerModule().Register(services); // one model picker per page that uses models, and its parts (0.1.88, big classes 1)
+        new VideoPageModule().Register(services); // the video page's parts (0.1.88, big classes 1)
         services.AddTransient<VersionEditorViewModel>();
         services.AddTransient<TimeNotesViewModel>();
         services.AddTransient<PlanReviewViewModel>();

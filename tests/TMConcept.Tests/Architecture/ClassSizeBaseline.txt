@@ -11,6 +11,4 @@ src/TMConcept.Desktop/ViewModels/Concrete/DocumentSectionViewModel.cs | 660
 src/TMConcept.Desktop/ViewModels/Concrete/GeneralSettingsViewModel.cs | 615
 src/TMConcept.Desktop/ViewModels/Concrete/ProducedViewModel.cs | 632
 src/TMConcept.Desktop/ViewModels/Concrete/ProfileViewModel.cs | 660
-src/TMConcept.Desktop/ViewModels/Concrete/StepPickerViewModel.cs | 1147
-src/TMConcept.Desktop/ViewModels/Concrete/VideoViewModel.cs | 1355
 src/TMConcept.Storage/Backup/Concrete/BackupService.cs | 803

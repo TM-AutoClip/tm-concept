@@ -1,18 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Activity;
 using TMConcept.Core.Concepts;
-using TMConcept.Core.Engines;
-using TMConcept.Core.Images;
-using TMConcept.Core.Models;
-using TMConcept.Core.Notifications;
-using TMConcept.Core.Pipeline;
-using TMConcept.Core.Profiles;
-using TMConcept.Core.Styles;
 using TMConcept.Core.Videos;
 using TMConcept.Desktop.Concepts;
 using TMConcept.Desktop.Localization;
@@ -35,114 +27,66 @@ namespace TMConcept.Desktop.ViewModels;
 /// item the queue is read again, so a removed item is not made, a new one is, and the order follows ↑↓; the models are the profile's
 /// choices when the item starts, and so are the video's settings (S1, 28 Nov 2026: the template, chosen per profile, the look, the music and
 /// reference — every one a section of the page from DI, <see cref="IVideoChoiceSection"/>; the page never knows one by name). Nothing is
-/// produced until a code model and a template are chosen; each video takes its frozen settings from <see cref="IVideoSettingsProvider"/>
-/// as they are stored when the video starts, so a change of a choice or of the template reaches the next video, never the one being made;
-/// the estimate, the checklist and the model preparation read the same provider's preview. Cancel stops after the running step.
+/// produced until a code model and a template are chosen; each video takes its frozen settings as they are stored when the video starts, so
+/// a change of a choice or of the template reaches the next video, never the one being made. Cancel stops after the running step.
 /// <para>0.1.18 stop rules (<see cref="IVideoQueueRunner"/>): with "Night mode" off (the default at every start) any failed video stops the
 /// whole queue (its error on the page, a notification and a red line); with it on (for when nobody is at the computer, a checkbox next to
 /// "Produce in order", read at every decision so it can be ticked while the queue runs) a failed video is reported and the next one is made
 /// after 10 s, a memory shortfall fails the video instead of asking, and three failures in a row stop the queue. Cancel in the memory
 /// question stops the queue in both modes.</para>
+/// <para>0.1.88 (big classes 1): the page only orchestrates its parts from DI: <see cref="IVideoModelBar"/>, <see cref="IVideoApprovedList"/>,
+/// <see cref="IVideoQueueList"/>, <see cref="IVideoProducedList"/>, <see cref="IVideoEstimate"/>, <see cref="IVideoChecks"/>,
+/// <see cref="IVideoLastResult"/> and the queue's run (<see cref="IVideoQueueRun"/>). Members that only pass a part's state on are the
+/// page's surface for its callers (tests); the view binds to the parts.</para>
 /// </summary>
-public sealed partial class VideoViewModel : PageViewModelBase
+public sealed partial class VideoViewModel : PageViewModelBase, IVideoRunHost
 {
-    private const int ProducedMax = 30;
-
-    private readonly Core.Scenes.ISceneFormat _format;
-    private readonly IVideoStepSet _steps;
     private readonly ICurrentProfile _session;
-    private readonly IConceptStore _concepts;
     private readonly IConceptBoard _board;
-    private readonly IContentLanguageProvider _languages;
-    private readonly IMusicFileCheck _musicFiles;
-    private readonly IQueueStore _queue;
-    private readonly IProfileStore _profiles;
-    private readonly IVideoPipeline _pipeline;
-    private readonly IReadOnlyList<IVideoEngine> _engines;
-    private readonly IStepModelResolver _resolver;
-    private readonly Core.Media.IMediaTools _media;
-    private readonly IVideoCostEstimator _estimator;
     private readonly IConceptActions _actions;
-    private readonly IVideoRows _rows;
-    private readonly IVideoFiles _files;
-    private readonly Func<ProductionProgressViewModel> _progress;
     private readonly IConceptEvents _events;
-    private readonly INotifier _notifier;
-    private readonly IVideoQueueRunner _runner;
+    private readonly IVideoChecks _checks;
+    private readonly IVideoQueueRun _run;
     private readonly IActivityLog _activity;
     private readonly IAppText _text;
     private readonly ILogger<VideoViewModel> _logger;
-    private readonly Core.Paths.IAppPaths _paths;
-    private readonly IWindowHost _host;
-    private readonly Dictionary<Guid, Concept> _queued = [];
-    private readonly Core.Pronunciation.IPronunciationService _pronunciations;
-    private readonly IReadOnlyList<IVideoChoiceSection> _sections;
-    private readonly IVideoSettingsProvider _settings;
-    private readonly Core.Music.IMusicSourceCatalog _musicSources;
-    private Task _saves = Task.CompletedTask;
-    private int _check;
     private CancellationTokenSource? _cancel;
-    private Guid? _running;
     private bool _attached;
-    private bool _loading;
-    private bool _choosing;
+
     // 0.1.82 (B5): the profile the page read for, and whether a store wrote settings since (read again at the next visit).
     private Guid? _readFor;
     private volatile bool _settingsStale;
 
-    /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
-    public VideoViewModel(ICurrentProfile session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, IVideoPipeline pipeline,
-        IEnumerable<IVideoEngine> engines, IStepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
-        ConceptDetailViewModel detail, IConceptActions actions, IVideoRows rows, IVideoFiles files, PlayerViewModel player, IConceptBoard board,
-        Func<ProductionProgressViewModel> progress, IConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, IAppText text,
-        Core.Paths.IAppPaths paths, IWindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
-        Core.Pronunciation.IPronunciationService pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
-        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, IMusicFileCheck musicFiles, IContentLanguageProvider languages, ILogger<VideoViewModel> logger)
+    /// <summary>Creates the page with its parts, its detail panel and the shared player.</summary>
+    public VideoViewModel(ICurrentProfile session, IConceptBoard board, IConceptActions actions, IConceptEvents events, IVideoModelBar bar,
+        IVideoApprovedList approved, IVideoQueueList queue, IVideoProducedList produced, IVideoEstimate estimate, IVideoLastResult last, IVideoChecks checks,
+        IVideoQueueRun run, ConceptDetailViewModel detail, PlayerViewModel player, PlanReviewViewModel review, IActivityLog activity, IAppText text,
+        ILogger<VideoViewModel> logger)
     {
-        _board = board;
-        _languages = languages;
-        _musicFiles = musicFiles;
-        _format = format;
-        _steps = steps;
         _session = session;
-        _concepts = concepts;
-        _queue = queue;
-        _profiles = profiles;
-        _pipeline = pipeline;
-        _engines = engines.ToList();
-        _resolver = resolver;
-        _media = media;
-        _estimator = estimator;
+        _board = board;
         _actions = actions;
-        _rows = rows;
-        _files = files;
-        _progress = progress;
         _events = events;
-        _notifier = notifier;
-        _runner = runner;
+        _checks = checks;
+        _run = run;
         _activity = activity;
         _text = text;
         _logger = logger;
-        _paths = paths;
-        _host = host;
+        Bar = bar;
+        ApprovedList = approved;
+        QueueList = queue;
+        ProducedList = produced;
+        Estimate = estimate;
+        Last = last;
         Player = player;
         Detail = detail;
-        _pronunciations = pronunciations;
-        _sections = sections.OrderBy(s => s.Order).ToList();
-        _settings = settings;
-        _musicSources = musicSources;
-        BarSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Bar).ToList();
-        ModelSections = _sections.Where(s => s.Placement == VideoChoicePlacement.Models).ToList();
         Review = review;
         Review.Attach(() => NightMode);
-        Checklist = checklist;
+        ItemRun = new VideoItemRun(Review, () => NightMode, Checklist, Last);
         Checklist.Attach(FixGapAsync);
         Checklist.Changed += (_, _) => OnPropertyChanged(nameof(CanProduce));
-
-        // Four compact cards side by side when unfolded: code with its engine, images, narration, the concept model of the AI edit.
-        Picker = picker;
-        Picker.Columns = 4;
-        Picker.Compact = true;
+        ApprovedList.Picked += (_, card) => _ = SafeAsync(() => ChooseAsync(card));
+        QueueList.Picked += (_, card) => _ = SafeAsync(() => ChooseAsync(card));
         Detail.Attach(Picker, this);
         Detail.Changed += (_, change) => _ = SafeAsync(() => AfterDetailAsync(change));
         Detail.PropertyChanged += (_, e) =>
@@ -160,25 +104,35 @@ public sealed partial class VideoViewModel : PageViewModelBase
     /// <inheritdoc />
     public override int Order => 20;
 
+    /// <summary>The models bar: the page's models, the template in the bar and the choices under the model cards.</summary>
+    public IVideoModelBar Bar { get; }
+
+    /// <summary>The approved concepts.</summary>
+    public IVideoApprovedList ApprovedList { get; }
+
+    /// <summary>The production queue.</summary>
+    public IVideoQueueList QueueList { get; }
+
+    /// <summary>The made videos.</summary>
+    public IVideoProducedList ProducedList { get; }
+
+    /// <summary>The estimate of the queued videos with the models chosen now.</summary>
+    public IVideoEstimate Estimate { get; }
+
+    /// <summary>The last video of this session and the credit its music asks for.</summary>
+    public IVideoLastResult Last { get; }
+
+    /// <inheritdoc />
+    IVideoItemRun IVideoRunHost.ItemRun => ItemRun;
+
+    /// <summary>The page's parts a video lends while it is made.</summary>
+    private IVideoItemRun ItemRun { get; }
+
     /// <summary>The page's models (the profile's last choices).</summary>
-    public StepPickerViewModel Picker { get; }
+    public StepPickerViewModel Picker => Bar.Picker;
 
-    /// <summary>The video choices shown in the page's bar (the template; S1: sections from DI, every change saved for the profile).</summary>
-    public IReadOnlyList<IVideoChoiceSection> BarSections { get; }
-
-    /// <summary>
-    /// The video choices shown under the model cards (the look next to the video code model, then the reference video and the music; 0.1.54,
-    /// 28 Nov 2026: they left the template). Every change is saved for the profile; each video takes them when it starts.
-    /// </summary>
-    public IReadOnlyList<IVideoChoiceSection> ModelSections { get; }
-
-    /// <summary>Whether the model cards are unfolded (folded when the page opens).</summary>
-    [ObservableProperty]
-    public partial bool ModelsOpen { get; set; }
-
-    /// <summary>Folds the model cards (their Close button, a click beside them).</summary>
-    [RelayCommand]
-    public void CloseModels() => ModelsOpen = false;
+    /// <summary>Whether the model cards are unfolded.</summary>
+    public bool ModelsOpen => Bar.ModelsOpen;
 
     /// <summary>The detail panel under the approved list.</summary>
     public ConceptDetailViewModel Detail { get; }
@@ -187,95 +141,45 @@ public sealed partial class VideoViewModel : PageViewModelBase
     public PlayerViewModel Player { get; }
 
     /// <summary>Approved concepts.</summary>
-    public ObservableCollection<ConceptCardViewModel> Approved { get; } = [];
+    public ObservableCollection<ConceptCardViewModel> Approved => ApprovedList.Items;
 
     /// <summary>The approved row chosen (its concept is in the detail panel).</summary>
-    [ObservableProperty]
-    public partial ConceptCardViewModel? SelectedApproved { get; set; }
-
-    /// <summary>"Approved (6)".</summary>
-    [ObservableProperty]
-    public partial string ApprovedHeader { get; set; } = string.Empty;
-
-    /// <summary>The queue.</summary>
-    public ObservableCollection<QueueRowViewModel> Queue { get; } = [];
-
-    /// <summary>The queue row chosen (its concept is shown read-only in the detail panel).</summary>
-    [ObservableProperty]
-    public partial QueueRowViewModel? SelectedQueue { get; set; }
-
-    /// <summary>"Production queue (3)".</summary>
-    [ObservableProperty]
-    public partial string QueueHeader { get; set; } = string.Empty;
-
-    /// <summary>The estimate of the queued videos with the models chosen now, as one tiny line ("≈ 0.40 $–0.90 $").</summary>
-    [ObservableProperty]
-    public partial string QueueEstimate { get; set; } = string.Empty;
-
-    /// <summary>The estimate in words (its tooltip).</summary>
-    [ObservableProperty]
-    public partial string QueueEstimateTip { get; set; } = string.Empty;
-
-    /// <summary>The last video of this session: "Last: Theodosian walls · 0.38 $ · 6:12" (or what a failed one paid).</summary>
-    [ObservableProperty]
-    public partial string LastLine { get; set; } = string.Empty;
-
-    /// <summary>
-    /// H2 (0.1.44): the credit the last made video's music asks for (its version's asset record, <see cref="AssetLedger"/>), to paste into
-    /// the video's description; never drawn into the video. Empty when nothing asks for credit.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAttribution))]
-    public partial string Attribution { get; set; } = string.Empty;
-
-    /// <summary>The yellow attribution note is shown.</summary>
-    public bool HasAttribution => Attribution.Length > 0;
-
-    /// <summary>Copies <see cref="Attribution"/> to the clipboard.</summary>
-    [RelayCommand]
-    public async Task CopyAttributionAsync()
+    public ConceptCardViewModel? SelectedApproved
     {
-        if (Attribution.Length == 0)
-        {
-            return;
-        }
-
-        if (_host.Active?.Clipboard is { } clipboard)
-        {
-            await clipboard.SetTextAsync(Attribution).ConfigureAwait(true);
-        }
-        else
-        {
-            _logger.LogWarning("No window to copy the attribution to the clipboard from");
-        }
+        get => ApprovedList.Selected;
+        set => ApprovedList.Selected = value;
     }
 
+    /// <summary>The queue.</summary>
+    public ObservableCollection<QueueRowViewModel> Queue => QueueList.Rows;
+
+    /// <summary>"Production queue (3)".</summary>
+    public string QueueHeader => QueueList.Header;
+
+    /// <summary>The estimate of the queued videos as one tiny line ("≈ 0.40 $–0.90 $").</summary>
+    public string QueueEstimate => Estimate.Line;
+
+    /// <summary>The estimate in words (its tooltip).</summary>
+    public string QueueEstimateTip => Estimate.Tip;
+
+    /// <summary>The last video of this session: "Last: Theodosian walls · 0.38 $ · 6:12" (or what a failed one paid).</summary>
+    public string LastLine => Last.LastLine;
+
+    /// <summary>The credit the last made video's music asks for (empty when nothing asks for credit).</summary>
+    public string Attribution => Last.Attribution;
+
+    /// <summary>The yellow attribution note is shown.</summary>
+    public bool HasAttribution => Last.HasAttribution;
+
     /// <summary>The made videos, newest version of each, newest first.</summary>
-    public ObservableCollection<VideoRowViewModel> Produced { get; } = [];
+    public ObservableCollection<VideoRowViewModel> Produced => ProducedList.Items;
 
     /// <summary>The made video in the preview.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasProducedSelection))]
-    public partial VideoRowViewModel? SelectedProduced { get; set; }
-
-    /// <summary>Whether a made video is chosen (the preview and its buttons show).</summary>
-    public bool HasProducedSelection => SelectedProduced is not null;
-
-    /// <summary>"Produced (14)".</summary>
-    [ObservableProperty]
-    public partial string ProducedHeader { get; set; } = string.Empty;
-
-    /// <summary>What the empty approved list says (empty when it has concepts).</summary>
-    [ObservableProperty]
-    public partial string ApprovedEmpty { get; set; } = string.Empty;
-
-    /// <summary>What the empty queue says (empty when it has items).</summary>
-    [ObservableProperty]
-    public partial string QueueEmpty { get; set; } = string.Empty;
-
-    /// <summary>"No videos yet." when there are none.</summary>
-    [ObservableProperty]
-    public partial string ProducedEmpty { get; set; } = string.Empty;
+    public VideoRowViewModel? SelectedProduced
+    {
+        get => ProducedList.Selected;
+        set => ProducedList.Selected = value;
+    }
 
     /// <summary>The queue is being made.</summary>
     [ObservableProperty]
@@ -289,7 +193,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     public PlanReviewViewModel Review { get; }
 
     /// <summary>F16 (0.1.49): what is missing before production, by name; a required gap turns "Produce in order" off.</summary>
-    public ProductionChecklistViewModel Checklist { get; }
+    public ProductionChecklistViewModel Checklist => _checks.Checklist;
 
     /// <summary>"Produce in order" can be pressed: nothing is being made and no required gap is open.</summary>
     public bool CanProduce => !Busy && !Checklist.Blocks;
@@ -319,42 +223,27 @@ public sealed partial class VideoViewModel : PageViewModelBase
                 }
             };
             _events.SettingsChanged += (_, _) => _settingsStale = true;
-            foreach (var section in _sections)
-            {
-                section.Changed += (_, _) => _saves = SaveAfterAsync(_saves, section);
-            }
-            Picker.Changed += async (_, _) =>
-            {
-                if (!_loading)
-                {
-                    await SafeAsync(EstimateAsync).ConfigureAwait(true);
-                    await CheckAsync().ConfigureAwait(true);
-                }
-            };
+            Bar.Attach(AfterChoiceAsync, SafeAsync);
         }
 
         // Shown (0.1.80, B3a); the shared player has no notes here (the Produced videos page has them).
         Shown = true;
         Player.Notes = null;
+
         // 0.1.82 (B5): read once per profile, again only after a store wrote settings; the lists only after a change heard while hidden.
         var fresh = _readFor != _session.Profile?.Id || _settingsStale;
         if (!Busy && fresh)
         {
             _readFor = _session.Profile?.Id;
             _settingsStale = false;
-            await LoadModelsAsync().ConfigureAwait(true);
+            await Bar.LoadAsync().ConfigureAwait(true);
         }
         else
         {
             // Busy or nothing changed: the choices' lists (templates, own music) and the checklist are read again behind the shown page.
             _ = SafeAsync(async () =>
             {
-                foreach (var section in _sections)
-                {
-                    await section.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
-                }
-
-                Follow();
+                await Bar.RefreshAsync().ConfigureAwait(true);
                 await CheckAsync().ConfigureAwait(true);
             });
         }
@@ -372,11 +261,11 @@ public sealed partial class VideoViewModel : PageViewModelBase
     {
         if (!Busy)
         {
-            LastLine = string.Empty;
+            Last.LastLine = string.Empty;
             Checklist.Reset();
             _readFor = _session.Profile?.Id;
             await Detail.LoadAsync(null).ConfigureAwait(true);
-            await LoadModelsAsync().ConfigureAwait(true);
+            await Bar.LoadAsync().ConfigureAwait(true);
             await ReloadAsync().ConfigureAwait(true);
             await CheckAsync().ConfigureAwait(true);
         }
@@ -423,10 +312,8 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return;
         }
 
-        if (_session.Profile is not { } profile)
+        if (ProfileOrAsk() is not { } profile)
         {
-            Refuse(_text["profile.needed"]);
-            _session.AskForProfile();
             return;
         }
 
@@ -436,12 +323,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return;
         }
 
-        await _queue.AddAsync(new QueueItem
-        {
-            ProfileId = profile.Id,
-            ConceptId = card.Id,
-            Position = Queue.Count,
-        }, CancellationToken.None).ConfigureAwait(true);
+        await QueueList.AddAsync(profile.Id, card.Id).ConfigureAwait(true);
         await _board.SetStatusAsync([card.Id], ConceptStatus.Queued, this, CancellationToken.None).ConfigureAwait(true);
         await ReloadAsync().ConfigureAwait(true);
     }
@@ -450,12 +332,12 @@ public sealed partial class VideoViewModel : PageViewModelBase
     [RelayCommand]
     public async Task DequeueAsync(QueueRowViewModel? row)
     {
-        if (row is null || row.Busy || row.Item.Id == _running)
+        if (row is null || row.Busy || _run.IsRunning(row.Item.Id))
         {
             return;
         }
 
-        await _queue.RemoveAsync(row.Item.Id, CancellationToken.None).ConfigureAwait(true);
+        await QueueList.RemoveAsync(row).ConfigureAwait(true);
         await _board.SetStatusAsync([row.Item.ConceptId], ConceptStatus.Approved, this, CancellationToken.None).ConfigureAwait(true);
         await ReloadAsync().ConfigureAwait(true);
     }
@@ -468,95 +350,15 @@ public sealed partial class VideoViewModel : PageViewModelBase
     [RelayCommand]
     public Task DownAsync(QueueRowViewModel? row) => MoveAsync(row, 1);
 
-    /// <summary>Makes every queued video in order.</summary>
+    /// <summary>Makes every queued video in order (<see cref="IVideoQueueRun.AllAsync"/>).</summary>
     [RelayCommand]
     public async Task ProduceAllAsync()
     {
-        if (Busy)
+        if (!Busy && ProfileOrAsk() is { } profile)
         {
-            return;
-        }
-
-        if (_session.Profile is not { } profile)
-        {
-            Refuse(_text["profile.needed"]);
-            _session.AskForProfile();
-            return;
-        }
-
-        Busy = true;
-        using var cancel = new CancellationTokenSource();
-        _cancel = cancel;
-        var tried = new HashSet<Guid>();
-        try
-        {
-            var items = await _queue.ListAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
-            if (items.Count == 0)
-            {
-                // 0.1.15 ended at once without a word.
-                Refuse(_text["video.queue.empty"]);
-                return;
-            }
-
-            if (MissingChoice() is { } missing)
-            {
-                Refuse(missing);
-                return;
-            }
-
-            if (!await PrepareAsync(items, cancel.Token).ConfigureAwait(true))
-            {
-                return;
-            }
-
-            // The queue is read again before every item: ✕, ↑↓ and new items during the run count; a failed item is tried once per press.
-            var result = await _runner.RunAsync(async _ =>
-            {
-                var next = (await _queue.ListAsync(profile.Id, CancellationToken.None).ConfigureAwait(true)).FirstOrDefault(i => !tried.Contains(i.Id));
-                if (next is null)
-                {
-                    return null;
-                }
-
-                tried.Add(next.Id);
-                var row = Queue.FirstOrDefault(r => r.Item.Id == next.Id);
-                if (row is null)
-                {
-                    await ReloadAsync().ConfigureAwait(true);
-                    row = Queue.FirstOrDefault(r => r.Item.Id == next.Id) ?? new QueueRowViewModel(next, "?");
-                }
-
-                return row;
-            }, ProduceAsync, () => NightMode, cancel.Token).ConfigureAwait(true);
-            Ended(result);
-        }
-        catch (OperationCanceledException)
-        {
-            // Cancel before the first item started (while the choices were prepared): nothing was made, nothing to report.
-            _logger.LogInformation("Producing the queue was cancelled before an item started");
-        }
-        finally
-        {
-            _cancel = null;
-            Busy = false;
-            await FreeCardAsync().ConfigureAwait(true);
-            await ReloadAsync().ConfigureAwait(true);
-        }
-    }
-
-    /// <summary>After the queue: the last local model leaves the graphics card (a server would otherwise keep it for its own idle time, LM Studio for good).</summary>
-    private async Task FreeCardAsync()
-    {
-        try
-        {
-            await _pipeline.FreeCardAsync(CancellationToken.None).ConfigureAwait(true);
-
-            // Work files older than their keep time go now too (until 0.1.28 only at the next start).
-            await Task.Run(_pipeline.CleanOld).ConfigureAwait(true);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger.LogWarning(ex, "The graphics card could not be freed or the old work files cleaned after the queue");
+            var missing = _checks.MissingChoice(Picker);
+            await WhileBusyAsync(token => _run.AllAsync(profile.Id, missing, this, token), afterQueue: true,
+                () => _logger.LogInformation("Producing the queue was cancelled before an item started")).ConfigureAwait(true);
         }
     }
 
@@ -569,69 +371,27 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return;
         }
 
-        if (MissingChoice() is { } missing)
+        if (_checks.MissingChoice(Picker) is { } missing)
         {
             Refuse(missing);
             return;
         }
 
-        Busy = true;
-        using var cancel = new CancellationTokenSource();
-        _cancel = cancel;
-        try
-        {
-            if (!await PrepareAsync([row.Item], cancel.Token).ConfigureAwait(true))
-            {
-                return;
-            }
-
-            if (await ProduceAsync(row, cancel.Token).ConfigureAwait(true) == QueueItemOutcome.Stopped)
-            {
-                Status = _text["video.queue.stopped.memory"];
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogInformation("The retry was cancelled before the item started");
-        }
-        finally
-        {
-            _cancel = null;
-            Busy = false;
-            await ReloadAsync().ConfigureAwait(true);
-        }
+        await WhileBusyAsync(token => _run.OneAsync(row, this, token), afterQueue: false,
+            () => _logger.LogInformation("The retry was cancelled before the item started")).ConfigureAwait(true);
     }
 
     /// <summary>Stops after the running step.</summary>
     [RelayCommand]
     public void Cancel() => _cancel?.Cancel();
 
-    /// <summary>A press that cannot run: the reason on the page's (red) status line and in the activity panel.</summary>
-    private void Refuse(string reason)
-    {
-        Status = reason;
-        _activity.Add(ActivityLevel.Warning, reason);
-    }
-
     /// <summary>Opens the chosen made video in the system's player.</summary>
     [RelayCommand]
-    public void PlaySystem()
-    {
-        if (SelectedProduced is { } row)
-        {
-            Status = _files.Play(row);
-        }
-    }
+    public void PlaySystem() => Status = ProducedList.Play() ?? Status;
 
     /// <summary>Opens the chosen made video's folder.</summary>
     [RelayCommand]
-    public void OpenFolder()
-    {
-        if (SelectedProduced is { } row)
-        {
-            Status = _files.OpenFolder(row);
-        }
-    }
+    public void OpenFolder() => Status = ProducedList.OpenFolder() ?? Status;
 
     /// <summary>
     /// "Fix the concept, produce again": the chosen video's concept goes back to the approved ones and opens in the detail panel, one click
@@ -657,6 +417,9 @@ public sealed partial class VideoViewModel : PageViewModelBase
         await ChooseAsync(Approved.FirstOrDefault(c => c.Id == row.Video.ConceptId)).ConfigureAwait(true);
     }
 
+    /// <summary>The checklist of what is missing before production (<see cref="IVideoChecks.CheckAsync"/>). Never throws.</summary>
+    public Task CheckAsync() => _checks.CheckAsync(Picker);
+
     partial void OnBusyChanged(bool value) => Working = value || Detail.AiRunning;
 
     partial void OnNightModeChanged(bool value)
@@ -668,49 +431,63 @@ public sealed partial class VideoViewModel : PageViewModelBase
         }
     }
 
-    /// <summary>
-    /// F16 (0.1.49): reads what the checklist needs off the window's thread (the keys, the template's music file, the pronunciation
-    /// dictionary) and shows the gaps. A newer check wins over an older one that ends later. Never throws (a failure is logged; the list keeps
-    /// what it showed).
-    /// </summary>
-    public async Task CheckAsync()
+    /// <summary>A press that cannot run: the reason on the page's (red) status line and in the activity panel.</summary>
+    private void Refuse(string reason)
     {
-        var mine = ++_check;
+        Status = reason;
+        _activity.Add(ActivityLevel.Warning, reason);
+    }
+
+    /// <summary>The selected profile; without one the press is refused and the user is asked to choose one.</summary>
+    private Core.Profiles.Profile? ProfileOrAsk()
+    {
+        if (_session.Profile is null)
+        {
+            Refuse(_text["profile.needed"]);
+            _session.AskForProfile();
+        }
+
+        return _session.Profile;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> with the page busy and Cancel armed; a cancel before an item started is only logged (nothing was made).
+    /// Afterwards the graphics card is freed after a whole queue, and the lists are read again.
+    /// </summary>
+    private async Task WhileBusyAsync(Func<CancellationToken, Task> work, bool afterQueue, Action cancelled)
+    {
+        Busy = true;
+        using var cancel = new CancellationTokenSource();
+        _cancel = cancel;
         try
         {
-            var style = _settings.Preview().Settings;
-            var language = _session.Profile?.ContentLanguage ?? ContentLanguages.English;
-            var chosen = _steps.Run.Select(s => Picker.Model(s)).OfType<CatalogModel>().ToList();
-            var withoutKey = await _resolver.ProvidersWithoutKeyAsync(chosen, CancellationToken.None).ConfigureAwait(true);
-            var ownMusic = style?.Music is { } chosenMusic && _musicSources.Find(chosenMusic.Source) is { UserFile: true };
-            var file = style?.Music.File ?? string.Empty;
-
-            // ffprobe once per file and change (0.1.82, B5), off the window's thread.
-            var (exists, readable) = ownMusic && file.Length > 0 ? await _musicFiles.CheckAsync(file, CancellationToken.None).ConfigureAwait(true) : (false, null);
-
-            var voice = Picker.Model(PipelineSteps.Speech) is not null;
-            // The built-in words and the user's own, together (code layout 3: the pronunciation service gives both).
-            var dictionaryEmpty = voice && (await _pronunciations.RulesAsync(language, CancellationToken.None).ConfigureAwait(true)).Count == 0;
-            if (mine != _check)
+            await work(cancel.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled();
+        }
+        finally
+        {
+            _cancel = null;
+            Busy = false;
+            if (afterQueue)
             {
-                return;
+                await _run.AfterQueueAsync().ConfigureAwait(true);
             }
 
-            Checklist.Apply(Checklist.Rules.Gaps(new ChecklistFacts
-            {
-                Template = style is not null,
-                CodeModel = Picker.Model(PipelineSteps.VideoCode) is not null,
-                ProvidersWithoutKey = withoutKey,
-                Voice = voice,
-                OwnMusic = ownMusic, MusicExists = exists, MusicReadable = readable,
-                PronunciationEmpty = dictionaryEmpty,
-                QualityWithoutReviewer = QualityRules.Reviews(style) && Picker.Model(PipelineSteps.QualityCheck) is null,
-            }));
+            await ReloadAsync().ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
-        {
-            _logger.LogWarning(ex, "The list of what is missing before production could not be made");
-        }
+    }
+
+    /// <summary>
+    /// A saved choice or a model changed by the user: the estimate and the checklist follow it. The estimate is guarded on its own, so a
+    /// failed estimate still leaves the checklist (and CanProduce) current.
+    /// </summary>
+    private async Task AfterChoiceAsync()
+    {
+        await SafeAsync(EstimateAsync).ConfigureAwait(true);
+        await CheckAsync().ConfigureAwait(true);
     }
 
     /// <summary>The page's part of fixing a gap: the model cards open for a model or the voice; then the list is checked again.</summary>
@@ -718,53 +495,10 @@ public sealed partial class VideoViewModel : PageViewModelBase
     {
         if (row.Gap.Code is ProductionGaps.CodeModel or ProductionGaps.Voice or ProductionGaps.QualityReviewer)
         {
-            ModelsOpen = true;
+            Bar.ModelsOpen = true;
         }
 
         await CheckAsync().ConfigureAwait(true);
-    }
-
-    /// <summary>
-    /// What must still be chosen before anything is produced: a code model and a template; <c>null</c> when both are (F16, 0.1.49: the same rule
-    /// is the checklist's required gaps, which turn the button off; this is the refusal when it is pressed anyway).
-    /// </summary>
-    private string? MissingChoice()
-    {
-        if (_settings.Preview().Problem == VideoSettingsProblem.None)
-        {
-            return null;
-        }
-
-        return Picker.Model(PipelineSteps.VideoCode) is null ? _text["video.style.both"] : _text["video.style.none"];
-    }
-
-    partial void OnSelectedApprovedChanged(ConceptCardViewModel? value)
-    {
-        // A row leaving the list sets the selection to nothing: the panel keeps its concept.
-        if (value is not null && !_choosing)
-        {
-            _ = SafeAsync(() => ChooseAsync(value));
-        }
-    }
-
-    partial void OnSelectedQueueChanged(QueueRowViewModel? value)
-    {
-        if (value is not null && !_choosing && _queued.TryGetValue(value.Item.ConceptId, out var concept))
-        {
-            _ = SafeAsync(() => ChooseAsync(new ConceptCardViewModel(concept, _text, _format)));
-        }
-    }
-
-    partial void OnSelectedProducedChanged(VideoRowViewModel? value)
-    {
-        if (value is null)
-        {
-            Player.Unload();
-            return;
-        }
-
-        // The poster shows; ▶ plays (nothing starts by itself).
-        Player.Load(value.File, value.Thumbnail, value.Video.Width, value.Video.Height, value.Video.Fps, value.Video.DurationMs);
     }
 
     /// <summary>The panel took its concept back or deleted it: it left the approved list, and the panel closes (nothing is added here).</summary>
@@ -781,542 +515,57 @@ public sealed partial class VideoViewModel : PageViewModelBase
     /// <summary>The list rows match the panel's concept (or nothing), without opening anything again.</summary>
     private void Mark(ConceptCardViewModel? card)
     {
-        _choosing = true;
-        try
-        {
-            SelectedApproved = card is not null && Approved.Contains(card) ? card : null;
-            SelectedQueue = card is null ? null : Queue.FirstOrDefault(r => r.Item.ConceptId == card.Id);
-        }
-        finally
-        {
-            _choosing = false;
-        }
-    }
-
-    /// <summary>
-    /// Saves a change after the saves before it, in the order they were made; "Produce in order" waits for them (<see cref="PrepareAsync"/>),
-    /// so a video that starts right after a change reads the choice the page shows. Never throws (a failure is on the status line).
-    /// </summary>
-    private async Task SaveAfterAsync(Task before, IVideoChoiceSection section)
-    {
-        await before.ConfigureAwait(true);
-        await SafeAsync(() => SaveChoiceAsync(section)).ConfigureAwait(true);
-    }
-
-    /// <summary>Saves a changed video choice for the profile, then the other sections, the estimate and the checklist follow it.</summary>
-    private async Task SaveChoiceAsync(IVideoChoiceSection section)
-    {
-        if (_loading || _session.Profile is not { } profile)
-        {
-            return;
-        }
-
-        await section.SaveAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
-        Follow();
-        await EstimateAsync().ConfigureAwait(true);
-        await CheckAsync().ConfigureAwait(true);
-    }
-
-    /// <summary>Every section sees the settings as the page shows them now (a note may depend on another part, such as the template's palette).</summary>
-    private void Follow()
-    {
-        var preview = _settings.Preview().Settings;
-        foreach (var section in _sections)
-        {
-            section.Follow(preview);
-        }
-    }
-
-    private async Task LoadModelsAsync()
-    {
-        // A choice changed a moment ago is stored before the sections read it back (else a section could show the value before it, and the
-        // preview and the next run would disagree).
-        await _saves.ConfigureAwait(true);
-        _loading = true;
-        try
-        {
-            var profile = _session.Profile;
-            var language = _languages.Of(profile, _text.Language);
-            await Picker.LoadAsync(profile?.Id, language, _steps.Page).ConfigureAwait(true);
-            foreach (var section in _sections)
-            {
-                await section.LoadAsync(profile?.Id, CancellationToken.None).ConfigureAwait(true);
-            }
-        }
-        finally
-        {
-            _loading = false;
-        }
-
-        Follow();
-    }
-
-    /// <summary>
-    /// Makes the page's choices ready for the given queue items and saves them for the profile: the code model is required; the image model
-    /// and the voice only when chosen; ffmpeg and the engine always (one confirmation for every download). The concept model is not made
-    /// ready here: a video does not use it. Declined, failed or cancelled: the items get the reason and nothing is made.
-    /// </summary>
-    private async Task<bool> PrepareAsync(IReadOnlyList<QueueItem> items, CancellationToken cancellationToken)
-    {
-        // A choice changed a moment ago is stored before any video reads it.
-        await _saves.ConfigureAwait(true);
-        if (items.Count == 0)
-        {
-            return true;
-        }
-
-        // The code model always; images, image points, narration when chosen; the quality check only when the template reviews (F11, 0.1.50).
-        var needed = _steps.Required(s => Picker.Model(s) is not null, _settings.Preview().Settings);
-        bool ready;
-        try
-        {
-            // The models the video choices need (the profile's music model, 0.1.55) are made ready with the step models (S3): their licence
-            // and an online model's key are asked, their downloads go into the same one confirmation as the others.
-            ready = await Picker.PrepareAsync(needed, "install.purpose.video", cancellationToken, _media.RequiredComponents,
-                _sections.SelectMany(s => s.RequiredModels).ToList()).ConfigureAwait(true);
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogInformation("Videos not started: cancelled while preparing");
-            ready = false;
-        }
-
-        if (ready)
-        {
-            Status = string.Empty;
-            return true;
-        }
-
-        var reason = Picker.Status.Length > 0 ? Picker.Status : _text["install.cancelled"];
-        _logger.LogWarning("Videos not started: the chosen models are not ready");
-        foreach (var row in Queue.Where(r => items.Any(i => i.Id == r.Item.Id)))
-        {
-            row.Error = _text["video.error.missing"] + " " + reason;
-        }
-
-        Status = reason;
-        _activity.Add(ActivityLevel.Warning, _text["video.error.missing"] + " " + reason);
-        return false;
-    }
-
-    /// <summary>
-    /// How a run of the queue ended, on the page's (red) status line and in the activity panel. A failure with night mode off: the video's own
-    /// red line and notification said why, so the stop is a yellow line under it (its notification stays the last one). Three failures in a
-    /// row in night mode: a red line and a notification of their own. The memory question's Cancel: a yellow line. A queue that ran out of
-    /// items or was canceled says nothing more.
-    /// </summary>
-    private void Ended(QueueRunResult result)
-    {
-        switch (result.End)
-        {
-            case QueueRunEnd.Failed:
-                Status = _text["video.queue.stopped.error"];
-                _activity.Add(ActivityLevel.Warning, Status);
-                break;
-            case QueueRunEnd.FailuresInRow:
-                Status = _text.Format("video.queue.stopped.night", VideoQueueRunner.FailuresInRow);
-                _activity.Add(ActivityLevel.Error, Status);
-                _notifier.Notify(new AppNotification(NotificationKind.Failed, _text["video.queue.stopped.title"], Status));
-                break;
-            case QueueRunEnd.Stopped:
-                Status = _text["video.queue.stopped.memory"];
-                _activity.Add(ActivityLevel.Warning, Status);
-                break;
-        }
-    }
-
-    /// <summary>
-    /// A video that fails before it starts (its profile is gone, its code model has no key or is not installed): the same red line (logged as
-    /// an error) and notification as a failure inside the pipeline, so the stop that follows with night mode off is never silent.
-    /// </summary>
-    private void FailedBeforeStart(QueueRowViewModel row, string error)
-    {
-        row.Error = error;
-        var line = _text.Format("video.failed", row.Title, error, _text.Usd(0));
-        _activity.Add(ActivityLevel.Error, line, _text.Format("video.failed", ActivityPlaceholders.Title, error, _text.Usd(0)));
-        _notifier.Notify(new AppNotification(NotificationKind.Failed, _text["video.failed.title"], line));
-    }
-
-    private async Task<QueueItemOutcome> ProduceAsync(QueueRowViewModel row, CancellationToken cancellationToken)
-    {
-        var outcome = QueueItemOutcome.Failed;
-        row.Error = string.Empty;
-        row.Busy = true;
-        _running = row.Item.Id;
-        try
-        {
-            // The item may have been removed (✕) after the run started: then it is not made and costs nothing.
-            var stored = (await _queue.ListAsync(row.Item.ProfileId, CancellationToken.None).ConfigureAwait(true)).FirstOrDefault(i => i.Id == row.Item.Id);
-            var concept = stored is null ? null : await _concepts.GetAsync(row.Item.ConceptId, CancellationToken.None).ConfigureAwait(true);
-            if (stored is null || concept is not { Status: ConceptStatus.Queued })
-            {
-                _logger.LogInformation("Queue item skipped: it was removed or its concept is no longer queued");
-                return outcome = QueueItemOutcome.Skipped;
-            }
-
-            if (await _profiles.GetAsync(row.Item.ProfileId, CancellationToken.None).ConfigureAwait(true) is not { } profile)
-            {
-                FailedBeforeStart(row, _text["video.error.concept"]);
-                return outcome;
-            }
-
-            // Everything is the choice of now: the video's settings (the profile's template as it is stored now, so an edit in Settings reaches
-            // this video, and its look, music and reference; a change in the middle of the queue reaches this video, never one being made) and
-            // the profile's models (saved when the run was prepared): code model and engine, images, narration.
-            var read = await _settings.ForRunAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
-            if (read.Settings is not { } settings)
-            {
-                _logger.LogWarning("Video not started: the profile's template is {Problem}", read.Problem == VideoSettingsProblem.TemplateGone ? "deleted" : "not chosen");
-                FailedBeforeStart(row, _text[read.Problem == VideoSettingsProblem.TemplateGone ? "video.style.gone" : "video.style.none"]);
-                return outcome;
-            }
-
-            var options = new VideoOptions { Settings = settings, Subtitles = settings.Subtitles };
-            if (Checklist.Rules.WithoutMusic(settings, Checklist.Gaps, Checklist.Skipped, _musicSources))
-            {
-                _logger.LogInformation("The template's music file was skipped on purpose; this video is made without music");
-            }
-
-            _logger.LogInformation("Queued video starts with template {Id} (subtitles {Subtitles}, progress bar {ProgressBar}, closing {Closing}) "
-                + "and the profile's look (style {Style}, motion {Motion}, finishing {Finish})",
-                settings.TemplateId, settings.Subtitles ? "on" : "off", settings.ProgressBar ? "on" : "off", settings.Closing, settings.DrawStyle,
-                settings.Motion, settings.Finish ? "on" : "off");
-            ResolvedModel model;
-            var choice = await _resolver.ChoiceAsync(PipelineSteps.VideoCode, profile.Id, CancellationToken.None).ConfigureAwait(true);
-            try
-            {
-                model = await _resolver.ResolveAsync(PipelineSteps.VideoCode, choice, CancellationToken.None).ConfigureAwait(true);
-            }
-            catch (ModelNotReadyException ex)
-            {
-                _logger.LogWarning("Video not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
-                FailedBeforeStart(row, ex.Missing == MissingReason.Key ? _text.Format("concepts.no_key", choice?.Provider ?? string.Empty) : _text["video.no_model"]);
-                return outcome;
-            }
-
-            options.Engine = StepModelResolver.Options(choice).Engine;
-            options.CodeProvider = model.Model.Provider;
-            options.CodeModel = model.Model.Id;
-            options.Images = ImageSourceOf(await _resolver.ChoiceAsync(PipelineSteps.Images, profile.Id, CancellationToken.None).ConfigureAwait(true));
-            options.Speech = !StepModelResolver.IsOff(await _resolver.ChoiceAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None).ConfigureAwait(true));
-
-            var progress = _progress();
-            row.Progress = progress;
-            progress.Begin("work.video", model.Model.Name);
-            var made = false;
-            try
-            {
-                // Night mode is read when a memory shortfall happens (ticked meanwhile: nobody is asked, the video fails).
-                VideoRecord record;
-                using (_runner.Unattended(() => NightMode))
-                {
-                    Review.VideoTitle = concept.Title;
-                    record = await _pipeline.RunAsync(new VideoJob(concept, profile, options, model) { Review = Review }, progress.Reporter, cancellationToken)
-                        .ConfigureAwait(true);
-                }
-
-                made = true;
-                outcome = QueueItemOutcome.Made;
-                await _queue.RemoveAsync(row.Item.Id, CancellationToken.None).ConfigureAwait(true);
-                Report(record);
-                await ShowAttributionAsync(record).ConfigureAwait(true);
-            }
-            finally
-            {
-                await progress.FinishAsync(made).ConfigureAwait(true);
-            }
-        }
-        catch (VideoException ex)
-        {
-            // The pipeline wrote the cause (with its step and code); the activity line below goes to the log too. The failure and what it
-            // paid stay with the queue item, so the row still says it after a restart.
-            row.Item.LastErrorCode = ex.Code;
-            row.Item.LastErrorDetail = ex.Message;
-            row.Item.FailedUsd += ex.SpentUsd;
-            await KeepFailureAsync(row.Item, ex).ConfigureAwait(true);
-            row.Error = FailureText(row.Item);
-            var reason = Reason(ex.Code, ex.Message, ex.SpentUsd);
-            LastLine = _text.Format("video.last.failed", row.Title, _text.Usd(ex.SpentUsd));
-            _activity.Add(ActivityLevel.Error, _text.Format("video.failed", row.Title, reason, _text.Usd(ex.SpentUsd)),
-                _text.Format("video.failed", ActivityPlaceholders.Title, reason, _text.Usd(ex.SpentUsd)));
-            // The warnings gathered before the failure are still said (narration off…), after the failure itself.
-            var noted = Noted(row.Title, ex.Warnings);
-
-            // The notification carries the reason and what was paid (the strip at the bottom shows the activity line too).
-            _notifier.Notify(new AppNotification(NotificationKind.Failed, _text["video.failed.title"],
-                string.Join('\n', noted.Prepend(_text.Format("video.failed", row.Title, reason, _text.Usd(ex.SpentUsd))))));
-        }
-        catch (MemoryShortfallCanceledException)
-        {
-            // Cancel in the memory question: the whole queue stops (the app stays open); the activity panel has the step already.
-            _logger.LogWarning("The queue stopped: the memory question was canceled before {Title}", row.Title);
-            row.Error = _text["video.queue.stopped.memory"];
-            outcome = QueueItemOutcome.Stopped;
-        }
-        catch (OperationCanceledException)
-        {
-            row.Error = _text["video.canceled"];
-            _activity.Add(ActivityLevel.Warning, _text.Format("video.canceled.log", row.Title), _text.Format("video.canceled.log", ActivityPlaceholders.Title));
-            outcome = QueueItemOutcome.Canceled;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Any other error (a file gone, the graphics card gone, a crash of a step) fails the video the same way: with night mode off the
-            // queue stops on it, with night mode on the next video is made.
-            _logger.LogError(ex, "Video failed");
-            row.Error = ex.Message;
-            _activity.Add(ActivityLevel.Error, _text.Format("video.failed", row.Title, ex.Message, _text.Usd(0)),
-                _text.Format("video.failed", ActivityPlaceholders.Title, ex.Message, _text.Usd(0)));
-            _notifier.Notify(new AppNotification(NotificationKind.Failed, _text["video.failed.title"], _text.Format("video.failed", row.Title, ex.Message, _text.Usd(0))));
-        }
-        finally
-        {
-            row.Busy = false;
-            _running = null;
-
-            // The job's buffers (scene images, audio, model answers) are garbage now: give the memory back (small machines).
-            Memory.MemoryRelease.Now(_logger, "a video job");
-        }
-
-        // The page's lists follow each video at once: a made one leaves the queue and stands under Produced, a failed one keeps its row
-        // (0.1.23: they changed only after leaving the page and coming back, because the page skips its own change event while it runs).
-        await SafeAsync(ReloadAsync).ConfigureAwait(true);
-        return outcome;
-    }
-
-    /// <summary>Where the scene images come from for a saved images choice: a model, or none.</summary>
-    private static string ImageSourceOf(StepModelChoice? choice) => StepModelResolver.IsOff(choice) ? ImageSources.None : ImageSources.Model;
-
-    /// <summary>
-    /// A made video: the last line of the page, one notification with the cost and the problems of the video (silent, no images…; they are
-    /// also badges and notes on the Produced videos page), every line in the log file.
-    /// </summary>
-    private void Report(VideoRecord record)
-    {
-        var warnings = record.Warnings.Split(',', StringSplitOptions.RemoveEmptyEntries);
-        var problems = new List<string>();
-        foreach (var (code, key, level, _) in Problems)
-        {
-            if (warnings.Contains(code))
-            {
-                _activity.Add(level, _text.Format(key, record.Title), _text.Format(key, ActivityPlaceholders.Title));
-                problems.Add(_text.Format(key, record.Title));
-            }
-        }
-
-        var seconds = (record.ElapsedMs / 1000.0).ToString("0", CultureInfo.InvariantCulture);
-        LastLine = _text.Format("video.last", record.Title, _text.Usd(record.TotalUsd),
-            TimeSpan.FromMilliseconds(record.ElapsedMs).ToString(@"m\:ss", CultureInfo.InvariantCulture));
-        var done = _text.Format("video.done", record.Title, _text.Usd(record.TotalUsd), seconds);
-        _activity.Add(ActivityLevel.Info, done, _text.Format("video.done", ActivityPlaceholders.Title, _text.Usd(record.TotalUsd), seconds));
-        _notifier.Notify(new AppNotification(problems.Count == 0 ? NotificationKind.Done : NotificationKind.Warning, _text["video.done.title"],
-            string.Join("\n", problems.Prepend(done))));
-    }
-
-    /// <summary>
-    /// H2 (0.1.44): reads the made version's asset record off the window's thread and shows the credit it asks for at the bottom of the page
-    /// (yellow, with a copy button; a line in the activity panel too); an empty record clears the note.
-    /// </summary>
-    private async Task ShowAttributionAsync(VideoRecord record)
-    {
-        try
-        {
-            var text = await _files.AttributionAsync(record).ConfigureAwait(true);
-            Attribution = text;
-            if (text.Length > 0)
-            {
-                _activity.Add(ActivityLevel.Warning, _text.Format("video.attribution.log", record.Title, text),
-                    _text.Format("video.attribution.log", ActivityPlaceholders.Title, text));
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _logger.LogWarning(ex, "The asset record of the made video could not be read");
-            Attribution = string.Empty;
-        }
-    }
-
-    /// <summary>
-    /// The warnings of a video that the notification names (warning code, text key of a made video, log level, text key when the run failed
-    /// later: "was made silent" would be wrong then).
-    /// </summary>
-    private static readonly (string Code, string Key, ActivityLevel Level, string NotedKey)[] Problems =
-    [
-        (VideoWarnings.SpeechOff, "video.silent.off", ActivityLevel.Warning, "video.noted.speech_off"),
-        (VideoWarnings.SpeechSkipped, "video.speech.skipped", ActivityLevel.Warning, "video.noted.speech_skipped"),
-        (VideoWarnings.FrameCheck, "video.frames.fallback", ActivityLevel.Warning, "video.noted.frame_check"),
-        (VideoWarnings.FrameWeak, "video.frames.weak", ActivityLevel.Warning, "video.noted.frame_weak"),
-        (VideoWarnings.NoThumbnail, "video.thumbnail.none", ActivityLevel.Warning, "video.noted.no_thumbnail"),
-
-        // The motion check of the finished video (0.1.41): yellow, the video is kept; the times are in the log, the strips in checks/.
-        .. VideoWarnings.Motion.Select(code => (code, "video." + code, ActivityLevel.Warning, "video.noted." + code)),
-
-        // The subtitles' word times (0.1.48): a sentence heard poorly, or a part that kept estimated times; yellow, the video is kept.
-        .. VideoWarnings.Subtitles.Select(code => (code, "video." + code, ActivityLevel.Warning, "video.noted." + code)),
-    ];
-
-    /// <summary>The warnings of a failed run as activity lines (Warning); returns their texts for the notification.</summary>
-    private List<string> Noted(string title, IReadOnlyList<string> warnings)
-    {
-        var texts = new List<string>();
-        foreach (var key in Problems.Where(p => warnings.Contains(p.Code)).Select(p => p.NotedKey))
-        {
-            texts.Add(_text.Format("video.failed.noted", title, _text[key]));
-            _activity.Add(ActivityLevel.Warning, texts[^1], _text.Format("video.failed.noted", ActivityPlaceholders.Title, _text[key]));
-        }
-
-        return texts;
-    }
-
-    /// <summary>Why a video failed (<see cref="VideoFailures"/>).</summary>
-    private string Reason(string code, string detail, decimal spentUsd) => VideoFailures.Reason(_text, code, detail, spentUsd);
-
-    /// <summary>The row's error: the last failure and what the failed tries of this item paid together ("spent because of the failure").</summary>
-    private string FailureText(QueueItem item)
-    {
-        var reason = Reason(item.LastErrorCode, item.LastErrorDetail, item.FailedUsd);
-        return item.FailedUsd <= 0 || VideoFailures.IsTruncated(item.LastErrorCode)
-            ? reason
-            : reason + " " + _text.Format("video.failed.spent", _text.Usd(item.FailedUsd));
-    }
-
-    private async Task KeepFailureAsync(QueueItem item, VideoException failure)
-    {
-        try
-        {
-            await _queue.RecordFailureAsync(item.Id, failure.Code, failure.Message, failure.SpentUsd, CancellationToken.None).ConfigureAwait(true);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // The row shows it anyway; only after a restart it would be gone.
-            _logger.LogError(ex, "The failure of a queue item could not be kept");
-        }
+        ApprovedList.Mark(card);
+        QueueList.Mark(card);
     }
 
     private async Task MoveAsync(QueueRowViewModel? row, int step)
     {
-        if (row is null || _session.Profile is not { } profile)
+        if (row is not null && _session.Profile is { } profile)
         {
-            return;
+            await QueueList.MoveAsync(profile.Id, row, step).ConfigureAwait(true);
         }
-
-        var index = Queue.IndexOf(row);
-        var target = index + step;
-        if (index < 0 || target < 0 || target >= Queue.Count)
-        {
-            return;
-        }
-
-        Queue.Move(index, target);
-        await _queue.ReorderAsync(profile.Id, Queue.Select(r => r.Item.Id).ToList(), CancellationToken.None).ConfigureAwait(true);
     }
 
     /// <summary>The estimate of the queued videos with the models chosen now (empty for an empty queue).</summary>
-    private async Task EstimateAsync()
-    {
-        QueueEstimate = string.Empty;
-        QueueEstimateTip = string.Empty;
-        if (_session.Profile is not { } profile || Queue.Count == 0)
-        {
-            return;
-        }
+    private Task EstimateAsync() => Estimate.UpdateAsync(_session.Profile, Queue, Picker);
 
-        if (Picker.Model(PipelineSteps.VideoCode) is not { } code)
-        {
-            QueueEstimate = _text["video.estimate.none"];
-            return;
-        }
-
-        // One read for every queued concept with its text (0.1.82, B3c; it was one read per row), in the queue's order.
-        var texts = (await _concepts.ListAsync(profile.Id, [ConceptStatus.Queued], true, CancellationToken.None).ConfigureAwait(true)).ToDictionary(c => c.Id);
-        var queued = Queue.Select(r => texts.GetValueOrDefault(r.Item.ConceptId)).OfType<Concept>().ToList();
-
-        var engine = _engines.FirstOrDefault(e => e.Kind == Picker.Row(PipelineSteps.VideoCode)?.Engine?.Kind);
-        var reviewer = Picker.Model(PipelineSteps.QualityCheck);
-        var preview = _settings.Preview().Settings;
-        var estimate = _estimator.Estimate(queued, profile, engine, code, Picker.Model(PipelineSteps.Images), Picker.Model(PipelineSteps.Speech),
-            preview?.Subtitles ?? true, preview, reviewer);
-        QueueEstimate = _text.Format("concepts.estimate.tiny", _text.Usd(estimate.MinUsd), _text.Usd(estimate.MaxUsd));
-        QueueEstimateTip = _text.Format("video.estimate", queued.Count, _text.Usd(estimate.MinUsd), _text.Usd(estimate.MaxUsd));
-
-        // F11 + F14 (0.1.50): the quality mode's own lines (the reviewer, the critic, the worst case of the careful mode's repairs).
-        foreach (var line in _estimator.QualityLines(queued, profile, engine, code, Picker.Model(PipelineSteps.Images), reviewer, preview?.Subtitles ?? true,
-            preview))
-        {
-            QueueEstimateTip += "\n" + _text.Format("video.estimate.quality_line", _text["produced.cost." + line.Step], _text.Usd(line.Cost.MinUsd),
-                _text.Usd(line.Cost.MaxUsd));
-        }
-    }
+    /// <inheritdoc />
+    Task IVideoRunHost.ReloadAsync() => ReloadAsync();
 
     /// <summary>
-    /// Reads the lists, then rebuilds them in one go (no await between clearing and filling, so two reloads cannot mix). A queue row that is
-    /// still in the queue keeps its object: the running item keeps its stages and stays locked, a failed one keeps its error. Cards and
-    /// video rows still listed keep theirs, so the open concept and the chosen video stay.
+    /// Reads the lists, then shows them in one go (no await between, so two reloads cannot mix). A queue row that is still in the queue keeps
+    /// its object: the running item keeps its stages and stays locked, a failed one keeps its error. Cards and video rows still listed keep
+    /// theirs, so the open concept and the chosen video stay.
     /// </summary>
     private async Task ReloadAsync()
     {
         if (_session.Profile is not { } profile)
         {
-            Approved.Clear();
-            Queue.Clear();
-            Produced.Clear();
-            _queued.Clear();
-            Headers();
+            ApprovedList.Apply([], null);
+            QueueList.Apply([], []);
+            ProducedList.Apply([]);
             await EstimateAsync().ConfigureAwait(true);
             return;
         }
 
         var approved = await _board.ListAsync(profile.Id, [ConceptStatus.Approved], CancellationToken.None).ConfigureAwait(true);
-        var queued = (await _board.ListAsync(profile.Id, [ConceptStatus.Queued], CancellationToken.None).ConfigureAwait(true))
-            .DistinctBy(c => c.Id).ToDictionary(c => c.Id);
-        var items = await _queue.ListAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
-        var produced = await _rows.LatestAsync(profile.Id, Produced, ProducedMax, CancellationToken.None).ConfigureAwait(true);
+        var queued = await _board.ListAsync(profile.Id, [ConceptStatus.Queued], CancellationToken.None).ConfigureAwait(true);
+        var items = await QueueList.ReadAsync(profile.Id).ConfigureAwait(true);
+        var produced = await ProducedList.ReadAsync(profile.Id).ConfigureAwait(true);
         if (_session.Profile?.Id != profile.Id)
         {
             return;
         }
 
-        var cards = Approved.ToDictionary(c => c.Id);
-        if (Detail.Card is { } open)
-        {
-            cards.TryAdd(open.Id, open);
-        }
-
-        Collections.CollectionSync.Apply(Approved, approved.DistinctBy(c => c.Id).Select(c =>
-        {
-            if (!cards.TryGetValue(c.Id, out var card))
-            {
-                return new ConceptCardViewModel(c, _text, _format);
-            }
-
-            card.Concept.Status = c.Status;
-            return card;
-        }).ToList());
-        _queued.Clear();
-        foreach (var (id, concept) in queued)
-        {
-            _queued[id] = concept;
-        }
-
-        var rows = Queue.ToDictionary(r => r.Item.Id);
-        Collections.CollectionSync.Apply(Queue, items.Select(item => rows.TryGetValue(item.Id, out var row) ? row : new QueueRowViewModel(item,
-            queued.TryGetValue(item.ConceptId, out var concept) ? "#" + concept.Number.ToString(CultureInfo.InvariantCulture) + " " + concept.Title : "?")
-        {
-            Error = item.LastErrorCode.Length > 0 ? FailureText(item) : string.Empty,
-        }).ToList());
-        var chosen = SelectedProduced?.Video.Id;
-        Collections.CollectionSync.Apply(Produced, produced.ToList());
-        if (chosen is not null && SelectedProduced is null)
-        {
-            SelectedProduced = Produced.FirstOrDefault(r => r.Video.Id == chosen);
-        }
-
-        Headers();
+        ApprovedList.Apply(approved, Detail.Card);
+        QueueList.Apply(items, queued);
+        ProducedList.Apply(produced);
         Mark(Detail.Card);
         if (Detail.Card is { } shown && !Approved.Contains(shown) && !Detail.Unsaved)
         {
             // Queued now: the panel shows it read-only. Produced, taken back or deleted elsewhere: it left the page and the panel closes.
-            if (!_queued.ContainsKey(shown.Id))
+            if (!QueueList.Holds(shown.Id))
             {
                 await Detail.LoadAsync(null).ConfigureAwait(true);
             }
@@ -1328,16 +577,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
         Badge = Queue.Count == 0 ? string.Empty : Queue.Count.ToString(CultureInfo.InvariantCulture);
         await EstimateAsync().ConfigureAwait(true);
-    }
-
-    private void Headers()
-    {
-        ApprovedHeader = _text.Format("video.approved", Approved.Count);
-        QueueHeader = _text.Format("video.queue", Queue.Count);
-        ProducedHeader = _text.Format("video.produced", Produced.Count);
-        ProducedEmpty = Produced.Count == 0 ? _text["video.produced.empty"] : string.Empty;
-        ApprovedEmpty = Approved.Count == 0 ? _text["video.approved.empty"] : string.Empty;
-        QueueEmpty = Queue.Count == 0 ? _text["video.queue.empty"] : string.Empty;
     }
 
     private async Task SafeAsync(Func<Task> work)

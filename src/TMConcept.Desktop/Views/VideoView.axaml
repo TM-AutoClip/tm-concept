@@ -14,10 +14,10 @@
   <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="12,10">
     <Border Name="PageBar" Classes="bar">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-        <views:ModelSummaryBar Name="ModelsBar" Picker="{Binding Picker}" IsOpen="{Binding ModelsOpen}" />
+        <views:ModelSummaryBar Name="ModelsBar" Picker="{Binding Bar.Picker}" IsOpen="{Binding Bar.ModelsOpen}" />
         <views:HelpTip Grid.Column="1" Text="{DynamicResource video.models.tip}" VerticalAlignment="Center" />
         <!-- S1: the video choices of the bar (the template, per profile), sections from DI shown by the view locator. -->
-        <ItemsControl Name="BarChoices" Grid.Column="2" ItemsSource="{Binding BarSections}" VerticalAlignment="Center">
+        <ItemsControl Name="BarChoices" Grid.Column="2" ItemsSource="{Binding Bar.BarSections}" VerticalAlignment="Center">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Orientation="Horizontal" Spacing="12" />
@@ -33,11 +33,11 @@
         <Border Classes="card" Padding="10,8">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6">
-              <TextBlock Text="{Binding ApprovedHeader}" Classes="h2" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ApprovedList.Header}" Classes="h2" VerticalAlignment="Center" />
               <views:HelpTip Name="ApprovedHelp" Text="{DynamicResource help.video.approved}" />
             </StackPanel>
             <Panel>
-              <ListBox x:Name="ApprovedList" Classes="rows" ItemsSource="{Binding Approved}" SelectedItem="{Binding SelectedApproved}" Background="Transparent">
+              <ListBox x:Name="ApprovedList" Classes="rows" ItemsSource="{Binding ApprovedList.Items}" SelectedItem="{Binding ApprovedList.Selected}" Background="Transparent">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:ConceptCardViewModel">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
@@ -49,9 +49,9 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock Text="{Binding ApprovedEmpty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+              <TextBlock Text="{Binding ApprovedList.Empty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
                          VerticalAlignment="Center" Margin="12" IsHitTestVisible="False"
-                         IsVisible="{Binding ApprovedEmpty, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                         IsVisible="{Binding ApprovedList.Empty, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </Panel>
           </DockPanel>
         </Border>
@@ -67,7 +67,7 @@
               <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                 <DockPanel HorizontalAlignment="Left">
                   <views:HelpTip Name="QueueHelp" DockPanel.Dock="Right" Text="{DynamicResource help.video.queue}" />
-                  <TextBlock Text="{Binding QueueHeader}" Classes="h2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding QueueList.Header}" Classes="h2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <!-- Night mode: not kept, may be changed while the queue runs (read at every decision). -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -78,8 +78,8 @@
                         Command="{Binding ProduceAllCommand}" IsEnabled="{Binding CanProduce}" />
                 <Button Grid.Column="3" Content="{DynamicResource common.cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding Busy}" />
               </Grid>
-              <TextBlock Name="QueueEstimate" Text="{Binding QueueEstimate}" ToolTip.Tip="{Binding QueueEstimateTip}" Classes="tiny"
-                         IsVisible="{Binding QueueEstimate, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Name="QueueEstimate" Text="{Binding Estimate.Line}" ToolTip.Tip="{Binding Estimate.Tip}" Classes="tiny"
+                         IsVisible="{Binding Estimate.Line, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <TextBlock Text="{Binding Status}" Classes="error" TextWrapping="Wrap"
                          IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <!-- F16 (0.1.49): what is missing before production, by name. A required gap (red) turns "Produce in order" off; an optional one
@@ -101,20 +101,20 @@
               </ItemsControl>
             </StackPanel>
             <!-- H2 (0.1.44): the credit the made video's music asks for, for the description; never drawn into the video. -->
-            <Border Name="AttributionNote" DockPanel.Dock="Bottom" Classes="card" Margin="0,6,0,0" IsVisible="{Binding HasAttribution}">
+            <Border Name="AttributionNote" DockPanel.Dock="Bottom" Classes="card" Margin="0,6,0,0" IsVisible="{Binding Last.HasAttribution}">
               <StackPanel Spacing="6">
                 <TextBlock Text="{DynamicResource video.attribution}" Classes="warning" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <SelectableTextBlock Name="AttributionText" Text="{Binding Attribution}" TextWrapping="Wrap" />
+                  <SelectableTextBlock Name="AttributionText" Text="{Binding Last.Attribution}" TextWrapping="Wrap" />
                   <Button Name="CopyAttributionButton" Grid.Column="1" Classes="small" Content="{DynamicResource video.attribution.copy}"
-                          Command="{Binding CopyAttributionCommand}" VerticalAlignment="Top" />
+                          Command="{Binding Last.CopyAttributionCommand}" VerticalAlignment="Top" />
                 </Grid>
               </StackPanel>
             </Border>
-            <TextBlock Name="LastLine" DockPanel.Dock="Bottom" Text="{Binding LastLine}" Classes="tiny" TextTrimming="CharacterEllipsis" Margin="2,4,0,0"
-                       ToolTip.Tip="{Binding LastLine}" IsVisible="{Binding LastLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Name="LastLine" DockPanel.Dock="Bottom" Text="{Binding Last.LastLine}" Classes="tiny" TextTrimming="CharacterEllipsis" Margin="2,4,0,0"
+                       ToolTip.Tip="{Binding Last.LastLine}" IsVisible="{Binding Last.LastLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Panel>
-              <ListBox x:Name="QueueList" Classes="rows" ItemsSource="{Binding Queue}" SelectedItem="{Binding SelectedQueue}" Background="Transparent">
+              <ListBox x:Name="QueueList" Classes="rows" ItemsSource="{Binding QueueList.Rows}" SelectedItem="{Binding QueueList.Selected}" Background="Transparent">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:QueueRowViewModel">
                     <StackPanel Spacing="6">
@@ -140,9 +140,9 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock Text="{Binding QueueEmpty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+              <TextBlock Text="{Binding QueueList.Empty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
                          VerticalAlignment="Center" Margin="12" IsHitTestVisible="False"
-                         IsVisible="{Binding QueueEmpty, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                         IsVisible="{Binding QueueList.Empty, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </Panel>
           </DockPanel>
         </Border>
@@ -154,12 +154,12 @@
           <Panel>
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6">
-              <TextBlock Text="{Binding ProducedHeader}" Classes="h2" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ProducedList.Header}" Classes="h2" VerticalAlignment="Center" />
               <views:HelpTip Name="ProducedHelp" Text="{DynamicResource help.video.produced}" />
             </StackPanel>
             <controls:AdaptiveSplitPanel Name="ProducedSplit" Breakpoint="900" WideBelowHeight="380" Ratio="0.4" StackedRatio="0.4" FitFirst="True" Spacing="10">
               <Panel>
-                <ListBox x:Name="ProducedList" Classes="rows" ItemsSource="{Binding Produced}" SelectedItem="{Binding SelectedProduced}" Background="Transparent">
+                <ListBox x:Name="ProducedList" Classes="rows" ItemsSource="{Binding ProducedList.Items}" SelectedItem="{Binding ProducedList.Selected}" Background="Transparent">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:VideoRowViewModel">
                       <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
@@ -174,17 +174,17 @@
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Text="{Binding ProducedEmpty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+                <TextBlock Text="{Binding ProducedList.Empty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
                            VerticalAlignment="Center" Margin="12" IsHitTestVisible="False"
-                           IsVisible="{Binding ProducedEmpty, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                           IsVisible="{Binding ProducedList.Empty, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </Panel>
               <Panel>
                 <TextBlock Text="{DynamicResource video.preview.empty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
-                           VerticalAlignment="Center" Margin="12" IsVisible="{Binding !HasProducedSelection}" />
+                           VerticalAlignment="Center" Margin="12" IsVisible="{Binding !ProducedList.HasSelection}" />
                 <!-- The buttons are kept first; the picture takes what is left (16:9 by its width, never taller than the room). -->
-                <DockPanel IsVisible="{Binding HasProducedSelection}">
-                  <Panel DockPanel.Dock="Bottom" Margin="0,2,0,0" IsVisible="{Binding SelectedProduced.Rating, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <views:VideoRatingView Name="RatingView" DataContext="{Binding SelectedProduced.Rating}" />
+                <DockPanel IsVisible="{Binding ProducedList.HasSelection}">
+                  <Panel DockPanel.Dock="Bottom" Margin="0,2,0,0" IsVisible="{Binding ProducedList.Selected.Rating, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <views:VideoRatingView Name="RatingView" DataContext="{Binding ProducedList.Selected.Rating}" />
                   </Panel>
                   <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
                     <Button Name="PlaySystemButton" Classes="small" Content="{DynamicResource video.play_system}" Command="{Binding PlaySystemCommand}"
@@ -244,19 +244,19 @@
       </controls:AdaptiveSplitPanel>
     </Grid>
 
-    <Border Name="ModelsBackdrop" Grid.Row="1" Margin="-12,-10,-12,-10" Background="{DynamicResource tm-scrim}" IsVisible="{Binding ModelsOpen}"
+    <Border Name="ModelsBackdrop" Grid.Row="1" Margin="-12,-10,-12,-10" Background="{DynamicResource tm-scrim}" IsVisible="{Binding Bar.ModelsOpen}"
             PointerPressed="OnBackdropPressed" />
     <Border Name="ModelsPanel" Grid.Row="1" Classes="card" Padding="12,8" VerticalAlignment="Top" BoxShadow="{DynamicResource tm-shadow}"
-            IsVisible="{Binding ModelsOpen}" MaxHeight="{Binding $parent[Grid].Bounds.Height}">
+            IsVisible="{Binding Bar.ModelsOpen}" MaxHeight="{Binding $parent[Grid].Bounds.Height}">
       <DockPanel>
-        <Button Name="CloseModelsButton" DockPanel.Dock="Top" Classes="small" Content="{DynamicResource common.close}" Command="{Binding CloseModelsCommand}"
+        <Button Name="CloseModelsButton" DockPanel.Dock="Top" Classes="small" Content="{DynamicResource common.close}" Command="{Binding Bar.CloseModelsCommand}"
                 HorizontalAlignment="Right" Margin="0,0,0,6" />
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">
-            <views:StepPickerView Name="ModelPickers" DataContext="{Binding Picker}" />
+            <views:StepPickerView Name="ModelPickers" DataContext="{Binding Bar.Picker}" />
             <!-- S1: the video choices under the models (the look next to the video code model, then the reference video and the music; they
                  left the template), sections from DI shown by the view locator, each with its own title. -->
-            <ItemsControl Name="ModelChoices" ItemsSource="{Binding ModelSections}">
+            <ItemsControl Name="ModelChoices" ItemsSource="{Binding Bar.ModelSections}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Spacing="6" />

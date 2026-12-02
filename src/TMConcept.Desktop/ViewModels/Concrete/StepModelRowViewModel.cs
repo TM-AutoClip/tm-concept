@@ -37,9 +37,12 @@ public sealed partial class StepModelRowViewModel(PipelineStep step, string titl
 
     /// <summary>
     /// The "?" next to the picker: which entries share useful facts of the catalog (free, the profile's language, own voice samples,
-    /// commercial use, this card; <see cref="Catalog.ModelNotes.ListTip"/>). Empty = no "?".
+    /// commercial use, this card; <see cref="Catalog.ModelNotes.ListTip"/>). Empty = no "?". Observed since 0.1.88 (B6c): a load updates a
+    /// shown card in place.
     /// </summary>
-    public string ListTip { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasListTip))]
+    public partial string ListTip { get; set; } = string.Empty;
 
     /// <summary>Whether the picker has a list tip.</summary>
     public bool HasListTip => ListTip.Length > 0;
