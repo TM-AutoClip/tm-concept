@@ -9,13 +9,13 @@ namespace TMConcept.Core.Channels;
 /// own letters (ğ, ş, ı, İ) and Russian the Cyrillic ones. A language is given only when it is sure: at least
 /// <see cref="MinScore"/> points and twice the next one; otherwise null and the user chooses. Pure.
 /// </summary>
-public static class ChannelLanguageGuess
+public sealed class ChannelLanguageGuess : IChannelLanguageGuess
 {
     /// <summary>The fewest points of a sure guess.</summary>
     public const int MinScore = 4;
 
     /// <summary>The language of <paramref name="texts"/> (titles), or null when unsure.</summary>
-    public static string? Guess(IEnumerable<string> texts)
+    public string? Guess(IEnumerable<string> texts)
     {
         ArgumentNullException.ThrowIfNull(texts);
         var all = texts.Where(t => !string.IsNullOrWhiteSpace(t)).ToList();

@@ -4,7 +4,7 @@ namespace TMConcept.Core.Render;
 /// The template's colours as the video code reads them (input.json <c>style.colors</c>; HyperFrames also as CSS <c>var(--tm-&lt;name&gt;)</c>),
 /// one #RRGGBB value per <see cref="Styles.PaletteTokens"/> token. The code may use only these colours.
 /// </summary>
-public sealed class RenderColors
+public sealed class RenderColors : IRenderColors
 {
     /// <summary>Page background.</summary>
     public string Background { get; set; } = string.Empty;

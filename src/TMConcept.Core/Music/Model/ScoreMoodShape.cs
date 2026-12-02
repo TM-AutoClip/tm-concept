@@ -8,4 +8,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Progression">The chords of four bars, as scale degrees 0–6.</param>
 /// <param name="Energy">0 = calm and sparse, 1 = loud and busy.</param>
 /// <param name="Bpm">The tempo when the prompt gives none.</param>
-public sealed record ScoreMoodShape(bool Minor, IReadOnlyList<int> Progression, double Energy, int Bpm);
+public sealed record ScoreMoodShape(bool Minor, IReadOnlyList<int> Progression, double Energy, int Bpm) : IScoreMoodShape;

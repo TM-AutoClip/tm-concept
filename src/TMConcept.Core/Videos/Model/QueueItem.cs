@@ -5,7 +5,7 @@ namespace TMConcept.Core.Videos;
 /// video is made with the choices of the moment it starts (the profile's models, the subtitles checkbox). Until 0.1.16 it kept the
 /// subtitles choice of the moment it was added, so turning subtitles off did not reach videos already queued.
 /// </summary>
-public sealed class QueueItem
+public sealed class QueueItem : IQueueItem
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

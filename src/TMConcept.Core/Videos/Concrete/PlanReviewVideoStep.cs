@@ -12,7 +12,7 @@ namespace TMConcept.Core.Videos;
 /// drawn and shown, and the video waits once more; then the other images are made and the images row ends. Night mode switched on before a
 /// wait skips it (nobody is there). It reports under the images and the code rows (no row of its own).
 /// </summary>
-public sealed class PlanReviewVideoStep(VideoAssembler assembler, ISceneImageMaker maker, ILogger<PlanReviewVideoStep> logger) : IVideoStep
+public sealed class PlanReviewVideoStep(IVideoAssembler assembler, ISceneImageMaker maker, ILogger<PlanReviewVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 500;

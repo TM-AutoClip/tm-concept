@@ -5,7 +5,7 @@ namespace TMConcept.Core.Videos;
 /// its folder. The title and summary are copies, so the rating keeps steering the topic and concept prompts after the concept or the video
 /// is deleted. Deleted with the profile; a backup holds it with the concepts.
 /// </summary>
-public sealed class VideoRating
+public sealed class VideoRating : IVideoRating
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

@@ -9,4 +9,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Bass">The bass.</param>
 /// <param name="Lead">The tune (-1 = none).</param>
 /// <param name="Drums">The drums.</param>
-public sealed record ScoreInstruments(int Pad, int Arpeggio, int Bass, int Lead, ScoreDrums Drums);
+public sealed record ScoreInstruments(int Pad, int Arpeggio, int Bass, int Lead, ScoreDrums Drums) : IScoreInstruments;

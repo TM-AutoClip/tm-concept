@@ -18,7 +18,7 @@ namespace TMConcept.Core.Videos;
 /// <see cref="VideoWarnings.SubtitleEstimated"/>; a sentence heard poorly gives <see cref="VideoWarnings.SubtitleListen"/>. Neither stops
 /// the video: the subtitles are there either way.
 /// </summary>
-public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<SubtitleTimingStep> logger)
+public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<SubtitleTimingStep> logger) : ISubtitleTimingStep
 {
     /// <summary>Whether the words will be heard (whisper.cpp installed and usable here).</summary>
     public bool Hears => recognizer.Supported && recognizer.Ready;

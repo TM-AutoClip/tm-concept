@@ -4,7 +4,7 @@ namespace TMConcept.Core.Videos;
 /// A note left on a made video while it plays (F16, 0.1.49): the moment it was written at (milliseconds in the video), the scene at that moment
 /// (1-based, from the version's timing) and the text. Kept in the version folder (<see cref="VideoFolders.NotesFile"/>), not in the database.
 /// </summary>
-public sealed class TimeNote
+public sealed class TimeNote : ITimeNote
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

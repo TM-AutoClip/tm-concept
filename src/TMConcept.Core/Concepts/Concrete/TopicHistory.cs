@@ -17,7 +17,7 @@ namespace TMConcept.Core.Concepts;
 /// concept title and every picked suggestion was blocked, so a concept that never became a video blocked its topic for ever.
 /// Only the result: <see cref="ITopicClassifier"/> sorts the concepts (the one place that decides, read through <see cref="ITopicHistorySource"/>).
 /// </summary>
-public sealed class TopicHistory
+public sealed class TopicHistory : ITopicHistory
 {
     private readonly Dictionary<Guid, TopicStanding> _standing;
 

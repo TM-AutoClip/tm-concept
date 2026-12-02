@@ -16,7 +16,7 @@ namespace TMConcept.Core.Videos;
 /// concept's scenes (the placeholders of the text are read: pauses and speed for the voice, transitions for the scenes), the work folder,
 /// the background music copied and read, the template's spoken closing added to the last scene.
 /// </summary>
-public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver resolver, IEnumerable<IImageEngine> images, VideoAssembler assembler,
+public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver resolver, IEnumerable<IImageEngine> images, IVideoAssembler assembler,
     Styles.IStyleResolver styles, Scenes.ISceneFormat format, Frames.IFrameShapeCatalog frames, ILogger<PrepareVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />

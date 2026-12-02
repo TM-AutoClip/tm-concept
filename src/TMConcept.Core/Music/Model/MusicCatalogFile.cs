@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Music;
 
 /// <summary>The ready library's catalog (<c>catalog/music.json</c>, embedded in the app; 0.1.45).</summary>
-public sealed class MusicCatalogFile
+public sealed class MusicCatalogFile : IMusicCatalogFile
 {
     /// <summary>Its format (<see cref="MusicLibraryRules.CatalogSchema"/>).</summary>
     public int Schema { get; set; }

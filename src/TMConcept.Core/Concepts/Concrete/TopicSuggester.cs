@@ -36,7 +36,7 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
     ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ITopicHistorySource topicHistory, IInterestReader interest, IJsonAnswerRetry retry,
-    ILogger<TopicSuggester> logger)
+    ILogger<TopicSuggester> logger) : ITopicSuggester
 {
 
     /// <summary>
@@ -165,7 +165,7 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
                     answerText = answer.Text;
                     Count(answer.Usage, answer.ReportedCostUsd);
                 }
-                catch (ProviderException ex) when (ex.Code is "truncated" or "incomplete" && ex.ChargedUsage is { } charged && ParsePartial(ex.PartialText, count).Count > 0)
+                catch (ProviderException ex) when (ex.IsTruncated && ex.ChargedUsage is { } charged && ParsePartial(ex.PartialText, count).Count > 0)
                 {
                     // Cut off after some topics were written: they were paid for, so the complete ones are shown.
                     logger.LogWarning("Topic suggestions were cut off ({Code}, stop reason {StopReason}, {Output} output tokens); keeping the complete topics before the cut",

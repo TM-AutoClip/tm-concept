@@ -1485,7 +1485,7 @@ public sealed class VideoPageTests
     {
         var profile = (await h.Get<IProfileStore>().GetAsync(concept.ProfileId, CancellationToken.None))!;
         var stored = (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!;
-        return await h.Get<VideoPipeline>().RunAsync(new VideoJob(stored, profile, options, model), progress, CancellationToken.None);
+        return await h.Get<IVideoPipeline>().RunAsync(new VideoJob(stored, profile, options, model), progress, CancellationToken.None);
     }
 
     private static (Avalonia.Controls.Window Window, TMConcept.Desktop.Views.VideoView View) Show(DesktopHarness h, VideoViewModel page, int width, int height)
@@ -1819,9 +1819,15 @@ public sealed class VideoPageTests
 
         public IReadOnlyList<string> Missing { get; set; } = [];
 
-        public string GuideOf(bool local) => string.Empty;
+        /// <summary>The usage guide the engine gives every model (empty by default, as most engines).</summary>
+        public string Guide { get; init; } = string.Empty;
 
-        public EngineCodeMode CodeMode(bool local) => EngineCodeMode.Free;
+        /// <summary>How a model on this computer writes the code (free by default; Three.js is strict there).</summary>
+        public EngineCodeMode LocalMode { get; init; } = EngineCodeMode.Free;
+
+        public string GuideOf(bool local) => Guide;
+
+        public EngineCodeMode CodeMode(bool local) => local ? LocalMode : EngineCodeMode.Free;
 
         public string ContractOf(EngineCodeMode mode) => Contract;
 

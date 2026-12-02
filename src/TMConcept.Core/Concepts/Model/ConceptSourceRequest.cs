@@ -11,4 +11,4 @@ namespace TMConcept.Core.Concepts;
 /// earlier batches of the run already sent (document passages), so a source can send other material next.
 /// </summary>
 public sealed record ConceptSourceRequest(Profile Profile, ConceptBrief Brief, CatalogModel Model, int Offset, int Size, long PromptTokens, long OutputTokens,
-    int MaxOutputTokens, bool Estimate, IReadOnlySet<Guid>? Used = null);
+    int MaxOutputTokens, bool Estimate, IReadOnlySet<Guid>? Used = null) : IConceptSourceRequest;

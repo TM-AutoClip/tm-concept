@@ -27,6 +27,12 @@ public sealed class ProviderException : Exception
     /// <summary>Why.</summary>
     public string Code { get; init; } = "http";
 
+    /// <summary>
+    /// The answer was cut off (<c>truncated</c>: the output limit; <c>incomplete</c>: the provider's own stop), so its partial text may still
+    /// be used. Code layout 2 (report "concept-kod-duzeni-taramasi" B22): one place for the pair the callers compared as text in 11 files.
+    /// </summary>
+    public bool IsTruncated => Code is "truncated" or "incomplete";
+
     /// <summary>HTTP status (0 = none).</summary>
     public int Status { get; init; }
 

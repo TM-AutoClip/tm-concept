@@ -8,7 +8,7 @@ namespace TMConcept.Core.Videos;
 /// kept clip, the caption's sentences are used), each scene's image prompt (the plan knows what the picture shows) and the optional image
 /// points model.
 /// </summary>
-public sealed record PlanContext(IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, ResolvedModel? PointsModel)
+public sealed record PlanContext(IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, ResolvedModel? PointsModel) : IPlanContext
 {
     /// <summary>
     /// A library music the concept chooses (0.1.45, <see cref="PreparedMusic.Automatic"/>): the plan call writes each scene's music hint and

@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Scenes;
 
 /// <summary>Scenes of a concept and the problems found (an empty problem list = usable).</summary>
-public sealed record SceneSplit(IReadOnlyList<Scene> Scenes, IReadOnlyList<string> Problems)
+public sealed record SceneSplit(IReadOnlyList<Scene> Scenes, IReadOnlyList<string> Problems) : ISceneSplit
 {
     /// <summary>Whether the scenes can be produced.</summary>
     public bool IsValid => Problems.Count == 0;

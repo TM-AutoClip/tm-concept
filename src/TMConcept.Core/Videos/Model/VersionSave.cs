@@ -12,7 +12,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed record VersionSave(Guid Id, Profile Profile, Guid? ConceptId, string Title, string Work, RenderOutcome Render, IReadOnlyList<SpeechClip?> Clips,
     VersionTarget Target, string TargetFolder, VideoOptions Options, string EngineName, string CodeModel, string SpeechModel, string ImageModel, string PromptVersion,
-    IReadOnlyList<string> Warnings, IReadOnlyList<VideoCost> Spent, IReadOnlyList<VideoCost> ExtraCosts, System.Diagnostics.Stopwatch Watch)
+    IReadOnlyList<string> Warnings, IReadOnlyList<VideoCost> Spent, IReadOnlyList<VideoCost> ExtraCosts, System.Diagnostics.Stopwatch Watch) : IVersionSave
 {
     /// <summary>The video's input with its real captions (subtitles, narration file and the kept <c>source/input.json</c> are made from it).</summary>
     public RenderInput Input => Render.Input;

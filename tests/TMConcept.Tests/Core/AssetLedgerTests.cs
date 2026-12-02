@@ -36,14 +36,14 @@ public sealed class AssetLedgerTests : IDisposable
             File = "gymnopedie.mp3",
         };
 
-        await AssetLedger.WriteAsync(_folder, [entry], CancellationToken.None);
+        await new AssetLedger(NullLogger<AssetLedger>.Instance).WriteAsync(_folder, [entry], CancellationToken.None);
 
         var file = Path.Combine(_folder, VideoFolders.AssetsFile);
         File.Exists(file).ShouldBeTrue();
         var json = await File.ReadAllTextAsync(file, CancellationToken.None);
         json.ShouldContain("\"license\": \"CC BY 4.0\"", customMessage: "readable, camelCase, indented");
         json.ShouldContain("Gymnopédie", customMessage: "not escaped");
-        var read = await AssetLedger.ReadAsync(_folder, NullLogger.Instance, CancellationToken.None);
+        var read = await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(_folder, CancellationToken.None);
         read.Count.ShouldBe(1);
         read[0].Name.ShouldBe("Gymnopédie");
         read[0].Kind.ShouldBe(AssetKinds.Music);
@@ -53,16 +53,16 @@ public sealed class AssetLedgerTests : IDisposable
     [Fact]
     public async Task AVersionWithoutOutsideFilesHasAnEmptyRecordAndAnOldOneNone()
     {
-        await AssetLedger.WriteAsync(_folder, [], CancellationToken.None);
+        await new AssetLedger(NullLogger<AssetLedger>.Instance).WriteAsync(_folder, [], CancellationToken.None);
         (await File.ReadAllTextAsync(Path.Combine(_folder, VideoFolders.AssetsFile), CancellationToken.None)).Trim().ShouldBe("[]");
-        (await AssetLedger.ReadAsync(_folder, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty();
+        (await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(_folder, CancellationToken.None)).ShouldBeEmpty();
 
         var old = Path.Combine(_folder, "old");
         Directory.CreateDirectory(old);
-        (await AssetLedger.ReadAsync(old, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty("made before 0.1.44");
+        (await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(old, CancellationToken.None)).ShouldBeEmpty("made before 0.1.44");
 
         await File.WriteAllTextAsync(Path.Combine(old, VideoFolders.AssetsFile), "{ not json", CancellationToken.None);
-        (await AssetLedger.ReadAsync(old, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty("a damaged record shows no note");
+        (await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(old, CancellationToken.None)).ShouldBeEmpty("a damaged record shows no note");
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public sealed class AssetLedgerTests : IDisposable
     [InlineData(AssetLicenses.OwnFile, "", false)]
     [InlineData(AssetLicenses.OwnFile, "Music: \"Song\" by Someone", true)]
     public void OnlyAnEntryThatAsksForCreditNeedsAttribution(string license, string attribution, bool needs) =>
-        AssetLedger.NeedsAttribution(new AssetEntry { Name = "x", License = license, Attribution = attribution }).ShouldBe(needs);
+        new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(new AssetEntry { Name = "x", License = license, Attribution = attribution }).ShouldBe(needs);
 
     [Fact]
     public void TheNoteTextHasOnlyTheEntriesThatAskForCredit()
@@ -87,9 +87,9 @@ public sealed class AssetLedgerTests : IDisposable
             new() { Name = "Mine", License = AssetLicenses.OwnFile, Attribution = "  Music: Mine by Me (CC BY 4.0)  " },
         ];
 
-        var text = AssetLedger.AttributionText(entries);
+        var text = new AssetLedger(NullLogger<AssetLedger>.Instance).AttributionText(entries);
 
         text.ShouldBe("\"Song\" — Kevin MacLeod · CC BY 4.0 · https://incompetech.com" + Environment.NewLine + "Music: Mine by Me (CC BY 4.0)");
-        AssetLedger.AttributionText(entries.Take(2)).ShouldBeEmpty("no entry asks for credit: no note");
+        new AssetLedger(NullLogger<AssetLedger>.Instance).AttributionText(entries.Take(2)).ShouldBeEmpty("no entry asks for credit: no note");
     }
 }

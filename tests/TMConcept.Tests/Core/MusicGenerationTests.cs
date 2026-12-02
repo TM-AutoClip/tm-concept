@@ -203,7 +203,7 @@ public sealed class MusicGenerationTests : IDisposable
         settled.Generate.ShouldBeNull();
         settled.Entry.License.ShouldBe("generated: Lyria 3 Clip, google terms of use");
         settled.Entry.Artist.ShouldBe("Lyria 3 Clip");
-        AssetLedger.NeedsAttribution(settled.Entry).ShouldBeFalse();
+        new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(settled.Entry).ShouldBeFalse();
         File.Exists(settled.File).ShouldBeTrue();
         settled.File.ShouldStartWith(Path.Combine(work, VideoFolders.Music));
     }
@@ -307,7 +307,7 @@ public sealed class MusicGenerationTests : IDisposable
         await File.WriteAllBytesAsync(Path.Combine(version, VideoFolders.Music, "lyria.mp3"), [1, 2, 3], TestContext.Current.CancellationToken);
         var kept = MusicAssetEntries.Generated(Clip);
         kept.File = "lyria.mp3";
-        await AssetLedger.WriteAsync(version, [kept], CancellationToken.None);
+        await new AssetLedger(NullLogger<AssetLedger>.Instance).WriteAsync(version, [kept], CancellationToken.None);
         var work = Work();
 
         var prepared = (await step.PrepareAsync(style, version, work, CancellationToken.None)).ShouldNotBeNull();
@@ -328,7 +328,8 @@ public sealed class MusicGenerationTests : IDisposable
         var pieces = new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance);
         return new(new EmptyLibrary(), new UnreadableAudio(), NullLogger<VideoMusicStep>.Instance,
             MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), MusicSourcesFor.Producer(generators, pieces),
-            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos);
+            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos,
+            new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
     }
 
     private string Work()

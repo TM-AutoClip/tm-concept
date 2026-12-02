@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Videos;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TMConcept.Core.Videos;
 /// music file is missing, damaged or silent, checked before anything is paid for), "files", "missing", or <see cref="ProviderPrefix"/> + the
 /// provider's failure code).
 /// </summary>
-public sealed class VideoException : Exception
+public sealed class VideoException : ConceptException
 {
     /// <summary>Start of <see cref="Code"/> when a provider call failed ("provider:truncated").</summary>
     public const string ProviderPrefix = "provider:";

@@ -10,7 +10,7 @@ namespace TMConcept.Core.Concepts;
 /// does not hold (passages are not read just for a price).
 /// </summary>
 public sealed record ConceptSourceBatch(string ExtraPrompt, IReadOnlyList<string>? Topics, DocumentGrounding? Grounding = null, int? MaxOutputTokens = null,
-    int? Size = null, long EstimatedTokens = 0)
+    int? Size = null, long EstimatedTokens = 0) : IConceptSourceBatch
 {
     /// <summary>The batch's concepts with their topic and place among that topic's concepts (release 3; null = the topics are numbered as they are).</summary>
     public IReadOnlyList<ConceptSlot>? Slots { get; init; }

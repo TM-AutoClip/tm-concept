@@ -7,7 +7,7 @@ namespace TMConcept.Core.Concepts;
 /// reason is in the log; the page tells the user). Which topics got a concept is told batch by batch (<see cref="ConceptBatch.TopicsMade"/>).
 /// </summary>
 public sealed record ConceptRunResult(Run Run, IReadOnlyList<Concept> Accepted, int RejectedDuplicates, int Problems, string ErrorCode, string ErrorDetail,
-    int SemanticSkipped = 0)
+    int SemanticSkipped = 0) : IConceptRunResult
 {
     /// <summary>
     /// How many are missing from the requested count (duplicates thrown away or a stopped run). Idea runs offer "Fill the missing" with it;

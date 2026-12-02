@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Render;
 
 /// <summary>One scene of the render input. Timing is computed in C#; the engine code only draws.</summary>
-public sealed class RenderScene
+public sealed class RenderScene : IRenderScene
 {
     /// <summary>Scene number (1-based).</summary>
     public int Number { get; set; }

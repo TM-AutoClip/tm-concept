@@ -9,9 +9,10 @@ namespace TMConcept.Core.Videos;
 /// <summary>
 /// The asset record of a version folder (0.1.44, F15; <see cref="VideoFolders.AssetsFile"/>, next to <see cref="VersionFolders"/>): which
 /// outside files the video uses, with their source, licence and attribution, so the credit a track asks for is in one place (H2: the video
-/// page shows it after the video, ready to copy into the description; it is never drawn into the video).
+/// page shows it after the video, ready to copy into the description; it is never drawn into the video). Code layout 2: a service from DI
+/// (it reads and writes files), was a static class; same files, same results.
 /// </summary>
-public static class AssetLedger
+public sealed class AssetLedger(ILogger<AssetLedger> logger) : IAssetLedger
 {
     // Readable by the user: indented, and names with letters outside ASCII ("Gymnopédie", "Şarkı") kept as they are.
     private static readonly CoreJsonContext Indented = new(new JsonSerializerOptions
@@ -22,7 +23,7 @@ public static class AssetLedger
     });
 
     /// <summary>Writes the record into <paramref name="versionFolder"/> (an empty list when the video uses nothing from outside).</summary>
-    public static async Task WriteAsync(string versionFolder, IReadOnlyList<AssetEntry> entries, CancellationToken cancellationToken)
+    public async Task WriteAsync(string versionFolder, IReadOnlyList<AssetEntry> entries, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
         ArgumentNullException.ThrowIfNull(entries);
@@ -31,10 +32,9 @@ public static class AssetLedger
     }
 
     /// <summary>The record of a version folder; empty when it has none (made before 0.1.44) or it cannot be read.</summary>
-    public static async Task<IReadOnlyList<AssetEntry>> ReadAsync(string versionFolder, ILogger logger, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<AssetEntry>> ReadAsync(string versionFolder, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
-        ArgumentNullException.ThrowIfNull(logger);
         var file = Path.Combine(versionFolder, VideoFolders.AssetsFile);
         if (!File.Exists(file))
         {
@@ -58,7 +58,7 @@ public static class AssetLedger
     /// The entry asks for credit: a Creative Commons Attribution licence (CC BY and its variants; CC0 does not), or an attribution text the
     /// user wrote for their own file.
     /// </summary>
-    public static bool NeedsAttribution(AssetEntry entry)
+    public bool NeedsAttribution(AssetEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
         return entry.Attribution.Trim().Length > 0
@@ -69,7 +69,7 @@ public static class AssetLedger
     /// The credit lines for the video's description, one per entry that asks for it (its own attribution text, or for a CC BY entry without
     /// one: name, artist, licence and source); empty when none asks.
     /// </summary>
-    public static string AttributionText(IEnumerable<AssetEntry> entries)
+    public string AttributionText(IEnumerable<AssetEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
         var lines = entries.Where(NeedsAttribution).Select(Line).Where(l => l.Length > 0).Distinct(StringComparer.Ordinal);

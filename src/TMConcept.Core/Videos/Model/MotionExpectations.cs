@@ -9,7 +9,7 @@ namespace TMConcept.Core.Videos;
 /// frame at once, which is no cut finding there; null = none).
 /// </summary>
 public sealed record MotionExpectations(IReadOnlyList<double> SceneStarts, IReadOnlyList<double> Fades, IReadOnlyList<(double From, double To)> Still,
-    IReadOnlyList<(double From, double To)>? Transitions = null)
+    IReadOnlyList<(double From, double To)>? Transitions = null) : IMotionExpectations
 {
     /// <summary>Nothing known: every cut, freeze and dark frame is looked at.</summary>
     public static MotionExpectations None { get; } = new([], [], []);

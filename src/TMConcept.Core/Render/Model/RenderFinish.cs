@@ -7,7 +7,7 @@ namespace TMConcept.Core.Render;
 /// of the layer, so a frame is the same however often and in whatever order it is drawn; <see cref="Steps"/> are the boil's 12 offsets
 /// (x, y pairs from −1 to 1) made from it.
 /// </summary>
-public sealed class RenderFinish
+public sealed class RenderFinish : IRenderFinish
 {
     /// <summary>The seed of the layer's randomness (from the style and the video's title).</summary>
     public long Seed { get; set; }

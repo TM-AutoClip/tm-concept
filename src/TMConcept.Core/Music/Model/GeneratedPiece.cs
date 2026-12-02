@@ -8,4 +8,4 @@ namespace TMConcept.Core.Music;
 /// <param name="ReferenceName">The reference sound's file name (empty = none).</param>
 /// <param name="Usd">What it cost.</param>
 /// <param name="Bpm">The tempo asked for (0 = none).</param>
-public sealed record GeneratedPiece(string File, string Title, string Model, string Prompt, string ReferenceName, decimal Usd, int Bpm);
+public sealed record GeneratedPiece(string File, string Title, string Model, string Prompt, string ReferenceName, decimal Usd, int Bpm) : IGeneratedPiece;

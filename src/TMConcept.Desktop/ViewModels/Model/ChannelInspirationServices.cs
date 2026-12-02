@@ -13,6 +13,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// <param name="Activity">The activity panel.</param>
 /// <param name="Clock">The clock.</param>
 /// <param name="Frames">The picture shapes: the longest target length of the chosen format (release 4).</param>
+/// <param name="Samples">How many sample videos are measured (kept within the limits).</param>
 public sealed record ChannelInspirationServices(Core.Channels.IChannelInspirer Inspirer, Core.Channels.IChannelStyleWriter Writer,
     Core.Channels.IChannelTemplateCreator Templates, Func<Task<bool>> EnsureAsync, Func<CancellationToken, Task<Core.Models.ResolvedModel?>> ModelAsync,
-    Core.Activity.IActivityLog Activity, TimeProvider Clock, Core.Frames.IFrameShapeCatalog Frames);
+    Core.Activity.IActivityLog Activity, TimeProvider Clock, Core.Frames.IFrameShapeCatalog Frames, Core.Channels.IChannelSamplePicker Samples);

@@ -81,7 +81,7 @@ public sealed class StyledVideoTests
 
         var model = new ResolvedModel(h.Get<IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!, key, string.Empty);
         var stored = (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!;
-        var video = await h.Get<VideoPipeline>().RunAsync(new VideoJob(stored, profile, options, model), null, CancellationToken.None);
+        var video = await h.Get<IVideoPipeline>().RunAsync(new VideoJob(stored, profile, options, model), null, CancellationToken.None);
         return (profile, video);
     }
 
@@ -118,7 +118,7 @@ public sealed class StyledVideoTests
         voice.Requests.Last().Text.ShouldEndWith("Don't forget to follow!");
         File.ReadAllText(Path.Combine(folder, VideoFolders.SubtitlesFile)).ShouldContain("Don't forget to follow!");
         File.ReadAllText(Path.Combine(folder, VideoFolders.NarrationFile)).ShouldContain("Don't forget to follow!");
-        h.Get<VideoRemaker>().Load(video).Texts[^1].ShouldEndWith("burned on the water. Don't forget to follow!", customMessage: "the kept script has it");
+        h.Get<IVideoRemaker>().Load(video).Texts[^1].ShouldEndWith("burned on the water. Don't forget to follow!", customMessage: "the kept script has it");
 
         // The overlay: subtitles, the bar and the closing card in the template's font, with the photo laid over the card.
         var (overlay, ass, files) = ((FakeMedia)h.Get<IMediaTools>()).Overlays.Single();
@@ -279,7 +279,7 @@ public sealed class StyledVideoTests
         var voice = new FakeVoice();
         using var h = Harness(new FakeChat().Answer(_ => Code(engine.SampleCode)), voice, engine);
         var (profile, first) = await MakeAsync(h, Template());
-        var remaker = h.Get<VideoRemaker>();
+        var remaker = h.Get<IVideoRemaker>();
         var source = remaker.Load(first);
         source.Texts[^1].ShouldEndWith("Don't forget to follow!");
         voice.Requests.Clear();

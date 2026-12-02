@@ -8,7 +8,7 @@ namespace TMConcept.Core.Styles;
 /// them; a storytelling style adapts the scenes while the video is made (<see cref="DrawStyleDefinition.SceneGuidance"/>), and concepts are
 /// written for no style.
 /// </summary>
-public sealed class VideoLook
+public sealed class VideoLook : IVideoLook
 {
     /// <summary>The drawing style (<see cref="DrawStyles"/>); <see cref="DrawStyle.Auto"/> = the model chooses one that fits each video.</summary>
     public DrawStyle DrawStyle { get; set; } = DrawStyle.Auto;

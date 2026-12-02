@@ -11,4 +11,4 @@ namespace TMConcept.Core.Videos;
 /// <param name="EndSeconds">Where it ends; null = with the video.</param>
 /// <param name="FadeInSeconds">Its fade-in.</param>
 /// <param name="EndFadeSeconds">Its fade-out before <paramref name="EndSeconds"/> (unused when it ends with the video: the template's fade-out).</param>
-public sealed record MusicPlacement(string? BedFile, double BedSeconds, double StartSeconds, double? EndSeconds, double FadeInSeconds, double EndFadeSeconds);
+public sealed record MusicPlacement(string? BedFile, double BedSeconds, double StartSeconds, double? EndSeconds, double FadeInSeconds, double EndFadeSeconds) : IMusicPlacement;

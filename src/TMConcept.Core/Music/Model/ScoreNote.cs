@@ -5,4 +5,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Length">How many ticks it lasts (at least one).</param>
 /// <param name="Pitch">The MIDI note number (60 = middle C; on the drum channel the drum sound).</param>
 /// <param name="Velocity">How hard it is struck (1–127).</param>
-public sealed record ScoreNote(int Start, int Length, int Pitch, int Velocity);
+public sealed record ScoreNote(int Start, int Length, int Pitch, int Velocity) : IScoreNote;

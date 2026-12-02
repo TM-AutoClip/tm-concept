@@ -9,7 +9,8 @@ namespace TMConcept.Core.Videos;
 /// into the rating, so it keeps steering the prompts after the concept or the video is deleted. Pressing the vote the video already has
 /// clears it. Producing a video never rates it.
 /// </summary>
-public sealed class VideoRater(IVideoRatingStore ratings, IConceptStore concepts, TimeProvider clock, ILogger<VideoRater> logger) : IVideoRater
+public sealed class VideoRater(IVideoRatingStore ratings, IConceptStore concepts, TimeProvider clock, IVersionFolders folders, ILogger<VideoRater> logger)
+    : IVideoRater
 {
     /// <inheritdoc />
     public Task<IReadOnlyList<VideoRating>> ListAsync(Guid profileId, CancellationToken cancellationToken) => ratings.ListAsync(profileId, cancellationToken);
@@ -39,8 +40,8 @@ public sealed class VideoRater(IVideoRatingStore ratings, IConceptStore concepts
         return vote;
     }
 
-    /// <summary>The rating of <paramref name="video"/> among <paramref name="all"/> (same profile): by its concept, else by its folder.</summary>
-    public static VideoRating? Find(IEnumerable<VideoRating> all, VideoRecord video)
+    /// <inheritdoc />
+    public VideoRating? Find(IEnumerable<VideoRating> all, VideoRecord video)
     {
         ArgumentNullException.ThrowIfNull(all);
         ArgumentNullException.ThrowIfNull(video);
@@ -54,10 +55,10 @@ public sealed class VideoRater(IVideoRatingStore ratings, IConceptStore concepts
     /// The folder every version of a video shares: <paramref name="folder"/> (relative to the library) without its version folder
     /// ("Byzantium/Greek fire/v2" → "Byzantium/Greek fire"), with "/" separators.
     /// </summary>
-    public static string GroupOf(string? folder)
+    public string GroupOf(string? folder)
     {
         var parts = (folder ?? string.Empty).Split(['/', '\\'],StringSplitOptions.RemoveEmptyEntries);
-        var keep = parts.Length > 1 && VersionFolders.NumberOf(parts[^1]) is not null ? parts.Length - 1 : parts.Length;
+        var keep = parts.Length > 1 && folders.NumberOf(parts[^1]) is not null ? parts.Length - 1 : parts.Length;
         return string.Join('/', parts.Take(keep));
     }
 }

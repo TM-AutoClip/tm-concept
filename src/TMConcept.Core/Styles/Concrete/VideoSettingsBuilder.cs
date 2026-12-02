@@ -9,7 +9,7 @@ namespace TMConcept.Core.Styles;
 /// (<see cref="Build"/>): every part is copied, so the settings never change when a template or a profile choice is edited afterwards.
 /// A part no source set keeps its default (no music, no reference, the AI chooses the style).
 /// </summary>
-public sealed class VideoSettingsBuilder
+public sealed class VideoSettingsBuilder : IVideoSettingsBuilder
 {
     /// <summary>The template (identity and production); null = none chosen or deleted (<see cref="Problem"/> says which).</summary>
     public VideoStyle? Template { get; private set; }

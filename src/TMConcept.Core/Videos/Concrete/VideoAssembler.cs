@@ -22,18 +22,18 @@ namespace TMConcept.Core.Videos;
 /// the pipeline unchanged, so a version is made exactly as the first video was.
 /// </summary>
 public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator costs, IMediaTools media, IVideoStore videos, IRunStore runs, IAppPaths paths,
-    TimeProvider clock, Plans.ScenePlanner planner, IMotionFrames motion, VideoMusicStep musicStep, SubtitleTimingStep subtitleTiming,
+    TimeProvider clock, Plans.IScenePlanner planner, IMotionFrames motion, IVideoMusicStep musicStep, ISubtitleTimingStep subtitleTiming,
     IPlanSheet sheets, IStyleResolver styles, IRenderStyleBuilder renderStyle, IVideoCodePrompt codePrompt, IVideoStyleCheck styleCheck,
-    IStyleOverlay overlay, ILogger<VideoAssembler> logger)
+    IStyleOverlay overlay, IAssetLedger ledger, IVideoWorkLayout layout, IVideoCodeRepair codeRepair, ILogger<VideoAssembler> logger) : IVideoAssembler
 {
     /// <summary>The background music step (0.1.44 C3, 0.1.45 C4 + F7 + F8).</summary>
-    public VideoMusicStep Music => musicStep;
+    public IVideoMusicStep Music => musicStep;
 
     /// <summary>The start of a rejected code's file name in a work folder (kept for reading until the start-up clean-up).</summary>
     public const string Rejected = "rejected-";
 
     /// <summary>The work folder of a run.</summary>
-    public string WorkFolder(Guid id) => Path.Combine(paths.WorkDirectory, "videos", id.ToString("N"));
+    public string WorkFolder(Guid id) => layout.RunFolder(id);
 
     /// <summary>Render workers: cores − 2 (at least 1).</summary>
     public static int Workers() => Math.Clamp(Environment.ProcessorCount - 2, 1, 8);
@@ -75,7 +75,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// (<see cref="Plans.PlanDrawer.Draws"/>) gets a scene plan from the same model instead of code (<see cref="DrawAsync"/>).
     /// </summary>
     public async Task<RenderOutcome> CodeAndRenderAsync(IVideoEngine engine, ResolvedModel codeModel, VideoOptions options, RenderInput input, string work,
-        Guid id, VideoStepProgress steps, CancellationToken cancellationToken, PlanContext? plan = null)
+        Guid id, IVideoStepProgress steps, CancellationToken cancellationToken, PlanContext? plan = null)
     {
         if (Plans.PlanDrawer.Draws(engine.Dialect, options?.Settings))
         {
@@ -100,9 +100,9 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         var appCode = false;
         steps.Report(VideoStepKind.Code, 0.1);
         var engineInput = RenderInputBuilder.ForEngine(input, subtitles);
-        PlaceFonts(Path.Combine(work, "project"), style, input.Language);
+        PlaceFonts(layout.Project(work), style, input.Language);
         var code = await CodeAsync(chat, codeModel, system, codePrompt.User(engineInput, subtitles), steps, id, cancellationToken).ConfigureAwait(false);
-        var request = new EngineRenderRequest(Path.Combine(work, "project"), code, engineInput, Path.Combine(work, "silent.mp4"), Workers()) { Mode = options.CodeMode };
+        var request = new EngineRenderRequest(layout.Project(work), code, engineInput, layout.SilentVideo(work), Workers()) { Mode = options.CodeMode };
         try
         {
             request = Write(engine, request, style);
@@ -122,7 +122,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         {
             await File.WriteAllTextAsync(Path.Combine(work, Rejected + "1.txt"), code, cancellationToken).ConfigureAwait(false);
             logger.LogWarning("The video code was rejected; asking for one repair: {Findings}", string.Join(" · ", ex.Findings.Take(4)));
-            code = await CodeAsync(chat, codeModel, system, VideoCodePrompt.Repair(engine, code, ex.Findings), steps, id, cancellationToken)
+            code = await CodeAsync(chat, codeModel, system, codeRepair.Request(engine, code, ex.Findings), steps, id, cancellationToken)
                 .ConfigureAwait(false);
             request = request with { Code = code };
             repaired = true;
@@ -159,7 +159,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         catch (EngineException ex) when (ex.Code == "render" && !repaired)
         {
             logger.LogWarning("Render failed; asking for one repair: {Error}", ex.Message);
-            code = await CodeAsync(chat, codeModel, system, VideoCodePrompt.Repair(code, ex.Message), steps, id, cancellationToken).ConfigureAwait(false);
+            code = await CodeAsync(chat, codeModel, system, codeRepair.Request(code, ex.Message), steps, id, cancellationToken).ConfigureAwait(false);
             request = request with { Code = code };
             repaired = true;
             try
@@ -235,7 +235,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// to the app's simple animation; scenes that fail the frame check keep the video with a warning (no paid repair for an app file).
     /// </summary>
     private async Task<RenderOutcome> DrawAsync(IVideoEngine engine, ResolvedModel codeModel, VideoOptions options, RenderInput input, string work, Guid id,
-        VideoStepProgress steps, PlanContext context, CancellationToken cancellationToken)
+        IVideoStepProgress steps, PlanContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(codeModel);
@@ -244,7 +244,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         var style = options.Settings;
         renderStyle.Apply(input, style);
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
-        var project = Path.Combine(work, "project");
+        var project = layout.Project(work);
         PlaceFonts(project, style, input.Language);
         steps.Report(VideoStepKind.Code, 0.1);
         var planRequest = new Plans.PlanRequest(codeModel, context.PointsModel, input, style, context.Spans, context.ImagePrompts, project, id,
@@ -269,7 +269,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             : null;
         steps.Finish(VideoStepKind.Code);
         var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
-            Path.Combine(work, "silent.mp4"), Workers());
+            layout.SilentVideo(work), Workers());
         var engineProgress = new ForwardProgress<EngineEvent>(e => steps.Report(VideoStepKind.Render, e.Ratio ?? 0, e.Message));
         var appCode = false;
         var finish = input.Style?.Finish;
@@ -314,14 +314,14 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// call. Sets every scene's plan; returns the answer the plan was read from.
     /// </summary>
     public async Task<string> DraftPlanAsync(ResolvedModel codeModel, VideoOptions options, RenderInput input, string work, Guid id,
-        VideoStepProgress steps, PlanContext context, IReadOnlyList<SceneNote>? notes, string previous, CancellationToken cancellationToken)
+        IVideoStepProgress steps, PlanContext context, IReadOnlyList<SceneNote>? notes, string previous, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(context);
         var style = options.Settings;
         renderStyle.Apply(input, style);
-        var project = Path.Combine(work, "project");
+        var project = layout.Project(work);
         PlaceFonts(project, style, input.Language);
         steps.Report(VideoStepKind.Code, 0.1);
         var (_, answer) = await planner.DraftAsync(new Plans.PlanRequest(codeModel, null, input, style, context.Spans, context.ImagePrompts, project, id,
@@ -344,12 +344,12 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(input);
-        var folder = Path.Combine(work, "preview", name);
+        var folder = layout.Preview(work, name);
         TryDelete(folder);
-        var project = Path.Combine(folder, "project");
+        var project = layout.Project(folder);
         try
         {
-            CopyProject(Path.Combine(work, "project"), project);
+            CopyProject(layout.Project(work), project);
             var small = PlanReviewRules.PreviewInput(input, scenes);
             var video = Path.Combine(folder, "preview.mp4");
             var request = new EngineRenderRequest(project, Plans.PlanDrawer.Code, RenderInputBuilder.ForEngine(small, styles.SubtitlesOn(options)), video,
@@ -472,7 +472,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// the input its tokens and the project its font again. The kept code already passed the template check when it was made.
     /// </summary>
     public async Task<RenderOutcome> RenderKeptAsync(IVideoEngine engine, string code, VideoOptions options, RenderInput input, string work,
-        VideoStepProgress steps, CancellationToken cancellationToken)
+        IVideoStepProgress steps, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(options);
@@ -485,9 +485,9 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         }
 
         await BoostAsync(input, work, cancellationToken).ConfigureAwait(false);
-        PlaceFonts(Path.Combine(work, "project"), options.Settings, input.Language);
-        var request = new EngineRenderRequest(Path.Combine(work, "project"), code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
-            Path.Combine(work, "silent.mp4"), Workers()) { Mode = options.CodeMode };
+        PlaceFonts(layout.Project(work), options.Settings, input.Language);
+        var request = new EngineRenderRequest(layout.Project(work), code, RenderInputBuilder.ForEngine(input, styles.SubtitlesOn(options)),
+            layout.SilentVideo(work), Workers()) { Mode = options.CodeMode };
         try
         {
             engine.WriteProject(request);
@@ -510,7 +510,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// video, the motion check's frame strips (0.1.41, <see cref="MotionAsync"/>), the thumbnail — and the record with its cost lines and
     /// warnings is saved.
     /// </summary>
-    public async Task<VideoRecord> SaveAsync(VersionSave save, VideoStepProgress steps, CancellationToken cancellationToken)
+    public async Task<VideoRecord> SaveAsync(VersionSave save, IVideoStepProgress steps, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(save);
         ArgumentNullException.ThrowIfNull(steps);
@@ -528,7 +528,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         var music = save.Music is { } prepared ? MuxMusicOf(prepared, save.Options.Settings!.Music, clips, input) : null;
         var narration = clips.Select((c, i) => (Clip: c, Start: (long)Math.Round(input.Scenes[i].StartSeconds * 1000))).Where(x => x.Clip is not null)
             .Select(x => new MuxClip(x.Clip!.File, x.Start)).ToList();
-        var muxed = Path.Combine(save.Work, "video.partial.mp4");
+        var muxed = layout.PartialVideo(save.Work);
         steps.Report(VideoStepKind.Mux, 0.1);
         try
         {
@@ -662,7 +662,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// The version's music copy and asset record (F15): the track into <see cref="VideoFolders.Music"/>, every outside file's line into
     /// <see cref="VideoFolders.AssetsFile"/> (an empty list without music).
     /// </summary>
-    private static async Task KeepMusicAsync(PreparedMusic? music, string folder, CancellationToken cancellationToken)
+    private async Task KeepMusicAsync(PreparedMusic? music, string folder, CancellationToken cancellationToken)
     {
         var entries = new List<AssetEntry>();
         if (music is not null)
@@ -673,7 +673,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
             entries.Add(music.Entry);
         }
 
-        await AssetLedger.WriteAsync(folder, entries, cancellationToken).ConfigureAwait(false);
+        await ledger.WriteAsync(folder, entries, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -842,7 +842,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// <paramref name="payer"/>'s provider) and goes up as a <see cref="VideoException"/> with its code and what was spent (a cancel goes up as
     /// it is).
     /// </summary>
-    public async Task<VideoRecord> GuardAsync(Guid profileId, ResolvedModel? payer, string work, VersionTarget target, VideoStepProgress steps,
+    public async Task<VideoRecord> GuardAsync(Guid profileId, ResolvedModel? payer, string work, VersionTarget target, IVideoStepProgress steps,
         System.Diagnostics.Stopwatch watch, Func<Task<VideoRecord>> body)
     {
         ArgumentNullException.ThrowIfNull(steps);
@@ -1030,7 +1030,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
 
         var font = styles.Font(style, language);
         VideoFontFiles.CopyTo(font, Path.Combine(project, VideoFontFiles.Folder));
-        VideoFontFiles.CopyTo(font, Path.Combine(project, "public", VideoFontFiles.Folder));
+        VideoFontFiles.CopyTo(font, Path.Combine(layout.PublicFolder(project), VideoFontFiles.Folder));
     }
 
     /// <summary>
@@ -1217,7 +1217,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
         foreach (var scene in input.Scenes.Where(s => s.Image.Length > 0))
         {
             // The images lie in the project folder (and its public/), not in the work folder itself: until 0.1.29 every sample failed.
-            var file = Path.Combine(work, "project", scene.Image);
+            var file = Path.Combine(layout.Project(work), scene.Image);
             try
             {
                 var frames = await media.SampleAsync(file, [0], Media.FrameRegion.Whole, cancellationToken).ConfigureAwait(false);
@@ -1240,7 +1240,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// <summary>The overlay file's name in the work folder.</summary>
     private const string AssFile = "subtitles.ass";
 
-    private async Task<string> CodeAsync(IChatClient chat, ResolvedModel codeModel, string system, string user, VideoStepProgress steps, Guid id,
+    private async Task<string> CodeAsync(IChatClient chat, ResolvedModel codeModel, string system, string user, IVideoStepProgress steps, Guid id,
         CancellationToken cancellationToken)
     {
         // Logged before the call, as the concept run does: a code answer can take 10 minutes and be cut at max_tokens (thinking counts

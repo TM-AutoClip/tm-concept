@@ -5,7 +5,7 @@ namespace TMConcept.Core.Plans;
 /// (fractions of the frame). On an image the plan's guess is replaced by where a vision model sees <see cref="Find"/> when one is chosen
 /// (<see cref="ImagePointPrompt"/>). <see cref="Label"/> is shown by a pin or a label.
 /// </summary>
-public sealed class PlanAnchor
+public sealed class PlanAnchor : IPlanAnchor
 {
     /// <summary>Id the actions use.</summary>
     public string Id { get; set; } = string.Empty;

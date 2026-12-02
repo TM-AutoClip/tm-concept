@@ -22,9 +22,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// video code model (<see cref="SceneFixer"/>) and makes a new version where only the noted scenes change (KURALLAR 12); its estimate is
 /// shown and confirmed first (a local voice and local images cost nothing).
 /// </summary>
-public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer fixer, StepModelResolver resolver, SpeechService speech,
+public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixer fixer, StepModelResolver resolver, SpeechService speech,
     IConfirmDialog confirm, INotifier notifier, IActivityLog activity, Localizer text, ProductionProgressViewModel progress, IAppPaths paths,
-    ILogger<TimeNotesViewModel> logger)
+    ITimeNotesStore timeNotes, ILogger<TimeNotesViewModel> logger)
     : ObservableObject
 {
     private VersionSource? _source;
@@ -99,7 +99,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
             var (source, notes) = await Task.Run(async () =>
             {
                 var loaded = remaker.Load(record);
-                return (loaded, await TimeNotes.ReadAsync(loaded.Folder, logger, CancellationToken.None).ConfigureAwait(false));
+                return (loaded, await timeNotes.ReadAsync(loaded.Folder, CancellationToken.None).ConfigureAwait(false));
             }).ConfigureAwait(true);
             if (mine != _load)
             {
@@ -142,7 +142,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
         try
         {
             var folder = LibraryPaths.Resolve(paths.LibraryDirectory, record.Folder);
-            var notes = await Task.Run(() => TimeNotes.ReadAsync(folder, logger, CancellationToken.None)).ConfigureAwait(true);
+            var notes = await Task.Run(() => timeNotes.ReadAsync(folder, CancellationToken.None)).ConfigureAwait(true);
             if (mine != _load)
             {
                 return;
@@ -181,7 +181,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
         }
 
         var at = PendingMs ?? 0;
-        var note = new TimeNote { AtMs = at, Scene = TimeNotes.SceneAt(source.Input, at), Text = Draft.Trim() };
+        var note = new TimeNote { AtMs = at, Scene = timeNotes.SceneAt(source.Input, at), Text = Draft.Trim() };
         var index = Notes.TakeWhile(n => n.Note.AtMs <= at).Count();
         Notes.Insert(index, Row(note));
         Draft = string.Empty;
@@ -246,7 +246,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
             return;
         }
 
-        var notes = TimeNotes.ByScene(Notes.Select(n => n.Note));
+        var notes = timeNotes.ByScene(Notes.Select(n => n.Note));
         var estimate = fixer.Estimate(source, notes, code.Model, image?.Model, voiceModel?.Model);
         var answer = await confirm.AskAsync(text["notes.fix.title"], text.Format("notes.fix.confirm", notes.Count, code.Model.Name, text.Usd(estimate.MinUsd),
             text.Usd(estimate.MaxUsd)), text["notes.fix"], danger: false).ConfigureAwait(true);
@@ -343,7 +343,7 @@ public sealed partial class TimeNotesViewModel(VideoRemaker remaker, SceneFixer 
         var folder = _folder;
         try
         {
-            await Task.Run(() => TimeNotes.WriteAsync(folder, notes, CancellationToken.None)).ConfigureAwait(true);
+            await Task.Run(() => timeNotes.WriteAsync(folder, notes, CancellationToken.None)).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

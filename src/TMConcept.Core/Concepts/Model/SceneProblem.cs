@@ -6,7 +6,7 @@ namespace TMConcept.Core.Concepts;
 /// number; <see cref="SceneProblemKind.LongNarration"/> with the scene's number, its estimated seconds (<paramref name="Have"/>) and the most
 /// allowed (<paramref name="Need"/>).
 /// </summary>
-public sealed record SceneProblem(SceneProblemKind Kind, int Scene, int Have, int Need, int Target = 0)
+public sealed record SceneProblem(SceneProblemKind Kind, int Scene, int Have, int Need, int Target = 0) : ISceneProblem
 {
     /// <summary>The finding in English, for the log.</summary>
     public override string ToString() => Kind switch

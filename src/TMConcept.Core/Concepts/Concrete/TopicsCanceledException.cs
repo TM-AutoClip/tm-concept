@@ -1,10 +1,12 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Concepts;
 
 /// <summary>
 /// "Suggest topics" was canceled while its call ran. <see cref="EstimatedUsd"/> is what was counted for it in the month's spending (the
 /// prompt at least: the provider may bill it).
 /// </summary>
-public sealed class TopicsCanceledException : OperationCanceledException
+public sealed class TopicsCanceledException : OperationCanceledException, IAppError
 {
     /// <summary>Creates.</summary>
     public TopicsCanceledException()

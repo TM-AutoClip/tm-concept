@@ -71,7 +71,7 @@ public sealed class LocalModelPipelineTests
     }
 
     private static Task<VideoRecord> VideoAsync(DesktopHarness h, Profile profile, Concept concept, ResolvedModel model) =>
-        h.Get<VideoPipeline>().RunAsync(new VideoJob(concept, profile, new VideoOptions { Engine = EngineKind.HyperFrames, Speech = false, Images = ImageSources.Model },
+        h.Get<IVideoPipeline>().RunAsync(new VideoJob(concept, profile, new VideoOptions { Engine = EngineKind.HyperFrames, Speech = false, Images = ImageSources.Model },
             model), null, None);
 
     [AvaloniaFact]
@@ -94,7 +94,7 @@ public sealed class LocalModelPipelineTests
         media.Pixels = (_, _) => Gradient();
 
         // The concept: no scenes at first, one repair with the findings.
-        var run = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), Local()), null, null, None);
+        var run = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), Local()), null, null, None);
         chat.Requests[1].User.ShouldContain("1 scenes, at least 4 needed (write about 6 scenes); scene 1 has an empty \"ekranda\"");
         run.ScenesMissing.ShouldBe(0);
         var concept = run.Accepted.ShouldHaveSingleItem();

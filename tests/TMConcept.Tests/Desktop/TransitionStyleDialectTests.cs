@@ -72,7 +72,7 @@ public sealed class TransitionStyleDialectTests
                 new RenderScene { Number = 4, Visual = "d", Transition = SceneTransitions.None },
             ],
         };
-        var lines = VideoCodePrompt.User(input).Split('\n').Where(l => l.StartsWith("Scene ", StringComparison.Ordinal)).ToList();
+        var lines = Styled.CodePrompt.User(input).Split('\n').Where(l => l.StartsWith("Scene ", StringComparison.Ordinal)).ToList();
         lines.Count.ShouldBe(4);
         lines[1].ShouldEndWith("; hard cut");
         lines[2].ShouldEndWith("; fade");

@@ -7,4 +7,4 @@ namespace TMConcept.Core.Styles;
 /// <param name="PhotoX">Left edge of the round photo.</param>
 /// <param name="PhotoY">Top edge of the round photo.</param>
 /// <param name="PhotoSize">Width and height of the round photo (even).</param>
-public sealed record EndCardLayout(double StartSeconds, double EndSeconds, bool Photo, int PhotoX, int PhotoY, int PhotoSize);
+public sealed record EndCardLayout(double StartSeconds, double EndSeconds, bool Photo, int PhotoX, int PhotoY, int PhotoSize) : IEndCardLayout;

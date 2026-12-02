@@ -51,7 +51,7 @@ public sealed class PlanReviewPageTests
         {
             Moments.Add(seconds);
             Directory.CreateDirectory(Path.GetDirectoryName(png)!);
-            File.WriteAllBytes(png, TMConcept.Core.Videos.PlaceholderImage.Png(8, 8));
+            File.WriteAllBytes(png, new TMConcept.Core.Videos.PlaceholderImage().Png(8, 8));
             return Task.FromResult(true);
         }
     }
@@ -315,7 +315,7 @@ public sealed class PlanReviewPageTests
         await page.ProduceAllAsync();
         var record = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
         var profile = h.Get<AppSession>().Profile!;
-        var source = h.Get<VideoRemaker>().Load(record);
+        var source = h.Get<IVideoRemaker>().Load(record);
 
         var notes = h.Get<TimeNotesViewModel>();
         await notes.LoadAsync(record, profile);
@@ -342,7 +342,7 @@ public sealed class PlanReviewPageTests
         var versions = await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None);
         versions.Count.ShouldBe(2);
         var made = versions.Single(v => v.Id != record.Id);
-        var input = h.Get<VideoRemaker>().Load(made).Input;
+        var input = h.Get<IVideoRemaker>().Load(made).Input;
         input.Scenes[1].Caption.ShouldBe("The fire burned even on water.");
         input.Scenes[1].Plan.ShouldNotBeNull().Base.ShouldBe(TMConcept.Core.Plans.PlanBases.Diagram);
         announced!.Id.ShouldBe(made.Id);

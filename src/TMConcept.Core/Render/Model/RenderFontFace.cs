@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Render;
 
 /// <summary>One file of the template's font as the page loads it (input.json <c>style.faces</c>, CSS <c>@font-face</c>).</summary>
-public sealed class RenderFontFace
+public sealed class RenderFontFace : IRenderFontFace
 {
     /// <summary>The file, relative to the project (<c>fonts/Tinos-Italic.ttf</c>).</summary>
     public string File { get; set; } = string.Empty;

@@ -22,7 +22,7 @@ namespace TMConcept.Core.Concepts;
 /// developer, 10 Nov 2026), and an edit the user cancels or throws away leaves no wish behind.
 /// </summary>
 public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, IChatClientFactory chats, ICostCalculator costs,
-    TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, ILogger<ConceptEditor> logger)
+    TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, ILogger<ConceptEditor> logger) : IConceptEditor
 {
     /// <summary>The estimate of one edit of <paramref name="concept"/> (its content read) with <paramref name="model"/> at <paramref name="effort"/>.</summary>
     public Task<CostEstimate> EstimateAsync(Profile profile, Concept concept, string instruction, CatalogModel model, string effort,

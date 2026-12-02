@@ -104,6 +104,7 @@ public sealed class GuardrailSelfTests
         OptionalDependencyRule.IsService(typeof(Uri)).ShouldBeFalse("a value");
         OptionalDependencyRule.IsService(typeof(BoundSample)).ShouldBeTrue("its behaviour is in its base");
         OptionalDependencyRule.IsService(typeof(SampleRow)).ShouldBeFalse("a stored row");
+        OptionalDependencyRule.IsService(typeof(ReadSideRowSample)).ShouldBeFalse("a data class with a read-side contract of properties only");
         OptionalDependencyRule.IsService(typeof(StatedAbsenceRecordSample)).ShouldBeFalse("a record");
     }
 

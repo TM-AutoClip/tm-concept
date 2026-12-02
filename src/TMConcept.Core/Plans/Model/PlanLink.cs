@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Plans;
 
 /// <summary>A line between two boxes of a diagram scene (drawn from the scene's start).</summary>
-public sealed class PlanLink
+public sealed class PlanLink : IPlanLink
 {
     /// <summary>The id of one box.</summary>
     public string From { get; set; } = string.Empty;

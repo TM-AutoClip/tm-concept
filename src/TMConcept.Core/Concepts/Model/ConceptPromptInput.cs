@@ -14,4 +14,4 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed record ConceptPromptInput(Profile Profile, PromptMemory Memory, string ExtraPrompt, int Count,
     string Focus = "", IReadOnlyList<string>? Topics = null, DocumentGrounding? Grounding = null, PromptStyles.PromptGuide? Guide = null,
-    IReadOnlyList<ConceptSlot>? Slots = null, ConceptTypes.ConceptTypeGuide? Types = null, Interest.ChannelInterest? Interest = null);
+    IReadOnlyList<ConceptSlot>? Slots = null, ConceptTypes.ConceptTypeGuide? Types = null, Interest.ChannelInterest? Interest = null) : IConceptPromptInput;

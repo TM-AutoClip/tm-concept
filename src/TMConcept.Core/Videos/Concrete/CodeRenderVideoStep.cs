@@ -9,7 +9,7 @@ namespace TMConcept.Core.Videos;
 /// text): <see cref="VideoAssembler.CodeAndRenderAsync"/>, shared with the later versions. A video drawn by the app gets the image points
 /// model (0.1.33, optional: off or not ready = the plan's own guesses).
 /// </summary>
-public sealed class CodeRenderVideoStep(VideoAssembler assembler, StepModelResolver resolver, ILogger<CodeRenderVideoStep> logger) : IVideoStep
+public sealed class CodeRenderVideoStep(IVideoAssembler assembler, StepModelResolver resolver, ILogger<CodeRenderVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 600;

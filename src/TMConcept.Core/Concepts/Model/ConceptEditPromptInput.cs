@@ -7,4 +7,4 @@ namespace TMConcept.Core.Concepts;
 /// content kind's lines and the model's prompt mode (null = none).
 /// </summary>
 public sealed record ConceptEditPromptInput(Profile Profile, string Title, string Summary, string Content, string Instruction,
-    PromptStyles.PromptGuide? Guide = null);
+    PromptStyles.PromptGuide? Guide = null) : IConceptEditPromptInput;

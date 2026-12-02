@@ -11,7 +11,7 @@ namespace TMConcept.Core.PromptStyles;
 /// its <see cref="Frames.IFrameShape.Key"/> instead of a ternary on the format.
 /// </summary>
 public sealed record PromptGuide(string KindKey, string Kind, string StyleKey, string TemplateSuffix, Lengths.IVideoLength Length,
-    Frames.IFrameShape Frame, int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize)
+    Frames.IFrameShape Frame, int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize) : IPromptGuide
 {
     /// <summary>
     /// No kind lines, the full prompts and a short tall video (a prompt built without a guide; every prompt of the app is built with

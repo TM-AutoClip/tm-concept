@@ -7,7 +7,7 @@ namespace TMConcept.Core.Concepts;
 /// reason before that. A second press after a cut run passes the siblings each topic already got (<c>written</c>), so a half-done topic of
 /// three gets only its missing concepts, numbered on from where it stopped.
 /// </summary>
-public sealed record TopicBrief : ConceptBrief
+public sealed record TopicBrief : ConceptBrief, ITopicBrief
 {
     private readonly IReadOnlyList<ConceptSlot> _slots;
 

@@ -20,14 +20,14 @@ public sealed class SubtitlesOffTests
     {
         var engine = new VideoPageTests.FakeEngine();
 
-        var off = VideoCodePrompt.System(engine, subtitles: false);
+        var off = Styled.CodePrompt.System(engine, subtitles: false, style: null, language: "en");
         off.ShouldContain("There are NO subtitles");
         off.ShouldContain("NEVER draw the caption (narration) text or any part of it");
         off.ShouldContain("never write the spoken sentences into the code; the narration is left out of the input on purpose");
         off.ShouldContain("labels, numbers or years that belong to a scene's visual idea are fine.");
         off.ShouldNotContain("may appear small at the bottom");
 
-        var on = VideoCodePrompt.System(engine, subtitles: true);
+        var on = Styled.CodePrompt.System(engine, subtitles: true, style: null, language: "en");
         on.ShouldContain("Subtitles are burned into the bottom of the finished video afterwards: NEVER draw the caption (narration) text yourself");
         on.ShouldContain("bottom of the frame free of text and important shapes (how much is given with the frame, before the scenes)");
         VideoCodePrompt.Version.ShouldBe("15");
@@ -55,8 +55,8 @@ public sealed class SubtitlesOffTests
     {
         var input = Input();
 
-        VideoCodePrompt.User(input).ShouldContain("caption «In 672 the city was under siege.»");
-        var off = VideoCodePrompt.User(RenderInputBuilder.ForEngine(input, subtitles: false));
+        Styled.CodePrompt.User(input).ShouldContain("caption «In 672 the city was under siege.»");
+        var off = Styled.CodePrompt.User(RenderInputBuilder.ForEngine(input, subtitles: false));
         off.ShouldNotContain("caption");
         off.ShouldNotContain("siege");
         off.ShouldContain("visual «a map»; image \"1.png\"");

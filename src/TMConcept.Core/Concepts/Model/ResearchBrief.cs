@@ -8,7 +8,7 @@ namespace TMConcept.Core.Concepts;
 /// before, when only a price is asked). The concepts are written in the profile's language whatever language the pages are in, and name the
 /// pages they use, like "Belgelerden". <see cref="Phase"/>: where the passages start in each page (0–1, another one at every press).
 /// </summary>
-public sealed record ResearchBrief : ConceptBrief
+public sealed record ResearchBrief : ConceptBrief, IResearchBrief
 {
     /// <summary>Creates the brief.</summary>
     public ResearchBrief(string subject, int requested)

@@ -12,5 +12,5 @@ namespace TMConcept.Core.Videos;
 /// a repaired plan's prompt.
 /// </summary>
 public sealed record RenderQualityJob(ResolvedModel? Reviewer, ResolvedModel CodeModel, IVideoEngine Engine, VideoOptions Options, RenderOutcome Render,
-    string Work, IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, VideoStepProgress Steps, Guid VideoId,
-    QualityReport Report, string ContentKind = "", int TargetSeconds = 0);
+    string Work, IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, IVideoStepProgress Steps, Guid VideoId,
+    QualityReport Report, string ContentKind = "", int TargetSeconds = 0) : IRenderQualityJob;

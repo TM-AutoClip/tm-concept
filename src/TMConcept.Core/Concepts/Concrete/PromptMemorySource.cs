@@ -8,7 +8,8 @@ namespace TMConcept.Core.Concepts;
 /// whose opening sentence is sent), its kept wishes and its video ratings, sorted by <see cref="ITopicHistorySource"/> (release 3: covered =
 /// made into a video, the rest retryable) and written by <see cref="PromptMemoryBuilder"/>.
 /// </summary>
-public sealed class PromptMemorySource(IConceptStore concepts, IConceptWishStore wishes, IVideoRatingStore ratings, ITopicHistorySource topics) : IPromptMemorySource
+public sealed class PromptMemorySource(IConceptStore concepts, IConceptWishStore wishes, IVideoRatingStore ratings, ITopicHistorySource topics,
+    IPromptMemoryBuilder builder) : IPromptMemorySource
 {
     private static readonly ConceptStatus[] AllStatuses = Enum.GetValues<ConceptStatus>();
 
@@ -30,6 +31,6 @@ public sealed class PromptMemorySource(IConceptStore concepts, IConceptWishStore
         var kept = await wishes.ListAsync(profile.Id, PromptMemoryLimits.WishesKept, cancellationToken).ConfigureAwait(false);
         var rated = await ratings.ListAsync(profile.Id, cancellationToken).ConfigureAwait(false);
         var history = await topics.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
-        return PromptMemoryBuilder.Build(all, kept.Select(w => w.Text).ToList(), profile.ContentLanguage, history, profile.ConceptText, rated);
+        return builder.Build(all, kept.Select(w => w.Text).ToList(), profile.ContentLanguage, history, profile.ConceptText, rated);
     }
 }

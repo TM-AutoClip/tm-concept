@@ -260,7 +260,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
         {
             using (timer.Step("startup.clean_work"))
             {
-                services.GetRequiredService<Core.Videos.VideoPipeline>().CleanWork();
+                services.GetRequiredService<Core.Videos.IVideoPipeline>().CleanWork();
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

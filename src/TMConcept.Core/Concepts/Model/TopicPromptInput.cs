@@ -9,4 +9,4 @@ namespace TMConcept.Core.Concepts;
 /// content kind's lines and the model's prompt mode (null = none). <see cref="Interest"/> (release 3): the channel's weighted interest (null = none).
 /// </summary>
 public sealed record TopicPromptInput(Profile Profile, string Language, string Focus, PromptMemory Memory, IReadOnlyList<string> RecentlyShown,
-    int Count, PromptStyles.PromptGuide? Guide = null, Interest.ChannelInterest? Interest = null);
+    int Count, PromptStyles.PromptGuide? Guide = null, Interest.ChannelInterest? Interest = null) : ITopicPromptInput;

@@ -10,4 +10,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Volume">The channel volume (0–127).</param>
 /// <param name="Pan">The place between the speakers (0 = left, 64 = middle, 127 = right).</param>
 /// <param name="Notes">The notes.</param>
-public sealed record ScoreTrack(string Name, int Channel, int Program, int Volume, int Pan, IReadOnlyList<ScoreNote> Notes);
+public sealed record ScoreTrack(string Name, int Channel, int Program, int Volume, int Pan, IReadOnlyList<ScoreNote> Notes) : IScoreTrack;

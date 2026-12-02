@@ -5,4 +5,4 @@ namespace TMConcept.Core.Channels;
 /// https thumbnail; null when none), its newest videos and, when the address was a channel's home that lists its tabs instead of videos, the
 /// addresses of those tabs (read next).
 /// </summary>
-public sealed record ChannelListing(string Name, string Description, string? PhotoUrl, IReadOnlyList<ChannelVideo> Videos, IReadOnlyList<string> Tabs);
+public sealed record ChannelListing(string Name, string Description, string? PhotoUrl, IReadOnlyList<ChannelVideo> Videos, IReadOnlyList<string> Tabs) : IChannelListing;

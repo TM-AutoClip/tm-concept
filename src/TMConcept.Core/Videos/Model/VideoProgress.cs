@@ -11,4 +11,4 @@ namespace TMConcept.Core.Videos;
 /// makes the video's music (0.1.61: stage, count, percentage; <see cref="MusicProgress.Unknown"/> for a model that counts nothing).
 /// </summary>
 public sealed record VideoProgress(double Share, VideoStepKind? Step, string Detail, decimal SpentUsd, IReadOnlyList<VideoStepKind> Plan, int Done = 0, int Total = 0,
-    ChatProgress? Call = null, MusicProgress? Music = null);
+    ChatProgress? Call = null, MusicProgress? Music = null) : IVideoProgress;

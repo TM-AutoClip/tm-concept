@@ -10,7 +10,7 @@ namespace TMConcept.Core.Videos;
 /// permanent delete through <see cref="IFolderDiscard"/> (only inside the library). Which parts a trim takes is the subclass's
 /// (<see cref="TrimmedParts"/>).
 /// </summary>
-public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore videos, IAppPaths paths, ILogger logger) : IVersionTrimmer
+public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore videos, IAppPaths paths, IVersionFolders folders, ILogger logger) : IVersionTrimmer
 {
     private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
@@ -30,7 +30,7 @@ public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore vid
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
         ArgumentNullException.ThrowIfNull(records);
         var full = Full(versionFolder);
-        var number = VersionFolders.NumberOf(Path.GetFileName(full));
+        var number = folders.NumberOf(Path.GetFileName(full));
         var parent = Path.GetDirectoryName(full);
 
         // A folder that is not a "vN" version folder is treated as the newest: nothing is ever trimmed that this cannot place.
@@ -43,7 +43,7 @@ public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore vid
         // is not a version a new one can start from, so it never makes the newest recorded version look older.
         var recorded = records.Select(r => Resolve(r.Folder)).OfType<string>()
             .Where(f => string.Equals(Path.GetDirectoryName(f), parent, PathComparison))
-            .Select(f => VersionFolders.NumberOf(Path.GetFileName(f))).OfType<int>().ToList();
+            .Select(f => folders.NumberOf(Path.GetFileName(f))).OfType<int>().ToList();
 
         // A folder no record points at is never trimmed either (the storage page lists only recorded versions).
         return !recorded.Contains(number.Value) || recorded.All(n => n <= number.Value);

@@ -11,7 +11,8 @@ namespace TMConcept.Core.Deletion;
 /// kept scene images (<c>work/scene-images/&lt;concept&gt;</c>), then the concept rows. Each concept is on its own: one whose files could not
 /// all be removed stays in the trash and is reported, the others go. A concept that is not in the trash is never touched.
 /// </summary>
-public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, IConceptStore concepts, ILogger<ConceptDeletion> logger)
+public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, IConceptStore concepts,
+    Videos.IVideoWorkLayout layout, ILogger<ConceptDeletion> logger)
     : OwnerDeletionBase(paths, discard, videos, logger)
 {
     /// <summary>How many of <paramref name="ids"/> are in the trash, their videos and the bytes on disk.</summary>
@@ -48,7 +49,7 @@ public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVi
         return Result(tally);
     }
 
-    private string SceneImages(Guid conceptId) => VideoPipeline.SceneImageFolder(Paths.WorkDirectory, conceptId);
+    private string SceneImages(Guid conceptId) => layout.SceneImageFolder(conceptId);
 
     private async Task<HashSet<Guid>> TrashedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {

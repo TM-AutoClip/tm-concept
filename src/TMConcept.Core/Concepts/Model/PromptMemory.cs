@@ -15,7 +15,7 @@ namespace TMConcept.Core.Concepts;
 /// <param name="LikedVideos">Title and short summary of the videos the user liked (newest first).</param>
 /// <param name="Retryable">Concepts that never became a video, with their type (release 3: "may come again with another angle or type").</param>
 public sealed record PromptMemory(string? Covered, int CoveredCount, string? DislikedTopics, string? DislikedTelling, string? Wishes,
-    string? DislikedVideos = null, string? LikedVideos = null, string? Retryable = null)
+    string? DislikedVideos = null, string? LikedVideos = null, string? Retryable = null) : IPromptMemory
 {
     /// <summary>A profile without a past.</summary>
     public static PromptMemory Empty { get; } = new(null, 0, null, null, null);

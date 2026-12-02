@@ -12,7 +12,7 @@ namespace TMConcept.Core.Videos;
 /// the money spent so far, so the screen shows the cost rising during the run; the record and a failure read the same costs
 /// (<see cref="Spent"/>), so nothing is counted twice. Reports may come from the engine's or the provider's thread: guarded by a lock.
 /// </summary>
-public sealed class VideoStepProgress
+public sealed class VideoStepProgress : IVideoStepProgress
 {
     private readonly IReadOnlyList<(VideoStepKind Step, double Weight)> _steps;
     private readonly IProgress<VideoProgress>? _progress;

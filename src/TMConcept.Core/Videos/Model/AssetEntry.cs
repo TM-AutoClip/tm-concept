@@ -4,7 +4,7 @@ namespace TMConcept.Core.Videos;
 /// One outside file a video uses (0.1.44, F15): a line of the version's <see cref="VideoFolders.AssetsFile"/>. Written by the app; the
 /// attribution is what the user (or a library's record) gave.
 /// </summary>
-public sealed class AssetEntry
+public sealed class AssetEntry : IAssetEntry
 {
     /// <summary>What it is (<see cref="AssetKinds"/>).</summary>
     public string Kind { get; set; } = AssetKinds.Music;

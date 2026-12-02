@@ -9,4 +9,4 @@ namespace TMConcept.Core.Styles;
 /// <param name="Text">Text.</param>
 /// <param name="Muted">Quiet text and lines.</param>
 /// <param name="Light">A light palette (dark text on a light background).</param>
-public sealed record VideoPalette(string Id, string Background, string Surface, string Accent, string Accent2, string Text, string Muted, bool Light);
+public sealed record VideoPalette(string Id, string Background, string Surface, string Accent, string Accent2, string Text, string Muted, bool Light) : IVideoPalette;

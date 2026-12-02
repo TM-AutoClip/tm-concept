@@ -11,7 +11,7 @@ namespace TMConcept.Core.Music;
 /// <param name="Done">How much of the stage is done.</param>
 /// <param name="Total">The stage's length (0 = not known).</param>
 /// <param name="Unit">What the stage counts.</param>
-public sealed record MusicProgress(int Stage, int Stages, long Done, long Total, MusicProgressUnit Unit)
+public sealed record MusicProgress(int Stage, int Stages, long Done, long Total, MusicProgressUnit Unit) : IMusicProgress
 {
     /// <summary>A piece that counts nothing (yet): an online model, ACE-Step, a local model before its script's first line.</summary>
     public static MusicProgress Unknown { get; } = new(0, 0, 0, 0, MusicProgressUnit.None);

@@ -348,7 +348,7 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
                 return;
             }
 
-            var samples = ChannelSamplePicker.Clamp((int)(Samples ?? ChannelLimits.SamplesDefault));
+            var samples = _services.Samples.Clamp((int)(Samples ?? ChannelLimits.SamplesDefault));
             var progress = new Progress<ChannelProgress>(Show);
             var inspiration = await Task.Run(() => _services.Inspirer.InspectAsync(address, samples, FetchPhoto, progress, work.Token), work.Token).ConfigureAwait(true);
             if (_disposed)

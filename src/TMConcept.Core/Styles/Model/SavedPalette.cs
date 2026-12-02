@@ -5,7 +5,7 @@ namespace TMConcept.Core.Styles;
 /// so any template can pick it again. A template that uses it keeps its own copy of the colours (<see cref="VideoStyle.CustomPalette"/>),
 /// so changing or deleting the saved palette never changes a template or a video.
 /// </summary>
-public sealed class SavedPalette
+public sealed class SavedPalette : ISavedPalette
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

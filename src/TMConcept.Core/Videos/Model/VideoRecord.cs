@@ -4,7 +4,7 @@ namespace TMConcept.Core.Videos;
 /// A produced video. Its title is copied, so the record stays meaningful after its concept is deleted. Files are in the library folder
 /// (<see cref="Folder"/> is relative to it).
 /// </summary>
-public sealed class VideoRecord
+public sealed class VideoRecord : IVideoRecord
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

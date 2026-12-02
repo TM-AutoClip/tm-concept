@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.Videos;
 /// Every version of one video gets the same <see cref="VideoRatingViewModel"/> (its 👍 / 👎, read again from the database at each listing).
 /// </summary>
 public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths paths, Localizer text, ILogger<VideoRows> logger,
-    ILogger<VideoRatingViewModel> ratingLogger)
+    ILogger<VideoRatingViewModel> ratingLogger, IVersionFolders folders)
 {
     /// <summary>Every version of <paramref name="profileId"/>'s videos, newest first; rows in <paramref name="kept"/> are used again.</summary>
     public async Task<IReadOnlyList<VideoRowViewModel>> ListAsync(Guid profileId, IEnumerable<VideoRowViewModel> kept, CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths p
 
             try
             {
-                result.Add(new VideoRowViewModel(video, LibraryPaths.Resolve(paths.LibraryDirectory, video.Folder), text));
+                result.Add(new VideoRowViewModel(video, LibraryPaths.Resolve(paths.LibraryDirectory, video.Folder), text, folders));
             }
             catch (InvalidOperationException ex)
             {
@@ -64,7 +64,7 @@ public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths p
         foreach (var row in rows)
         {
             var key = KeyOf(row.Video);
-            var vote = VideoRater.Find(stored, row.Video)?.Vote;
+            var vote = rater.Find(stored, row.Video)?.Vote;
             if (!shared.TryGetValue(key, out var rating))
             {
                 rating = new VideoRatingViewModel(rater, row.Video, vote, text, ratingLogger);
@@ -80,8 +80,8 @@ public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths p
     }
 
     /// <summary>The versions of one video share this key: its concept, else its folder without the version folder.</summary>
-    private static string KeyOf(VideoRecord video) =>
-        video.ConceptId is { } conceptId ? "concept:" + conceptId.ToString("N") : "folder:" + VideoRater.GroupOf(video.Folder);
+    private string KeyOf(VideoRecord video) =>
+        video.ConceptId is { } conceptId ? "concept:" + conceptId.ToString("N") : "folder:" + rater.GroupOf(video.Folder);
 
     /// <summary>The newest version of each video (<paramref name="rows"/> newest first), at most <paramref name="max"/>.</summary>
     public static IReadOnlyList<VideoRowViewModel> Latest(IEnumerable<VideoRowViewModel> rows, int max = int.MaxValue) =>

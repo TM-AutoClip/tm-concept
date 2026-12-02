@@ -8,4 +8,4 @@ namespace TMConcept.Core.Music;
 /// <param name="LastScene">The scene the music ends with.</param>
 /// <param name="FadeIn">The music fades in.</param>
 /// <param name="FadeOut">The music fades out before the video's end (a music that ends with the video takes the template's fade-out).</param>
-public sealed record MusicWindow(int FirstScene, int LastScene, bool FadeIn, bool FadeOut);
+public sealed record MusicWindow(int FirstScene, int LastScene, bool FadeIn, bool FadeOut) : IMusicWindow;

@@ -31,7 +31,7 @@ public sealed class VideoRatingTests
         await h.Get<IConceptStore>().AddAsync([concept], None);
         foreach (var version in new[] { 1, 2 })
         {
-            var folder = Path.Combine(h.Get<IAppPaths>().LibraryDirectory, "Byzantium", "2026-11-17-1-greek-fire", VersionFolders.Version(version));
+            var folder = Path.Combine(h.Get<IAppPaths>().LibraryDirectory, "Byzantium", "2026-11-17-1-greek-fire", new VersionFolders().Version(version));
             Directory.CreateDirectory(folder);
             File.WriteAllBytes(Path.Combine(folder, "video.mp4"), new byte[16]);
             await h.Get<IVideoStore>().AddAsync(new VideoRecord

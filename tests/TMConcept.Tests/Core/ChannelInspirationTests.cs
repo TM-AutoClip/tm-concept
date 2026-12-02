@@ -96,17 +96,17 @@ public sealed class ChannelInspirationTests
             Video("h", null),
         };
 
-        ChannelSamplePicker.Pick(videos, 3).Select(v => v.Id).ShouldBe(["b", "e", "a"], "shortest first; too short, live and repeated addresses left out");
-        ChannelSamplePicker.Pick(videos, 5).Select(v => v.Id).ShouldBe(["b", "e", "a", "c", "h"], "a length that is not listed comes last, in order");
-        ChannelSamplePicker.Pick(videos, 99).Count.ShouldBe(5, "at most 5");
-        ChannelSamplePicker.Pick(videos, 0).Count.ShouldBe(1, "at least 1");
-        ChannelSamplePicker.Pick([], 3).ShouldBeEmpty();
+        new ChannelSamplePicker().Pick(videos, 3).Select(v => v.Id).ShouldBe(["b", "e", "a"], "shortest first; too short, live and repeated addresses left out");
+        new ChannelSamplePicker().Pick(videos, 5).Select(v => v.Id).ShouldBe(["b", "e", "a", "c", "h"], "a length that is not listed comes last, in order");
+        new ChannelSamplePicker().Pick(videos, 99).Count.ShouldBe(5, "at most 5");
+        new ChannelSamplePicker().Pick(videos, 0).Count.ShouldBe(1, "at least 1");
+        new ChannelSamplePicker().Pick([], 3).ShouldBeEmpty();
     }
 
     [Fact]
     public void MeasuredSamplesAreMergedByTheirMedian()
     {
-        var merged = TempoProfileMerger.Merge(
+        var merged = new TempoProfileMerger().Merge(
         [
             Profile(2, 0.2, CameraDirection.Left, 100, ["#111111"]),
             Profile(9, 0.9, CameraDirection.Right, 0, ["#999999"]),
@@ -120,35 +120,35 @@ public sealed class ChannelInspirationTests
         merged.Palette.ShouldBe(["#444444"], "the colours of the sample nearest the median");
         merged.Source.ShouldBe("https://example.com/@channel");
         merged.FromUrl.ShouldBeTrue();
-        TempoProfileMerger.Median([1, 2, 3, 4]).ShouldBe(2.5);
-        Should.Throw<ArgumentException>(() => TempoProfileMerger.Merge([], "x", DateTimeOffset.UnixEpoch));
+        new TempoProfileMerger().Median([1, 2, 3, 4]).ShouldBe(2.5);
+        Should.Throw<ArgumentException>(() => new TempoProfileMerger().Merge([], "x", DateTimeOffset.UnixEpoch));
     }
 
     [Fact]
     public void TheTargetLengthFormatAndLanguageComeFromTheListing()
     {
         var listing = ChannelListingReader.Read(VideosTab, ChannelLimits.ListCount);
-        var facts = ChannelDraftBuilder.Facts(listing, Styled.Frames);
+        var facts = new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Facts(listing, Styled.Frames);
         facts.TargetSeconds.ShouldBe(95, "the median of 612, 58 and 95.5 (the live one left out), rounded to 5");
         facts.Language.ShouldBe(ContentLanguages.Turkish);
 
-        ChannelDraftBuilder.TargetSeconds([Video("a", 3), Video("b", 4)], ProfileLimits.SecondsMax).ShouldBe(ProfileLimits.SecondsMin, "within the profile's limits");
-        ChannelDraftBuilder.TargetSeconds([Video("a", 3000)], ProfileLimits.SecondsMax).ShouldBe(ProfileLimits.SecondsMax);
-        ChannelDraftBuilder.TargetSeconds([Video("a", 3000)], 180).ShouldBe(180, "within the frame's limit");
-        ChannelDraftBuilder.TargetSeconds([Video("a", null)], ProfileLimits.SecondsMax).ShouldBeNull();
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).TargetSeconds([Video("a", 3), Video("b", 4)], ProfileLimits.SecondsMax).ShouldBe(ProfileLimits.SecondsMin, "within the profile's limits");
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).TargetSeconds([Video("a", 3000)], ProfileLimits.SecondsMax).ShouldBe(ProfileLimits.SecondsMax);
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).TargetSeconds([Video("a", 3000)], 180).ShouldBe(180, "within the frame's limit");
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).TargetSeconds([Video("a", null)], ProfileLimits.SecondsMax).ShouldBeNull();
 
-        ChannelDraftBuilder.Format([Video("a", 30, url: "https://www.youtube.com/shorts/x"), Video("b", 30, width: 1080, height: 1920), Video("c", 300, width: 1920, height: 1080)])
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Format([Video("a", 30, url: "https://www.youtube.com/shorts/x"), Video("b", 30, width: 1080, height: 1920), Video("c", 300, width: 1920, height: 1080)])
             .ShouldBe(VideoFormat.Vertical);
-        ChannelDraftBuilder.Format([Video("a", 30, url: "https://www.tiktok.com/@x/video/1")]).ShouldBe(VideoFormat.Vertical);
-        ChannelDraftBuilder.Format([Video("a", 300, width: 1280, height: 720)]).ShouldBe(VideoFormat.Horizontal);
-        ChannelDraftBuilder.Format([Video("a", 300), Video("b", 300)]).ShouldBeNull("a watch address does not tell");
-        ChannelDraftBuilder.Format([Video("a", 30, width: 1080, height: 1920), Video("b", 300, width: 1920, height: 1080)]).ShouldBeNull("a tie");
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Format([Video("a", 30, url: "https://www.tiktok.com/@x/video/1")]).ShouldBe(VideoFormat.Vertical);
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Format([Video("a", 300, width: 1280, height: 720)]).ShouldBe(VideoFormat.Horizontal);
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Format([Video("a", 300), Video("b", 300)]).ShouldBeNull("a watch address does not tell");
+        new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Format([Video("a", 30, width: 1080, height: 1920), Video("b", 300, width: 1920, height: 1080)]).ShouldBeNull("a tie");
 
-        ChannelLanguageGuess.Guess(["How the walls of the city fell", "Why was the empire so rich?", "What is the story of the sultan", "Who built the tower"])
+        new ChannelLanguageGuess().Guess(["How the walls of the city fell", "Why was the empire so rich?", "What is the story of the sultan", "Who built the tower"])
             .ShouldBe(ContentLanguages.English);
-        ChannelLanguageGuess.Guess(["Wie die Mauern fielen", "Warum war das Reich so reich und mächtig", "Der Turm und die Stadt"]).ShouldBe(ContentLanguages.German);
-        ChannelLanguageGuess.Guess(["Konstantinopolis", "Bizans 1453"]).ShouldBeNull("unsure: the user chooses");
-        ChannelLanguageGuess.Guess([]).ShouldBeNull();
+        new ChannelLanguageGuess().Guess(["Wie die Mauern fielen", "Warum war das Reich so reich und mächtig", "Der Turm und die Stadt"]).ShouldBe(ContentLanguages.German);
+        new ChannelLanguageGuess().Guess(["Konstantinopolis", "Bizans 1453"]).ShouldBeNull("unsure: the user chooses");
+        new ChannelLanguageGuess().Guess([]).ShouldBeNull();
     }
 
     [Fact]
@@ -157,15 +157,15 @@ public sealed class ChannelInspirationTests
         // Review of release 4: the window drafts a vertical profile when the format is not known, so the length keeps to the vertical frame.
         ChannelListing Of(params ChannelVideo[] videos) => new("Long talks", string.Empty, null, videos, []);
 
-        var unknown = ChannelDraftBuilder.Facts(Of(Video("a", 600), Video("b", 610), Video("c", 590)), Styled.Frames);
+        var unknown = new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Facts(Of(Video("a", 600), Video("b", 610), Video("c", 590)), Styled.Frames);
         unknown.Format.ShouldBeNull();
         unknown.TargetSeconds.ShouldBe(Styled.Frames.Of(VideoFormat.Vertical).SecondsMax, "a vertical draft of 600 s would fail the profile check");
 
-        var wide = ChannelDraftBuilder.Facts(Of(Video("a", 600, width: 1920, height: 1080), Video("b", 600, width: 1920, height: 1080)), Styled.Frames);
+        var wide = new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Facts(Of(Video("a", 600, width: 1920, height: 1080), Video("b", 600, width: 1920, height: 1080)), Styled.Frames);
         wide.Format.ShouldBe(VideoFormat.Horizontal);
         wide.TargetSeconds.ShouldBe(600, "a wide channel keeps its long videos");
 
-        var tall = ChannelDraftBuilder.Facts(Of(Video("a", 300, url: "https://www.youtube.com/shorts/a"), Video("b", 300, url: "https://www.youtube.com/shorts/b")),
+        var tall = new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Facts(Of(Video("a", 300, url: "https://www.youtube.com/shorts/a"), Video("b", 300, url: "https://www.youtube.com/shorts/b")),
             Styled.Frames);
         tall.TargetSeconds.ShouldBe(180);
     }
@@ -224,8 +224,8 @@ public sealed class ChannelInspirationTests
         var reader = new FakeReader();
         var measurer = new ReferenceMeasurer(paths, reader, new FakeAudio(), downloader, TimeProvider.System, NullLogger<ReferenceMeasurer>.Instance);
         var lister = new FakeLister();
-        var inspirer = new ChannelInspirer(paths, lister, measurer, new FakePhotos(), TimeProvider.System, Styled.Frames,
-            NullLogger<ChannelInspirer>.Instance);
+        var inspirer = new ChannelInspirer(paths, lister, measurer, new FakePhotos(), TimeProvider.System, Styled.Frames, new ChannelSamplePicker(),
+            new TempoProfileMerger(), new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()), NullLogger<ChannelInspirer>.Instance);
         var references = Path.Combine(paths.WorkDirectory, ReferenceLimits.Folder);
         var channels = Path.Combine(paths.WorkDirectory, ChannelLimits.Folder);
 
@@ -333,7 +333,7 @@ public sealed class ChannelInspirationTests
     internal static ChannelInspiration Inspiration()
     {
         var listing = ChannelListingReader.Read(VideosTab, ChannelLimits.ListCount);
-        return new ChannelInspiration(listing, ChannelDraftBuilder.Facts(listing, Styled.Frames), Profile(4, 0.4, CameraDirection.Left, 110, ["#444444"]), 2, 0, null, string.Empty);
+        return new ChannelInspiration(listing, new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()).Facts(listing, Styled.Frames), Profile(4, 0.4, CameraDirection.Left, 110, ["#444444"]), 2, 0, null, string.Empty);
     }
 
     internal static ResolvedModel Model() => new(new CatalogModel

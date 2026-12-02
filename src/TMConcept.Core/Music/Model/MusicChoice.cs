@@ -4,4 +4,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Track">The track.</param>
 /// <param name="Score">How well it fits (higher is better).</param>
 /// <param name="Nearest">No track had the asked style: the nearest style was taken.</param>
-public sealed record MusicChoice(MusicTrack Track, int Score, bool Nearest);
+public sealed record MusicChoice(MusicTrack Track, int Score, bool Nearest) : IMusicChoice;

@@ -121,14 +121,14 @@ public sealed class DrawStyleCatalogTests
         var scenes = new[] { new PlanScene(1, 6, "a map of the route", ["The army marched."], string.Empty) };
 
         Styled.PlanPrompt.User("Siege", "en", narrator, scenes).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
-        VideoCodePrompt.User(Input("stick-figure")).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
+        Styled.CodePrompt.User(Input("stick-figure")).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
         Styled.StylePrompt.Block(Styled.HyperFrames, narrator, "en").ShouldNotContain("Adapt the scenes",
             customMessage: "the block stays small for local models; the guidance goes with the scenes");
         foreach (var plain in new[] { DrawStyle.Auto, DrawStyle.Blueprint })
         {
             var style = Styled.Of(new VideoStyle { Name = "t" }, draw: plain);
             Styled.PlanPrompt.User("Siege", "en", style, scenes).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
-            VideoCodePrompt.User(Input(DrawStyles.Of(plain).Key)).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
+            Styled.CodePrompt.User(Input(DrawStyles.Of(plain).Key)).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
         }
 
         Styled.Looks.Effective(null).SceneGuidance.ShouldBeEmpty("no snapshot, no look");

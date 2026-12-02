@@ -5,7 +5,7 @@ namespace TMConcept.Core.Videos;
 /// ffmpeg writes them with <c>format=gray -f rawvideo</c>) into the numbers of the motion check (<see cref="MotionSeries"/>), one frame at a
 /// time: only the frame before is kept, so a long video needs no more memory than a short one. Pure arithmetic; no ffmpeg here.
 /// </summary>
-public sealed class MotionFrameReader(double fps)
+public sealed class MotionFrameReader(double fps) : IMotionFrameReader
 {
     private const int Width = MotionCheckLimits.FrameWidth;
     private const int Height = MotionCheckLimits.FrameHeight;

@@ -46,7 +46,7 @@ public sealed class MusicLibraryPageTests
         editor.MusicSources.Where(c => c.Value is not ((int)MusicSource.Library or (int)MusicSource.GenerateLocal)).ShouldAllBe(c => c.Enabled,
             "0.1.46: the local music model is greyed out until installed too");
         editor.MusicPicker.ShouldNotBeNull().Ready.ShouldBeFalse();
-        editor.MusicPicker!.InstallText.ShouldContain(MusicCatalog.Shipped.Tracks.Count.ToString(text.Culture));
+        editor.MusicPicker!.InstallText.ShouldContain(new MusicCatalog().Shipped.Tracks.Count.ToString(text.Culture));
 
         editor.MusicSource = library;
 

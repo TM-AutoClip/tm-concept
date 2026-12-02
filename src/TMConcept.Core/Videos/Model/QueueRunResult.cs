@@ -4,4 +4,4 @@ namespace TMConcept.Core.Videos;
 /// <param name="End">Why it ended.</param>
 /// <param name="Made">Videos made.</param>
 /// <param name="Failed">Videos that failed.</param>
-public sealed record QueueRunResult(QueueRunEnd End, int Made, int Failed);
+public sealed record QueueRunResult(QueueRunEnd End, int Made, int Failed) : IQueueRunResult;

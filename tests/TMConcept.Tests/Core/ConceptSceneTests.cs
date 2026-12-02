@@ -175,7 +175,7 @@ public sealed class ConceptSceneTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), model), null, null, None);
 
         fake.Requests.Count.ShouldBe(2);
         var repair = fake.Requests[1];
@@ -196,7 +196,7 @@ public sealed class ConceptSceneTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), model), null, null, None);
 
         fake.Requests.Count.ShouldBe(2, "one repair, never a second");
         result.Accepted.ShouldHaveSingleItem().Content.ShouldBe("[on screen: ]\nAll in one.");
@@ -214,7 +214,7 @@ public sealed class ConceptSceneTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 3), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 3), model), null, null, None);
 
         fake.Requests[1].Stream.ShouldBeTrue("the repair is streamed like the batch: no single time limit cuts a slow model");
         var byTitle = result.Accepted.ToDictionary(c => c.Title);
@@ -235,7 +235,7 @@ public sealed class ConceptSceneTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 2), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 2), model), null, null, None);
 
         var byTitle = result.Accepted.ToDictionary(c => c.Title);
         byTitle["Walls"].Content.ShouldStartWith("[on screen: Walls 1]", Case.Sensitive, "the complete concept before the cut was paid for and is used");

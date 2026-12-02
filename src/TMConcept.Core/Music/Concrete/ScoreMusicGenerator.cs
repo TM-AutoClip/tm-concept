@@ -10,7 +10,8 @@ namespace TMConcept.Core.Music;
 /// synthesizer on the processor (<see cref="IMidiRenderer"/>). Free, offline, any computer: it never takes the graphics card's lock (its catalog
 /// entry names no card). The MIDI file stays next to the piece in the work folder.
 /// </summary>
-public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer renderer, ILogger<ScoreMusicGenerator> logger) : AudioGeneratorBase
+public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer renderer, IMidiWriter midiWriter, ILogger<ScoreMusicGenerator> logger)
+    : AudioGeneratorBase
 {
     /// <summary>The MIDI file's name in the piece's folder.</summary>
     public const string MidiName = "score.mid";
@@ -49,7 +50,7 @@ public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer rende
         Directory.CreateDirectory(request.OutputFolder);
         var midi = Path.Combine(request.OutputFolder, MidiName);
         var wav = Path.Combine(request.OutputFolder, WavName);
-        await File.WriteAllBytesAsync(midi, MidiWriter.Write(score), cancellationToken).ConfigureAwait(false);
+        await File.WriteAllBytesAsync(midi, midiWriter.Write(score), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Composed music: {Bpm} bpm, {Bars} bars ({Seconds:0.0} s), {Tracks} tracks, {Notes} notes, seed {Seed}", score.Bpm, score.Bars,
             score.Seconds, score.Tracks.Count, score.Tracks.Sum(t => t.Notes.Count), request.Seed);
         await renderer.RenderAsync(midi, wav, cancellationToken).ConfigureAwait(false);

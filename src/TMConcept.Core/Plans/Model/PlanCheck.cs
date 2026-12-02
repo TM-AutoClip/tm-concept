@@ -10,4 +10,4 @@ namespace TMConcept.Core.Plans;
 /// (<see cref="Frames.SubtitleBand.TextTop"/>: 0.75 tall, 0.7 wide).
 /// </summary>
 public sealed record PlanCheck(IReadOnlyList<PlanScene> Scenes, IReadOnlyList<bool> Pictures, bool Subtitles,
-    Speech.ITempoProfile Tempo, Styles.IMotionProfile Motion, Speech.TempoTarget? Target = null, double TextBottom = PlanLimits.SubtitleTop);
+    Speech.ITempoProfile Tempo, Styles.IMotionProfile Motion, Speech.TempoTarget? Target = null, double TextBottom = PlanLimits.SubtitleTop) : IPlanCheck;

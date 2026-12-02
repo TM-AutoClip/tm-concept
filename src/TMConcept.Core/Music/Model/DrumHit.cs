@@ -5,4 +5,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Eighths">The eighth notes of the bar it falls on (0–7).</param>
 /// <param name="Softer">How much softer it plays than the bar's velocity.</param>
 /// <param name="MinEnergy">The mood's energy from which it plays (0 = always).</param>
-public sealed record DrumHit(int Note, IReadOnlyList<int> Eighths, int Softer, double MinEnergy);
+public sealed record DrumHit(int Note, IReadOnlyList<int> Eighths, int Softer, double MinEnergy) : IDrumHit;

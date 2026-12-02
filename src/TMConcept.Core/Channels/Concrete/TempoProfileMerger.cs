@@ -8,10 +8,10 @@ namespace TMConcept.Core.Channels;
 /// when most samples have it, the beat is the median of the samples that have one; the colours and the strongest moments are those of the
 /// sample nearest the median cut rate (a real video's, not a mix of colours no sample had). Pure.
 /// </summary>
-public static class TempoProfileMerger
+public sealed class TempoProfileMerger : ITempoProfileMerger
 {
     /// <summary>The merged profile of <paramref name="profiles"/> (at least one), named <paramref name="source"/>.</summary>
-    public static ReferenceTempoProfile Merge(IReadOnlyList<ReferenceTempoProfile> profiles, string source, DateTimeOffset now)
+    public ReferenceTempoProfile Merge(IReadOnlyList<ReferenceTempoProfile> profiles, string source, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(profiles);
         if (profiles.Count == 0)
@@ -47,7 +47,7 @@ public static class TempoProfileMerger
     }
 
     /// <summary>The median of <paramref name="values"/> (the mean of the middle two for an even count; 0 for none).</summary>
-    public static double Median(IEnumerable<double> values)
+    public double Median(IEnumerable<double> values)
     {
         ArgumentNullException.ThrowIfNull(values);
         var sorted = values.Where(double.IsFinite).Order().ToList();

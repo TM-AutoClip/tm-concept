@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Music;
 using TMConcept.Core.Plans;
@@ -39,9 +40,9 @@ public sealed class MusicLibraryTests
     [Fact]
     public void TheShippedCatalogIsUsableAndEveryTrackIsCcByWithItsHash()
     {
-        var catalog = MusicCatalog.Shipped;
+        var catalog = new MusicCatalog().Shipped;
 
-        MusicCatalog.Problems(catalog).ShouldBeEmpty();
+        new MusicCatalog().Problems(catalog).ShouldBeEmpty();
         catalog.Tracks.Count.ShouldBeGreaterThanOrEqualTo(10);
         catalog.Tracks.ShouldAllBe(t => t.Id.StartsWith(MusicLibraryRules.LibraryPrefix) && t.License == "CC BY 4.0" && t.Artist == "Kevin MacLeod");
         catalog.Tracks.ShouldAllBe(t => t.Attribution.Contains(t.Title) && t.Attribution.Contains("incompetech.com"));
@@ -61,14 +62,14 @@ public sealed class MusicLibraryTests
             ],
         };
 
-        var problems = MusicCatalog.Problems(file);
+        var problems = new MusicCatalog().Problems(file);
 
         problems.ShouldContain("version: not a folder name");
         problems.ShouldContain(p => p.Contains("https://incompetech.com"));
         problems.ShouldContain(p => p.Contains("SHA-256"));
         problems.ShouldContain(p => p.Contains("not CC BY 4.0"));
         problems.ShouldContain(p => p.Contains("tag"));
-        Should.Throw<InvalidDataException>(() => MusicCatalog.Parse("{\"schema\": 2}"));
+        Should.Throw<InvalidDataException>(() => new MusicCatalog().Parse("{\"schema\": 2}"));
     }
 
     [Fact]
@@ -80,16 +81,16 @@ public sealed class MusicLibraryTests
         ];
         MusicHint Hint(string mood, string style, string tempo) => new() { Mood = mood, Style = style, Tempo = tempo };
 
-        var epic = MusicMatcher.Choose(tracks, [Hint("epic", "orchestral", "fast"), Hint("action", "orchestral", "fast"), null], Styled.Tempos.Of(NarrationTempo.Natural))
+        var epic = new MusicMatcher().Choose(tracks, [Hint("epic", "orchestral", "fast"), Hint("action", "orchestral", "fast"), null], Styled.Tempos.Of(NarrationTempo.Natural))
             .ShouldNotBeNull();
         epic.Track.Id.ShouldBe("b-epic");
         epic.Nearest.ShouldBeFalse();
 
-        MusicMatcher.Choose(tracks, [Hint("mysterious", "world", "slow")], Styled.Tempos.Of(NarrationTempo.Natural))!.Track.Id.ShouldBe("c-mystery");
+        new MusicMatcher().Choose(tracks, [Hint("mysterious", "world", "slow")], Styled.Tempos.Of(NarrationTempo.Natural))!.Track.Id.ShouldBe("c-mystery");
 
         // Without hints the narration tempo decides: relaxed = slow and calm.
-        MusicMatcher.Choose(tracks, [], Styled.Tempos.Of(NarrationTempo.Relaxed))!.Track.Id.ShouldBe("a-calm");
-        MusicMatcher.Choose([], [Hint("calm", "", "")], Styled.Tempos.Of(NarrationTempo.Natural)).ShouldBeNull();
+        new MusicMatcher().Choose(tracks, [], Styled.Tempos.Of(NarrationTempo.Relaxed))!.Track.Id.ShouldBe("a-calm");
+        new MusicMatcher().Choose([], [Hint("calm", "", "")], Styled.Tempos.Of(NarrationTempo.Natural)).ShouldBeNull();
     }
 
     [Fact]
@@ -101,16 +102,16 @@ public sealed class MusicLibraryTests
         ];
 
         // Orchestral: its nearest style is cinematic.
-        var choice = MusicMatcher.Choose(tracks, [new MusicHint { Mood = "uplifting", Style = "orchestral", Tempo = "medium" }], Styled.Tempos.Of(NarrationTempo.Natural))
+        var choice = new MusicMatcher().Choose(tracks, [new MusicHint { Mood = "uplifting", Style = "orchestral", Tempo = "medium" }], Styled.Tempos.Of(NarrationTempo.Natural))
             .ShouldNotBeNull();
         choice.Track.Id.ShouldBe("b-cinematic");
         choice.Nearest.ShouldBeTrue();
 
         // Medieval: its nearest style is world (before acoustic).
-        MusicMatcher.Choose(tracks, [new MusicHint { Style = "medieval" }], Styled.Tempos.Of(NarrationTempo.Natural))!.Track.Id.ShouldBe("c-world");
-        MusicMatcher.TempoOf(89).ShouldBe(MusicTags.Slow);
-        MusicMatcher.TempoOf(126).ShouldBe(MusicTags.Fast);
-        MusicMatcher.TempoOf(110).ShouldBe(MusicTags.Medium);
+        new MusicMatcher().Choose(tracks, [new MusicHint { Style = "medieval" }], Styled.Tempos.Of(NarrationTempo.Natural))!.Track.Id.ShouldBe("c-world");
+        new MusicMatcher().TempoOf(89).ShouldBe(MusicTags.Slow);
+        new MusicMatcher().TempoOf(126).ShouldBe(MusicTags.Fast);
+        new MusicMatcher().TempoOf(110).ShouldBe(MusicTags.Medium);
     }
 
     [Fact]
@@ -227,19 +228,19 @@ public sealed class MusicLibraryTests
     [Fact]
     public void ALibraryTrackAsksForCreditAndACc0TrackDoesNot()
     {
-        var track = MusicCatalog.Shipped.Tracks[0];
+        var track = new MusicCatalog().Shipped.Tracks[0];
         var entry = MusicAssetEntries.Track(track, "x.mp3");
 
         entry.License.ShouldBe("CC BY 4.0");
         entry.Artist.ShouldBe("Kevin MacLeod");
         entry.SourceUrl.ShouldStartWith("https://incompetech.com/");
-        AssetLedger.NeedsAttribution(entry).ShouldBeTrue();
-        AssetLedger.AttributionText([entry]).ShouldContain(track.Title);
+        new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(entry).ShouldBeTrue();
+        new AssetLedger(NullLogger<AssetLedger>.Instance).AttributionText([entry]).ShouldContain(track.Title);
 
         var shared = MusicAssetEntries.Track(new MusicTrack { Title = "S", License = "CC BY-SA 4.0", Attribution = "\"S\" by A" }, "s.mp3");
-        AssetLedger.NeedsAttribution(shared).ShouldBeTrue();
+        new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(shared).ShouldBeTrue();
         var free = MusicAssetEntries.Track(new MusicTrack { Title = "F", License = "CC0 1.0" }, "f.mp3");
-        AssetLedger.NeedsAttribution(free).ShouldBeFalse();
+        new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(free).ShouldBeFalse();
         MusicLicenses.AsksCredit("CC0 1.0").ShouldBeFalse();
     }
 

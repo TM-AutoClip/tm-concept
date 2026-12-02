@@ -5,7 +5,7 @@ namespace TMConcept.Core.Styles;
 /// model's own description when no preset fitted (<paramref name="Words"/>, empty otherwise). A look chosen per video with nothing chosen
 /// has no pitfalls, transition family or scene guidance (its definition has none).
 /// </summary>
-public sealed record EffectiveLook(DrawStyleDefinition Style, string Words)
+public sealed record EffectiveLook(DrawStyleDefinition Style, string Words) : IEffectiveLook
 {
     /// <summary>The style is chosen per video and no preset was chosen (the model's words, or nothing yet).</summary>
     public bool ModelChooses => Style.ChosenPerVideo;

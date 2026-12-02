@@ -9,4 +9,4 @@ namespace TMConcept.Core.Channels;
 /// <see cref="IChannelInspirer.Discard"/>).
 /// </summary>
 public sealed record ChannelInspiration(ChannelListing Listing, ChannelFacts Facts, ReferenceTempoProfile? Tempo, int Measured, int Failed, string? PhotoFile,
-    string Folder);
+    string Folder) : IChannelInspiration;

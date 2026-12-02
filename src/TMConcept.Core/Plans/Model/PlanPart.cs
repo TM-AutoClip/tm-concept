@@ -5,7 +5,7 @@ namespace TMConcept.Core.Plans;
 /// its first scene in the video (from 0), its scene count and the video's scene count. The part's call numbers its scenes from 1; the planner
 /// moves them to their place afterwards.
 /// </summary>
-public sealed record PlanPart(int Number, int Parts, int Start, int Count, int Total)
+public sealed record PlanPart(int Number, int Parts, int Start, int Count, int Total) : IPlanPart
 {
     /// <summary>The video's number of the part's first scene (from 1).</summary>
     public int First => Start + 1;

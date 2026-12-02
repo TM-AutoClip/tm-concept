@@ -11,7 +11,7 @@ namespace TMConcept.Core.Videos;
 /// video with a warning; a chosen voice that fails stops the video (16 Nov 2026; 0.1.15 went on silent). The voice's worker ends after the
 /// last scene, so the card and the main memory are free for the images.
 /// </summary>
-public sealed class SpeechVideoStep(SpeechService speech, SceneNarrator narrator, Styles.IStyleResolver styles, ILogger<SpeechVideoStep> logger) : IVideoStep
+public sealed class SpeechVideoStep(SpeechService speech, ISceneNarrator narrator, Styles.IStyleResolver styles, ILogger<SpeechVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 200;

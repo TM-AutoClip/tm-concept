@@ -17,4 +17,4 @@ namespace TMConcept.Core.Plans;
 /// </summary>
 public sealed record PlanRequest(ResolvedModel CodeModel, ResolvedModel? PointsModel, RenderInput Input, Styles.IVideoSettings? Style,
     IReadOnlyList<IReadOnlyList<SpeechSpan>?> Spans, IReadOnlyList<string> ImagePrompts, string ProjectFolder, Guid VideoId, bool Subtitles = true,
-    bool MusicHints = false, IReadOnlyList<Videos.SceneNote>? Notes = null, string Previous = "", string ContentKind = "", int TargetSeconds = 0);
+    bool MusicHints = false, IReadOnlyList<Videos.SceneNote>? Notes = null, string Previous = "", string ContentKind = "", int TargetSeconds = 0) : IPlanRequest;

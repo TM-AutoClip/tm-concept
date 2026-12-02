@@ -30,8 +30,8 @@ namespace TMConcept.Core.Videos;
 /// S5 of the code layout report (B19, 29 Nov 2026): each step is its own class (<see cref="IVideoStep"/>, from DI, run by its order on one
 /// <see cref="VideoRun"/>); this class reads the profile's choices, builds the run's plan from the steps' rows and guards the run.
 /// </summary>
-public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, StepModelResolver resolver, VideoAssembler assembler,
-    IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, ILogger<VideoPipeline> logger)
+public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, StepModelResolver resolver, IVideoAssembler assembler,
+    IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, IVideoWorkLayout layout, ILogger<VideoPipeline> logger) : IVideoPipeline
 {
     /// <summary>Work folders of runs older than this are removed by <see cref="CleanWork"/>.</summary>
     public static readonly TimeSpan WorkKeep = TimeSpan.FromDays(7);
@@ -117,7 +117,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
     /// </summary>
     public void CleanWork()
     {
-        var runs = Path.Combine(paths.WorkDirectory, "videos");
+        var runs = layout.RunsRoot;
         if (Directory.Exists(runs))
         {
             foreach (var folder in Directory.EnumerateDirectories(runs).Where(f => clock.GetUtcNow() - Directory.GetLastWriteTimeUtc(f) <= WorkKeep))
@@ -127,8 +127,8 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
         }
 
         CleanOld();
-        assembler.TryDelete(Path.Combine(paths.WorkDirectory, "listen"));
-        assembler.TryDelete(Path.Combine(paths.WorkDirectory, "sample"));
+        assembler.TryDelete(layout.ListenFolder);
+        assembler.TryDelete(layout.SampleFolder);
         assembler.TryDelete(Path.Combine(paths.WorkDirectory, WorkFolders.Whisper));
         assembler.TryDelete(Path.Combine(paths.WorkDirectory, WorkFolders.ChildTemp));
 
@@ -149,9 +149,8 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
     public void CleanOld()
     {
         var now = clock.GetUtcNow();
-        foreach (var kind in new[] { "videos", "scene-images" })
+        foreach (var root in new[] { layout.RunsRoot, layout.SceneImagesRoot })
         {
-            var root = Path.Combine(paths.WorkDirectory, kind);
             if (Directory.Exists(root))
             {
                 foreach (var folder in Directory.EnumerateDirectories(root).Where(f => now - Directory.GetLastWriteTimeUtc(f) > WorkKeep))
@@ -161,8 +160,8 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
             }
         }
 
-        DeleteOlder(Path.Combine(paths.WorkDirectory, "speech-cache"), now - WorkKeep);
-        DeleteOlder(Path.Combine(paths.WorkDirectory, "voices"), now - TimeSpan.FromDays(1));
+        DeleteOlder(layout.SpeechCacheFolder, now - WorkKeep);
+        DeleteOlder(layout.VoicesFolder, now - TimeSpan.FromDays(1));
     }
 
     /// <summary>
@@ -188,7 +187,4 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
             }
         }
     }
-
-    /// <summary>The kept scene images of a concept (<c>work/scene-images/&lt;concept&gt;</c>; deleted with the concept or its profile).</summary>
-    public static string SceneImageFolder(string workDirectory, Guid conceptId) => Path.Combine(workDirectory, "scene-images", conceptId.ToString("N"));
 }

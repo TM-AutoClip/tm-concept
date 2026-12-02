@@ -7,7 +7,7 @@ namespace TMConcept.Core.Styles;
 /// (<see cref="IVideoSettingsProvider"/>).
 /// Before 0.1.54 they were part of the template; a template's old values are not carried over.
 /// </summary>
-public sealed class VideoMedia
+public sealed class VideoMedia : IVideoMedia
 {
     /// <summary>The background music (off by default).</summary>
     public VideoMusic Music { get; set; } = new();

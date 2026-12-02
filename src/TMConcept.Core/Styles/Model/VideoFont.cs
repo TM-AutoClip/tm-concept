@@ -15,7 +15,7 @@ namespace TMConcept.Core.Styles;
 /// <param name="ItalicFile">File name of the italic; <c>null</c> when there is none (the renderer slants the regular one).</param>
 /// <param name="BoldItalicFile">File name of the bold italic; <c>null</c> when there is none.</param>
 public sealed record VideoFont(string Id, string Family, string RegularFile, string? BoldFile, string Licence, string Source, bool Cyrillic,
-    string? ItalicFile = null, string? BoldItalicFile = null)
+    string? ItalicFile = null, string? BoldItalicFile = null) : IVideoFont
 {
     /// <summary>A font installed on this computer, not shipped with the app.</summary>
     public bool Installed => Id.StartsWith(SystemFonts.IdPrefix, StringComparison.Ordinal);

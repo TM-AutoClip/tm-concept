@@ -9,4 +9,4 @@ namespace TMConcept.Core.Concepts;
 /// are written for no drawing style (28 Nov 2026: the look is chosen on the video page and adapts the scenes while the video is made).
 /// </summary>
 public sealed record ConceptRequest(Profile Profile, ConceptBrief Brief, ResolvedModel Model, bool LocalCheck = true, ResolvedModel? Embedding = null,
-    string Focus = "");
+    string Focus = "") : IConceptRequest;

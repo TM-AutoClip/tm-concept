@@ -9,7 +9,7 @@ namespace TMConcept.Core.Styles;
 /// picture trembles a little in 12 steps a second, like hand-made frames. Drawn only when the video's look (the profile's choice) has its finishing on
 /// (<see cref="VideoLook.Finish"/>).
 /// </summary>
-public sealed record StyleFinish(double Tooth = 0, double Grain = 0, double Vignette = 0, double Bloom = 0, double Shadow = 0, double Boil = 0)
+public sealed record StyleFinish(double Tooth = 0, double Grain = 0, double Vignette = 0, double Bloom = 0, double Shadow = 0, double Boil = 0) : IStyleFinish
 {
     /// <summary>No effect.</summary>
     public static StyleFinish None { get; } = new();

@@ -68,9 +68,9 @@ public sealed class ProgramScoreTests
         var writer = new ProgramScoreWriter();
         var brief = new ScoreBrief("uplifting acoustic", 45, null, 7);
 
-        var first = MidiWriter.Write(writer.Write(brief));
-        var again = MidiWriter.Write(writer.Write(brief));
-        var other = MidiWriter.Write(writer.Write(brief with { Seed = 8 }));
+        var first = new MidiWriter().Write(writer.Write(brief));
+        var again = new MidiWriter().Write(writer.Write(brief));
+        var other = new MidiWriter().Write(writer.Write(brief with { Seed = 8 }));
 
         again.ShouldBe(first);
         other.ShouldNotBe(first);
@@ -141,14 +141,14 @@ public sealed class ProgramScoreTests
     [InlineData(0x3FFF, new byte[] { 0xFF, 0x7F })]
     [InlineData(0x200000, new byte[] { 0x81, 0x80, 0x80, 0x00 })]
     public void NumbersAreWrittenAsTheMidiSpecificationsVariableLengthQuantities(int value, byte[] bytes) =>
-        MidiWriter.VariableLength(value).ShouldBe(bytes);
+        new MidiWriter().VariableLength(value).ShouldBe(bytes);
 
     [Fact]
     public void TheMidiFileHasAHeaderAConductorTrackAndEveryNote()
     {
         var score = new ProgramScoreWriter().Write(new ScoreBrief("playful pop", 20, 120, 5));
 
-        var file = MidiWriter.Write(score);
+        var file = new MidiWriter().Write(score);
         var (tracks, noteOns, tempo) = Read(file);
 
         file.AsSpan(0, 4).ToArray().ShouldBe("MThd"u8.ToArray());
@@ -164,7 +164,7 @@ public sealed class ProgramScoreTests
     {
         using var paths = new TempPaths();
         var renderer = new FakeRenderer { Installed = true };
-        var generator = new ScoreMusicGenerator(new ProgramScoreWriter(), renderer, NullLogger<ScoreMusicGenerator>.Instance);
+        var generator = new ScoreMusicGenerator(new ProgramScoreWriter(), renderer, new MidiWriter(), NullLogger<ScoreMusicGenerator>.Instance);
         var folder = Path.Combine(paths.WorkDirectory, "piece");
 
         var made = await generator.GenerateAsync(Request(folder), CancellationToken.None);
@@ -184,7 +184,7 @@ public sealed class ProgramScoreTests
     {
         using var paths = new TempPaths();
         var renderer = new FakeRenderer { Installed = false };
-        var generator = new ScoreMusicGenerator(new ProgramScoreWriter(), renderer, NullLogger<ScoreMusicGenerator>.Instance);
+        var generator = new ScoreMusicGenerator(new ProgramScoreWriter(), renderer, new MidiWriter(), NullLogger<ScoreMusicGenerator>.Instance);
         var folder = Path.Combine(paths.WorkDirectory, "piece");
 
         var error = await Should.ThrowAsync<MusicGenerationException>(() => generator.GenerateAsync(Request(folder), CancellationToken.None));
@@ -206,7 +206,7 @@ public sealed class ProgramScoreTests
         entry.MinVideoMemoryGb.ShouldBe(0);
         entry.LicenseUse.ShouldBe(LicenseUse.Commercial);
         LocalMusicSupport.NeedsCard(entry).ShouldBeFalse("no graphics card lock, no \"NVIDIA only\" label");
-        new ScoreMusicGenerator(null!, null!, NullLogger<ScoreMusicGenerator>.Instance).Estimate(entry, 60).Usd.ShouldBe(0);
+        new ScoreMusicGenerator(null!, null!, new MidiWriter(), NullLogger<ScoreMusicGenerator>.Instance).Estimate(entry, 60).Usd.ShouldBe(0);
         TMConcept.Core.DiskSpace.ComponentUsage.FixedNeeds.ShouldContain(TMConcept.Core.Components.ComponentCodes.MusicSynth);
         TMConcept.Core.DiskSpace.ComponentUsage.FixedNeeds.ShouldContain(TMConcept.Core.Components.ComponentCodes.MusicSoundFont);
     }

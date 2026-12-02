@@ -8,4 +8,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Style">The style (the instruments).</param>
 /// <param name="Flavor">The scale colour (null = the mood's major or minor).</param>
 /// <param name="Bpm">The tempo.</param>
-public sealed record ScoreTraits(ScoreMood Mood, ScoreStyle Style, ScoreStyle? Flavor, int Bpm);
+public sealed record ScoreTraits(ScoreMood Mood, ScoreStyle Style, ScoreStyle? Flavor, int Bpm) : IScoreTraits;

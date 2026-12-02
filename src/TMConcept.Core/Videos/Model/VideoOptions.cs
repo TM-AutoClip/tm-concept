@@ -5,7 +5,7 @@ using TMConcept.Core.Styles;
 namespace TMConcept.Core.Videos;
 
 /// <summary>The settings a video is made with (stored with the queue item and the video).</summary>
-public sealed class VideoOptions
+public sealed class VideoOptions : IVideoOptions
 {
     /// <summary>Engine.</summary>
     public EngineKind Engine { get; set; } = EngineKind.HyperFrames;

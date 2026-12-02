@@ -16,7 +16,8 @@ namespace TMConcept.Core.Channels;
 /// closed app left (<see cref="ActiveFolders"/> are never swept). Only steps, hosts and counts are logged.
 /// </summary>
 public sealed class ChannelInspirer(IAppPaths paths, IChannelLister lister, IReferenceMeasurer measurer, IChannelPhotoFetcher photos, TimeProvider clock,
-    Frames.IFrameShapeCatalog frames, ILogger<ChannelInspirer> logger) : IChannelInspirer
+    Frames.IFrameShapeCatalog frames, IChannelSamplePicker picker, ITempoProfileMerger merger, IChannelDraftBuilder drafts, ILogger<ChannelInspirer> logger)
+    : IChannelInspirer
 {
     private readonly ConcurrentDictionary<string, byte> _active = new(StringComparer.OrdinalIgnoreCase);
 
@@ -51,7 +52,7 @@ public sealed class ChannelInspirer(IAppPaths paths, IChannelLister lister, IRef
                 throw new ChannelInspireException("No video of the channel was listed.") { Code = "empty" };
             }
 
-            var picks = ChannelSamplePicker.Pick(listing.Videos, samples);
+            var picks = picker.Pick(listing.Videos, samples);
             var measured = new List<ReferenceTempoProfile>();
             var failed = 0;
             for (var i = 0; i < picks.Count; i++)
@@ -74,8 +75,8 @@ public sealed class ChannelInspirer(IAppPaths paths, IChannelLister lister, IRef
             }
 
             progress?.Report(new ChannelProgress(ChannelStages.Draft, 0, 0, 0));
-            var tempo = measured.Count > 0 ? TempoProfileMerger.Merge(measured, uri.AbsoluteUri, clock.GetUtcNow()) : null;
-            var facts = ChannelDraftBuilder.Facts(listing, frames);
+            var tempo = measured.Count > 0 ? merger.Merge(measured, uri.AbsoluteUri, clock.GetUtcNow()) : null;
+            var facts = drafts.Facts(listing, frames);
             string? photoFile = null;
             if (photo && Uri.TryCreate(listing.PhotoUrl, UriKind.Absolute, out var photoUri))
             {
@@ -174,8 +175,10 @@ public sealed class ChannelInspirer(IAppPaths paths, IChannelLister lister, IRef
     }
 
     /// <summary>A sample's measure progress as the look's progress (the sample's number with the measure's own share).</summary>
-    private sealed class SampleProgress(IProgress<ChannelProgress>? progress, int index, int count) : IProgress<ReferenceProgress>
+    private sealed class SampleProgress(IProgress<ChannelProgress>? progress, int index, int count) : IChannelSampleProgress
     {
+        public int Index => index;
+
         public void Report(ReferenceProgress value)
         {
             ArgumentNullException.ThrowIfNull(value);

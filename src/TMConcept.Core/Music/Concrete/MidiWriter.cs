@@ -8,7 +8,7 @@ namespace TMConcept.Core.Music;
 /// place, reverb and notes. Running status is not used; at one tick a note's end comes before the next note's start, so a repeated note is
 /// heard twice.
 /// </summary>
-public static class MidiWriter
+public sealed class MidiWriter : IMidiWriter
 {
     private const int MicrosecondsPerMinute = 60_000_000;
     private const int HeaderLength = 6;
@@ -32,7 +32,7 @@ public static class MidiWriter
     private const byte EndOfTrackMeta = 0x2F;
 
     /// <summary>The bytes of the MIDI file of <paramref name="score"/>.</summary>
-    public static byte[] Write(MusicScore score)
+    public byte[] Write(MusicScore score)
     {
         ArgumentNullException.ThrowIfNull(score);
         using var file = new MemoryStream();
@@ -51,7 +51,7 @@ public static class MidiWriter
     }
 
     /// <summary>A number as a MIDI variable-length quantity (seven bits a byte, the high bit set on every byte but the last).</summary>
-    public static byte[] VariableLength(int value)
+    public byte[] VariableLength(int value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
         var bytes = new Stack<byte>();
@@ -64,7 +64,7 @@ public static class MidiWriter
         return [.. bytes];
     }
 
-    private static byte[] Conductor(MusicScore score)
+    private byte[] Conductor(MusicScore score)
     {
         using var track = new MemoryStream();
         var tempo = MicrosecondsPerMinute / score.Bpm;
@@ -76,7 +76,7 @@ public static class MidiWriter
         return track.ToArray();
     }
 
-    private static byte[] Track(ScoreTrack track, int end)
+    private byte[] Track(ScoreTrack track, int end)
     {
         using var stream = new MemoryStream();
         var channel = (byte)track.Channel;
@@ -107,7 +107,7 @@ public static class MidiWriter
         return stream.ToArray();
     }
 
-    private static void Event(Stream stream, int delta, ReadOnlySpan<byte> data)
+    private void Event(Stream stream, int delta, ReadOnlySpan<byte> data)
     {
         stream.Write(VariableLength(delta));
         stream.Write(data);

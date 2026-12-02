@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Plans;
 
 /// <summary>A box of a diagram scene: its id (actions point at it), its short label and its centre as fractions of the frame.</summary>
-public sealed class PlanNode
+public sealed class PlanNode : IPlanNode
 {
     /// <summary>Id.</summary>
     public string Id { get; set; } = string.Empty;

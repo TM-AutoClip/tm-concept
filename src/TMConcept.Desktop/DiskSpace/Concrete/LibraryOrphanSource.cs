@@ -23,7 +23,8 @@ namespace TMConcept.Desktop.DiskSpace;
 /// there) is never listed, and nothing outside the library folder is. Nothing is listed while work runs (a video writes its version folder
 /// before its record exists).
 /// </summary>
-public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore videos, IProfileStore profiles, AppSession session, Localizer text)
+public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore videos, IProfileStore profiles, AppSession session, Localizer text,
+    IVersionFolders versionFolders)
     : IDiskItemSource
 {
     /// <summary>The key of the video folders' row.</summary>
@@ -74,7 +75,8 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
     /// The orphans of <paramref name="library"/>: video folders no one of <paramref name="videoFolders"/> (relative, as stored) points at,
     /// and image copies none of <paramref name="files"/> (relative, as stored) is.
     /// </summary>
-    public static (IReadOnlyList<string> Folders, IReadOnlyList<string> Files) Scan(string library, IEnumerable<string?> videoFolders, IEnumerable<string?> files)
+    public static (IReadOnlyList<string> Folders, IReadOnlyList<string> Files) Scan(string library, IEnumerable<string?> videoFolders, IEnumerable<string?> files,
+        IVersionFolders numbering)
     {
         ArgumentException.ThrowIfNullOrEmpty(library);
         ArgumentNullException.ThrowIfNull(videoFolders);
@@ -93,7 +95,7 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
         {
             try
             {
-                ScanProfile(profile, records, used, orphanFolders, orphanFiles);
+                ScanProfile(profile, records, used, orphanFolders, orphanFiles, numbering);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -104,7 +106,8 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
         return (orphanFolders, orphanFiles);
     }
 
-    private static void ScanProfile(string profile, HashSet<string> records, HashSet<string> used, List<string> orphanFolders, List<string> orphanFiles)
+    private static void ScanProfile(string profile, HashSet<string> records, HashSet<string> used, List<string> orphanFolders, List<string> orphanFiles,
+        IVersionFolders numbering)
     {
         foreach (var child in Directory.EnumerateDirectories(profile).Select(Full).Order(StringComparer.Ordinal))
         {
@@ -115,7 +118,7 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
                 continue;
             }
 
-            var versions = Directory.EnumerateDirectories(child).Select(Full).Where(d => VersionFolders.NumberOf(Path.GetFileName(d)) is not null).ToList();
+            var versions = Directory.EnumerateDirectories(child).Select(Full).Where(d => numbering.NumberOf(Path.GetFileName(d)) is not null).ToList();
             orphanFolders.AddRange(versions.Where(v => Unreferenced(v, records) && OnlyOwn(v)).Order(StringComparer.Ordinal));
         }
     }
@@ -126,7 +129,7 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
     {
         var records = await videos.AllAsync(cancellationToken).ConfigureAwait(false);
         var photos = (await profiles.ListAsync(cancellationToken).ConfigureAwait(false)).Select(p => p.ChannelPhoto);
-        return await Task.Run(() => Scan(paths.LibraryDirectory, records.Select(r => r.Folder), photos), cancellationToken)
+        return await Task.Run(() => Scan(paths.LibraryDirectory, records.Select(r => r.Folder), photos, versionFolders), cancellationToken)
             .ConfigureAwait(false);
     }
 

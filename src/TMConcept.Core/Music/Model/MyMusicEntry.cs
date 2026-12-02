@@ -5,7 +5,7 @@ namespace TMConcept.Core.Music;
 /// <c>&lt;data&gt;/my-music</c>) and where it came from — a file the user added, or a piece made on the "Müzik üret" page with its model,
 /// prompt, reference sound and cost.
 /// </summary>
-public sealed class MyMusicEntry
+public sealed class MyMusicEntry : IMyMusicEntry
 {
     /// <summary>The track as the music choice and the video use it.</summary>
     public MusicTrack Track { get; set; } = new();

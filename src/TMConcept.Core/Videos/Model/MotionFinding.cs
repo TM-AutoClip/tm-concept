@@ -6,7 +6,7 @@ namespace TMConcept.Core.Videos;
 /// One finding of the motion check (<see cref="MotionCheck"/>): its warning code (<see cref="VideoWarnings.Motion"/>) and where it is in the
 /// video (seconds; a moment has the same start and end).
 /// </summary>
-public sealed record MotionFinding(string Code, double From, double To)
+public sealed record MotionFinding(string Code, double From, double To) : IMotionFinding
 {
     /// <summary>For the log: the code and the time.</summary>
     public override string ToString() => From.Equals(To)

@@ -7,7 +7,7 @@ namespace TMConcept.Core.Videos;
 /// local pictures, why they ended, the recurring character and the final critic's scores. Kept in the version folder as
 /// <see cref="VideoFolders.Quality"/>/<see cref="VideoFolders.QualityReportFile"/> (no schema change); the Produced page shows it.
 /// </summary>
-public sealed class QualityReport
+public sealed class QualityReport : IQualityReport
 {
     /// <summary>The template's quality mode.</summary>
     public Styles.QualityMode Mode { get; set; }

@@ -13,4 +13,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Title">The piece's name in "Müziklerim" (empty = from the prompt).</param>
 /// <param name="Lyrics">The words to sing (28 Nov 2026, a model that sings them and "Instrumental" off); empty = none.</param>
 public sealed record MusicMakeRequest(Models.CatalogModel Model, string Prompt, int Seconds, bool Instrumental, string? ReferenceFile, string Title,
-    string Lyrics = "");
+    string Lyrics = "") : IMusicMakeRequest;

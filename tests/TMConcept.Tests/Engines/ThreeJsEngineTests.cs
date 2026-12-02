@@ -91,7 +91,7 @@ public sealed class ThreeJsEngineTests
         var kit = Engines(paths);
 
         kit.HyperFrames.GuideOf(local: false).ShouldBeEmpty();
-        VideoCodePrompt.System(kit.HyperFrames, subtitles: true).ShouldStartWith("You are a motion designer");
+        Styled.CodePrompt.System(kit.HyperFrames, subtitles: true, style: null, language: "en").ShouldStartWith("You are a motion designer");
         kit.HyperFrames.CodeMode(local: true).ShouldBe(EngineCodeMode.Free, "HyperFrames has no templates: every model writes free code");
 
         Install(kit.Package);
@@ -99,7 +99,7 @@ public sealed class ThreeJsEngineTests
         kit.Library.Ready.ShouldBeTrue();
         kit.HyperFrames.GuideOf(local: false).ShouldStartWith("THREE.JS GUIDE");
         kit.HyperFrames.GuideOf(local: false).ShouldContain("still register the GSAP timeline");
-        VideoCodePrompt.System(kit.HyperFrames, subtitles: true).ShouldStartWith("THREE.JS GUIDE");
+        Styled.CodePrompt.System(kit.HyperFrames, subtitles: true, style: null, language: "en").ShouldStartWith("THREE.JS GUIDE");
         kit.HyperFrames.GuideOf(local: true).ShouldBeEmpty("a model on this computer writes no free Three.js code (rule 6)");
         Styled.CodePrompt.System(kit.HyperFrames, true, null, "en", local: true).ShouldNotContain("THREE.", Case.Sensitive);
         var request = new EngineRenderRequest("p", "c", SampleRender.Input(), "o", 1);

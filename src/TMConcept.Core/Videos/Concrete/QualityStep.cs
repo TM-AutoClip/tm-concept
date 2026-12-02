@@ -22,7 +22,8 @@ namespace TMConcept.Core.Videos;
 /// made on this computer reviewed by a local model are made again in rounds (the TODO item of 16 Nov 2026). Nothing here ever stops a video: a
 /// review that cannot run is logged and skipped. The findings go into the version's report and the activity panel.
 /// </summary>
-public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IStyleResolver styles, IScenePlanUpdater plans, ILogger<QualityStep> logger)
+public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IStyleResolver styles, IScenePlanUpdater plans, IVideoWorkLayout layout,
+    IQualityLoop loop, ILogger<QualityStep> logger) : IQualityStep
 {
     /// <summary>
     /// Reviews the rendered video of <paramref name="job"/> (and repairs it in the careful mode). Returns the render to save: a repaired video
@@ -52,7 +53,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         var call = new QualityCall(model, steps, job.VideoId);
         var drawn = PlanDrawer.Draws(job.Engine.Dialect, style);
         var careful = QualityRules.Repairs(style);
-        var folder = Path.Combine(job.Work, "quality");
+        var folder = layout.Quality(job.Work);
         Directory.CreateDirectory(folder);
         string? lastSheet = null;
         IReadOnlyList<QualityFrame> lastFrames = [];
@@ -146,7 +147,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         }
 
         var repair = careful && drawn ? RepairAsync : (Func<IReadOnlyList<QualityFinding>, int, CancellationToken, Task<IReadOnlyList<int>>>?)null;
-        var (rounds, stop) = await QualityLoop.RunAsync(ReviewAsync, repair, cancellationToken).ConfigureAwait(false);
+        var (rounds, stop) = await loop.RunAsync(ReviewAsync, repair, cancellationToken).ConfigureAwait(false);
         report.Frames = rounds;
         report.FrameStop = stop;
         if (careful && !drawn && rounds.Any(r => r.Findings.Count > 0))
@@ -242,7 +243,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
             return scenes;
         }
 
-        var (rounds, stop) = await QualityLoop.RunAsync(ReviewAsync, RedrawAsync, cancellationToken).ConfigureAwait(false);
+        var (rounds, stop) = await loop.RunAsync(ReviewAsync, RedrawAsync, cancellationToken).ConfigureAwait(false);
         report.Pictures = rounds;
         report.PictureStop = stop;
 

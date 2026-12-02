@@ -5,4 +5,4 @@ namespace TMConcept.Core.Channels;
 /// description, the upload date (null when not listed), its picture size (0 when not listed) and whether it is live or still to come.
 /// </summary>
 public sealed record ChannelVideo(string Id, string Url, string Title, double? Seconds, string Description, DateOnly? Uploaded, int Width, int Height,
-    bool Live);
+    bool Live) : IChannelVideo;

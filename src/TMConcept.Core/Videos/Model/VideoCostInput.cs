@@ -13,4 +13,4 @@ namespace TMConcept.Core.Videos;
 /// text takes to say). <see cref="IVideoCostLine"/> reads it.
 /// </summary>
 public sealed record VideoCostInput(Concept Concept, Profile Profile, IVideoEngine? Engine, CatalogModel? Code, CatalogModel? Image, CatalogModel? Speech,
-    bool Subtitles, Styles.IVideoSettings? Style, IReadOnlyList<Scene> Scenes, IReadOnlyList<Scene> Spoken, RenderInput Input);
+    bool Subtitles, Styles.IVideoSettings? Style, IReadOnlyList<Scene> Scenes, IReadOnlyList<Scene> Spoken, RenderInput Input) : IVideoCostInput;

@@ -97,8 +97,11 @@ internal static class OptionalDependencyRule
 
     private static bool IsRecord(Type type) => type.GetMethod("<Clone>$", BindingFlags.Instance | BindingFlags.Public) is not null;
 
+    // Code layout 2: since every class carries an interface of ours (InterfaceBindingTests), a data class's read side (a contract of
+    // properties only, e.g. IMusicTrack of MusicTrack) no longer makes it a service; a contract with a method (behaviour) still does.
     private static bool CarriesOurContract(Type type) =>
-        type.GetInterfaces().Any(i => ProductionTypes.IsOurs(i.Assembly)) || Bases(type).Any(b => b.IsAbstract && ProductionTypes.IsOurs(b.Assembly));
+        type.GetInterfaces().Any(i => ProductionTypes.IsOurs(i.Assembly) && i.GetMethods().Any(m => !m.IsSpecialName))
+        || Bases(type).Any(b => b.IsAbstract && ProductionTypes.IsOurs(b.Assembly));
 
     // A stored row or settings object (only properties, no behaviour) is data, not a service: its public methods, inherited ones included
     // (not object's), are all property accessors.

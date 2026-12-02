@@ -6,7 +6,7 @@ namespace TMConcept.Core.Render;
 /// and hills when there is none) is drawn on a <see cref="Width"/> × <see cref="Height"/> buffer, coloured from <see cref="Ramps"/> with
 /// ordered dithering and blown up without smoothing; it changes <see cref="Steps"/> times a second.
 /// </summary>
-public sealed class RenderPixel
+public sealed class RenderPixel : IRenderPixel
 {
     /// <summary>The buffer's width in art pixels (480 across, 270 upright).</summary>
     public int Width { get; set; }

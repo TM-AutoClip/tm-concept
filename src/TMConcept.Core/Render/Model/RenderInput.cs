@@ -5,7 +5,7 @@ namespace TMConcept.Core.Render;
 /// <c>useScene().variables.get('input')</c>. The model writes the code once; the code reads text and timing from here (text is never
 /// embedded in the code). JSON is camelCase; the TypeScript type in the engine skeletons matches it field by field.
 /// </summary>
-public sealed class RenderInput
+public sealed class RenderInput : IRenderInput
 {
     /// <summary>Width in pixels.</summary>
     public int Width { get; set; }

@@ -35,7 +35,7 @@ namespace TMConcept.Core.Concepts;
 /// </list>
 /// The local duplicate check stays the hard guard against repeats; this only steers the model.
 /// </summary>
-public static class PromptMemoryBuilder
+public sealed class PromptMemoryBuilder : IPromptMemoryBuilder
 {
     /// <summary>
     /// Builds the memory of <paramref name="concepts"/> (any order; the content is needed only for the telling dislikes) and
@@ -43,7 +43,7 @@ public static class PromptMemoryBuilder
     /// theme. <paramref name="history"/>: the concepts sorted by <see cref="ITopicHistorySource"/> (the one place that decides which topic
     /// is done; nothing is sorted here).
     /// </summary>
-    public static PromptMemory Build(IReadOnlyList<Concept> concepts, IReadOnlyList<string> wishes, string contentLanguage, TopicHistory history,
+    public PromptMemory Build(IReadOnlyList<Concept> concepts, IReadOnlyList<string> wishes, string contentLanguage, TopicHistory history,
         string? channelContent = null, IReadOnlyList<VideoRating>? ratings = null)
     {
         ArgumentNullException.ThrowIfNull(concepts);
@@ -95,7 +95,7 @@ public static class PromptMemoryBuilder
     }
 
     /// <summary>The covered block of <paramref name="newestFirst"/>: newest titles, then the condensed older ones, cut to the cap.</summary>
-    private static string Covered(List<Concept> newestFirst, OutputLanguage language, string? channelContent)
+    private string Covered(List<Concept> newestFirst, OutputLanguage language, string? channelContent)
     {
         var newest = newestFirst.Take(PromptMemoryLimits.CoveredNewest)
             .Select(c => PromptText.Line(c.Title, ConceptLimits.TitleMax)).ToList();
@@ -155,7 +155,7 @@ public static class PromptMemoryBuilder
     /// <see cref="PromptMemoryLimits.ThemeShareMax"/> percent of the titles names no theme: on a single-subject channel it would take in
     /// nearly every title and tell the model nothing.
     /// </summary>
-    public static List<string> Condense(IReadOnlyList<string> olderNewestFirst, OutputLanguage language, string? channelContent = null,
+    public List<string> Condense(IReadOnlyList<string> olderNewestFirst, OutputLanguage language, string? channelContent = null,
         int maxLines = PromptMemoryLimits.CoveredThemeLines)
     {
         ArgumentNullException.ThrowIfNull(olderNewestFirst);

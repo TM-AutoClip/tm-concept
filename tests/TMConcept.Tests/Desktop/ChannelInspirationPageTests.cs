@@ -182,7 +182,7 @@ public sealed class ChannelInspirationPageTests
 
     private static ChannelInspirationViewModel Model(DesktopHarness h, FakeInspirer inspirer, FakeWriter writer, IActivityLog activity, ResolvedModel? ai) =>
         new(new ChannelInspirationServices(inspirer, writer, h.Get<IChannelTemplateCreator>(), () => Task.FromResult(true), _ => Task.FromResult(ai), activity,
-            TimeProvider.System, h.Get<TMConcept.Core.Frames.IFrameShapeCatalog>()), h.Get<Localizer>(), NullLogger<ChannelInspirationViewModel>.Instance);
+            TimeProvider.System, h.Get<TMConcept.Core.Frames.IFrameShapeCatalog>(), h.Get<TMConcept.Core.Channels.IChannelSamplePicker>()), h.Get<Localizer>(), NullLogger<ChannelInspirationViewModel>.Instance);
 
     private sealed class FakeInspirer : IChannelInspirer
     {

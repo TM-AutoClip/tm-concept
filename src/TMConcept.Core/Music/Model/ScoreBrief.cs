@@ -5,4 +5,4 @@ namespace TMConcept.Core.Music;
 /// <param name="Seconds">The length asked for.</param>
 /// <param name="Bpm">The tempo (null = the mood's or the prompt's tempo word).</param>
 /// <param name="Seed">The seed: the same brief with the same seed gives the same piece.</param>
-public sealed record ScoreBrief(string Prompt, int Seconds, int? Bpm, int Seed);
+public sealed record ScoreBrief(string Prompt, int Seconds, int? Bpm, int Seed) : IScoreBrief;

@@ -5,7 +5,7 @@ namespace TMConcept.Core.Concepts;
 /// concept prompt ("apply from the start"), so the same fix is not asked for again and again (the developer, 10 Nov 2026). Deleted with the
 /// profile; a backup holds them with the concepts.
 /// </summary>
-public sealed class ConceptWish
+public sealed class ConceptWish : IConceptWish
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

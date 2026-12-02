@@ -11,4 +11,14 @@ public interface IVideoRater
     /// Returns the vote it has afterwards (null = none).
     /// </summary>
     Task<VideoVote?> RateAsync(VideoRecord video, VideoVote vote, CancellationToken cancellationToken);
+
+    /// <summary>The rating of <paramref name="video"/> among <paramref name="all"/> (same profile): by its concept, else by its folder.</summary>
+    VideoRating? Find(IEnumerable<VideoRating> all, VideoRecord video);
+
+    /// <summary>
+    /// The folder every version of a video shares: <paramref name="folder"/> (relative to the library) without its version folder
+    /// ("Byzantium/Greek fire/v2" → "Byzantium/Greek fire"), with "/" separators (code layout 2: an instance member, the version folder
+    /// names come from <see cref="IVersionFolders"/>).
+    /// </summary>
+    string GroupOf(string? folder);
 }

@@ -9,9 +9,10 @@ namespace TMConcept.Core.Videos;
 /// <summary>
 /// The notes on a made video (F16, 0.1.49): a moment of the video belongs to the scene playing then (the version's own timing, its
 /// <c>source/input.json</c>), and the notes of a version are a JSON file in its folder (<see cref="VideoFolders.NotesFile"/>; readable,
-/// indented; the database is not changed).
+/// indented; the database is not changed). Code layout 2: a service from DI (it reads and writes files), was the static <c>TimeNotes</c>;
+/// same files, same results.
 /// </summary>
-public static class TimeNotes
+public sealed class TimeNotesStore(ILogger<TimeNotesStore> logger) : ITimeNotesStore
 {
     private static readonly CoreJsonContext Indented = new(new JsonSerializerOptions
     {
@@ -24,7 +25,7 @@ public static class TimeNotes
     /// The scene of <paramref name="input"/> playing at <paramref name="atMs"/> (1-based): the last scene that starts at or before it; before the
     /// first scene the first, past the end the last. 0 when the input has no scene.
     /// </summary>
-    public static int SceneAt(RenderInput input, long atMs)
+    public int SceneAt(RenderInput input, long atMs)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.Scenes.Count == 0)
@@ -46,7 +47,7 @@ public static class TimeNotes
     }
 
     /// <summary>The notes grouped by scene, in scene order, each scene's notes in time order (the "Fix" request).</summary>
-    public static IReadOnlyList<SceneNote> ByScene(IEnumerable<TimeNote> notes)
+    public IReadOnlyList<SceneNote> ByScene(IEnumerable<TimeNote> notes)
     {
         ArgumentNullException.ThrowIfNull(notes);
         return notes.Where(n => n.Scene > 0 && n.Text.Trim().Length > 0).GroupBy(n => n.Scene).OrderBy(g => g.Key)
@@ -54,7 +55,7 @@ public static class TimeNotes
     }
 
     /// <summary>Writes the notes of a version (an empty list removes the file).</summary>
-    public static async Task WriteAsync(string versionFolder, IReadOnlyList<TimeNote> notes, CancellationToken cancellationToken)
+    public async Task WriteAsync(string versionFolder, IReadOnlyList<TimeNote> notes, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
         ArgumentNullException.ThrowIfNull(notes);
@@ -70,10 +71,9 @@ public static class TimeNotes
     }
 
     /// <summary>The notes of a version; empty when it has none or the file cannot be read.</summary>
-    public static async Task<IReadOnlyList<TimeNote>> ReadAsync(string versionFolder, ILogger logger, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TimeNote>> ReadAsync(string versionFolder, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(versionFolder);
-        ArgumentNullException.ThrowIfNull(logger);
         var file = Path.Combine(versionFolder, VideoFolders.NotesFile);
         if (!File.Exists(file))
         {

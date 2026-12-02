@@ -15,4 +15,4 @@ namespace TMConcept.Core.Music;
 /// <param name="LocalModel">The local music model's key ("provider/id").</param>
 /// <param name="OnlineModel">The online music model's key.</param>
 public sealed record MusicFormValues(string File, string Attribution, bool Instrumental, double LevelDb, double DuckDb, double FadeOutSeconds,
-    MusicTrack? LibraryTrack, MusicTrack? MyTrack, string LocalModel, string OnlineModel);
+    MusicTrack? LibraryTrack, MusicTrack? MyTrack, string LocalModel, string OnlineModel) : IMusicFormValues;

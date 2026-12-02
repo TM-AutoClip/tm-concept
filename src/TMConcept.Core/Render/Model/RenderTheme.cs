@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Render;
 
 /// <summary>Colors of the video (#rrggbb).</summary>
-public sealed class RenderTheme
+public sealed class RenderTheme : IRenderTheme
 {
     /// <summary>Background.</summary>
     public string Background { get; set; } = "#0B1633";

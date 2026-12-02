@@ -46,7 +46,7 @@ public sealed class ModelRetryTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<TopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None);
+        var result = await h.Get<ITopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None);
 
         result.Topics.Select(t => t.Text).ShouldBe(["Greek fire", "The Nika riots"]);
         fake.Requests.Count.ShouldBe(3);
@@ -64,7 +64,7 @@ public sealed class ModelRetryTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var error = await Should.ThrowAsync<ProviderException>(() => h.Get<TopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None));
+        var error = await Should.ThrowAsync<ProviderException>(() => h.Get<ITopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None));
 
         error.Code.ShouldBe("parse");
         fake.Requests.Count.ShouldBe(3);
@@ -79,7 +79,7 @@ public sealed class ModelRetryTests
         var fake = new FakeChat().Answer(_ => Answer("{\"topics\": [\"Greek fire\"]}")).Answer(_ => Answer("{\"topics\": [\"Iconoclasm\"]}"));
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
-        var suggester = h.Get<TopicSuggester>();
+        var suggester = h.Get<ITopicSuggester>();
 
         await suggester.SuggestAsync(profile, model, string.Empty, 10, "en", null, None);
         fake.Requests[0].MaxOutputTokens.ShouldBe(TopicSuggester.OutputMax, "16 000 by default");
@@ -104,7 +104,7 @@ public sealed class ModelRetryTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h, "claude-sonnet-5-5");
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 3), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 3), model), null, null, None);
 
         result.Accepted.Count.ShouldBe(3);
         result.ErrorCode.ShouldBeEmpty();
@@ -122,7 +122,7 @@ public sealed class ModelRetryTests
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "The story.", Language = "en" };
         await h.Get<IConceptStore>().AddAsync([concept], None);
 
-        var result = await h.Get<ConceptEditor>().EditAsync(profile, concept, "shorter", model, null, None);
+        var result = await h.Get<IConceptEditor>().EditAsync(profile, concept, "shorter", model, null, None);
 
         result.Concept.ShouldBeNull();
         result.ErrorCode.ShouldBe("parse");

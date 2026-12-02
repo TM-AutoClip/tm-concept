@@ -5,7 +5,7 @@ namespace TMConcept.Core.Concepts;
 /// need no knowledge of the subject (tone, audience, structure). Period, region or field are not asked: the model takes them from the
 /// channel concept and the extra request.
 /// </summary>
-public sealed class FocusCatalogFile
+public sealed class FocusCatalogFile : IFocusCatalogFile
 {
     /// <summary>The drop-downs.</summary>
     public List<FocusDimension> Dimensions { get; set; } = [];

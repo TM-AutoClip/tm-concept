@@ -27,7 +27,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// are made ready like any process (keys, licenses, the install window); the choices are saved for the profile. While a version is made,
 /// its steps show with their time and cost (<see cref="Progress"/>, the same list as a video in the queue).
 /// </summary>
-public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, VideoRemaker remaker, SpeechService speech, StepModelResolver resolver,
+public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, IVideoRemaker remaker, SpeechService speech, StepModelResolver resolver,
     IVideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
     IActivityLog activity, Localizer text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
     Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger) : ObservableObject

@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Styles;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TMConcept.Core.Styles;
 /// Its own type, so Settings names the limit only for this case and not for any other <see cref="InvalidOperationException"/> (a locked
 /// database, an upgrade or restore in progress).
 /// </summary>
-public sealed class VideoStyleLimitException : InvalidOperationException
+public sealed class VideoStyleLimitException : InvalidOperationException, IAppError
 {
     /// <summary>Creates.</summary>
     public VideoStyleLimitException()

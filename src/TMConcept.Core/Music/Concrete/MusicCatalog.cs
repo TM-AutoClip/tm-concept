@@ -9,15 +9,21 @@ namespace TMConcept.Core.Music;
 /// Kevin MacLeod's Incompetech tracks (CC BY 4.0): title, page, file address, licence, attribution, the app's mood and style tags, tempo,
 /// length, size and the SHA-256 of the public file. The files are not in the app: they are downloaded as one component after the user agreed.
 /// </summary>
-public static partial class MusicCatalog
+public sealed partial class MusicCatalog : IMusicCatalog
 {
-    private static readonly Lazy<MusicCatalogFile> Embedded = new(Load);
+    private readonly Lazy<MusicCatalogFile> _embedded;
+
+    /// <summary>Reads the embedded catalog once, when it is first asked for.</summary>
+    public MusicCatalog()
+    {
+        _embedded = new(Load);
+    }
 
     /// <summary>The embedded catalog.</summary>
-    public static MusicCatalogFile Shipped => Embedded.Value;
+    public MusicCatalogFile Shipped => _embedded.Value;
 
     /// <summary>Reads a catalog; <see cref="InvalidDataException"/> when it cannot be read or its format is not this app's.</summary>
-    public static MusicCatalogFile Parse(string json)
+    public MusicCatalogFile Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
         MusicCatalogFile? file;
@@ -43,7 +49,7 @@ public static partial class MusicCatalog
     /// <see cref="MusicLibraryRules.Host"/> or not HTTPS, a SHA-256 that is not 64 hex digits, a file name that is not a plain name, another
     /// licence than CC BY 4.0, no attribution, a tag outside <see cref="MusicTags"/>.
     /// </summary>
-    public static IReadOnlyList<string> Problems(MusicCatalogFile file)
+    public IReadOnlyList<string> Problems(MusicCatalogFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
         var problems = new List<string>();
@@ -94,7 +100,7 @@ public static partial class MusicCatalog
         return problems;
     }
 
-    private static MusicCatalogFile Load()
+    private MusicCatalogFile Load()
     {
         using var stream = typeof(MusicCatalog).Assembly.GetManifestResourceStream(MusicLibraryRules.CatalogResource)
             ?? throw new InvalidOperationException("The music catalog is not in the app.");

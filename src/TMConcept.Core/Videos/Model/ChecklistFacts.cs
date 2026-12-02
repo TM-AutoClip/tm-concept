@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Videos;
 
 /// <summary>What the video page knows before production (F16, 0.1.49), read off the window's thread; <see cref="ProductionChecklist"/> decides from it.</summary>
-public sealed class ChecklistFacts
+public sealed class ChecklistFacts : IChecklistFacts
 {
     /// <summary>A template is chosen.</summary>
     public bool Template { get; init; }

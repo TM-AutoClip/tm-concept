@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Concepts;
 using TMConcept.Core.Profiles;
@@ -11,6 +12,9 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed class RatingPromptTests
 {
+    // Code layout 2: the group and find rules are members of the rater (the version folder names come from IVersionFolders); no store is read here.
+    private static readonly VideoRater Rater = new(null!, null!, TimeProvider.System, new VersionFolders(), NullLogger<VideoRater>.Instance);
+
     private static readonly DateTimeOffset At = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
 
     private static Profile Profile(string language) => new()
@@ -94,11 +98,11 @@ public sealed class RatingPromptTests
         var byConcept = Rated("A", VideoVote.Like, 1, concept);
         var byFolder = new VideoRating { Title = "B", VideoGroup = "Channel/Greek fire", Vote = VideoVote.Dislike };
 
-        VideoRater.GroupOf("Channel/Greek fire/v2").ShouldBe("Channel/Greek fire");
-        VideoRater.GroupOf(Path.Combine("Channel", "Greek fire", "v1")).ShouldBe("Channel/Greek fire");
-        VideoRater.GroupOf("Channel/Greek fire").ShouldBe("Channel/Greek fire", "a folder that is no version folder is its own");
-        VideoRater.Find([byConcept, byFolder], new VideoRecord { ConceptId = concept, Folder = "Channel/Other/v3" }).ShouldBe(byConcept);
-        VideoRater.Find([byConcept, byFolder], new VideoRecord { Folder = "Channel/Greek fire/v3" }).ShouldBe(byFolder, "the concept was deleted");
-        VideoRater.Find([byConcept, byFolder], new VideoRecord { Folder = "Channel/Basil/v1" }).ShouldBeNull();
+        Rater.GroupOf("Channel/Greek fire/v2").ShouldBe("Channel/Greek fire");
+        Rater.GroupOf(Path.Combine("Channel", "Greek fire", "v1")).ShouldBe("Channel/Greek fire");
+        Rater.GroupOf("Channel/Greek fire").ShouldBe("Channel/Greek fire", "a folder that is no version folder is its own");
+        Rater.Find([byConcept, byFolder], new VideoRecord { ConceptId = concept, Folder = "Channel/Other/v3" }).ShouldBe(byConcept);
+        Rater.Find([byConcept, byFolder], new VideoRecord { Folder = "Channel/Greek fire/v3" }).ShouldBe(byFolder, "the concept was deleted");
+        Rater.Find([byConcept, byFolder], new VideoRecord { Folder = "Channel/Basil/v1" }).ShouldBeNull();
     }
 }

@@ -10,4 +10,4 @@ namespace TMConcept.Core.Videos;
 /// changes (null = the pictures are kept).
 /// </summary>
 public sealed record FixJob(VersionSource Source, Profile Profile, IReadOnlyList<SceneNote> Notes, ResolvedModel CodeModel, SpeechSetup? Voice,
-    ResolvedModel? ImageModel);
+    ResolvedModel? ImageModel) : IFixJob;

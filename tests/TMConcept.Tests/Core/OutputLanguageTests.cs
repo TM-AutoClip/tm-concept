@@ -129,6 +129,6 @@ public sealed class OutputLanguageTests
     {
         var input = RenderInputBuilder.Build("Der Fall", ContentLanguages.German, [new RenderSceneSource("Karte", "Text", string.Empty, 2000)], 1080, 1920, 30);
 
-        VideoCodePrompt.User(input).ShouldContain("Video language: German (de). Any word you write into the code yourself is in German.");
+        Styled.CodePrompt.User(input).ShouldContain("Video language: German (de). Any word you write into the code yourself is in German.");
     }
 }

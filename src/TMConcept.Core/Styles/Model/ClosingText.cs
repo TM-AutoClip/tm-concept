@@ -5,4 +5,4 @@ namespace TMConcept.Core.Styles;
 /// <param name="Label">End card button text ("Abone ol").</param>
 /// <param name="Voice">The sentence is spoken.</param>
 /// <param name="Screen">The end card is shown.</param>
-public sealed record ClosingText(string Sentence, string Label, bool Voice, bool Screen);
+public sealed record ClosingText(string Sentence, string Label, bool Voice, bool Screen) : IClosingText;

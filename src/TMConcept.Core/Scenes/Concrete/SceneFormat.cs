@@ -210,7 +210,7 @@ public sealed partial class SceneFormat(Lengths.IVideoLengthCatalog lengths) : I
     private static partial Regex Spaces();
 
     /// <summary>A scene while the lines are read.</summary>
-    private sealed class Draft(string visual)
+    private sealed class Draft(string visual) : ISceneDraft
     {
         public string Visual { get; } = visual;
 

@@ -332,7 +332,7 @@ public sealed class ConceptPageTests
         TopicsCanceledException? canceled = null;
         try
         {
-            await h.Get<TopicSuggester>().SuggestAsync(profile, model, string.Empty, TopicLimits.CountDefault, "en", null, CancellationToken.None);
+            await h.Get<ITopicSuggester>().SuggestAsync(profile, model, string.Empty, TopicLimits.CountDefault, "en", null, CancellationToken.None);
         }
         catch (TopicsCanceledException ex)
         {
@@ -846,7 +846,7 @@ public sealed class ConceptPageTests
         // A concept was made from "The fall of Trebizond" and became a video: its topic never comes again (the model renamed the concept,
         // the topic it was written for is what counts) and it leaves the recently shown list.
         var trebizond = (await suggestions.ListAsync(profile.Id, 100, CancellationToken.None)).Single(s => s.Text == "The fall of Trebizond");
-        await h.Get<TopicSuggester>().MarkPickedAsync([trebizond.Id], CancellationToken.None);
+        await h.Get<ITopicSuggester>().MarkPickedAsync([trebizond.Id], CancellationToken.None);
         var made = Of("Trebizond: the last Byzantine city", "The fall of Trebizond");
         await store.AddAsync([made], CancellationToken.None);
         await store.SetStatusAsync([made.Id], ConceptStatus.Produced, CancellationToken.None);
@@ -1223,7 +1223,7 @@ public sealed class ConceptPageTests
         var page = await PageAsync(h);
         page.Ideas.Count = 20;
         var model = h.Get<TMConcept.Core.Models.IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!;
-        var size = await h.Get<ConceptGenerator>().BatchSizeAsync(profile, model, string.Empty, CancellationToken.None);
+        var size = await h.Get<IConceptGenerator>().BatchSizeAsync(profile, model, string.Empty, CancellationToken.None);
         size.ShouldBeLessThan(20, "20 long Turkish scripts at the automatic (high) effort do not fit 64 000 tokens");
         var batches = ConceptGenerator.Batches(20, size).ToList();
         foreach (var batch in batches)
@@ -1245,7 +1245,7 @@ public sealed class ConceptPageTests
     {
         using var h = new DesktopHarness();
         var profile = await PrepareAsync(h);
-        var generator = h.Get<ConceptGenerator>();
+        var generator = h.Get<IConceptGenerator>();
         var model = h.Get<TMConcept.Core.Models.IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!;
         static IdeaBrief Of(int count) => new(string.Empty, count);
 
@@ -1658,7 +1658,7 @@ public sealed class ConceptPageTests
         var profile = await PrepareAsync(h);
         await h.Get<IConceptStore>().AddAsync(FakeChat.Distinct(30).Select(t => new Concept { ProfileId = profile.Id, Title = t, Summary = "s", Language = "en" }).ToList(),
             CancellationToken.None);
-        var generator = h.Get<ConceptGenerator>();
+        var generator = h.Get<IConceptGenerator>();
         var catalog = h.Get<TMConcept.Core.Models.IModelCatalog>();
         var online = catalog.Find("openai", "text-embedding-3-small")!;
         var local = catalog.Find(TMConcept.Core.Models.ModelProviders.Local, "paraphrase-multilingual-minilm")!;

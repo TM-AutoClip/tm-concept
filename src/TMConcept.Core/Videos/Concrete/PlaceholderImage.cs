@@ -7,12 +7,12 @@ namespace TMConcept.Core.Videos;
 /// The stand-in picture of a scene in the plan preview (F10, 0.1.49): a grey PNG of the scene image's size with a lighter frame, written by the
 /// app itself (no image model, nothing paid). The real image replaces it under the same name once the plan is approved.
 /// </summary>
-public static class PlaceholderImage
+public sealed class PlaceholderImage : IPlaceholderImage
 {
     private static readonly uint[] CrcTable = BuildTable();
 
     /// <summary>Writes a <paramref name="width"/> × <paramref name="height"/> placeholder to <paramref name="file"/>.</summary>
-    public static async Task WriteAsync(string file, int width, int height, CancellationToken cancellationToken)
+    public async Task WriteAsync(string file, int width, int height, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(file);
         var bytes = Png(Math.Max(1, width), Math.Max(1, height));
@@ -21,7 +21,7 @@ public static class PlaceholderImage
     }
 
     /// <summary>The PNG bytes (8-bit grey; every row filtered with "none").</summary>
-    public static byte[] Png(int width, int height)
+    public byte[] Png(int width, int height)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);

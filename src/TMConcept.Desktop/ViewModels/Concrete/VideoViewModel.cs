@@ -56,7 +56,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly IMusicFileCheck _musicFiles;
     private readonly IQueueStore _queue;
     private readonly IProfileStore _profiles;
-    private readonly VideoPipeline _pipeline;
+    private readonly IVideoPipeline _pipeline;
     private readonly IReadOnlyList<IVideoEngine> _engines;
     private readonly StepModelResolver _resolver;
     private readonly Core.Media.IMediaTools _media;
@@ -90,7 +90,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private volatile bool _settingsStale;
 
     /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
-    public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, VideoPipeline pipeline,
+    public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, IVideoPipeline pipeline,
         IEnumerable<IVideoEngine> engines, StepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
         ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player, IConceptBoard board,
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
@@ -1121,9 +1121,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     {
         try
         {
-            var folder = Core.Paths.LibraryPaths.Resolve(_paths.LibraryDirectory, record.Folder);
-            var text = await Task.Run(async () => AssetLedger.AttributionText(await AssetLedger.ReadAsync(folder, _logger, CancellationToken.None).ConfigureAwait(false)))
-                .ConfigureAwait(true);
+            var text = await _files.AttributionAsync(record).ConfigureAwait(true);
             Attribution = text;
             if (text.Length > 0)
             {

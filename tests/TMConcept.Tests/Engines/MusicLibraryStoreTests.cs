@@ -28,7 +28,7 @@ public sealed class MusicLibraryStoreTests : IDisposable
 
     private MusicLibraryStore Store(FakeDownloader downloader) =>
         new(_paths, downloader, new TMConcept.Desktop.DiskSpace.PermanentDiscard(_paths, new TMConcept.Desktop.DiskSpace.UnknownFileHolders(), NullLogger<TMConcept.Desktop.DiskSpace.PermanentDiscard>.Instance),
-            NullLogger<MusicLibraryStore>.Instance);
+            new MusicCatalog(), NullLogger<MusicLibraryStore>.Instance);
 
     [Fact]
     public void TheLibraryIsNotThereUntilTheUserAgreedToItsDownload()
@@ -133,7 +133,7 @@ public sealed class MusicLibraryStoreTests : IDisposable
         chosen.Moods.ShouldContain("mysterious");
         settled.Entry.License.ShouldBe("CC BY 4.0");
         settled.Entry.Attribution.ShouldContain(chosen.Title);
-        AssetLedger.NeedsAttribution(settled.Entry).ShouldBeTrue();
+        new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(settled.Entry).ShouldBeTrue();
         File.Exists(settled.File).ShouldBeTrue();
         settled.Placement.ShouldNotBeNull().BedFile.ShouldBeNull("the fake ffmpeg read nothing: the track plays as it is");
     }
@@ -182,7 +182,8 @@ public sealed class MusicLibraryStoreTests : IDisposable
     {
         var models = new NoMusicModels();
         return new(store, audio ?? new SilentAudio(), NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
-            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos);
+            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos,
+            new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
     }
 
     /// <summary>Writes a file of the pinned size (no network).</summary>

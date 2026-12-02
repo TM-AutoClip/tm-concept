@@ -6,13 +6,13 @@ namespace TMConcept.Core.Channels;
 /// is measured anyway), never a live or upcoming one, never one shorter than <see cref="ChannelLimits.SampleMinSeconds"/>; videos whose length
 /// is not listed come last, in the channel's order. Each address once. Pure.
 /// </summary>
-public static class ChannelSamplePicker
+public sealed class ChannelSamplePicker : IChannelSamplePicker
 {
     /// <summary>The asked number kept within the limits.</summary>
-    public static int Clamp(int count) => Math.Clamp(count, ChannelLimits.SamplesMin, ChannelLimits.SamplesMax);
+    public int Clamp(int count) => Math.Clamp(count, ChannelLimits.SamplesMin, ChannelLimits.SamplesMax);
 
     /// <summary>The samples of <paramref name="videos"/> (the channel's order: newest first).</summary>
-    public static IReadOnlyList<ChannelVideo> Pick(IReadOnlyList<ChannelVideo> videos, int count)
+    public IReadOnlyList<ChannelVideo> Pick(IReadOnlyList<ChannelVideo> videos, int count)
     {
         ArgumentNullException.ThrowIfNull(videos);
         var usable = videos.Select((v, i) => (Video: v, Order: i))

@@ -83,9 +83,9 @@ public sealed class DeletionTests
         var kept = await ConceptAsync(h, profile, "Walls", ConceptStatus.Produced);
         var gone = await VideoAsync(h, profile, "Byzantium/greek-fire/v1", trashed.Id);
         var stays = await VideoAsync(h, profile, "Byzantium/walls/v1", kept.Id);
-        var images = VideoPipeline.SceneImageFolder(h.Paths.WorkDirectory, trashed.Id);
+        var images = h.Get<IVideoWorkLayout>().SceneImageFolder(trashed.Id);
         Put(images, "1.png", 30);
-        var keptImages = VideoPipeline.SceneImageFolder(h.Paths.WorkDirectory, kept.Id);
+        var keptImages = h.Get<IVideoWorkLayout>().SceneImageFolder(kept.Id);
         Put(keptImages, "1.png", 30);
         var deletion = h.Get<ConceptDeletion>();
 
@@ -116,7 +116,7 @@ public sealed class DeletionTests
         var concept = await ConceptAsync(h, mine, "Greek fire", ConceptStatus.Produced);
         var video = await VideoAsync(h, mine, "History/greek-fire/v1", concept.Id);
         var theirs = await VideoAsync(h, other, "History/walls/v1");
-        var images = VideoPipeline.SceneImageFolder(h.Paths.WorkDirectory, concept.Id);
+        var images = h.Get<IVideoWorkLayout>().SceneImageFolder(concept.Id);
         Put(images, "1.png", 30);
         var documents = h.Get<DocumentLibrary>();
         var source = Path.Combine(h.Paths.DataDirectory, "walls.txt");
@@ -184,7 +184,7 @@ public sealed class DeletionTests
             Put(Path.Combine(p, "channel"), new string('a', 32) + "-0123456789.png", 5);
             Put(Path.Combine(p, "channel"), new string('b', 32) + "-0123456789.png", 5);
 
-            var (folders, files) = LibraryOrphanSource.Scan(library, ["History/fire/v2"], ["History/channel/" + new string('b', 32) + "-0123456789.png", null]);
+            var (folders, files) = LibraryOrphanSource.Scan(library, ["History/fire/v2"], ["History/channel/" + new string('b', 32) + "-0123456789.png", null], new VersionFolders());
 
             folders.ShouldBe([Path.Combine(p, "fire", "v1")]);
             files.ShouldBe([Path.Combine(p, "channel", new string('a', 32) + "-0123456789.png"), Path.Combine(p, "images", "0123456789-dome.png")],
@@ -231,8 +231,8 @@ public sealed class DeletionTests
         using var h = await HarnessAsync();
         var profile = await ProfileAsync(h, "Byzantium");
         var concept = await ConceptAsync(h, profile, "Walls", ConceptStatus.Approved);
-        Put(VideoPipeline.SceneImageFolder(h.Paths.WorkDirectory, concept.Id), "1.png", 30);
-        var gone = VideoPipeline.SceneImageFolder(h.Paths.WorkDirectory, Guid.NewGuid());
+        Put(h.Get<IVideoWorkLayout>().SceneImageFolder(concept.Id), "1.png", 30);
+        var gone = h.Get<IVideoWorkLayout>().SceneImageFolder(Guid.NewGuid());
         Put(gone, "1.png", 40);
 
         var report = await h.Get<IDiskCleaner>().ReportAsync(None);
@@ -287,13 +287,13 @@ public sealed class DeletionTests
         Put(voices, "reference-2.wav", 5);
         Put(Path.Combine(h.Paths.WorkDirectory, "listen"), "sample.wav", 5);
 
-        h.Get<VideoPipeline>().CleanOld();
+        h.Get<IVideoPipeline>().CleanOld();
 
         Directory.GetFiles(cache).Select(Path.GetFileName).ShouldBe(["recent.wav"]);
         Directory.GetFiles(voices).Select(Path.GetFileName).ShouldBe(["reference-2.wav"], "one a request may be using right now stays");
         File.Exists(Path.Combine(h.Paths.WorkDirectory, "listen", "sample.wav")).ShouldBeTrue("the queue end never takes what a page may be playing");
 
-        h.Get<VideoPipeline>().CleanWork();
+        h.Get<IVideoPipeline>().CleanWork();
         Directory.Exists(Path.Combine(h.Paths.WorkDirectory, "listen")).ShouldBeFalse("at start nothing plays");
     }
 

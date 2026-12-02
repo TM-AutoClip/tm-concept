@@ -25,7 +25,8 @@ namespace TMConcept.Core.Videos;
 /// <see cref="MusicSource"/>, nothing here branches on the source); the piece is made by the <see cref="IMusicProducer"/> the music page uses too.
 /// </summary>
 public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
-    IMusicProducer producer, IMusicFileCopier copier, ITempoCatalog tempos)
+    IMusicProducer producer, IMusicFileCopier copier, ITempoCatalog tempos, IAssetLedger ledger, IMusicMatcher matcher)
+    : IVideoMusicStep
 {
     /// <summary>The laid-out track's name in the work folder's music folder.</summary>
     public const string BedName = "bed.flac";
@@ -52,7 +53,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
 
         if ((keptVersion is null ? null : VideoAssembler.KeptMusic(keptVersion)) is { } kept)
         {
-            var keptEntry = (await AssetLedger.ReadAsync(keptVersion!, logger, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
+            var keptEntry = (await ledger.ReadAsync(keptVersion!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
             return await copier.CopyAsync(kept, keptEntry ?? MusicAssetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
         }
 
@@ -185,7 +186,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     }
 
     /// <summary>The spending of generated music as the video's <see cref="Pipeline.PipelineSteps.Music"/> cost line (0.1.46).</summary>
-    public static Action<decimal, bool> Spender(VideoStepProgress steps, Guid videoId)
+    public static Action<decimal, bool> Spender(IVideoStepProgress steps, Guid videoId)
     {
         ArgumentNullException.ThrowIfNull(steps);
         return (usd, exact) => steps.Spend(new VideoCost { VideoId = videoId, Step = Pipeline.PipelineSteps.Music, Usd = usd, Exact = exact });
@@ -195,7 +196,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
     private async Task<PreparedMusic> ChooseAsync(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo, string work, CancellationToken cancellationToken)
     {
         var installed = library.Tracks.Where(t => library.FileOf(t) is not null).ToList();
-        if (MusicMatcher.Choose(installed, hints, tempo) is not { } choice)
+        if (matcher.Choose(installed, hints, tempo) is not { } choice)
         {
             logger.LogError(Activity.LogEvents.OnScreen, "The music library is not installed; the video is stopped");
             throw new VideoException("The music library is not installed.") { Code = "music" };

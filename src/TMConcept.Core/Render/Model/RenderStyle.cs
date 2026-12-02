@@ -5,7 +5,7 @@ namespace TMConcept.Core.Render;
 /// template; absent for videos made before templates). Names are lower-case words so the prompt and the helpers can use them as they are.
 /// The app draws the progress bar, the subtitles and the closing card itself (at the mux): the code never draws them.
 /// </summary>
-public sealed class RenderStyle
+public sealed class RenderStyle : IRenderStyle
 {
     /// <summary>The colours (only these may be used).</summary>
     public RenderColors Colors { get; set; } = new();

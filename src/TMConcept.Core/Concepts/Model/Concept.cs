@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Concepts;
 
 /// <summary>A video concept: title, two-sentence summary and the voice-over script with <c>[on screen: …]</c> scene lines.</summary>
-public sealed class Concept
+public sealed class Concept : IConcept
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

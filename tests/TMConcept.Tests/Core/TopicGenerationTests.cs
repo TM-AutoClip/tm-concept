@@ -53,7 +53,7 @@ public sealed class TopicGenerationTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(Topics(45)), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(Topics(45)), model), null, null, None);
 
         result.Run.Requested.ShouldBe(45, "the count is the number of topics");
         result.Run.ExtraPrompt.ShouldBeEmpty();
@@ -73,7 +73,7 @@ public sealed class TopicGenerationTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief("  a calm tone ", 3), model), null, null, None);
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new IdeaBrief("  a calm tone ", 3), model), null, null, None);
 
         result.Run.Requested.ShouldBe(3);
         result.Run.ExtraPrompt.ShouldBe("a calm tone");
@@ -105,7 +105,7 @@ public sealed class TopicGenerationTests
         var (profile, model) = await PrepareAsync(h);
         var batches = new List<ConceptBatch>();
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(Topics(45)), model),
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(Topics(45)), model),
             new ForwardProgress<ConceptBatch>(batches.Add), null, None);
 
         result.ErrorCode.ShouldBe("truncated");
@@ -125,7 +125,7 @@ public sealed class TopicGenerationTests
         var (profile, model) = await PrepareAsync(h);
         var batches = new List<ConceptBatch>();
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(Topics(45)), model),
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(Topics(45)), model),
             new ForwardProgress<ConceptBatch>(batches.Add), null, None);
 
         result.ErrorCode.ShouldBe("http");
@@ -146,7 +146,7 @@ public sealed class TopicGenerationTests
     {
         using var h = new DesktopHarness();
         var (profile, model) = await PrepareAsync(h);
-        var generator = h.Get<ConceptGenerator>();
+        var generator = h.Get<IConceptGenerator>();
 
         var idea = await generator.EstimateAsync(profile, new IdeaBrief(string.Empty, 45), string.Empty, model.Model, string.Empty, None);
         var topics = await generator.EstimateAsync(profile, new TopicBrief(Topics(45)), string.Empty, model.Model, string.Empty, None);
@@ -176,7 +176,7 @@ public sealed class TopicGenerationTests
         await store.SetStatusAsync([made.Id], ConceptStatus.Produced, None);
         var batches = new List<ConceptBatch>();
 
-        var result = await h.Get<ConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(["Greek fire", "Basil II"], 2), model),
+        var result = await h.Get<IConceptGenerator>().GenerateAsync(new ConceptRequest(profile, new TopicBrief(["Greek fire", "Basil II"], 2), model),
             new ForwardProgress<ConceptBatch>(batches.Add), null, None);
 
         var user = fake.Requests.Single().User;
@@ -205,7 +205,7 @@ public sealed class TopicGenerationTests
             .Answer(_ => new ChatResponse("{\"konseptler\":[" + Item(titles[1], "poem") + "]}", new ChatUsage(1000, 0, 0, 2000), null, "end_turn", "r"));
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (profile, model) = await PrepareAsync(h);
-        var generator = h.Get<ConceptGenerator>();
+        var generator = h.Get<IConceptGenerator>();
 
         var chosen = await generator.GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1) { ConceptType = "list" }, model), null, null, None);
         var free = await generator.GenerateAsync(new ConceptRequest(profile, new IdeaBrief(string.Empty, 1), model), null, null, None);

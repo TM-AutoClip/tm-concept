@@ -96,12 +96,20 @@ internal static class Styled
     /// <summary>The one provider every prompt asks (0.1.72).</summary>
     public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths, Frames);
 
+    /// <summary>The parts of the plan prompt's user text, as the app registers them (code layout 2).</summary>
+    public static IReadOnlyList<TMConcept.Core.Plans.IPlanUserSection> PlanUserSections { get; } =
+    [
+        new TMConcept.Core.Plans.PlanUserVideoSection(), new TMConcept.Core.Plans.PlanUserPartSection(), new TMConcept.Core.Plans.PlanUserLookSection(),
+        new TMConcept.Core.Plans.PlanUserReferenceSection(References), new TMConcept.Core.Plans.PlanUserPitfallsSection(),
+        new TMConcept.Core.Plans.PlanUserScenesSection(), new TMConcept.Core.Plans.PlanUserEndSection(),
+    ];
+
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
         [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
             new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection(),
             new TMConcept.Core.Plans.PlanKindSection(), new TMConcept.Core.Plans.PlanLengthSection()],
-        Tempos, Motions, References, Looks, Frames, Guidance, Lengths);
+        Tempos, Motions, References, Looks, Frames, Guidance, Lengths, PlanUserSections);
 
     /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
@@ -138,8 +146,26 @@ internal static class Styled
     /// <summary>The template block of the code prompt.</summary>
     public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions, Looks);
 
+    /// <summary>The parts of the code model's system text, as the app registers them.</summary>
+    public static IReadOnlyList<IVideoCodePromptSection> CodeSections { get; } =
+    [
+        new CodeGuideSection(), new CodeRoleSection(), new CodeContractSection(), new CodeLookSection(), new CodeDesignSection(), new CodeCaptionSection(),
+        new CodeTransitionSection(), new CodeSafetySection(), new CodeSvgSection(), new CodeTemplateSection(), new CodeAnswerSection(),
+        new CodeChecklistSection(),
+    ];
+
+    /// <summary>The parts of the code model's user text, as the app registers them.</summary>
+    public static IReadOnlyList<IVideoCodeUserSection> CodeUserSections { get; } =
+    [
+        new CodeUserVideoSection(), new CodeUserFrameSection(), new CodeUserLanguageSection(), new CodeUserLookSection(), new CodeUserScenesSection(),
+        new CodeUserEndSection(),
+    ];
+
     /// <summary>The code model's system text.</summary>
-    public static IVideoCodePrompt CodePrompt { get; } = new VideoCodePrompt(StylePrompt, Frames);
+    public static IVideoCodePrompt CodePrompt { get; } = new VideoCodePrompt(StylePrompt, Frames, CodeSections, CodeUserSections);
+
+    /// <summary>The repair requests of the code call.</summary>
+    public static IVideoCodeRepair CodeRepair { get; } = new VideoCodeRepair();
 
     /// <summary>What a made video was made with, read as the app reads it (<see cref="IVideoSettingsProvider.ForVersion"/>).</summary>
     public static VideoOptions OptionsOf(VideoRecord record) =>

@@ -13,7 +13,7 @@ namespace TMConcept.Core.Styles;
 /// fonts it copies, colour tokens, the style check), not only asked for in the prompt. Enums are stored as numbers; the palette and font are
 /// ids so a removed one falls back to the default (<see cref="IStyleResolver"/>).
 /// </summary>
-public sealed class VideoStyle
+public sealed class VideoStyle : IVideoStyle
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

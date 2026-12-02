@@ -4,7 +4,7 @@ namespace TMConcept.Core.Videos;
 /// F11 (0.1.50): the template's quality mode reviews the rendered video (Careful: repairs it in rounds; <see cref="QualityStep"/>); Fast and a
 /// video without a reviewer do nothing. The rendered video's warnings are gathered here, the review's too when it ran.
 /// </summary>
-public sealed class QualityVideoStep(QualityStep quality) : IVideoStep
+public sealed class QualityVideoStep(IQualityStep quality) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 700;

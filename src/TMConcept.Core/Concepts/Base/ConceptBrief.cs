@@ -6,7 +6,7 @@ namespace TMConcept.Core.Concepts;
 /// <see cref="IdeaBrief"/> is a free idea with a count (never any topics). 0.1.12 had one request with a count, an extra request and a topic
 /// list together: the extra request leaked into topic runs and the count was ignored once topics were there.
 /// </summary>
-public abstract record ConceptBrief
+public abstract record ConceptBrief : IConceptBrief
 {
     /// <summary>How many concepts the run writes (always within <see cref="ConceptLimits.CountMin"/>–<see cref="ConceptLimits.CountMax"/>).</summary>
     public abstract int Count { get; }

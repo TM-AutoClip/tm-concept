@@ -35,7 +35,7 @@ public sealed class RatingStorageTests
         var video = new VideoRecord { ProfileId = profile.Id, ConceptId = concept.Id, Title = "Greek fire", Folder = "Channel/Greek fire/v1", FileName = "video.mp4" };
         await new VideoStore(h.Database).AddAsync(video, [], None);
         var ratings = new VideoRatingStore(h.Database);
-        var rater = new VideoRater(ratings, concepts, TimeProvider.System, NullLogger<VideoRater>.Instance);
+        var rater = new VideoRater(ratings, concepts, TimeProvider.System, new VersionFolders(), NullLogger<VideoRater>.Instance);
 
         (await rater.RateAsync(video, VideoVote.Dislike, None)).ShouldBe(VideoVote.Dislike);
         (await rater.RateAsync(video, VideoVote.Like, None)).ShouldBe(VideoVote.Like, "the other button changes the vote");
@@ -170,7 +170,7 @@ public sealed class RatingStorageTests
             "release 3: an old picked suggestion no concept carries as its topic stays blocked while an old made concept (no topic stored) may be it");
         (await new VideoRatingStore(h.Database).ListAsync(profile.Id, None)).ShouldBeEmpty("nothing is rated by the upgrade");
 
-        var rater = new VideoRater(new VideoRatingStore(h.Database), new ConceptStore(h.Database), TimeProvider.System, NullLogger<VideoRater>.Instance);
+        var rater = new VideoRater(new VideoRatingStore(h.Database), new ConceptStore(h.Database), TimeProvider.System, new VersionFolders(), NullLogger<VideoRater>.Instance);
         (await rater.RateAsync(video, VideoVote.Like, None)).ShouldBe(VideoVote.Like);
         (await new VideoRatingStore(h.Database).ListAsync(profile.Id, None)).ShouldHaveSingleItem().ConceptId.ShouldBe(concept.Id);
     }

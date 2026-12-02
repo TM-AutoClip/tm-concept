@@ -91,7 +91,7 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
                 catch (ProviderException ex) when (ex.ChargedUsage is { } charged)
                 {
                     Charge(run, model.Model, charged, null);
-                    if (ex.Code is not ("truncated" or "incomplete") || ex.PartialText.Length == 0)
+                    if (!ex.IsTruncated || ex.PartialText.Length == 0)
                     {
                         throw;
                     }

@@ -84,7 +84,7 @@ public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator
                 usage = response.Usage;
                 reported = response.ReportedCostUsd;
             }
-            catch (ProviderException ex) when (ex.Code is "truncated" or "incomplete" && ex.ChargedUsage is { } charged && Content(ex.PartialText).Length > 0)
+            catch (ProviderException ex) when (ex.IsTruncated && ex.ChargedUsage is { } charged && Content(ex.PartialText).Length > 0)
             {
                 // Cut off after the content was written: it was paid for, so it is kept.
                 logger.LogWarning("The channel content answer was cut off ({Code}); the content written before the cut is kept", ex.Code);

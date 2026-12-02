@@ -5,7 +5,7 @@ namespace TMConcept.Core.Scenes;
 /// placeholder: spoken, shown as subtitles, counted). <see cref="Script"/> is the same narration with its narration placeholders (pauses,
 /// speed) where they stand, for the voice; <see cref="Transition"/> is how the scene begins (<see cref="SceneTransitions"/>).
 /// </summary>
-public sealed record Scene(int Number, string Visual, string Narration)
+public sealed record Scene(int Number, string Visual, string Narration) : IScene
 {
     private readonly string? _script;
 

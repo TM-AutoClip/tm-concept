@@ -5,7 +5,7 @@ namespace TMConcept.Core.Music;
 /// the user picked from an Openverse search (S6). The licence and the attribution come from the source; the tags are the library's own words
 /// (<see cref="MusicTags"/>) and are empty for an Openverse track. Stored in a template's JSON when the user picked it.
 /// </summary>
-public sealed class MusicTrack
+public sealed class MusicTrack : IMusicTrack
 {
     /// <summary>Its id: <c>incompetech:&lt;name&gt;</c> or <c>openverse:&lt;id&gt;</c>.</summary>
     public string Id { get; set; } = string.Empty;

@@ -94,7 +94,7 @@ public sealed class EngineCodeCheckTests
     [Fact]
     public void RepairPromptNamesTheWholeSvgNamespace()
     {
-        var text = VideoCodePrompt.Repair("x", "line 1: address");
+        var text = Styled.CodeRepair.Request("x", "line 1: address");
         text.ShouldContain("createElementNS(\"" + EngineCodeCheck.SvgNamespace + "\"");
         text.ShouldContain("DOMParser");
         text.ShouldContain("comments included");
@@ -125,7 +125,7 @@ public sealed class EngineCodeCheckTests
         var findings = EngineCodeCheck.Check(Styled.HyperFrames, "(function(){const t={};document.body.innerHTML=\"<b>x</b>\";})();");
         findings.ShouldContain(f => f.Contains("HTML injection", StringComparison.Ordinal));
         findings.ShouldContain(f => f.StartsWith("Required structure missing", StringComparison.Ordinal));
-        var repair = VideoCodePrompt.Repair(engine, "x", findings);
+        var repair = Styled.CodeRepair.Request(engine, "x", findings);
         repair.ShouldContain("Fix: create every element with document.createElement and set its text with element.textContent");
         repair.ShouldContain("Fix: write exactly that structure into the file");
         repair.ShouldContain(engine.SampleCode.Trim());
@@ -169,7 +169,7 @@ public sealed class EngineCodeCheckTests
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         var engine = new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures);
 
-        var text = VideoCodePrompt.System(engine, subtitles: true);
+        var text = Styled.CodePrompt.System(engine, subtitles: true, style: null, language: "en");
 
         text.ShouldContain("the image is the main visual");
         text.ShouldContain("at most about 10 simple elements per scene");

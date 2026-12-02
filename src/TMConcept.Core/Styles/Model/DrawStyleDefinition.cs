@@ -12,7 +12,7 @@ namespace TMConcept.Core.Styles;
 /// <see cref="Finish"/>, the finishing layer the app's drawer lays over it. The prompts are English (models write code best in English).
 /// </summary>
 public sealed record DrawStyleDefinition(DrawStyle Style, string Key, string ImagePrompt, string Drawing, string Craft, StyleTexture Texture,
-    string PaletteId, bool PrefersImages = false, string Transition = "")
+    string PaletteId, bool PrefersImages = false, string Transition = "") : IDrawStyleDefinition
 {
     /// <summary>
     /// The look's known mistakes (F12, 0.1.43; two to four short English sentences, empty for <see cref="DrawStyle.Auto"/>): the scene plan

@@ -8,7 +8,7 @@ namespace TMConcept.Core.Concepts;
 /// missing siblings of a half-done topic.
 /// </summary>
 public sealed record ConceptBatch(int Index, int Batches, IReadOnlyList<Concept> Accepted, int RejectedDuplicates, decimal CostUsd,
-    IReadOnlyList<string>? TopicsMade = null)
+    IReadOnlyList<string>? TopicsMade = null) : IConceptBatch
 {
     /// <summary>The topics of the batch that got a concept.</summary>
     public IReadOnlyList<string> TopicsMade { get; init; } = TopicsMade ?? [];

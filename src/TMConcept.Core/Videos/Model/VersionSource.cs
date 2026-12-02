@@ -8,4 +8,4 @@ namespace TMConcept.Core.Videos;
 /// (scene texts, timing, images) and the narration text of each scene to start an edit from (with its markers when the version was made
 /// with an edited text, otherwise the spoken text).
 /// </summary>
-public sealed record VersionSource(VideoRecord Record, string Folder, IVideoEngine Engine, string Code, RenderInput Input, IReadOnlyList<string> Texts);
+public sealed record VersionSource(VideoRecord Record, string Folder, IVideoEngine Engine, string Code, RenderInput Input, IReadOnlyList<string> Texts) : IVersionSource;

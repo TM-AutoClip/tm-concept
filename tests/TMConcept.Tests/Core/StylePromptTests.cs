@@ -64,7 +64,7 @@ public sealed class StylePromptTests
 
         var old = Styled.CodePrompt.System(engine, subtitles: true, null, ContentLanguages.English);
 
-        old.ShouldBe(VideoCodePrompt.System(engine, subtitles: true));
+        old.ShouldBe(Styled.CodePrompt.System(engine, subtitles: true, style: null, language: "de"), "without a template the language changes nothing");
         old.ShouldNotContain("Template (");
         old.ShouldContain("one accent colour (theme.accent)");
     }

@@ -9,7 +9,7 @@ namespace TMConcept.Core.Music;
 /// <param name="shape">The mood.</param>
 /// <param name="bars">How many bars.</param>
 /// <param name="velocity">The mood's velocity.</param>
-public sealed class ScorePlan(IReadOnlyList<int> scale, int key, ScoreMoodShape shape, int bars, int velocity)
+public sealed class ScorePlan(IReadOnlyList<int> scale, int key, ScoreMoodShape shape, int bars, int velocity) : IScorePlan
 {
     /// <summary>The scale.</summary>
     public IReadOnlyList<int> Scale => scale;

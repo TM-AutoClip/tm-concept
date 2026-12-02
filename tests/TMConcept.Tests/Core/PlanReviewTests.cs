@@ -110,7 +110,7 @@ public sealed class PlanReviewTests
     [Fact]
     public void APlaceholderIsAGreyPngOfTheImagesSize()
     {
-        var png = PlaceholderImage.Png(64, 36);
+        var png = new PlaceholderImage().Png(64, 36);
         png[..8].ShouldBe(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
         System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)).ShouldBe(64);
         System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)).ShouldBe(36);
@@ -152,14 +152,14 @@ public sealed class PlanReviewTests
     {
         var input = Input();
         var second = (long)(input.Scenes[1].StartSeconds * 1000);
-        TimeNotes.SceneAt(input, 0).ShouldBe(1);
-        TimeNotes.SceneAt(input, second - 1).ShouldBe(1);
-        TimeNotes.SceneAt(input, second).ShouldBe(2);
-        TimeNotes.SceneAt(input, 999_999).ShouldBe(2, "past the end: the last scene");
-        TimeNotes.SceneAt(input, -5).ShouldBe(1);
-        TimeNotes.SceneAt(new RenderInput(), 10).ShouldBe(0);
+        new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).SceneAt(input, 0).ShouldBe(1);
+        new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).SceneAt(input, second - 1).ShouldBe(1);
+        new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).SceneAt(input, second).ShouldBe(2);
+        new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).SceneAt(input, 999_999).ShouldBe(2, "past the end: the last scene");
+        new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).SceneAt(input, -5).ShouldBe(1);
+        new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).SceneAt(new RenderInput(), 10).ShouldBe(0);
 
-        var notes = TimeNotes.ByScene([
+        var notes = new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).ByScene([
             new TimeNote { AtMs = 9000, Scene = 2, Text = "later" }, new TimeNote { AtMs = 5000, Scene = 2, Text = "first" },
             new TimeNote { AtMs = 100, Scene = 1, Text = "slower" }, new TimeNote { AtMs = 200, Scene = 1, Text = "  " }]);
         notes.ShouldBe([new SceneNote(1, "slower"), new SceneNote(2, "first / later")]);
@@ -171,12 +171,12 @@ public sealed class PlanReviewTests
         var folder = TestFolders.New("tmc-notes-");
         Directory.CreateDirectory(folder);
         var notes = new[] { new TimeNote { AtMs = 4200, Scene = 2, Text = "Şehir daha büyük" }, new TimeNote { AtMs = 100, Scene = 1, Text = "a" } };
-        await TimeNotes.WriteAsync(folder, notes, CancellationToken.None);
+        await new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).WriteAsync(folder, notes, CancellationToken.None);
         File.ReadAllText(Path.Combine(folder, VideoFolders.NotesFile)).ShouldContain("Şehir daha büyük");
-        (await TimeNotes.ReadAsync(folder, NullLogger.Instance, CancellationToken.None)).Select(n => n.AtMs).ShouldBe([100L, 4200L]);
-        await TimeNotes.WriteAsync(folder, [], CancellationToken.None);
+        (await new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).ReadAsync(folder, CancellationToken.None)).Select(n => n.AtMs).ShouldBe([100L, 4200L]);
+        await new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).WriteAsync(folder, [], CancellationToken.None);
         File.Exists(Path.Combine(folder, VideoFolders.NotesFile)).ShouldBeFalse();
-        (await TimeNotes.ReadAsync(folder, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty();
+        (await new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).ReadAsync(folder, CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]

@@ -4,7 +4,7 @@ namespace TMConcept.Core.Music;
 /// The music a scene asks for (0.1.45, C4): written by the scene plan call next to the scene's plan (no call is added) and read by
 /// <see cref="MusicMatcher"/> for a template whose library music is chosen by the concept. Every field may be empty.
 /// </summary>
-public sealed class MusicHint
+public sealed class MusicHint : IMusicHint
 {
     /// <summary>The scene's mood (<see cref="MusicTags.Moods"/>).</summary>
     public string Mood { get; set; } = string.Empty;

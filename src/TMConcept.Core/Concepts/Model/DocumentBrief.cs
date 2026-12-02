@@ -10,7 +10,7 @@ namespace TMConcept.Core.Concepts;
 /// documents and its search words (<see cref="Topic"/>), so it is searched where it was found. <see cref="Phase"/>: where the passages of a
 /// run without a subject start in each document (0–1; the page picks another one at every press, so a second press reads other parts).
 /// </summary>
-public sealed record DocumentBrief : ConceptBrief
+public sealed record DocumentBrief : ConceptBrief, IDocumentBrief
 {
     private readonly IReadOnlyList<DocumentTopic>? _topics;
 

@@ -20,17 +20,17 @@ namespace TMConcept.Core.Plans;
 /// note costs nothing).
 /// </summary>
 public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs, IPlanPrompt prompt, IPlanReader reader,
-    Scenes.ITransitionCatalog transitions, IJsonAnswerRetry retry, ILogger<ScenePlanner> logger)
+    Scenes.ITransitionCatalog transitions, IJsonAnswerRetry retry, ILogger<ScenePlanner> logger) : IScenePlanner
 {
     /// <summary>Plans every scene of <paramref name="request"/>'s input (sets <see cref="Render.RenderScene.Plan"/>); returns the scenes without a plan of their own.</summary>
-    public async Task<int> PlanAsync(PlanRequest request, VideoStepProgress steps, CancellationToken cancellationToken) =>
+    public async Task<int> PlanAsync(PlanRequest request, IVideoStepProgress steps, CancellationToken cancellationToken) =>
         (await DraftAsync(request, steps, cancellationToken).ConfigureAwait(false)).Missing;
 
     /// <summary>
     /// The same as <see cref="PlanAsync"/>, with the answer the plan was read from (F10, 0.1.49: a previewed plan is planned again from it and
     /// the user's notes, <see cref="PlanRequest.Notes"/>).
     /// </summary>
-    public async Task<(int Missing, string Answer)> DraftAsync(PlanRequest request, VideoStepProgress steps, CancellationToken cancellationToken)
+    public async Task<(int Missing, string Answer)> DraftAsync(PlanRequest request, IVideoStepProgress steps, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(steps);
@@ -186,7 +186,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             Spend(call.Steps, request.VideoId, PipelineSteps.ScenePlanCost, model, answer.Usage, answer.ReportedCostUsd);
             return answer.Text;
         }
-        catch (Providers.ProviderException ex) when (ex.Code is "truncated" or "incomplete")
+        catch (Providers.ProviderException ex) when (ex.IsTruncated)
         {
             logger.LogWarning("The scene plan answer was cut off ({Code}); its complete scenes are used", ex.Code);
             if (ex.ChargedUsage is { } charged)
@@ -207,7 +207,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
     /// F10 (0.1.49): the image points of a plan made before its images (a previewed plan; <see cref="Render.RenderScene.Plan"/> is set), placed
     /// now that the images are there; nothing without an image points model. The plan's timing is not changed (the points are places, not times).
     /// </summary>
-    public Task PlaceAsync(PlanRequest request, VideoStepProgress steps, CancellationToken cancellationToken)
+    public Task PlaceAsync(PlanRequest request, IVideoStepProgress steps, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(steps);
@@ -217,7 +217,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
     }
 
     /// <summary>Places the image scenes' points where the image points model sees them (one call per picture; a failure keeps the guesses).</summary>
-    private async Task PointsAsync(PlanRequest request, ResolvedModel model, IReadOnlyList<RenderPlan?> plans, VideoStepProgress steps,
+    private async Task PointsAsync(PlanRequest request, ResolvedModel model, IReadOnlyList<RenderPlan?> plans, IVideoStepProgress steps,
         CancellationToken cancellationToken)
     {
         var chat = chats.Create(model.Model, model.Key.Secret);
@@ -259,6 +259,6 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         logger.LogInformation("Image points: {Placed} placed by {Provider}/{Model}", placed, model.Model.Provider, model.Model.Id);
     }
 
-    private void Spend(VideoStepProgress steps, Guid id, string step, ResolvedModel model, ChatUsage usage, decimal? reported) =>
+    private void Spend(IVideoStepProgress steps, Guid id, string step, ResolvedModel model, ChatUsage usage, decimal? reported) =>
         steps.Spend(new VideoCost { VideoId = id, Step = step, Usd = costs.Exact(model.Model, usage, reported), Exact = true });
 }

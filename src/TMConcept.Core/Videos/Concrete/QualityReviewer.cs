@@ -126,7 +126,7 @@ public sealed class QualityReviewer(IChatClientFactory chats, ICostCalculator co
             Spend(call, step, costs.Exact(model.Model, answer.Usage, answer.ReportedCostUsd));
             return answer.Text;
         }
-        catch (Providers.ProviderException ex) when (ex.Code is "truncated" or "incomplete")
+        catch (Providers.ProviderException ex) when (ex.IsTruncated)
         {
             logger.LogWarning("A quality answer was cut off ({Code}); what came is read", ex.Code);
             if (ex.ChargedUsage is { } charged)

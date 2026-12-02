@@ -25,7 +25,7 @@ public sealed class WorkCleanTests
         File.WriteAllText(Path.Combine(rejected, "silent.mp4"), "x");
         File.WriteAllText(Path.Combine(images, "1.png"), "x");
 
-        h.Get<VideoPipeline>().CleanWork();
+        h.Get<IVideoPipeline>().CleanWork();
 
         Directory.Exists(orphan).ShouldBeFalse();
         Directory.EnumerateFileSystemEntries(rejected).Select(Path.GetFileName).ShouldBe(["rejected-1.txt"]);
@@ -50,7 +50,7 @@ public sealed class WorkCleanTests
         File.WriteAllText(Path.Combine(picked, "track.mp3"), "x");
         File.WriteAllText(Path.Combine(picked, "other.mp3" + TMConcept.Core.Music.OpenverseRules.PartExtension), "x");
 
-        h.Get<VideoPipeline>().CleanWork();
+        h.Get<IVideoPipeline>().CleanWork();
 
         variables["TEMP"].ShouldBe(temp.Folder);
         variables["TMP"].ShouldBe(temp.Folder);

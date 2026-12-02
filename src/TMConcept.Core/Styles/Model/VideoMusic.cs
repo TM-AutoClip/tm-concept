@@ -5,7 +5,7 @@ namespace TMConcept.Core.Styles;
 /// are the defaults of <see cref="MusicMixDefaults"/>; <see cref="VideoStyleRules.MusicMix"/> keeps them inside the editor's bounds when a
 /// video reads them.
 /// </summary>
-public sealed class VideoMusic
+public sealed class VideoMusic : IVideoMusic
 {
     /// <summary>Where the music comes from.</summary>
     public MusicSource Source { get; set; } = MusicSource.Off;

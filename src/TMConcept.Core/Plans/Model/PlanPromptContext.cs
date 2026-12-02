@@ -12,7 +12,7 @@ namespace TMConcept.Core.Plans;
 /// that does not know it says so (null).
 /// </summary>
 public sealed record PlanPromptContext(Styles.IMotionProfile Motion, Speech.ITempoProfile Tempo, IReadOnlyList<string> StyleFamilies, Lengths.IVideoLength? Length,
-    bool Music = false, Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "", double Seconds = 0)
+    bool Music = false, Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "", double Seconds = 0) : IPlanPromptContext
 {
     /// <summary>The lowest y of a box or text point with subtitles on (the frame's, else <see cref="PlanLimits.SubtitleTop"/>).</summary>
     public double TextBottom => Frame?.TextBottom ?? PlanLimits.SubtitleTop;

@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Videos;
 
 /// <summary>One line of a video's cost breakdown (concept, code, images, speech).</summary>
-public sealed class VideoCost
+public sealed class VideoCost : IVideoCost
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

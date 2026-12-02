@@ -185,16 +185,9 @@ public static class DesktopServices
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.ActionPointsRule>();
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.TempoTargetRule>();
         services.AddSingleton<Core.Plans.IPlanReader, Core.Plans.PlanReader>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanBasicsSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanFrameSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanLengthSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanKindSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMotionSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanPaceSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanMusicSection>();
-        services.AddSingleton<Core.Plans.IPlanPromptSection, Core.Plans.PlanFormatSection>();
+        new VideoPathModule().Register(services); // code layout 2: the video path's parts and services
         services.AddSingleton<Core.Plans.IPlanPrompt, Core.Plans.PlanPrompt>();
-        services.AddSingleton<Core.Plans.ScenePlanner>();
+        services.AddSingleton<Core.Plans.IScenePlanner, Core.Plans.ScenePlanner>();
 
         // 0.1.45 (C4, F7, F8, S6): the ready music library (a component, downloaded after a confirmation), the music analysis with the app's
         // ffmpeg and the Openverse audio search (no key; only when the user searches).
@@ -255,14 +248,14 @@ public static class DesktopServices
         services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OwnFileMusicSource>();
         services.AddSingleton<Core.Music.IMusicSourceCatalog, Core.Music.MusicSourceCatalog>();
         services.AddSingleton<Core.Music.IMusicMaker, Core.Music.MusicMaker>();
-        services.AddSingleton<Core.Videos.VideoMusicStep>();
+        services.AddSingleton<Core.Videos.IVideoMusicStep, Core.Videos.VideoMusicStep>();
         // 0.1.48 (F5, S3): the subtitles' word times heard by whisper.cpp (program and model are components, installed only after a yes);
         // without them the subtitles keep their estimated times.
         services.AddSingleton(s => new Engines.Recognition.RecognizerModelStore(s.GetRequiredService<Core.Paths.IAppPaths>(),
             s.GetRequiredService<Engines.Tools.ResumingDownloader>(), s.GetRequiredService<ILogger<Engines.Recognition.RecognizerModelStore>>()));
         services.AddSingleton<Core.Components.IComponentSource, Engines.Recognition.RecognizerComponentSource>();
         services.AddSingleton<Core.Subtitles.IWordRecognizer, Engines.Recognition.WhisperCppRecognizer>();
-        services.AddSingleton<Core.Videos.SubtitleTimingStep>();
+        services.AddSingleton<Core.Videos.ISubtitleTimingStep, Core.Videos.SubtitleTimingStep>();
         // 0.1.52 (S1): the template's reference video — yt-dlp (a component installed only after a yes), ffmpeg's frames and sound, numbers only.
         services.AddSingleton<Core.Components.IComponentSource, Engines.References.YtDlpComponentSource>();
         services.AddSingleton<Core.References.IReferenceDownloader, Engines.References.YtDlpDownloader>();
@@ -287,10 +280,10 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.IVideoCodePrompt, Core.Videos.VideoCodePrompt>();
         services.AddSingleton<Core.Styles.IVideoStyleCheck, Core.Styles.VideoStyleCheck>();
         services.AddSingleton<Core.Styles.IStyleOverlay, Core.Styles.StyleOverlay>();
-        services.AddSingleton<Core.Videos.VideoAssembler>();
+        services.AddSingleton<Core.Videos.IVideoAssembler, Core.Videos.VideoAssembler>();
         services.AddSingleton<Core.Videos.IQualityReviewer, Core.Videos.QualityReviewer>();
-        services.AddSingleton<Core.Videos.QualityStep>();
-        services.AddSingleton<Core.Videos.VideoPipeline>();
+        services.AddSingleton<Core.Videos.IQualityStep, Core.Videos.QualityStep>();
+        services.AddSingleton<Core.Videos.IVideoPipeline, Core.Videos.VideoPipeline>();
 
         // The first make's steps in the order of the work (S5 of the code layout report, B19): a new step is a new registration here.
         services.AddSingleton<Core.Videos.ISceneImageMaker, Core.Videos.SceneImageMaker>();
@@ -307,10 +300,10 @@ public static class DesktopServices
         services.AddSingleton<Core.Deletion.ConceptDeletion>();
         services.AddSingleton<Core.Deletion.ProfileDeletion>();
         services.AddSingleton<Core.Videos.IVideoQueueRunner, Core.Videos.VideoQueueRunner>();
-        services.AddSingleton<Core.Videos.SceneNarrator>();
-        services.AddSingleton<Core.Videos.VideoRemaker>();
+        services.AddSingleton<Core.Videos.ISceneNarrator, Core.Videos.SceneNarrator>();
+        services.AddSingleton<Core.Videos.IVideoRemaker, Core.Videos.VideoRemaker>();
         services.AddSingleton<Core.Videos.IScenePlanUpdater, Core.Videos.ScenePlanUpdater>();
-        services.AddSingleton<Core.Videos.SceneFixer>();
+        services.AddSingleton<Core.Videos.ISceneFixer, Core.Videos.SceneFixer>();
         services.AddSingleton<Core.Videos.IVideoCodeCost, Core.Videos.VideoCodeCost>();
         services.AddSingleton<Core.Videos.IPlanPartsCost, Core.Videos.PlanPartsCost>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.CodeCallCostLine>();
@@ -566,10 +559,10 @@ public static class DesktopServices
     {
         services.AddSingleton<AppSession>();
         services.AddSingleton<ConceptEvents>();
-        services.AddSingleton<Core.Concepts.ConceptGenerator>();
+        services.AddSingleton<Core.Concepts.IConceptGenerator, Core.Concepts.ConceptGenerator>();
         services.AddSingleton<Core.Concepts.IFocusSource, Core.Concepts.EmbeddedFocusSource>();
-        services.AddSingleton<Core.Concepts.TopicSuggester>();
-        services.AddSingleton<Core.Concepts.ConceptEditor>();
+        services.AddSingleton<Core.Concepts.ITopicSuggester, Core.Concepts.TopicSuggester>();
+        services.AddSingleton<Core.Concepts.IConceptEditor, Core.Concepts.ConceptEditor>();
         services.AddSingleton<ShellLauncher>();
         services.AddSingleton<IShellLauncher>(s => s.GetRequiredService<ShellLauncher>());
         services.AddSingleton<WindowHost>();
@@ -740,7 +733,7 @@ public static class DesktopServices
         services.AddTransient(s => new ChannelInspirationServices(s.GetRequiredService<Core.Channels.IChannelInspirer>(),
             s.GetRequiredService<Core.Channels.IChannelStyleWriter>(), s.GetRequiredService<Core.Channels.IChannelTemplateCreator>(),
             () => EnsureChannelToolsAsync(s), token => ChannelModelAsync(s, token), s.GetRequiredService<IActivityLog>(), s.GetRequiredService<TimeProvider>(),
-            s.GetRequiredService<Core.Frames.IFrameShapeCatalog>()));
+            s.GetRequiredService<Core.Frames.IFrameShapeCatalog>(), s.GetRequiredService<Core.Channels.IChannelSamplePicker>()));
         services.AddTransient<ChannelInspirationViewModel>();
         services.AddSingleton<Func<ChannelInspirationViewModel>>(s => () => s.GetRequiredService<ChannelInspirationViewModel>());
         services.AddSingleton<Dialogs.IChannelInspirationDialog, Dialogs.ChannelInspirationDialog>();

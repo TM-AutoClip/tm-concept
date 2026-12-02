@@ -5,7 +5,7 @@ namespace TMConcept.Core.Styles;
 /// was one choice for the whole computer). Kept with <see cref="Profiles.IProfileChoiceStore{T}"/>; videos never point at it, each takes a
 /// copy when it starts (<see cref="VideoSettings"/>).
 /// </summary>
-public sealed class TemplateChoice
+public sealed class TemplateChoice : ITemplateChoice
 {
     /// <summary>The template's id; null = none chosen (nothing is produced until one is).</summary>
     public Guid? TemplateId { get; set; }

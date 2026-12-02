@@ -4,7 +4,7 @@ namespace TMConcept.Core.Concepts;
 /// A concept read from a model answer (cleaned, not saved yet). <see cref="Sources"/>: the numbers of the documents a documents run's concept
 /// names (empty otherwise; numbers that were not sent are dropped later).
 /// </summary>
-public sealed record ParsedConcept(string Title, string Summary, string Content)
+public sealed record ParsedConcept(string Title, string Summary, string Content) : IParsedConcept
 {
     /// <summary>The document numbers the concept names.</summary>
     public IReadOnlyList<int> Sources { get; init; } = [];

@@ -11,7 +11,7 @@ namespace TMConcept.Core.Music;
 /// <param name="Copies">How many copies (1 = no loop).</param>
 /// <param name="CrossfadeSeconds">The cross-fade between two copies (0 without a loop).</param>
 /// <param name="LengthSeconds">The length that is needed.</param>
-public sealed record MusicBed(double EntrySeconds, double LoopEndSeconds, int Copies, double CrossfadeSeconds, double LengthSeconds)
+public sealed record MusicBed(double EntrySeconds, double LoopEndSeconds, int Copies, double CrossfadeSeconds, double LengthSeconds) : IMusicBed
 {
     /// <summary>The length the copies give: every copy less the cross-fades between them.</summary>
     public double TotalSeconds => (Copies * (LoopEndSeconds - EntrySeconds)) - ((Copies - 1) * CrossfadeSeconds);

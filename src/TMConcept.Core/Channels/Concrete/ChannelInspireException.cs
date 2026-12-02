@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Channels;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TMConcept.Core.Channels;
 /// could not read the channel), "empty" (no video was listed), "answer" (the model's answer had no channel content)). The message is in English
 /// for the log; the interface shows its own text for the code with <see cref="Detail"/>.
 /// </summary>
-public sealed class ChannelInspireException : Exception
+public sealed class ChannelInspireException : ConceptException
 {
     /// <summary>Creates.</summary>
     public ChannelInspireException()

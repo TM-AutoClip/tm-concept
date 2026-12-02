@@ -54,7 +54,7 @@ public sealed class MusicSynthSmokeTests
         renderer.Ready.ShouldBeTrue();
 
         var model = new CatalogModel { Provider = ModelProviders.Local, Id = ScoreRules.ModelId, Name = "Program composes", Capabilities = ModelCapability.Music };
-        var generator = new ScoreMusicGenerator(new ProgramScoreWriter(), renderer, NullLogger<ScoreMusicGenerator>.Instance);
+        var generator = new ScoreMusicGenerator(new ProgramScoreWriter(), renderer, new MidiWriter(), NullLogger<ScoreMusicGenerator>.Instance);
         var folder = Path.Combine(paths.WorkDirectory, "piece");
         var request = new MusicGenerationRequest(new ResolvedModel(model, new ApiKey { Provider = ModelProviders.Local }, string.Empty),
             prompt, length, null, true, folder, 42);

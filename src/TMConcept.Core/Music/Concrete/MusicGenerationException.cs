@@ -1,7 +1,9 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Music;
 
 /// <summary>A music model could not make the piece (0.1.46, C5): its process ended badly, its answer had no audio, or its file is missing.</summary>
-public sealed class MusicGenerationException : Exception
+public sealed class MusicGenerationException : ConceptException
 {
     /// <summary>Creates.</summary>
     public MusicGenerationException()

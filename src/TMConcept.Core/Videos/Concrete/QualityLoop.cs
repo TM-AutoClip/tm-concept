@@ -7,13 +7,13 @@ namespace TMConcept.Core.Videos;
 /// counted the same way, so dropping polish is not mistaken for progress), at the limit (no repair is made that would not be reviewed), or when
 /// a repair changed nothing. A review that cannot run stops it too. No model is called here: the review and the repair are given.
 /// </summary>
-public static class QualityLoop
+public sealed class QualityLoop : IQualityLoop
 {
     /// <summary>
     /// Runs the rounds. <paramref name="review"/> gets the round's number and returns every finding (null: the review could not run);
     /// <paramref name="repair"/> (null: a report only) gets the counted findings and the round, and returns the scenes it repaired.
     /// </summary>
-    public static async Task<(List<QualityRound> Rounds, string Stop)> RunAsync(Func<int, CancellationToken, Task<IReadOnlyList<QualityFinding>?>> review,
+    public async Task<(List<QualityRound> Rounds, string Stop)> RunAsync(Func<int, CancellationToken, Task<IReadOnlyList<QualityFinding>?>> review,
         Func<IReadOnlyList<QualityFinding>, int, CancellationToken, Task<IReadOnlyList<int>>>? repair, CancellationToken cancellationToken,
         int maxRounds = QualityLimits.MaxRounds)
     {

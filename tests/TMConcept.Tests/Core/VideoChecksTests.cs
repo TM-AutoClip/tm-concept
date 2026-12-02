@@ -43,7 +43,7 @@ public sealed class VideoChecksTests
         ImageUseCheck.Finding(Styled.HyperFrames, "box.textContent = scene.visual;", Input(images: false)).ShouldBeNull();
         var finding = ImageUseCheck.Finding(Styled.HyperFrames, "box.textContent = scene.visual;", Input(images: true)).ShouldNotBeNull();
         finding.ShouldStartWith(ImageUseCheck.FindingStart);
-        VideoCodePrompt.Fix(finding).ShouldContain("full frame");
+        Styled.CodeRepair.Fix(finding).ShouldContain("full frame");
     }
 
     [Fact]

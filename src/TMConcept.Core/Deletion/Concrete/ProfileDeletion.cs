@@ -16,7 +16,7 @@ namespace TMConcept.Core.Deletion;
 /// the profile row STAYS with its document copies and the failures are reported; a second try finishes it.
 /// </summary>
 public sealed class ProfileDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, IProfileStore profiles, IConceptStore concepts,
-    DocumentLibrary documents, ILogger<ProfileDeletion> logger) : OwnerDeletionBase(paths, discard, videos, logger)
+    DocumentLibrary documents, Videos.IVideoWorkLayout layout, ILogger<ProfileDeletion> logger) : OwnerDeletionBase(paths, discard, videos, logger)
 {
     /// <summary>What deleting the profile <paramref name="profileId"/> takes: concepts, videos, documents and the bytes on disk.</summary>
     public async Task<DeletionPlan> PlanAsync(Guid profileId, CancellationToken cancellationToken)
@@ -86,5 +86,5 @@ public sealed class ProfileDeletion(IAppPaths paths, IFolderDiscard discard, IVi
 
     private string DocumentFolder(Guid profileId) => Path.Combine(documents.Folder, profileId.ToString("N"));
 
-    private string SceneImages(Guid conceptId) => VideoPipeline.SceneImageFolder(Paths.WorkDirectory, conceptId);
+    private string SceneImages(Guid conceptId) => layout.SceneImageFolder(conceptId);
 }

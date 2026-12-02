@@ -28,7 +28,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// AI edit. Saving a new title or summary drops its meaning-check vectors and runs the word check against the profile's other concepts:
 /// a look-alike is a yellow note, not a block.
 /// </summary>
-public sealed partial class ConceptDetailViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, ConceptEditor editor,
+public sealed partial class ConceptDetailViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, IConceptEditor editor,
     StepModelResolver resolver, IActivityLog activity, IConfirmDialog confirm, WorkStatus work, SpendingMeter spending,
     Localizer text, ISceneFormat format, ISceneWarnings warnings, ILogger<ConceptDetailViewModel> logger) : ObservableObject
 {

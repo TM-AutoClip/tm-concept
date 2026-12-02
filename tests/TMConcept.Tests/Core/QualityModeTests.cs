@@ -153,7 +153,7 @@ public sealed class QualityModeTests : IDisposable
         {
             Videos.Add(video);
             Directory.CreateDirectory(Path.GetDirectoryName(png)!);
-            File.WriteAllBytes(png, PlaceholderImage.Png(8, 8));
+            File.WriteAllBytes(png, new PlaceholderImage().Png(8, 8));
             return Task.FromResult(true);
         }
     }
@@ -198,7 +198,7 @@ public sealed class QualityModeTests : IDisposable
             steps, Guid.NewGuid(), report), engine);
     }
 
-    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), NullLogger<QualityStep>.Instance);
+    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(), NullLogger<QualityStep>.Instance);
 
     [Fact]
     public async Task FastModeCallsNothingAndChangesNothing()
@@ -286,7 +286,7 @@ public sealed class QualityModeTests : IDisposable
     {
         var reviews = 0;
         var repairs = 0;
-        var (rounds, stop) = await QualityLoop.RunAsync((round, _) =>
+        var (rounds, stop) = await new QualityLoop().RunAsync((round, _) =>
         {
             reviews++;
             // Shrinks every round, never empty.
@@ -307,7 +307,7 @@ public sealed class QualityModeTests : IDisposable
     [Fact]
     public async Task AfterTheSecondRoundPolishDoesNotCount()
     {
-        var (rounds, stop) = await QualityLoop.RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(round switch
+        var (rounds, stop) = await new QualityLoop().RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(round switch
         {
             1 => [Blocker(1), Blocker(2), Polish(3)],
             2 => [Blocker(1), Polish(2)],
@@ -325,7 +325,7 @@ public sealed class QualityModeTests : IDisposable
     public async Task AListThatDoesNotShrinkStopsTheRounds()
     {
         var repairs = 0;
-        var (rounds, stop) = await QualityLoop.RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1), Blocker(2, "again " + round)]),
+        var (rounds, stop) = await new QualityLoop().RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1), Blocker(2, "again " + round)]),
             (counted, _, _) =>
             {
                 repairs++;
@@ -340,11 +340,11 @@ public sealed class QualityModeTests : IDisposable
     [Fact]
     public async Task AReviewThatCannotRunOrARepairThatChangesNothingEndsTheRounds()
     {
-        (await QualityLoop.RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(null), null, CancellationToken.None)).Stop
+        (await new QualityLoop().RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(null), null, CancellationToken.None)).Stop
             .ShouldBe(QualityStops.Skipped);
-        (await QualityLoop.RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]),
+        (await new QualityLoop().RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]),
             (_, _, _) => Task.FromResult<IReadOnlyList<int>>([]), CancellationToken.None)).Stop.ShouldBe(QualityStops.NoRepair);
-        (await QualityLoop.RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]), null, CancellationToken.None)).Stop
+        (await new QualityLoop().RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]), null, CancellationToken.None)).Stop
             .ShouldBe(QualityStops.ReportOnly);
     }
 
@@ -379,7 +379,7 @@ public sealed class QualityModeTests : IDisposable
     {
         var (job, engine) = Job(QualityMode.Careful, SceneDrawer.App);
         var reviewer = new FailingReviewer();
-        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
+        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(), NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
 
         outcome.ShouldBeSameAs(job.Render, "the rendered video is kept");
         reviewer.Calls.ShouldBe(2, "one frame review and the critic, both failed");
@@ -391,7 +391,7 @@ public sealed class QualityModeTests : IDisposable
         var repairs = new FakeReviewer().Frames([Blocker(2)]);
         var (second, secondEngine) = Job(QualityMode.Careful, SceneDrawer.App);
         var failingRepair = new RepairFailingReviewer(repairs);
-        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
+        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(), NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
             .ShouldBeSameAs(second.Render);
         secondEngine.Renders.ShouldBe(0);
         second.Report.FrameStop.ShouldBe(QualityStops.NoRepair);
@@ -454,7 +454,7 @@ public sealed class QualityModeTests : IDisposable
     {
         Directory.CreateDirectory(_folder);
         var sheet = Path.Combine(_folder, "sheet.png");
-        File.WriteAllBytes(sheet, PlaceholderImage.Png(8, 8));
+        File.WriteAllBytes(sheet, new PlaceholderImage().Png(8, 8));
         var chat = new FakeChat()
             .Answer(_ => new ChatResponse(RecordedReview, new ChatUsage(2000, 0, 0, 300), null, "end_turn", "r1"))
             .Answer(_ => new ChatResponse(RecordedCritic, new ChatUsage(2000, 0, 0, 200), null, "end_turn", "r2"));
@@ -508,7 +508,7 @@ public sealed class QualityModeTests : IDisposable
             [new QualityPicture(1, "scene-1.png", "a map"), new QualityPicture(2, "scene-2.png", "a narrator")], 2, "a stick figure in a red coat",
             _ =>
             {
-                File.WriteAllBytes(sheet, PlaceholderImage.Png(8, 8));
+                File.WriteAllBytes(sheet, new PlaceholderImage().Png(8, 8));
                 return Task.FromResult<string?>(sheet);
             },
             (findings, _) =>

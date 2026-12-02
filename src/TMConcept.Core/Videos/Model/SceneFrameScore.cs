@@ -5,7 +5,7 @@ namespace TMConcept.Core.Videos;
 /// near-uniform, and with a scene image the best resemblance to it (null without an image, or when the image itself is near-uniform and so
 /// cannot be told apart). <see cref="Failed"/> when the frame is near-uniform although its image is not, or does not resemble its image.
 /// </summary>
-public sealed record SceneFrameScore(int Scene, double Deviation, double? Resemblance, bool Uniform)
+public sealed record SceneFrameScore(int Scene, double Deviation, double? Resemblance, bool Uniform) : ISceneFrameScore
 {
     /// <summary>Whether the scene failed the check.</summary>
     public bool Failed => Uniform || Resemblance < FrameCheckLimits.MinResemblance;

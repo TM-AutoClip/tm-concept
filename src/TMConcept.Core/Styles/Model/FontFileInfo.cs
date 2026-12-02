@@ -7,4 +7,4 @@ namespace TMConcept.Core.Styles;
 /// <param name="Italic">Italic or oblique.</param>
 /// <param name="LatinExtended">It covers Latin Extended-A (ğ ş ı İ: Turkish and the other Latin languages of the app).</param>
 /// <param name="Cyrillic">It covers Cyrillic.</param>
-public sealed record FontFileInfo(string Path, string Family, int Weight, bool Italic, bool LatinExtended, bool Cyrillic);
+public sealed record FontFileInfo(string Path, string Family, int Weight, bool Italic, bool LatinExtended, bool Cyrillic) : IFontFileInfo;

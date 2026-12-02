@@ -1,5 +1,6 @@
 using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Videos;
@@ -154,11 +155,11 @@ public sealed class VersionTrimmerTests
         await FirstRunTests.CreateAsync(h);
         var (older, newest) = Versions(h);
         var (profile, olderRecord, _) = await RecordsAsync(h, older, newest);
-        await TimeNotes.WriteAsync(older, [new TimeNote { AtMs = 1500, Scene = 1, Text = "kept note" }], None);
+        await new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).WriteAsync(older, [new TimeNote { AtMs = 1500, Scene = 1, Text = "kept note" }], None);
         await h.Get<IVersionTrimmer>().TrimAsync(older, None);
         var text = h.Get<Localizer>();
 
-        Should.Throw<VideoException>(() => h.Get<VideoRemaker>().Load(olderRecord)).Code.ShouldBe(VideoFolders.VideoOnlyCode);
+        Should.Throw<VideoException>(() => h.Get<IVideoRemaker>().Load(olderRecord)).Code.ShouldBe(VideoFolders.VideoOnlyCode);
 
         var editor = h.Get<VersionEditorViewModel>();
         await editor.LoadAsync(olderRecord, profile);

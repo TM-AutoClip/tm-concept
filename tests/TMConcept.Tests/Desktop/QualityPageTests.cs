@@ -48,7 +48,7 @@ public sealed class QualityPageTests
         {
             Sheets++;
             Directory.CreateDirectory(Path.GetDirectoryName(png)!);
-            File.WriteAllBytes(png, PlaceholderImage.Png(8, 8));
+            File.WriteAllBytes(png, new PlaceholderImage().Png(8, 8));
             return Task.FromResult(true);
         }
     }

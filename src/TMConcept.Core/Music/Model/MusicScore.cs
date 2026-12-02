@@ -10,7 +10,7 @@ namespace TMConcept.Core.Music;
 /// <param name="BeatsPerBar">The quarter notes of a bar (4 = 4/4).</param>
 /// <param name="Bars">How many bars the piece has.</param>
 /// <param name="Tracks">The instruments.</param>
-public sealed record MusicScore(int Bpm, int TicksPerQuarter, int BeatsPerBar, int Bars, IReadOnlyList<ScoreTrack> Tracks)
+public sealed record MusicScore(int Bpm, int TicksPerQuarter, int BeatsPerBar, int Bars, IReadOnlyList<ScoreTrack> Tracks) : IMusicScore
 {
     /// <summary>The tick the piece ends on.</summary>
     public int EndTick => Bars * BeatsPerBar * TicksPerQuarter;

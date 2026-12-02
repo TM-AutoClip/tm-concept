@@ -21,9 +21,9 @@ namespace TMConcept.Core.Videos;
 /// gets each scene's narration sentence, the channel content, the content kind's image line and the palette (<see cref="IImagePromptContext"/>),
 /// and for a video the app does not plan (no scene plan writes music hints) it also chooses the video's music (<see cref="VideoRun.MusicHint"/>).
 /// </summary>
-public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IAppPaths paths, IGpuCoordinator gpu,
-    QualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, IImagePromptContext imageContext,
-    IJsonAnswerRetry retry, ILogger<SceneImageMaker> logger) : ISceneImageMaker
+public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IGpuCoordinator gpu,
+    IQualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, IImagePromptContext imageContext,
+    IJsonAnswerRetry retry, IVideoWorkLayout layout, IPlaceholderImage placeholder, ILogger<SceneImageMaker> logger) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -172,7 +172,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
                 File.Copy(file, kept, overwrite: true);
             }
 
-            run.Engine.Dialect.PlaceImage(Path.Combine(work, "project"), file, Path.GetFileName(file));
+            run.Engine.Dialect.PlaceImage(layout.Project(work), file, Path.GetFileName(file));
             names.Add(Path.GetFileName(file));
             steps.Report(VideoStepKind.Images, (i + 1.0) / prompts.Count, done: i + 1, total: prompts.Count);
         }
@@ -190,11 +190,11 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         var (work, width, height) = (run.Work, run.Width, run.Height);
         var names = new List<string>();
         var file = Path.Combine(work, "placeholder.png");
-        await PlaceholderImage.WriteAsync(file, width, height, cancellationToken).ConfigureAwait(false);
+        await placeholder.WriteAsync(file, width, height, cancellationToken).ConfigureAwait(false);
         for (var i = 0; i < count; i++)
         {
             names.Add(SceneImageName(i + 1));
-            run.Engine.Dialect.PlaceImage(Path.Combine(work, "project"), file, names[^1]);
+            run.Engine.Dialect.PlaceImage(layout.Project(work), file, names[^1]);
         }
 
         return names;
@@ -315,7 +315,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
     /// (empty otherwise; a repair answer that names one replaces the first).
     /// </summary>
     private async Task<(IReadOnlyList<string> Prompts, string Style, string Character, TMConcept.Core.Music.MusicHint? Music)> ImagePromptsAsync(VideoJob job,
-        IReadOnlyList<string> visuals, Styles.DrawStyle? drawStyle, bool character, string frame, ImagePromptExtras extras, VideoStepProgress steps, Guid id,
+        IReadOnlyList<string> visuals, Styles.DrawStyle? drawStyle, bool character, string frame, ImagePromptExtras extras, IVideoStepProgress steps, Guid id,
         CancellationToken cancellationToken)
     {
         var promptModel = job.CodeModel;
@@ -337,7 +337,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
                 });
                 return answer.Text;
             }
-            catch (Providers.ProviderException ex) when (ex.Code is "truncated" or "incomplete")
+            catch (Providers.ProviderException ex) when (ex.IsTruncated)
             {
                 // Letting a cut answer go up named the video code as cut off, a step that never ran (the 0.1.16 review).
                 logger.LogWarning("The image prompt answer was cut off ({Code}); its complete prompts go to the check", ex.Code);
@@ -448,7 +448,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
     }
 
-    private string SceneImageRoot(Guid conceptId) => VideoPipeline.SceneImageFolder(paths.WorkDirectory, conceptId);
+    private string SceneImageRoot(Guid conceptId) => layout.SceneImageFolder(conceptId);
 
     /// <summary>
     /// The key of a concept's kept image prompts: another channel, model, size, scene text, the video's drawing style or prompt format

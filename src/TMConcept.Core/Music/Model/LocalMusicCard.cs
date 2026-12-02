@@ -14,7 +14,7 @@ namespace TMConcept.Core.Music;
 /// The memory class of the largest NVIDIA card (28 Nov 2026, more local music models with card classes of their own: <see cref="TooBig"/>);
 /// <see cref="VramTier.None"/> without one or when its memory is unknown.
 /// </param>
-public sealed record LocalMusicCard(bool Nvidia, bool Linux, VramTier Tier = VramTier.None)
+public sealed record LocalMusicCard(bool Nvidia, bool Linux, VramTier Tier = VramTier.None) : ILocalMusicCard
 {
     /// <summary>The option carries "(NVIDIA only)" and, once chosen, the yellow "this card is not supported" warning.</summary>
     public bool NvidiaOnly => !Nvidia;

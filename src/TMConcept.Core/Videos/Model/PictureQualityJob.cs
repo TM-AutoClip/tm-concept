@@ -11,4 +11,4 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed record PictureQualityJob(ResolvedModel Reviewer, bool Loop, IReadOnlyList<QualityPicture> Pictures, int Scenes, string Character,
     Func<CancellationToken, Task<string?>>? CharacterSheet, Func<IReadOnlyList<QualityFinding>, CancellationToken, Task<IReadOnlyList<int>>> Redraw,
-    VideoStepProgress Steps, Guid VideoId, QualityReport Report);
+    IVideoStepProgress Steps, Guid VideoId, QualityReport Report) : IPictureQualityJob;

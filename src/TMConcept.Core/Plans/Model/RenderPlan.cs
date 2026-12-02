@@ -8,7 +8,7 @@ namespace TMConcept.Core.Plans;
 /// (<see cref="PlanTiming"/>) and its drawer (<see cref="PlanDrawer"/>, <c>plan.js</c>) draws it. Kept in the render input, so a new
 /// version is drawn the same way.
 /// </summary>
-public sealed class RenderPlan
+public sealed class RenderPlan : IRenderPlan
 {
     /// <summary>image, map, diagram or title (<see cref="PlanBases"/>).</summary>
     public string Base { get; set; } = PlanBases.Title;

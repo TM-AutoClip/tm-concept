@@ -7,7 +7,7 @@ namespace TMConcept.Core.Videos;
 /// pause lengthens its scene). 0.1.45 (F7 + F8): the music is laid under the timed scenes and their changes move onto its beats; a library
 /// track the concept chooses waits for the scene plan's music hints (the app's drawer), any other music is laid now.
 /// </summary>
-public sealed class TimingVideoStep(VideoAssembler assembler, Styles.IStyleResolver styles) : IVideoStep
+public sealed class TimingVideoStep(IVideoAssembler assembler, Styles.IStyleResolver styles) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 400;

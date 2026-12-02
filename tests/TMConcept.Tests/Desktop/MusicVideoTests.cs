@@ -75,7 +75,7 @@ public sealed class MusicVideoTests
 
         var model = new ResolvedModel(h.Get<IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!, key, string.Empty);
         var stored = (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!;
-        var video = await h.Get<VideoPipeline>().RunAsync(new VideoJob(stored, profile, options, model), null, CancellationToken.None);
+        var video = await h.Get<IVideoPipeline>().RunAsync(new VideoJob(stored, profile, options, model), null, CancellationToken.None);
         return (profile, video);
     }
 
@@ -105,12 +105,12 @@ public sealed class MusicVideoTests
         // The version keeps the track and its asset record with the attribution the user wrote.
         var folder = Folder(h, video);
         File.Exists(Path.Combine(folder, VideoFolders.Music, "My Song.mp3")).ShouldBeTrue();
-        var assets = await AssetLedger.ReadAsync(folder, NullLogger.Instance, CancellationToken.None);
+        var assets = await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(folder, CancellationToken.None);
         var entry = assets.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(AssetKinds.Music);
         entry.Name.ShouldBe("My Song");
         entry.License.ShouldBe(AssetLicenses.OwnFile);
-        AssetLedger.AttributionText(assets).ShouldBe("Music: \"My Song\" by Me");
+        new AssetLedger(NullLogger<AssetLedger>.Instance).AttributionText(assets).ShouldBe("Music: \"My Song\" by Me");
     }
 
     [AvaloniaFact]
@@ -125,11 +125,11 @@ public sealed class MusicVideoTests
 
         var (profile, first) = await MakeAsync(h, style);
         media.Requests.Single().Music.ShouldNotBeNull().Loop.ShouldBeTrue("a half-second track plays again until the video ends");
-        AssetLedger.AttributionText(await AssetLedger.ReadAsync(Folder(h, first), NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty("no attribution written");
+        new AssetLedger(NullLogger<AssetLedger>.Instance).AttributionText(await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(Folder(h, first), CancellationToken.None)).ShouldBeEmpty("no attribution written");
 
         // The original is gone: a new voice still has the music kept with the video.
         File.Delete(style.Music.File);
-        var remaker = h.Get<VideoRemaker>();
+        var remaker = h.Get<IVideoRemaker>();
         var source = remaker.Load(first);
         var setup = await h.Get<SpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
             ContentLanguages.English, CancellationToken.None);
@@ -138,7 +138,7 @@ public sealed class MusicVideoTests
         media.Overlays.Count.ShouldBe(2);
         media.Requests[1].Music.ShouldNotBeNull();
         File.Exists(Path.Combine(Folder(h, second), VideoFolders.Music, "My Song.mp3")).ShouldBeTrue();
-        (await AssetLedger.ReadAsync(Folder(h, second), NullLogger.Instance, CancellationToken.None)).ShouldHaveSingleItem();
+        (await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(Folder(h, second), CancellationToken.None)).ShouldHaveSingleItem();
     }
 
     [AvaloniaFact]
@@ -180,7 +180,7 @@ public sealed class MusicVideoTests
         media.MusicRead.ShouldBeEmpty();
         var folder = Folder(h, video);
         Directory.Exists(Path.Combine(folder, VideoFolders.Music)).ShouldBeFalse();
-        (await AssetLedger.ReadAsync(folder, NullLogger.Instance, CancellationToken.None)).ShouldBeEmpty();
+        (await new AssetLedger(NullLogger<AssetLedger>.Instance).ReadAsync(folder, CancellationToken.None)).ShouldBeEmpty();
         File.Exists(Path.Combine(folder, VideoFolders.AssetsFile)).ShouldBeTrue();
     }
 }

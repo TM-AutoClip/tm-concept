@@ -44,7 +44,7 @@ public sealed class VisionPageRecognizer(IChatClient client, ResolvedModel model
         catch (ProviderException ex) when (ex.ChargedUsage is { } charged)
         {
             Charge(charged, null);
-            if (ex.Code is ("truncated" or "incomplete") && ex.PartialText.Length > 0)
+            if (ex.IsTruncated && ex.PartialText.Length > 0)
             {
                 return ex.PartialText;
             }

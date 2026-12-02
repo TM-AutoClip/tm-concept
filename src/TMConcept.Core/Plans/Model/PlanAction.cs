@@ -6,7 +6,7 @@ namespace TMConcept.Core.Plans;
 /// counter (a number counting from <see cref="FromValue"/> to <see cref="Value"/>) and text (a short statement as a title). Fields an action
 /// does not use stay empty.
 /// </summary>
-public sealed class PlanAction
+public sealed class PlanAction : IPlanAction
 {
     /// <summary>The kind (<see cref="PlanActions"/>).</summary>
     public string Type { get; set; } = string.Empty;

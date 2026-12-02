@@ -64,7 +64,7 @@ public sealed class VersionTests
         await h.Get<IConceptStore>().AddAsync([concept], CancellationToken.None);
         var model = new ResolvedModel(h.Get<IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!, key, string.Empty);
         var stored = (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!;
-        var first = await h.Get<VideoPipeline>().RunAsync(new VideoJob(stored, profile, new VideoOptions { Speech = true, Subtitles = subtitles }, model), null,
+        var first = await h.Get<IVideoPipeline>().RunAsync(new VideoJob(stored, profile, new VideoOptions { Speech = true, Subtitles = subtitles }, model), null,
             CancellationToken.None);
         return (profile, first, model);
     }
@@ -79,7 +79,7 @@ public sealed class VersionTests
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, voice, engine);
         var (profile, first, _) = await FirstAsync(h, voice);
-        var remaker = h.Get<VideoRemaker>();
+        var remaker = h.Get<IVideoRemaker>();
         var source = remaker.Load(first);
         source.Texts.ShouldBe(["In 672 the city was under siege.", "A strange fire burned on the water."]);
         voice.Requests.Clear();
@@ -157,7 +157,7 @@ public sealed class VersionTests
         media.Fades.Single().ShouldBe([(long)Math.Round(input.Scenes[1].StartSeconds * 1000)]);
 
         // A new version starts from the text with its placeholders, the transition at the start of its scene.
-        var texts = h.Get<VideoRemaker>().Load(first).Texts;
+        var texts = h.Get<IVideoRemaker>().Load(first).Texts;
         texts[0].ShouldBe("In 672 the city was under siege. [pause 1 s] The walls held.");
         texts[1].ShouldBe("[soft transition] [slow] A strange fire burned on the water.");
     }
@@ -182,7 +182,7 @@ public sealed class VersionTests
         using var h = Harness(chat, voice, hyper, remotion);
         var (profile, first, model) = await FirstAsync(h, voice, subtitles: false);
         var media = (FakeMedia)h.Get<IMediaTools>();
-        var remaker = h.Get<VideoRemaker>();
+        var remaker = h.Get<IVideoRemaker>();
         hyper.Input!.Scenes.ShouldAllBe(s => s.Caption.Length == 0);
         remaker.Load(first).Input.Scenes[0].Caption.ShouldBe("In 672 the city was under siege.", "the kept input has the real narration");
 
@@ -216,7 +216,7 @@ public sealed class VersionTests
         var chat = new FakeChat().Answer(_ => Code(hyper.SampleCode)).Answer(_ => Code(RemotionCode));
         using var h = Harness(chat, voice, hyper, remotion);
         var (profile, first, model) = await FirstAsync(h, voice);
-        var remaker = h.Get<VideoRemaker>();
+        var remaker = h.Get<IVideoRemaker>();
         voice.Requests.Clear();
 
         var second = await remaker.RecodeAsync(new RecodeJob(remaker.Load(first), profile, remotion, model), null, CancellationToken.None);

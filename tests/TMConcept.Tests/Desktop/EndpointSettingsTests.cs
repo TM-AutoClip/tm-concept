@@ -267,7 +267,7 @@ public sealed class EndpointSettingsTests
         var choice = new StepModelChoice { Step = PipelineSteps.Topics, Provider = EndpointCodes.For(endpoint.Id), Model = "bonsai-27b" };
         var model = await h.Get<StepModelResolver>().ResolveAsync(PipelineSteps.Topics, choice, None);
 
-        var result = await h.Get<TopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None);
+        var result = await h.Get<ITopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None);
 
         result.Topics.Select(t => t.Text).ShouldBe(["Greek fire", "The Nika riots"]);
         (result.CostUsd, result.CostExact).ShouldBe((0m, true));

@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// thumbnail can be made again while it is shown: <see cref="RefreshThumbnail"/>). Its <see cref="Rating"/> is shared by every version of the
 /// video (set by <see cref="Videos.VideoRows"/>).
 /// </summary>
-public sealed partial class VideoRowViewModel(VideoRecord video, string folder, Localizer text) : ObservableObject
+public sealed partial class VideoRowViewModel(VideoRecord video, string folder, Localizer text, IVersionFolders folders) : ObservableObject
 {
     /// <summary>The record.</summary>
     public VideoRecord Video { get; } = video;
@@ -26,7 +26,7 @@ public sealed partial class VideoRowViewModel(VideoRecord video, string folder, 
     public string Title => Video.Title;
 
     /// <summary>The version number (v2 → 2); null for a folder that is not a version folder.</summary>
-    public int? Version { get; } = VersionFolders.NumberOf(Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
+    public int? Version { get; } = folders.NumberOf(Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
 
     /// <summary>The versions of one video share this key: their concept's folder (a folder that is no version folder is its own).</summary>
     public string GroupKey => Version is null ? Folder : Path.GetDirectoryName(Folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? Folder;

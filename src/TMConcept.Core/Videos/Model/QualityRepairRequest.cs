@@ -11,4 +11,4 @@ namespace TMConcept.Core.Videos;
 /// known).
 /// </summary>
 public sealed record QualityRepairRequest(QualityCall Call, RenderInput Input, Styles.IVideoSettings? Style, int Scene, IReadOnlyList<SpeechSpan>? Spans,
-    string ImagePrompt, IReadOnlyList<QualityFinding> Findings, string ContentKind = "", int TargetSeconds = 0);
+    string ImagePrompt, IReadOnlyList<QualityFinding> Findings, string ContentKind = "", int TargetSeconds = 0) : IQualityRepairRequest;

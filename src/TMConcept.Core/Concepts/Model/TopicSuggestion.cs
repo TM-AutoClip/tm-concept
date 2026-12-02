@@ -5,7 +5,7 @@ namespace TMConcept.Core.Concepts;
 /// made from it) is never suggested again, a topic that was only shown is sent back as "recently shown, not chosen this time" and may come
 /// again (the developer, 17 Nov 2026: picking 5 of 20 does not make the other 15 bad). Which topics are ticked lives on the concept page only.
 /// </summary>
-public sealed class TopicSuggestion
+public sealed class TopicSuggestion : ITopicSuggestion
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

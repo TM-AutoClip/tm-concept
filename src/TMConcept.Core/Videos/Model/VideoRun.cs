@@ -13,7 +13,7 @@ namespace TMConcept.Core.Videos;
 /// the clips, the pictures, the timed input, the rendered video, the record). The steps (<see cref="IVideoStep"/>) run one after the other on
 /// the same object, never at the same time, so it needs no lock.
 /// </summary>
-public sealed class VideoRun(VideoJob job, IVideoEngine engine, Guid id, string work, VideoStepChoices choices, VideoStepProgress steps, Stopwatch watch)
+public sealed class VideoRun(VideoJob job, IVideoEngine engine, Guid id, string work, VideoStepChoices choices, IVideoStepProgress steps, Stopwatch watch) : IVideoRun
 {
     /// <summary>The concept, the profile, the options and the code model.</summary>
     public VideoJob Job { get; } = job;
@@ -31,7 +31,7 @@ public sealed class VideoRun(VideoJob job, IVideoEngine engine, Guid id, string 
     public VideoStepChoices Choices { get; } = choices;
 
     /// <summary>The run's progress and the money it paid.</summary>
-    public VideoStepProgress Steps { get; } = steps;
+    public IVideoStepProgress Steps { get; } = steps;
 
     /// <summary>Time since the run started.</summary>
     public Stopwatch Watch { get; } = watch;

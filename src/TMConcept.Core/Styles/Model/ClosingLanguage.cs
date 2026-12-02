@@ -5,4 +5,4 @@ namespace TMConcept.Core.Styles;
 /// <param name="SubscribeLabel">End card button with "subscribe" ("Abone ol").</param>
 /// <param name="FollowLabel">End card button with "follow" ("Takip et").</param>
 /// <param name="Lines">One line per <see cref="ClosingPhrase"/>.</param>
-public sealed record ClosingLanguage(string Code, string SubscribeLabel, string FollowLabel, IReadOnlyList<ClosingLine> Lines);
+public sealed record ClosingLanguage(string Code, string SubscribeLabel, string FollowLabel, IReadOnlyList<ClosingLine> Lines) : IClosingLanguage;

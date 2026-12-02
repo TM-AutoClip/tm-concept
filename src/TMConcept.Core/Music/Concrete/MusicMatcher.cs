@@ -9,10 +9,10 @@ namespace TMConcept.Core.Music;
 /// style 4, a near style 3/2/1 (<see cref="MusicTags.NearStyles"/>); the asked tempo 2, the one next to it 1. When no track has the asked style
 /// the nearest one wins (<see cref="MusicChoice.Nearest"/>). Ties take the first id.
 /// </summary>
-public static class MusicMatcher
+public sealed class MusicMatcher : IMusicMatcher
 {
     /// <summary>The best track of <paramref name="tracks"/>; <c>null</c> when there is none.</summary>
-    public static MusicChoice? Choose(IReadOnlyList<MusicTrack> tracks, IEnumerable<MusicHint?> hints, ITempoProfile tempo)
+    public MusicChoice? Choose(IReadOnlyList<MusicTrack> tracks, IEnumerable<MusicHint?> hints, ITempoProfile tempo)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         ArgumentNullException.ThrowIfNull(hints);
@@ -36,7 +36,7 @@ public static class MusicMatcher
     }
 
     /// <summary>The tempo word of a track's beats per minute (<see cref="MusicTags.SlowBelowBpm"/>, <see cref="MusicTags.FastAboveBpm"/>).</summary>
-    public static string TempoOf(int bpm) => bpm switch
+    public string TempoOf(int bpm) => bpm switch
     {
         <= 0 => string.Empty,
         < MusicTags.SlowBelowBpm => MusicTags.Slow,
@@ -45,7 +45,7 @@ public static class MusicMatcher
     };
 
     /// <summary>The score of one track (<see cref="MusicMatcher"/>).</summary>
-    public static int Score(MusicTrack track, string mood, IReadOnlyList<string> moods, string style, string tempo)
+    public int Score(MusicTrack track, string mood, IReadOnlyList<string> moods, string style, string tempo)
     {
         ArgumentNullException.ThrowIfNull(track);
         ArgumentNullException.ThrowIfNull(moods);

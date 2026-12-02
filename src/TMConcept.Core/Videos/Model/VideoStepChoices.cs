@@ -8,7 +8,7 @@ namespace TMConcept.Core.Videos;
 /// for the video, images not made by a model, a template whose quality mode does not review). The run's plan (which steps it shows) follows
 /// from them (<see cref="IVideoStep.Rows"/>).
 /// </summary>
-public sealed record VideoStepChoices(StepModelChoice? Speech, StepModelChoice? Images, StepModelChoice? Reviewer)
+public sealed record VideoStepChoices(StepModelChoice? Speech, StepModelChoice? Images, StepModelChoice? Reviewer) : IVideoStepChoices
 {
     /// <summary>A voice is chosen: the video is narrated.</summary>
     public bool SpeechOn => !StepModelResolver.IsOff(Speech);

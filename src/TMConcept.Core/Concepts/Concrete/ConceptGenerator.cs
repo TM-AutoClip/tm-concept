@@ -44,7 +44,7 @@ namespace TMConcept.Core.Concepts;
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, ICostCalculator costs,
     IPromptMemorySource memory, IEmbeddingStore embeddings, IEmbeddingService embedder, IEnumerable<IConceptSource> sources, TimeProvider clock,
     Scenes.ISceneFormat format, IPromptGuidance guidance, ITopicHistorySource topicHistory, IConceptTypeCatalog conceptTypes, IInterestReader interest,
-    IJsonAnswerRetry retry, ILogger<ConceptGenerator> logger)
+    IJsonAnswerRetry retry, ILogger<ConceptGenerator> logger) : IConceptGenerator
 {
     private readonly List<ConceptEmbedding> _pendingEmbeddings = [];
     private readonly IReadOnlyList<IConceptSource> _sources = [.. sources];
@@ -299,7 +299,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                     catch (ProviderException ex) when (ex.ChargedUsage is { } charged)
                     {
                         Charge(run, request, charged, null);
-                        if (ex.Code is not ("truncated" or "incomplete") || ex.PartialText.Length == 0)
+                        if (!ex.IsTruncated || ex.PartialText.Length == 0)
                         {
                             throw;
                         }
@@ -502,7 +502,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 Charge(run, request, charged, null);
             }
 
-            if (ex.Code is "truncated" or "incomplete" && ex.PartialText.Length > 0)
+            if (ex.IsTruncated && ex.PartialText.Length > 0)
             {
                 logger.LogWarning("Concept run {Run}: the scene repair was cut off ({Code}); its complete concepts are used", run.Id, ex.Code);
                 answer = ex.PartialText;

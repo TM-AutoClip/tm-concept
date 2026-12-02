@@ -4,7 +4,7 @@ namespace TMConcept.Core.Videos;
 /// What the motion check needs of every frame of a video (<see cref="MotionFrameReader"/>), in order: its mean brightness, its mean change
 /// from the frame before (0 for the first) and the share of the grid's cells that changed a lot (all 0–1), and the frame rate.
 /// </summary>
-public sealed class MotionSeries(double fps, IReadOnlyList<double> luminance, IReadOnlyList<double> change, IReadOnlyList<double> cutShare)
+public sealed class MotionSeries(double fps, IReadOnlyList<double> luminance, IReadOnlyList<double> change, IReadOnlyList<double> cutShare) : IMotionSeries
 {
     /// <summary>Frames per second.</summary>
     public double Fps { get; } = fps > 0 ? fps : 30;

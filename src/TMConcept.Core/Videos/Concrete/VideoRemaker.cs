@@ -23,8 +23,9 @@ namespace TMConcept.Core.Videos;
 /// same input (paid, with the usual one repair), and the kept scene images, clips and texts are used again.</item>
 /// </list>
 /// </summary>
-public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrator narrator, VideoAssembler assembler, IAppPaths paths,
-    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, ILogger<VideoRemaker> logger)
+public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrator narrator, IVideoAssembler assembler, IAppPaths paths,
+    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, IVersionFolders folders, IVideoWorkLayout layout, ILogger<VideoRemaker> logger)
+    : IVideoRemaker
 {
     private static readonly (VideoStepKind Step, double Weight)[] RevoiceWeights =
         [(VideoStepKind.Prepare, 2), (VideoStepKind.Speech, 30), (VideoStepKind.Timing, 1), (VideoStepKind.Render, 55), (VideoStepKind.Mux, 10), (VideoStepKind.Save, 2)];
@@ -87,7 +88,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
         return await assembler.GuardAsync(job.Profile.Id, voice?.Online, work, target, steps, watch, async () =>
         {
             steps.Report(VideoStepKind.Prepare, 0);
-            VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), Path.Combine(work, "project"));
+            VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), layout.Project(work));
 
             // One read of what the version was made with (S1): its music, tempo, closing hold and render all come from it.
             var options = settings.ForVersion(source.Record);
@@ -154,7 +155,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             options.Speech = voice is not null;
             warnings.AddRange(ImageWarnings(source.Record));
             var record = await assembler.SaveAsync(new VersionSave(id, job.Profile, source.Record.ConceptId, source.Record.Title, work, rendered, clips, target,
-                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, source.Engine.RecordName(options.CodeMode), source.Record.CodeModel,
+                folders.Next(Path.GetDirectoryName(source.Folder)!), options, source.Engine.RecordName(options.CodeMode), source.Record.CodeModel,
                 voice is null ? string.Empty : voice.Model.Provider + "/" + voice.Model.Id + ":" + voice.Voice, source.Record.ImageModel, source.Record.PromptVersion,
                 warnings, steps.Spent, [], watch) { Script = job.SceneTexts, Music = music }, steps, cancellationToken).ConfigureAwait(false);
             logger.LogInformation("New version {Id} made in {Seconds:0} s with the kept code ({Usd} USD for the voice)", id, watch.Elapsed.TotalSeconds,
@@ -184,8 +185,8 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
         return await assembler.GuardAsync(job.Profile.Id, job.CodeModel, work, target, steps, watch, async () =>
         {
             steps.Report(VideoStepKind.Prepare, 0);
-            PlaceImages(source, job.Engine.Dialect, Path.Combine(work, "project"));
-            var clips = input.Scenes.Select(s => VersionFolders.Clip(source.Folder, s.Number))
+            PlaceImages(source, job.Engine.Dialect, layout.Project(work));
+            var clips = input.Scenes.Select(s => folders.Clip(source.Folder, s.Number))
                 .Select(f => File.Exists(f) ? new SpeechClip(f, WaveFile.DurationMs(f), 0, 0, "kept") : null).ToList();
             var options = settings.ForVersion(source.Record);
             var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
@@ -208,7 +209,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
             options.CodeProvider = job.CodeModel.Model.Provider;
             options.CodeModel = job.CodeModel.Model.Id;
             var record = await assembler.SaveAsync(new VersionSave(id, job.Profile, source.Record.ConceptId, source.Record.Title, work, rendered, clips, target,
-                VersionFolders.Next(Path.GetDirectoryName(source.Folder)!), options, job.Engine.RecordName(options.CodeMode), job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
+                folders.Next(Path.GetDirectoryName(source.Folder)!), options, job.Engine.RecordName(options.CodeMode), job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
                 source.Record.SpeechModel, source.Record.ImageModel, rendered.PromptVersion, warnings, steps.Spent, [], watch) { Script = source.Texts, Music = music }, steps,
                 cancellationToken).ConfigureAwait(false);
             logger.LogInformation("New version {Id} for {Engine} made in {Seconds:0} s ({Usd} USD)", id, job.Engine.Name, watch.Elapsed.TotalSeconds, record.TotalUsd);
@@ -261,7 +262,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, SceneNarrato
 
     /// <summary>One scene's new clip (<see cref="SceneNarrator"/>), with what it cost spent in <paramref name="steps"/>; a voice that fails stops the version.</summary>
     private async Task<(SpeechClip? Clip, int Skipped)> SceneVoiceAsync(SpeechSetup voice, string language, int number, string text, string work,
-        NarrationPacing pacing, VideoStepProgress steps, Guid id, CancellationToken cancellationToken)
+        NarrationPacing pacing, IVideoStepProgress steps, Guid id, CancellationToken cancellationToken)
     {
         decimal cost = 0;
         try

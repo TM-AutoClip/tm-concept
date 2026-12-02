@@ -6,7 +6,7 @@ namespace TMConcept.Core.Concepts;
 /// concepts of one topic for clearly different angles (and different types when the model chooses them); the duplicate check never throws
 /// one away for being close to its sibling.
 /// </summary>
-public sealed record ConceptSlot(string Topic, int Sibling, int Siblings)
+public sealed record ConceptSlot(string Topic, int Sibling, int Siblings) : IConceptSlot
 {
     /// <summary>Whether it is the last concept of its topic (the topic is done once this one is written).</summary>
     public bool Last => Sibling >= Siblings;

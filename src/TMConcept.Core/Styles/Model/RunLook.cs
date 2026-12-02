@@ -5,7 +5,7 @@ namespace TMConcept.Core.Styles;
 /// <see cref="DrawStyles"/>, or its own short description when none fitted. A result of the run, kept next to the frozen choices
 /// (<see cref="VideoSettings.Run"/>) so a new version draws the same; it never changes the profile's choice.
 /// </summary>
-public sealed record RunLook
+public sealed record RunLook : IRunLook
 {
     /// <summary>The preset the model chose; null = none (the profile's style stays, or <see cref="Words"/> describe one).</summary>
     public DrawStyle? Preset { get; init; }

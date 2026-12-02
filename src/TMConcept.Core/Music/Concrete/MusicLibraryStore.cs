@@ -13,9 +13,10 @@ namespace TMConcept.Core.Music;
 /// picks from an Openverse search are kept apart in <c>&lt;data&gt;/music/</c>. 0.1.76 (plan L8): once the new version is installed and
 /// checked complete, the folders of older catalog versions next to it are deleted for good (nothing reads them any more).
 /// </summary>
-public sealed class MusicLibraryStore(IAppPaths paths, IArchiveDownloader downloader, IFolderDiscard discard, ILogger<MusicLibraryStore> logger) : IMusicLibrary
+public sealed class MusicLibraryStore(IAppPaths paths, IArchiveDownloader downloader, IFolderDiscard discard, IMusicCatalog catalog,
+    ILogger<MusicLibraryStore> logger) : IMusicLibrary
 {
-    private readonly MusicCatalogFile _catalog = MusicCatalog.Shipped;
+    private readonly MusicCatalogFile _catalog = catalog.Shipped;
 
     /// <inheritdoc />
     public IReadOnlyList<MusicTrack> Tracks => _catalog.Tracks;
