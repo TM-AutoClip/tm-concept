@@ -6,7 +6,7 @@ namespace TMConcept.Speech.Chatterbox;
 /// probability dropped), top-p, then a draw from the softmax. The draw uses a fixed seed (<see cref="ChatterboxModel.Seed"/>), so a text
 /// gets the same speech tokens every time.
 /// </summary>
-internal sealed class ChatterboxSampler(float repetitionPenalty, float temperature, float minP, float topP, int seed)
+internal sealed class ChatterboxSampler(float repetitionPenalty, float temperature, float minP, float topP, int seed) : IChatterboxSampler
 {
     private readonly Random _random = new(seed);
     private readonly HashSet<long> _seen = [];

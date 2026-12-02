@@ -4,7 +4,7 @@ namespace TMConcept.Engines.Media;
 /// <param name="ExitCode">The exit code.</param>
 /// <param name="LastLines">The last output lines (they can name the user's folders: <see cref="Error"/> masks them).</param>
 /// <param name="Ok">It ended with 0 and wrote the output it was asked for.</param>
-public sealed record FfmpegResult(int ExitCode, string LastLines, bool Ok)
+public sealed record FfmpegResult(int ExitCode, string LastLines, bool Ok) : IFfmpegResult
 {
     /// <summary>
     /// The last lines for the log, each of <paramref name="masks"/> (a path and what stands for it) replaced first and the text cut after

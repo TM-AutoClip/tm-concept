@@ -281,7 +281,7 @@ public sealed class RakkaseInstallTests : IDisposable
             string.Empty), "calm ambient, no vocals", 45, 72, true, output, 7);
 
     private RakkaseInstaller Installer(FakeRunner runner, FakeDownloader downloader) => new(_layout,
-        new PythonInstaller(_python, new UvTools(Path.Combine(_paths.ToolsDirectory, "uv.exe")), runner, new TMConcept.Tests.Desktop.FakeGpu(0), NullLogger<PythonInstaller>.Instance),
+        new PythonInstaller(_python, new UvTools(Path.Combine(_paths.ToolsDirectory, "uv.exe")), runner, new TMConcept.Tests.Desktop.FakeGpu(0), NullLogger<PythonInstaller>.Instance, new PythonFiles()),
         _python, new UvTools(Path.Combine(_paths.ToolsDirectory, "uv.exe")), runner, downloader, NullLogger<RakkaseInstaller>.Instance);
 
     private (IComponent Environment, IComponent Weights) Components(FakeRunner runner, FakeDownloader downloader)

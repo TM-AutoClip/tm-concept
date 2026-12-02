@@ -1,6 +1,7 @@
 using TMConcept.Core.Components;
 using TMConcept.Core.Tools;
 using TMConcept.Engines.Components;
+using TMConcept.Engines.Tools;
 
 namespace TMConcept.Engines.Music;
 
@@ -26,7 +27,7 @@ public sealed class MusicSynthComponent(SpessaSynthRenderer renderer) : ICompone
     public bool Ready => renderer.PackagesReady;
 
     /// <inheritdoc />
-    public IReadOnlyList<ComponentDownload> Downloads() => Ready ? [] : [new ComponentDownload(Name + " (npm)", EngineDownloads.NpmHost, MusicSynthRules.PackageBytes)];
+    public IReadOnlyList<ComponentDownload> Downloads() => Ready ? [] : [new ComponentDownload(Name + " (npm)", ToolManifest.NpmHost, MusicSynthRules.PackageBytes)];
 
     /// <inheritdoc />
     public IReadOnlyList<string> Folders() => [renderer.Package.Root];

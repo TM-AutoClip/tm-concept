@@ -257,7 +257,7 @@ public sealed partial class RemoteCatalogReader(EmbeddedModelCatalog catalog)
         }
 
         Require(file.Bytes is > 0 and <= RemoteCatalogRules.MaxModelBytes, where, "a file size");
-        var archive = HuggingFaceFile.Pinned(file.Repository, file.Commit, file.Path, file.Sha256, file.Bytes);
+        var archive = new HuggingFaceFile(file.Repository, file.Commit, file.Path, file.Sha256, file.Bytes).Archive;
         Require(archive.Url.Scheme == Uri.UriSchemeHttps && archive.Url.Host == RemoteCatalogRules.ModelHost, where, "a file address");
         return new ImageModelFile(role, archive);
     }

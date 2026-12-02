@@ -6,7 +6,7 @@ namespace TMConcept.Speech.AhenkCep;
 /// (site/js/randn.js, Apache-2.0), so a seed gives the same voice here as there. Piece i of a scene uses the seed
 /// (seed × 1 000 003 + i) mod 2^63.
 /// </summary>
-internal sealed class AhenkCepNoise
+internal sealed class AhenkCepNoise : IAhenkCepNoise
 {
     private readonly uint[] _state = new uint[624];
     private int _index;

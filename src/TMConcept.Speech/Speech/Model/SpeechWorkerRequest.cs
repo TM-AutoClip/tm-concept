@@ -6,4 +6,4 @@ namespace TMConcept.Speech.Speech;
 /// with (a mono 16-bit WAV file the worker reads itself; only its samples reach the native library).
 /// </summary>
 public sealed record SpeechWorkerRequest(string Text, string Language, int Speaker, float Speed, int Steps, string OutputWav,
-    IReadOnlyList<string>? Texts = null, string? ReferenceWav = null);
+    IReadOnlyList<string>? Texts = null, string? ReferenceWav = null) : ISpeechWorkerRequest;

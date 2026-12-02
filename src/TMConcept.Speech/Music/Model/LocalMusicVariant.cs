@@ -18,7 +18,7 @@ namespace TMConcept.Speech.Music;
 /// <param name="SharedFolder">The folder of the files it shares with other models of its family; empty when none.</param>
 /// <param name="RunOptions">The arguments of its own its family's script reads (<see cref="LocalMusicOption"/>); null when none.</param>
 public sealed record LocalMusicVariant(string Id, string Folder, int MaxSeconds, IReadOnlyList<ToolArchive> Files, string SharedFolder = "",
-    IReadOnlyList<LocalMusicOption>? RunOptions = null)
+    IReadOnlyList<LocalMusicOption>? RunOptions = null) : ILocalMusicVariant
 {
     /// <summary>The arguments of its own its family's script reads (empty when none).</summary>
     public IReadOnlyList<LocalMusicOption> Options => RunOptions ?? [];

@@ -132,7 +132,7 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
             File.Delete(output);
         }
 
-        await PythonFiles.WriteScriptsAsync(pythonLayout.ScriptsFolder, cancellationToken).ConfigureAwait(false);
+        await python.Files.WriteScriptsAsync(pythonLayout.ScriptsFolder, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(Layout.Home);
         var seconds = Seconds(variant, request.Seconds);
         var start = new ProcessStart(pythonLayout.EnvironmentPython(Family.Environment.Key),

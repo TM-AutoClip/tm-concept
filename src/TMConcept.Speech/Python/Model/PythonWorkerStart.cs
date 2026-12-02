@@ -12,4 +12,4 @@ namespace TMConcept.Speech.Python;
 /// <param name="Environment">Variables set for it.</param>
 /// <param name="Load">The <c>load</c> line.</param>
 public sealed record PythonWorkerStart(string Key, string Program, IReadOnlyList<string> Arguments, string WorkingDirectory,
-    IReadOnlyDictionary<string, string> Environment, PythonWorkerRequest Load);
+    IReadOnlyDictionary<string, string> Environment, PythonWorkerRequest Load) : IPythonWorkerStart;

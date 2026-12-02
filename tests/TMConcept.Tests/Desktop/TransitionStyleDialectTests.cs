@@ -132,12 +132,12 @@ public sealed class TransitionStyleDialectTests
     [Fact]
     public void TheHelperFilesAreTheSameTextAsBefore()
     {
-        TemplateHelpers.HyperFramesScript.ShouldStartWith("// The app's file (TM Concept): template helpers for scene.js; not changed by the model.\n(function () {");
-        TemplateHelpers.HyperFramesScript.ShouldEndWith("  });\n})();");
-        TemplateHelpers.RemotionHelpers.ShouldStartWith("// The app's file (TM Concept): template helpers for Scene.tsx; not changed by the model.\nimport React from 'react';");
-        TemplateHelpers.RemotionHelpers.ShouldEndWith("};");
-        TemplateHelpers.RevideoHelpers.ShouldStartWith("// The app's file (TM Concept): template helpers for scene.tsx; not changed by the model.\nimport type");
-        TemplateHelpers.RevideoHelpers.ShouldNotContain("\r");
-        TemplateHelpers.RevideoHelpers.ShouldNotEndWith("\n");
+        TMConcept.Tests.Engines.EnginePages.Helpers.HyperFramesScript.ShouldStartWith("// The app's file (TM Concept): template helpers for scene.js; not changed by the model.\n(function () {");
+        TMConcept.Tests.Engines.EnginePages.Helpers.HyperFramesScript.ShouldEndWith("  });\n})();");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RemotionHelpers.ShouldStartWith("// The app's file (TM Concept): template helpers for Scene.tsx; not changed by the model.\nimport React from 'react';");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RemotionHelpers.ShouldEndWith("};");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RevideoHelpers.ShouldStartWith("// The app's file (TM Concept): template helpers for scene.tsx; not changed by the model.\nimport type");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RevideoHelpers.ShouldNotContain("\r");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RevideoHelpers.ShouldNotEndWith("\n");
     }
 }

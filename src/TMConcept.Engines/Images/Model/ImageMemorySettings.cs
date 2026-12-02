@@ -10,4 +10,4 @@ namespace TMConcept.Engines.Images;
 /// its own scratch, so it is less than <see cref="CardWorkingBytes"/>. Below it nothing can run: the only refusal.
 /// </param>
 /// <param name="MainMemoryHeadroomBytes">Main memory kept free besides the weights that wait there (the system and other programs).</param>
-public sealed record ImageMemorySettings(long CardWorkingBytes, long MinimumWorkingBytes, long MainMemoryHeadroomBytes);
+public sealed record ImageMemorySettings(long CardWorkingBytes, long MinimumWorkingBytes, long MainMemoryHeadroomBytes) : IImageMemorySettings;

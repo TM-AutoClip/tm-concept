@@ -16,7 +16,8 @@ namespace TMConcept.Engines.Engines;
 /// (webpack restrictions). Rendered with <c>--gl swangle</c> (software drawing, no GPU). Remotion brings its own Chrome Headless Shell
 /// (x64 and arm64).
 /// </summary>
-public sealed class RemotionEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RemotionEngine> logger)
+public sealed class RemotionEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RemotionEngine> logger,
+    ITemplateHelpers helpers)
     : VideoEngineBase(new EnginePackage("remotion", paths, tools, runner, logger), chrome, tools, runner, logger)
 {
     private static readonly string Renderer = Path.Combine("node_modules", "@remotion", "renderer", "package.json");
@@ -251,7 +252,7 @@ public sealed class RemotionEngine(IAppPaths paths, IToolLocator tools, ChromeLo
         ["src/Root.tsx"] = RootTsx,
         ["src/input.ts"] = InputTs,
         ["src/fonts.ts"] = FontsTs(request.Input),
-        ["src/tm.tsx"] = TemplateHelpers.RemotionHelpers,
+        ["src/tm.tsx"] = helpers.RemotionHelpers,
         ["public/.keep"] = string.Empty,
     };
 

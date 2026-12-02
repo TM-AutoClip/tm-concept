@@ -476,7 +476,7 @@ public sealed class FfmpegPlayback(IAudioOutputFactory audio, ChildProcessGuardB
     }
 
     /// <summary>One play: its processes, the sound device and the last error lines of ffmpeg.</summary>
-    private sealed class Session(int generation)
+    private sealed class Session(int generation) : IPlaybackSession
     {
         private readonly Lock _lock = new();
         private readonly Queue<string> _errors = new();

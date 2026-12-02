@@ -26,7 +26,7 @@ public sealed class PythonEnvironmentComponent(PythonEnvironment environment, Py
     /// Supported when a lock is shipped for the build this computer gets: a card-only environment (no processor lock shipped, 28 Nov 2026: the
     /// local music models) only with a usable NVIDIA card.
     /// </summary>
-    public bool Supported => PythonFiles.HasLock(environment, installer.Backend(environment));
+    public bool Supported => installer.Files.HasLock(environment, installer.Backend(environment));
 
     /// <inheritdoc />
     public bool Ready => installer.EnvironmentReady(environment);

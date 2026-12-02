@@ -133,9 +133,9 @@ public sealed class ScenePlanTests
         PlanDrawer.Draws(Styled.HyperFrames, null).ShouldBeFalse("the drawer stands on the template helper");
 
         var input = new RenderInput { Width = 1080, Height = 1920, Scenes = [new RenderScene { Number = 1, Plan = new RenderPlan { Base = PlanBases.Diagram } }] };
-        HyperFramesEngine.IndexHtml(input).ShouldNotContain(PlanDrawer.WorldFile);
+        TMConcept.Tests.Engines.EnginePages.IndexHtml(input).ShouldNotContain(PlanDrawer.WorldFile);
         input.Scenes[0].Plan!.Base = PlanBases.Map;
-        HyperFramesEngine.IndexHtml(input).ShouldContain("<script src=\"world.js\"></script>");
+        TMConcept.Tests.Engines.EnginePages.IndexHtml(input).ShouldContain("<script src=\"world.js\"></script>");
         RenderInputBuilder.ToJson(new RenderInput { Scenes = [new RenderScene()] }).ShouldNotContain("\"plan\"", Case.Sensitive, "a model's code gets no empty plans");
     }
 }

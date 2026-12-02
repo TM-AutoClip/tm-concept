@@ -18,7 +18,7 @@ namespace TMConcept.Engines.Engines;
 /// component) the prompt starts with its short guide and a file that uses <c>THREE</c> gets it on the page (copied for the render only).
 /// </summary>
 public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
-    ILogger<HyperFramesEngine> logger)
+    ILogger<HyperFramesEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures)
     : VideoEngineBase(new EnginePackage(PackageName, paths, tools, runner, logger), chrome, tools, runner, logger)
 {
     /// <summary>The package folder's name (also the Three.js engine's renderer).</summary>
@@ -160,24 +160,26 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
         })();
         """;
 
-    /// <summary>The template helper file (<see cref="TemplateHelpers.HyperFramesScript"/>), written when the video has a template.</summary>
+    /// <summary>The template helper file (<see cref="ITemplateHelpers.HyperFramesScript"/>), written when the video has a template.</summary>
     public const string HelperFile = "tm.js";
 
     /// <summary>
     /// The root page: size and length from the input; the input embedded so it cannot leave its script block. With a template
     /// (<see cref="RenderInput.Style"/>) also the template's font (from the project's fonts/ folder, preloaded), its colours as CSS variables
-    /// (<c>--tm-&lt;name&gt;</c>, <c>--tm-font</c>), the title classes of <see cref="TemplateHelpers.HyperFramesScript"/> and that helper file
+    /// (<c>--tm-&lt;name&gt;</c>, <c>--tm-font</c>), the title classes of <see cref="ITemplateHelpers.HyperFramesScript"/> and that helper file
     /// before scene.js. A video without a template gets exactly the page it had.
     /// </summary>
-    public static string IndexHtml(RenderInput input) => IndexHtml(input, "<script src=\"scene.js\"></script>\n");
+    public static string IndexHtml(RenderInput input, IStyleTextureCss textures) =>
+        IndexHtml(input, textures, "<script src=\"scene.js\"></script>\n");
 
     /// <summary>
-    /// <see cref="IndexHtml(RenderInput)"/> with <paramref name="scripts"/> as the last lines of the body (1 Dec 2026: the three.js modules,
+    /// <see cref="IndexHtml(RenderInput, IStyleTextureCss)"/> with <paramref name="scripts"/> as the last lines of the body (1 Dec 2026: the three.js modules,
     /// the app's <c>tm3.js</c> and the model's file as a module, <see cref="IThreeLibrary.PageScripts"/>).
     /// </summary>
-    public static string IndexHtml(RenderInput input, string scripts)
+    public static string IndexHtml(RenderInput input, IStyleTextureCss textures, string scripts)
     {
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(textures);
         ArgumentNullException.ThrowIfNull(scripts);
         var c = CultureInfo.InvariantCulture;
         var width = input.Width.ToString(c);
@@ -194,8 +196,8 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
         }
         var rootFont = style is null ? "sans-serif" : "var(--tm-font)";
         // 0.1.32: the style's texture, the app's own still layer over the whole picture (nothing for a video without a template).
-        var textureCss = StyleTextureCss.Css(style?.Texture);
-        var texture = StyleTextureCss.Element(style?.Texture);
+        var textureCss = textures.Css(style?.Texture);
+        var texture = textures.Element(style?.Texture);
         return $$"""
             <!doctype html>
             <!-- The app's file (TM Concept); not changed by the model. The model's code is only in scene.js. -->
@@ -289,7 +291,7 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
             throw new EngineException("HyperFrames code did not pass the check: " + Finding) { Code = "check", Findings = [Finding] };
         }
 
-        var files = new Dictionary<string, string> { ["index.html"] = layer ? IndexHtml(request.Input, three.PageScripts(CodeFile)) : IndexHtml(request.Input) };
+        var files = new Dictionary<string, string> { ["index.html"] = layer ? IndexHtml(request.Input, textures, three.PageScripts(CodeFile)) : IndexHtml(request.Input, textures) };
         if (layer)
         {
             files[three.HelperFile] = three.HelperScript;
@@ -297,7 +299,7 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
 
         if (request.Input.Style is not null)
         {
-            files[HelperFile] = TemplateHelpers.HyperFramesScript;
+            files[HelperFile] = helpers.HyperFramesScript;
         }
 
         if (Core.Plans.PlanDrawer.NeedsWorld(request.Input))

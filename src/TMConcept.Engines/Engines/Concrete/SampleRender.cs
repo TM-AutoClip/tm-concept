@@ -8,7 +8,7 @@ namespace TMConcept.Engines.Engines;
 /// Install check without a model: the engine's hand-written sample code on a small sample input (540×960, three short scenes). While one
 /// runs (<see cref="Busy"/>), Node.js, the engine's packages and the browser are in use: the storage manager removes nothing then.
 /// </summary>
-public sealed class SampleRender(IAppPaths paths)
+public sealed class SampleRender(IAppPaths paths) : ISampleRender
 {
     private int _running;
 

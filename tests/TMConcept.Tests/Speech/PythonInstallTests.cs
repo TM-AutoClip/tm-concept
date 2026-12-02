@@ -16,6 +16,10 @@ namespace TMConcept.Tests.Speech;
 /// </summary>
 public sealed class PythonInstallTests
 {
+    // The installer's build and fingerprint rules (0.1.84: they read the shipped lock files through the installer's files service).
+    private static readonly PythonInstaller Rules = new(null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<PythonInstaller>.Instance,
+        new PythonFiles());
+
     private const long GiB = 1024L * 1024 * 1024;
 
     private static readonly GpuReport Nvidia = new([new GpuAdapter(GpuVendor.Nvidia, "RTX", 12 * GiB)], true, true);
@@ -25,12 +29,12 @@ public sealed class PythonInstallTests
     [Fact]
     public void AnNvidiaCardWithItsDriverGetsTheCudaBuildEverythingElseTheProcessorBuild()
     {
-        PythonInstaller.Backend(PythonEnvironments.Xtts, Nvidia).ShouldBe(PythonPins.CudaBackend);
-        PythonInstaller.Backend(PythonEnvironments.VoxCpm, Nvidia).ShouldBe("cu128");
-        PythonInstaller.Backend(PythonEnvironments.Xtts, Amd).ShouldBe(PythonPins.CpuBackend, "PyTorch has no AMD build for these voices on Windows");
-        PythonInstaller.Backend(PythonEnvironments.Xtts, GpuReport.None).ShouldBe("cpu");
-        PythonInstaller.Backend(PythonEnvironments.Xtts, Nvidia with { CudaDriver = false }).ShouldBe("cpu", "no driver, no CUDA");
-        PythonInstaller.Backend(PythonEnvironments.Mms, Nvidia).ShouldBe("cpu", "the small MMS always runs on the processor");
+        Rules.Backend(PythonEnvironments.Xtts, Nvidia).ShouldBe(PythonPins.CudaBackend);
+        Rules.Backend(PythonEnvironments.VoxCpm, Nvidia).ShouldBe("cu128");
+        Rules.Backend(PythonEnvironments.Xtts, Amd).ShouldBe(PythonPins.CpuBackend, "PyTorch has no AMD build for these voices on Windows");
+        Rules.Backend(PythonEnvironments.Xtts, GpuReport.None).ShouldBe("cpu");
+        Rules.Backend(PythonEnvironments.Xtts, Nvidia with { CudaDriver = false }).ShouldBe("cpu", "no driver, no CUDA");
+        Rules.Backend(PythonEnvironments.Mms, Nvidia).ShouldBe("cpu", "the small MMS always runs on the processor");
     }
 
     [Fact]
@@ -57,8 +61,8 @@ public sealed class PythonInstallTests
             string[] backends = environment.ProcessorOnly ? ["cpu"] : ["cu128", "cpu"];
             foreach (var backend in backends)
             {
-                PythonFiles.HasLock(environment, backend).ShouldBeTrue(environment.Key + " " + backend);
-                var packages = PythonFiles.Lock(environment, backend).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToList();
+                new PythonFiles().HasLock(environment, backend).ShouldBeTrue(environment.Key + " " + backend);
+                var packages = new PythonFiles().Lock(environment, backend).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToList();
                 packages.Count.ShouldBeGreaterThan(10);
                 packages.ShouldAllBe(p => p.Contains("==", StringComparison.Ordinal) || p.Contains(" @ https://github.com/", StringComparison.Ordinal),
                     "every package at an exact version (or a pinned commit archive)");
@@ -67,9 +71,9 @@ public sealed class PythonInstallTests
             }
         }
 
-        PythonFiles.HasLock(PythonEnvironments.Mms, "cu128").ShouldBeFalse();
-        PythonFiles.Lock(PythonEnvironments.VoxCpm, "cpu").ShouldContain("trnorm @ https://github.com/ozguradmin/ahenk-turkish-tts/archive/8981df9354a6dc95a3a2b4730b7fbff196dda219.zip");
-        PythonInstaller.Fingerprint(PythonEnvironments.Xtts, "cu128").ShouldNotBe(PythonInstaller.Fingerprint(PythonEnvironments.Xtts, "cpu"));
+        new PythonFiles().HasLock(PythonEnvironments.Mms, "cu128").ShouldBeFalse();
+        new PythonFiles().Lock(PythonEnvironments.VoxCpm, "cpu").ShouldContain("trnorm @ https://github.com/ozguradmin/ahenk-turkish-tts/archive/8981df9354a6dc95a3a2b4730b7fbff196dda219.zip");
+        Rules.Fingerprint(PythonEnvironments.Xtts, "cu128").ShouldNotBe(Rules.Fingerprint(PythonEnvironments.Xtts, "cpu"));
     }
 
     [Fact]
@@ -82,17 +86,17 @@ public sealed class PythonInstallTests
             string[] backends = environment.ProcessorOnly ? ["cpu"] : ["cu128", "cpu"];
             foreach (var backend in backends)
             {
-                var text = PythonFiles.Lock(environment, backend);
+                var text = new PythonFiles().Lock(environment, backend);
                 var header = text.Split('\n').First(l => l.Contains("--exclude-newer", StringComparison.Ordinal));
                 var named = header[(header.IndexOf("--exclude-newer", StringComparison.Ordinal) + "--exclude-newer".Length)..].Trim().Split(' ')[0];
-                PythonFiles.ExcludeNewer(environment, backend).ShouldBe(named, environment.Key + " " + backend);
+                new PythonFiles().ExcludeNewer(environment, backend).ShouldBe(named, environment.Key + " " + backend);
             }
         }
 
-        PythonFiles.ExcludeNewer(PythonEnvironments.Yazgi, "cpu").ShouldBe("2026-11-20T00:00:00Z");
-        PythonFiles.ExcludeNewer(PythonEnvironments.Xtts, "cpu").ShouldBe(PythonPins.ExcludeNewer);
-        PythonFiles.ExcludeNewerOf("filelock==1.0\n").ShouldBe(PythonPins.ExcludeNewer, "a lock without a header falls back");
-        PythonFiles.ExcludeNewerOf("# x\n#   --exclude-newer 2026-12-01T00:00:00Z --no-header\na==1\n").ShouldBe("2026-12-01T00:00:00Z");
+        new PythonFiles().ExcludeNewer(PythonEnvironments.Yazgi, "cpu").ShouldBe("2026-11-20T00:00:00Z");
+        new PythonFiles().ExcludeNewer(PythonEnvironments.Xtts, "cpu").ShouldBe(PythonPins.ExcludeNewer);
+        new PythonFiles().ExcludeNewerOf("filelock==1.0\n").ShouldBe(PythonPins.ExcludeNewer, "a lock without a header falls back");
+        new PythonFiles().ExcludeNewerOf("# x\n#   --exclude-newer 2026-12-01T00:00:00Z --no-header\na==1\n").ShouldBe("2026-12-01T00:00:00Z");
     }
 
     [Fact]
@@ -109,25 +113,25 @@ public sealed class PythonInstallTests
     public void TheWorkerScriptsShipWithTheApp()
     {
         // 28 Nov 2026: the local music families' scripts ship with them (each run by its own generator, never by the worker) with their helpers.
-        PythonFiles.Scripts.ShouldBe(["adapter_f5.py", "adapter_mms.py", "adapter_voxcpm.py", "adapter_xtts.py", "adapter_yazgi.py", "f5_ref_tr.wav", "music_audioldm2.py",
+        new PythonFiles().Scripts.ShouldBe(["adapter_f5.py", "adapter_mms.py", "adapter_voxcpm.py", "adapter_xtts.py", "adapter_yazgi.py", "f5_ref_tr.wav", "music_audioldm2.py",
             "music_diffrhythm.py", "music_magnet.py", "music_musicgen.py", "music_songgeneration.py", "music_yue.py", "music_yue2.py", "tmc_common.py", "tmc_music.py",
             "tmc_progress.py", "worker.py"]);
         foreach (var script in new[] { "music_audioldm2.py", "music_magnet.py", "music_musicgen.py", "music_yue2.py" })
         {
-            var text = System.Text.Encoding.UTF8.GetString(PythonFiles.Read(script));
+            var text = System.Text.Encoding.UTF8.GetString(new PythonFiles().Read(script));
             text.ShouldContain("local_files_only", Case.Sensitive, script + " reads only the downloaded folder");
         }
 
-        foreach (var script in PythonFiles.Scripts.Where(s => s.StartsWith("music_", StringComparison.Ordinal)))
+        foreach (var script in new PythonFiles().Scripts.Where(s => s.StartsWith("music_", StringComparison.Ordinal)))
         {
-            System.Text.Encoding.UTF8.GetString(PythonFiles.Read(script)).ShouldContain("from tmc_music import", Case.Sensitive,
+            System.Text.Encoding.UTF8.GetString(new PythonFiles().Read(script)).ShouldContain("from tmc_music import", Case.Sensitive,
                 script + " names its failure in one line through the shared helper");
         }
 
-        System.Text.Encoding.UTF8.GetString(PythonFiles.Read("tmc_music.py")).ShouldContain("\"TMC-E-\" + code");
-        System.Text.Encoding.UTF8.GetString(PythonFiles.Read("tmc_progress.py")).ShouldContain("MARK = \"TMC-P: \"", Case.Sensitive,
+        System.Text.Encoding.UTF8.GetString(new PythonFiles().Read("tmc_music.py")).ShouldContain("\"TMC-E-\" + code");
+        System.Text.Encoding.UTF8.GetString(new PythonFiles().Read("tmc_progress.py")).ShouldContain("MARK = \"TMC-P: \"", Case.Sensitive,
             "0.1.61: the progress lines' mark, as LocalMusicRunRules.ProgressMark reads it");
-        System.Text.Encoding.UTF8.GetString(PythonFiles.Read("worker.py")).ShouldContain("HF_HUB_OFFLINE");
+        System.Text.Encoding.UTF8.GetString(new PythonFiles().Read("worker.py")).ShouldContain("HF_HUB_OFFLINE");
     }
 
     [Fact]
@@ -137,7 +141,7 @@ public sealed class PythonInstallTests
         var layout = new PythonLayout(paths);
         var runner = new FakeUv(layout);
         var installer = new PythonInstaller(layout, new FakeTools(Path.Combine(paths.ToolsDirectory, "uv", "uv.exe")), runner, new FakeGpu(Nvidia),
-            NullLogger<PythonInstaller>.Instance);
+            NullLogger<PythonInstaller>.Instance, new PythonFiles());
 
         installer.PythonReady.ShouldBeFalse();
         installer.EnvironmentReady(PythonEnvironments.Xtts).ShouldBeFalse();
@@ -152,7 +156,7 @@ public sealed class PythonInstallTests
             ["python install", "python find", "cache prune", $"venv {layout.EnvironmentFolder("xtts")}", "pip sync", "cache prune"]);
         var sync = runner.Runs[^2];
         sync.Arguments[sync.Arguments.ToList().IndexOf("--torch-backend") + 1].ShouldBe("cu128");
-        File.ReadAllText(sync.Arguments[2]).ShouldBe(PythonFiles.Lock(PythonEnvironments.Xtts, "cu128"));
+        File.ReadAllText(sync.Arguments[2]).ShouldBe(new PythonFiles().Lock(PythonEnvironments.Xtts, "cu128"));
         foreach (var run in runner.Runs)
         {
             run.Environment["UV_PYTHON_INSTALL_DIR"].ShouldBe(layout.PythonFolder);
@@ -163,13 +167,13 @@ public sealed class PythonInstallTests
         }
 
         // The card is gone (or its driver failed to load this run): the CUDA build runs on the processor too, so it is not downloaded again.
-        var onAmd = new PythonInstaller(layout, new FakeTools(string.Empty), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        var onAmd = new PythonInstaller(layout, new FakeTools(string.Empty), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance, new PythonFiles());
         onAmd.EnvironmentReady(PythonEnvironments.Xtts).ShouldBeTrue("a detection change alone must not cost a 4 GB reinstall");
         onAmd.Backend(PythonEnvironments.Xtts).ShouldBe("cpu");
 
         // The other way round: a processor build is installed again once a usable NVIDIA card is there.
         var amdWithUv = new PythonInstaller(layout, new FakeTools(Path.Combine(paths.ToolsDirectory, "uv", "uv.exe")), runner, new FakeGpu(Amd),
-            NullLogger<PythonInstaller>.Instance);
+            NullLogger<PythonInstaller>.Instance, new PythonFiles());
         await amdWithUv.InstallEnvironmentAsync(PythonEnvironments.F5, null, CancellationToken.None);
         onAmd.EnvironmentReady(PythonEnvironments.F5).ShouldBeTrue();
         installer.EnvironmentReady(PythonEnvironments.F5).ShouldBeFalse("the processor build gives way to the CUDA build");
@@ -191,7 +195,7 @@ public sealed class PythonInstallTests
         var layout = new PythonLayout(paths);
         var uv = Path.Combine(paths.ToolsDirectory, "uv", "uv.exe");
         var runner = new FakeUv(layout) { FailOn = "cache prune" };
-        var installer = new PythonInstaller(layout, new FakeTools(uv), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        var installer = new PythonInstaller(layout, new FakeTools(uv), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance, new PythonFiles());
 
         await installer.InstallPythonAsync(null, CancellationToken.None);
         await installer.InstallEnvironmentAsync(PythonEnvironments.Mms, null, CancellationToken.None);
@@ -209,7 +213,7 @@ public sealed class PythonInstallTests
         }
 
         // A prune that cannot run at all (the program is gone) does not undo the install either.
-        var throwing = new PythonInstaller(layout, new FakeTools(uv), new ThrowingPrune(runner), new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        var throwing = new PythonInstaller(layout, new FakeTools(uv), new ThrowingPrune(runner), new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance, new PythonFiles());
         await throwing.InstallEnvironmentAsync(PythonEnvironments.Mms, null, CancellationToken.None);
         throwing.EnvironmentReady(PythonEnvironments.Mms).ShouldBeTrue();
     }
@@ -227,7 +231,7 @@ public sealed class PythonInstallTests
         var layout = new PythonLayout(paths);
         var uv = Path.Combine(paths.ToolsDirectory, "uv", "uv.exe");
         var runner = new FakeUv(layout);
-        var installer = new PythonInstaller(layout, new FakeTools(uv), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        var installer = new PythonInstaller(layout, new FakeTools(uv), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance, new PythonFiles());
         (await new UvCacheCleanup(installer).CleanAsync(CancellationToken.None)).ShouldBeFalse("no cache yet: nothing to run");
         runner.Runs.ShouldBeEmpty();
 
@@ -241,7 +245,7 @@ public sealed class PythonInstallTests
         clean.Program.ShouldBe(uv, "the app's own uv");
         clean.Environment["UV_CACHE_DIR"].ShouldBe(layout.CacheFolder, "the app's own cache, inside its data folder");
         installer.EnvironmentReady(PythonEnvironments.Mms).ShouldBeTrue("the environment keeps its own files");
-        var withoutUv = new PythonInstaller(layout, new FakeTools(string.Empty), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance);
+        var withoutUv = new PythonInstaller(layout, new FakeTools(string.Empty), runner, new FakeGpu(Amd), NullLogger<PythonInstaller>.Instance, new PythonFiles());
         (await withoutUv.CleanCacheAsync(CancellationToken.None)).ShouldBeFalse("without uv nothing runs");
     }
 
@@ -249,10 +253,10 @@ public sealed class PythonInstallTests
     public void AnNvidiaCardTooOldForTheCudaBuildGetsTheProcessorBuild()
     {
         var pascal = Nvidia with { Cuda = new CudaDetails(12090, 61) };
-        PythonInstaller.Backend(PythonEnvironments.Xtts, pascal).ShouldBe("cpu", "PyTorch 2.8's CUDA 12.8 build dropped Maxwell and Pascal");
-        PythonInstaller.Backend(PythonEnvironments.Xtts, Nvidia with { Cuda = new CudaDetails(12060, 86) }).ShouldBe("cpu", "a driver older than 570");
-        PythonInstaller.Backend(PythonEnvironments.Xtts, Nvidia with { Cuda = new CudaDetails(12080, 75) }).ShouldBe("cu128");
-        PythonInstaller.Backend(PythonEnvironments.Xtts, Nvidia with { Cuda = CudaDetails.Unknown }).ShouldBe("cu128", "what the driver did not say is not held against it");
+        Rules.Backend(PythonEnvironments.Xtts, pascal).ShouldBe("cpu", "PyTorch 2.8's CUDA 12.8 build dropped Maxwell and Pascal");
+        Rules.Backend(PythonEnvironments.Xtts, Nvidia with { Cuda = new CudaDetails(12060, 86) }).ShouldBe("cpu", "a driver older than 570");
+        Rules.Backend(PythonEnvironments.Xtts, Nvidia with { Cuda = new CudaDetails(12080, 75) }).ShouldBe("cu128");
+        Rules.Backend(PythonEnvironments.Xtts, Nvidia with { Cuda = CudaDetails.Unknown }).ShouldBe("cu128", "what the driver did not say is not held against it");
         SpeechDevicesOf(pascal).ShouldBeNull();
     }
 
@@ -265,7 +269,7 @@ public sealed class PythonInstallTests
         var layout = new PythonLayout(paths);
         var runner = new FakeUv(layout) { FailOn = "sync" };
         var installer = new PythonInstaller(layout, new FakeTools(Path.Combine(paths.ToolsDirectory, "uv", "uv.exe")), runner, new FakeGpu(Amd),
-            NullLogger<PythonInstaller>.Instance);
+            NullLogger<PythonInstaller>.Instance, new PythonFiles());
         await installer.InstallPythonAsync(null, CancellationToken.None);
 
         var failure = await Should.ThrowAsync<ToolInstallException>(() => installer.InstallEnvironmentAsync(PythonEnvironments.F5, null, CancellationToken.None));

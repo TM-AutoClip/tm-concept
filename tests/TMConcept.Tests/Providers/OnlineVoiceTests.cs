@@ -143,7 +143,7 @@ public sealed class OnlineVoiceTests : IDisposable
         var voice = PythonVoices.YazgiTts;
         voice.Code.ShouldBe(SpeechEngines.YazgiTts);
         PythonVoices.All.ShouldContain(voice);
-        PythonFiles.HasLock(PythonEnvironments.Yazgi, "cpu").ShouldBeTrue();
+        new PythonFiles().HasLock(PythonEnvironments.Yazgi, "cpu").ShouldBeTrue();
         PythonEnvironments.Yazgi.ProcessorOnly.ShouldBeTrue();
         voice.Files.Count.ShouldBe(12, "config, two weights, the package wheel and eight voices");
     }

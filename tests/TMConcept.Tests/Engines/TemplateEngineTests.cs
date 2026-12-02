@@ -27,9 +27,9 @@ public sealed class TemplateEngineTests
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         return
         [
-            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance), NullLogger<HyperFramesEngine>.Instance),
-            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance),
-            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance),
+            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
+            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
+            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
         ];
     }
 
@@ -44,7 +44,7 @@ public sealed class TemplateEngineTests
     [Fact]
     public void TheHyperFramesPageOfAVideoWithoutATemplateIsUnchanged()
     {
-        var page = HyperFramesEngine.IndexHtml(SampleRender.Input());
+        var page = TMConcept.Tests.Engines.EnginePages.IndexHtml(SampleRender.Input());
 
         page.ShouldContain("font-family: sans-serif; }\n</style>");
         page.ShouldNotContain("tm.js");
@@ -55,7 +55,7 @@ public sealed class TemplateEngineTests
     [Fact]
     public void TheHyperFramesPageOfATemplateLoadsItsFontColoursAndHelpersBeforeTheCode()
     {
-        var page = HyperFramesEngine.IndexHtml(Styled());
+        var page = TMConcept.Tests.Engines.EnginePages.IndexHtml(Styled());
 
         page.ShouldContain("@font-face { font-family: \"Crimson Text\"; src: url(\"fonts/CrimsonText-Regular.ttf\") format(\"truetype\"); font-weight: 400;");
         page.ShouldContain("src: url(\"fonts/CrimsonText-Bold.ttf\") format(\"truetype\"); font-weight: 700;");
@@ -67,7 +67,7 @@ public sealed class TemplateEngineTests
         page.IndexOf("window.INPUT", StringComparison.Ordinal).ShouldBeLessThan(page.IndexOf("tm.js", StringComparison.Ordinal));
 
         // A single-weight font claims every weight, so the browser draws no fake bold.
-        HyperFramesEngine.IndexHtml(Styled("bebas-neue")).ShouldContain("font-weight: 100 900;");
+        TMConcept.Tests.Engines.EnginePages.IndexHtml(Styled("bebas-neue")).ShouldContain("font-weight: 100 900;");
     }
 
     [Fact]

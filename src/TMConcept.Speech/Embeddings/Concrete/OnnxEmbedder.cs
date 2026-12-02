@@ -7,7 +7,7 @@ namespace TMConcept.Speech.Embeddings;
 /// <see cref="LocalEmbeddingModels.TokenizerFile"/>), ONNX Runtime on the processor, mean pooling over the tokens and L2 normalization (how
 /// the sentence-transformers model is meant to be used). One text at a time.
 /// </summary>
-internal sealed class OnnxEmbedder : IDisposable
+internal sealed class OnnxEmbedder : IOnnxEmbedder
 {
     private readonly OnnxRuntime _runtime;
     private readonly OnnxRuntime.Session _session;
@@ -36,9 +36,6 @@ internal sealed class OnnxEmbedder : IDisposable
             throw;
         }
     }
-
-    /// <summary>Whether the current folder holds the embedding model (the worker loads it instead of a voice).</summary>
-    public static bool IsHere() => File.Exists(LocalEmbeddingModels.TokenizerFile) && File.Exists(LocalEmbeddingModels.ModelFile);
 
     /// <summary>The library version, for the log.</summary>
     public string RuntimeVersion => _runtime.Version;

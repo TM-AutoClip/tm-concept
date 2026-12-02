@@ -68,7 +68,7 @@ public sealed class VramProbeTests
             await File.WriteAllTextAsync(Path.Combine(device, "class"), "0x030000\n", TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(device, "mem_info_vram_total"), (16 * GiB).ToString(System.Globalization.CultureInfo.InvariantCulture), TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(device, "mem_info_vram_used"), (3 * GiB).ToString(System.Globalization.CultureInfo.InvariantCulture), TestContext.Current.CancellationToken);
-            var sysfs = new SysfsAdapterSource(root, NullLogger<SysfsAdapterSource>.Instance);
+            var sysfs = new SysfsAdapterSource(root, NullLogger<SysfsAdapterSource>.Instance, new PciVendors());
 
             var card = sysfs.Read().ShouldHaveSingleItem();
             card.Key.ShouldBe(device);
@@ -92,7 +92,7 @@ public sealed class VramProbeTests
     public async Task TheWindowsSourcesNeverThrow()
     {
         // Reads this computer's counters and DXGI (no device is created, nothing runs on a card); any machine may have no card at all.
-        var dxgi = new DxgiAdapterSource(NullLogger<DxgiAdapterSource>.Instance);
+        var dxgi = new DxgiAdapterSource(NullLogger<DxgiAdapterSource>.Instance, new PciVendors());
         var pdh = new PdhVideoMemorySource(NullLogger<PdhVideoMemorySource>.Instance);
         foreach (var card in dxgi.Read().Append(Card))
         {

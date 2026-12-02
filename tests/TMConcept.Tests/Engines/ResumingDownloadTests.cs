@@ -18,8 +18,8 @@ public sealed class ResumingDownloadTests
 {
     private static readonly byte[] Body = Enumerable.Range(0, 300_000).Select(i => (byte)(i * 7 % 251)).ToArray();
 
-    private static ToolArchive Archive(byte[] body) => HuggingFaceFile.Pinned("someone/model", new string('a', 40), "weights.gguf",
-        Convert.ToHexStringLower(SHA256.HashData(body)), body.Length);
+    private static ToolArchive Archive(byte[] body) => new HuggingFaceFile("someone/model", new string('a', 40), "weights.gguf",
+        Convert.ToHexStringLower(SHA256.HashData(body)), body.Length).Archive;
 
     private static ResumingDownloader Downloader(FlakyServer server) =>
         new(new DownloadTransport(() => server), NullLogger<ResumingDownloader>.Instance) { FirstDelay = TimeSpan.Zero, Attempts = 4 };

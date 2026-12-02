@@ -31,6 +31,12 @@ public sealed class ImageBackendTests
     private static readonly GpuAdapter Intel = new(GpuVendor.Intel, "Intel UHD Graphics", 128L * 1024 * 1024);
     private static readonly GpuAdapter Virtual = new(GpuVendor.Other, "VMware SVGA 3D", 32L * GiB);
 
+    // Every stable-diffusion.cpp build, as the app's container registers them (0.1.84: one class per build).
+    private static readonly IImageBackend[] Builds = [new CudaImageBackend(), new VulkanImageBackend(), new CpuImageBackend()];
+
+    // The selector's choice rules alone (no card, setting or installer is read by them).
+    private static readonly ImageBackendSelector Rules = new(null!, null!, null!, Builds);
+
     public static TheoryData<string, ImageAcceleration, ImageBackend> Matrix() => new()
     {
         // Automatic: NVIDIA with its driver → CUDA on Windows, Vulkan on Linux (no CUDA download); AMD/Intel → Vulkan; nothing → processor.
@@ -59,7 +65,7 @@ public sealed class ImageBackendTests
     {
         var (report, rid) = Computer(computer);
 
-        var choice = ImageBackendSelector.Choose(setting, report, b => ImageBackendSelector.Tools(b).All(t => ToolManifest.Archives.Any(a => a.Tool == t && a.Rid == rid)));
+        var choice = Rules.Choose(setting, report, b => Rules.Tools(b).All(t => ToolManifest.Archives.Any(a => a.Tool == t && a.Rid == rid)));
 
         choice.Backend.ShouldBe(expected);
         choice.Setting.ShouldBe(setting);
@@ -80,7 +86,7 @@ public sealed class ImageBackendTests
     [Fact]
     public void LinuxArm64HasNoBuildAndGetsTheUnsupportedProcessorChoice()
     {
-        var choice = ImageBackendSelector.Choose(ImageAcceleration.Automatic, new GpuReport([Amd], false, true), _ => false);
+        var choice = Rules.Choose(ImageAcceleration.Automatic, new GpuReport([Amd], false, true), _ => false);
 
         choice.Backend.ShouldBe(ImageBackend.Cpu);
     }
@@ -167,7 +173,7 @@ public sealed class ImageBackendTests
         using var paths = new TempPaths();
         var installer = Installer(paths, "win-x64");
         var setting = new FakeSetting { Value = ImageAcceleration.Automatic };
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), setting, installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), setting, installer, Builds);
         var runtime = new ImageRuntimeComponent(installer, selector);
         Install(installer, ToolKind.ImageRuntimeVulkan);
         runtime.Ready.ShouldBeTrue();
@@ -185,7 +191,7 @@ public sealed class ImageBackendTests
         // installed before (the update dialog re-plans only those) and then install the Vulkan build.
         using var paths = new TempPaths();
         var installer = Installer(paths, "win-x64");
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer, Builds);
         var runtime = new ImageRuntimeComponent(installer, selector);
         runtime.WasInstalled.ShouldBeFalse();
 
@@ -224,7 +230,7 @@ public sealed class ImageBackendTests
     [Fact]
     public void AMissingLibraryAndOtherCodesAreExplained()
     {
-        var dll = SdCppImageEngine.Failure("Z-Image Turbo", ImageBackend.Cuda, -1073741515, string.Empty);
+        var dll = SdCppImageEngine.Failure("Z-Image Turbo", Rules.Of(ImageBackend.Cuda), -1073741515, string.Empty);
         dll.ShouldContain("a required library (DLL) of the NVIDIA CUDA build could not be loaded");
         dll.ShouldContain("0xC0000135");
         dll.ShouldContain("Visual C++ 2015–2022", Case.Sensitive, "every build imports the runtime: it is the first cause named");
@@ -232,16 +238,16 @@ public sealed class ImageBackendTests
         dll.ShouldContain("Image acceleration");
 
         // The processor build fails the same way without the runtime: another build is no advice there.
-        var cpu = SdCppImageEngine.Failure("Z-Image Turbo", ImageBackend.Cpu, -1073741515, string.Empty);
+        var cpu = SdCppImageEngine.Failure("Z-Image Turbo", Rules.Of(ImageBackend.Cpu), -1073741515, string.Empty);
         cpu.ShouldContain("Visual C++");
         cpu.ShouldNotContain("Image acceleration");
         SdCppImageEngine.VisualCppMissing("Z-Image Turbo", ["vcruntime140_1.dll"]).ShouldContain("missing: vcruntime140_1.dll");
 
-        var other = SdCppImageEngine.Failure("Z-Image Turbo", ImageBackend.Vulkan, -1, string.Empty);
+        var other = SdCppImageEngine.Failure("Z-Image Turbo", Rules.Of(ImageBackend.Vulkan), -1, string.Empty);
         other.ShouldContain("0xFFFFFFFF");
         other.ShouldContain("without any output");
-        SdCppImageEngine.Failure("Z-Image Turbo", ImageBackend.Cpu, 1, "out of memory").ShouldEndWith("(0x00000001): out of memory");
-        SdCppImageEngine.Blank("FLUX.2 klein 4B", ImageBackend.Vulkan).ShouldContain("single colour");
+        SdCppImageEngine.Failure("Z-Image Turbo", Rules.Of(ImageBackend.Cpu), 1, "out of memory").ShouldEndWith("(0x00000001): out of memory");
+        SdCppImageEngine.Blank("FLUX.2 klein 4B", Rules.Of(ImageBackend.Vulkan)).ShouldContain("single colour");
     }
 
     [Theory]
@@ -254,7 +260,7 @@ public sealed class ImageBackendTests
         Install(installer, ToolKind.ImageRuntimeVulkan);
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         Weights(paths, LocalImageModels.Flux2Klein);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer, Builds);
         var runner = new PictureRunner(blank ? Png(8, 8, (_, _) => [0, 0, 0]) : Png(8, 8, (x, y) => [(byte)(x * 30), (byte)(y * 30), 7]));
         var engine = Engine(installer, store, selector, new FakeProbe(), runner);
         var output = Path.Combine(paths.WorkDirectory, "scene-1.png");
@@ -291,7 +297,7 @@ public sealed class ImageBackendTests
         Install(installer, ToolKind.ImageRuntime);
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         Weights(paths, LocalImageModels.Flux2Klein);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Nvidia], true, true)), new FakeSetting(), installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Nvidia], true, true)), new FakeSetting(), installer, Builds);
         var runner = new PictureRunner([]);
         var engine = Engine(installer, store, selector, new FakeProbe(), runner);
         var request = new ImageRequest("a map", 512, 512, Path.Combine(paths.WorkDirectory, "a.png"),
@@ -313,7 +319,7 @@ public sealed class ImageBackendTests
         Weights(paths, LocalImageModels.Flux2Klein);
         var model = new ResolvedModel(new CatalogModel { Provider = ModelProviders.Local, Id = LocalImageModels.Flux2Klein.Id }, new ApiKey(), string.Empty);
         var runner = new PictureRunner([]);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer, Builds);
 
         var noRuntime = Engine(installer, store, selector, new FakeProbe { Missing = ["vcruntime140_1.dll", "msvcp140.dll"] }, runner);
         noRuntime.Problem(model).ShouldBe(new ImageEngineProblem(ImageEngineProblems.VisualCppRuntime, "vcruntime140_1.dll, msvcp140.dll"));
@@ -323,9 +329,9 @@ public sealed class ImageBackendTests
         runner.Start.ShouldBeNull("sd-cli is not started without the runtime");
 
         // The Vulkan build chosen by hand without a Vulkan driver, the CUDA build on an AMD card: said before anything is paid for.
-        var vulkan = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, false)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer);
+        var vulkan = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, false)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer, Builds);
         var noDriver = Engine(installer, store, vulkan, new FakeProbe { Vulkan = false }, runner);
-        noDriver.Problem(model).ShouldBe(new ImageEngineProblem(ImageEngineProblems.Images, SdCppImageEngine.DriverMissing(ImageBackend.Vulkan)));
+        noDriver.Problem(model).ShouldBe(new ImageEngineProblem(ImageEngineProblems.Images, Rules.Of(ImageBackend.Vulkan).DriverMissing));
         Engine(installer, store, selector, new FakeProbe(), runner).Problem(model).ShouldBeNull();
     }
 
@@ -339,7 +345,7 @@ public sealed class ImageBackendTests
         Install(installer, ToolKind.ImageRuntimeCpu);
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         Weights(paths, LocalImageModels.Flux2Klein);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer, Builds);
         var vulkan = installer.Status(ToolKind.ImageRuntimeVulkan).ExecutablePath;
         var runner = new PictureRunner(Png(8, 8, (x, y) => [(byte)(x * 30), (byte)(y * 30), 7])) { FailFor = vulkan };
         var engine = Engine(installer, store, selector, new FakeProbe(), runner, notices: notices);
@@ -358,7 +364,7 @@ public sealed class ImageBackendTests
         runner.Programs[^1].ShouldBe(installer.Status(ToolKind.ImageRuntimeCpu).ExecutablePath);
 
         // A build chosen by hand is not replaced: its failure is the user's answer.
-        var chosen = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer);
+        var chosen = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer, Builds);
         var manual = Engine(installer, store, chosen, new FakeProbe(), runner);
         await Should.ThrowAsync<InvalidOperationException>(() =>
             manual.GenerateAsync(new ImageRequest("a map", 512, 512, Path.Combine(paths.WorkDirectory, "3.png"), model), CancellationToken.None));
@@ -373,7 +379,7 @@ public sealed class ImageBackendTests
         Install(installer, ToolKind.ImageRuntimeVulkan);
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         Weights(paths, LocalImageModels.Flux2Klein);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer, Builds);
         var runner = new PictureRunner(Png(8, 8, (x, y) => [(byte)(x * 30), (byte)(y * 30), 7])) { OutOfMemoryRuns = 1 };
         var engine = Engine(installer, store, selector, new FakeProbe(), runner);
         var model = new ResolvedModel(new CatalogModel { Provider = ModelProviders.Local, Id = LocalImageModels.Flux2Klein.Id }, new ApiKey(), string.Empty);
@@ -409,7 +415,7 @@ public sealed class ImageBackendTests
         Install(installer, ToolKind.ImageRuntimeVulkan);
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         Weights(paths, LocalImageModels.QwenImage);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer, Builds);
         var runner = new PictureRunner(Png(8, 8, (x, y) => [(byte)(x * 30), (byte)(y * 30), 7]));
         // 16 GB card, 13 GiB free (the 11.9 GB diffusion model and its working memory do not fit), 3 GiB of main memory free: the disk level,
         // no question (0.1.17 refused it), and a yellow line says it is slower.
@@ -432,7 +438,7 @@ public sealed class ImageBackendTests
         Install(installer, ToolKind.ImageRuntimeVulkan);
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         Weights(paths, LocalImageModels.ZImageTurbo);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting { Value = ImageAcceleration.Vulkan }, installer, Builds);
         var runner = new PictureRunner(Png(8, 8, (x, y) => [(byte)(x * 30), (byte)(y * 30), 7]));
         var model = new ResolvedModel(new CatalogModel { Provider = ModelProviders.Local, Id = LocalImageModels.ZImageTurbo.Id, Name = "Z-Image Turbo" },
             new ApiKey(), string.Empty);
@@ -473,7 +479,7 @@ public sealed class ImageBackendTests
         using var paths = new TempPaths();
         var installer = Installer(paths, "win-x64");
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
-        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer);
+        var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer, Builds);
         var engine = Engine(installer, store, selector, new FakeProbe(), new PictureRunner([]));
         ResolvedModel Model(LocalImageModel m) => new(new CatalogModel { Provider = ModelProviders.Local, Id = m.Id }, new ApiKey(), string.Empty);
 
@@ -506,16 +512,16 @@ public sealed class ImageBackendTests
     [InlineData(4)]
     public void ASingleColourPictureIsFoundWhateverTheRowFilter(byte filter)
     {
-        PngImage.IsSingleColour(Png(16, 9, (_, _) => [12, 200, 34], filter)).ShouldBeTrue();
-        PngImage.IsSingleColour(Png(16, 9, (x, y) => [12, (byte)(x == 15 && y == 8 ? 201 : 200), 34], filter)).ShouldBeFalse();
+        new PngImage().IsSingleColour(Png(16, 9, (_, _) => [12, 200, 34], filter)).ShouldBeTrue();
+        new PngImage().IsSingleColour(Png(16, 9, (x, y) => [12, (byte)(x == 15 && y == 8 ? 201 : 200), 34], filter)).ShouldBeFalse();
     }
 
     [Fact]
     public void WhatIsNotAReadablePngIsNeverCalledBlank()
     {
-        PngImage.IsSingleColour([1, 2, 3]).ShouldBeFalse();
+        new PngImage().IsSingleColour([1, 2, 3]).ShouldBeFalse();
         var png = Png(4, 4, (_, _) => [0, 0, 0]);
-        PngImage.IsSingleColour(png.AsSpan(0, png.Length / 2)).ShouldBeFalse();
+        new PngImage().IsSingleColour(png.AsSpan(0, png.Length / 2)).ShouldBeFalse();
     }
 
     private static (GpuReport Report, string Rid) Computer(string description)
@@ -560,7 +566,7 @@ public sealed class ImageBackendTests
                 _ => ImageAcceleration.Cpu,
             },
         };
-        var runtime = new ImageRuntimeComponent(installer, new ImageBackendSelector(new FakeGpu(GpuReport.None), setting, installer));
+        var runtime = new ImageRuntimeComponent(installer, new ImageBackendSelector(new FakeGpu(GpuReport.None), setting, installer, Builds));
         var store = new LocalImageStore(paths, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance), NullLogger<LocalImageStore>.Instance);
         var model = new ImageModelComponent(LocalImageModels.Flux2Klein, store, runtime);
         model.DependsOn.ShouldBe([ComponentCodes.ImageRuntime]);
@@ -665,7 +671,8 @@ public sealed class ImageBackendTests
         var gpu = new FakeCoordinator();
         runner.Coordinator = gpu;
         return new SdCppImageEngine(installer, store, selector, probe, runner, gpu, vram ?? new FakeVram(memory ?? new VramReading(16 * GiB, 13 * GiB, true, "test")),
-            new Fakes.FakeSystemMemory(mainMemory), waiter ?? Core.TestWaiters.Fast(), NullLogger<SdCppImageEngine>.Instance, notices ?? new Fakes.FakeMemoryNotices());
+            new Fakes.FakeSystemMemory(mainMemory), waiter ?? Core.TestWaiters.Fast(), NullLogger<SdCppImageEngine>.Instance, notices ?? new Fakes.FakeMemoryNotices(),
+            new ImageMemoryPlanner(), new LocalImageCatalog(new LocalImageModels()), new PngImage());
     }
 
     /// <summary>Grants every lease at once and counts the leases held now.</summary>

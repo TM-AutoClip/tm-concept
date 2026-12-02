@@ -1,7 +1,7 @@
 namespace TMConcept.Engines.Tools;
 
 /// <summary>How downloads reach the network (tests give a fake handler; nothing real is downloaded in tests).</summary>
-public sealed record DownloadTransport(Func<HttpMessageHandler> CreateHandler)
+public sealed record DownloadTransport(Func<HttpMessageHandler> CreateHandler) : IDownloadTransport
 {
     /// <summary>
     /// The real network: redirects are followed by the downloader itself (each hop's host is checked); a connection that cannot be made in

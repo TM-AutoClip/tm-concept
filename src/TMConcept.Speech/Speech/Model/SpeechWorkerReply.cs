@@ -5,4 +5,4 @@ namespace TMConcept.Speech.Speech;
 /// "model", <see cref="Error"/> the reason). <see cref="Skipped"/>: the words a dictionary voice (Kokoro) does not know and leaves out.
 /// </summary>
 public sealed record SpeechWorkerReply(bool Ok, long DurationMs, string Code, string Error, IReadOnlyList<float[]>? Vectors = null,
-    IReadOnlyList<string>? Skipped = null);
+    IReadOnlyList<string>? Skipped = null) : ISpeechWorkerReply;

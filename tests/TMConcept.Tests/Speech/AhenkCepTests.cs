@@ -24,24 +24,27 @@ namespace TMConcept.Tests.Speech;
 /// </summary>
 public sealed class AhenkCepTests
 {
+    // Ahenk Cep's text side (0.1.84: a service of the speech worker's container).
+    private static readonly AhenkCepText Text = new();
+
     [Fact]
     public void TheTextIsLoweredAndReducedToTheModelsCharacters()
     {
-        AhenkCepText.Alphabet("İSTANBUL'da 3 Kişi—geldi…").ShouldBe("istanbul'da kişi-geldi...");
-        AhenkCepText.Alphabet("Café ÇAĞ “alıntı”").ShouldBe("cafe çağ \"alıntı\"");
-        AhenkCepText.Alphabet("IŞIK  ve\tışık").ShouldBe("ışık ve ışık");
-        AhenkCepText.Alphabet("@#$ 🙂").ShouldBe(string.Empty);
+        Text.Alphabet("İSTANBUL'da 3 Kişi—geldi…").ShouldBe("istanbul'da kişi-geldi...");
+        Text.Alphabet("Café ÇAĞ “alıntı”").ShouldBe("cafe çağ \"alıntı\"");
+        Text.Alphabet("IŞIK  ve\tışık").ShouldBe("ışık ve ışık");
+        Text.Alphabet("@#$ 🙂").ShouldBe(string.Empty);
     }
 
     [Fact]
     public void PiecesEndWithAStopAndKnowTheirWords()
     {
-        AhenkCepText.Finish("merhaba").ShouldBe("merhaba.");
-        AhenkCepText.Finish("merhaba,").ShouldBe("merhaba.");
-        AhenkCepText.Finish("ne?").ShouldBe("ne?");
-        AhenkCepText.Finish("\"dur!\"").ShouldBe("\"dur!\"");
+        Text.Finish("merhaba").ShouldBe("merhaba.");
+        Text.Finish("merhaba,").ShouldBe("merhaba.");
+        Text.Finish("ne?").ShouldBe("ne?");
+        Text.Finish("\"dur!\"").ShouldBe("\"dur!\"");
 
-        var (ids, words, starts) = AhenkCepText.Piece("ab cd");
+        var (ids, words, starts) = Text.Piece("ab cd");
         ids.ShouldBe([17L, 18, 2, 19, 20]);
         words.ShouldBe([0L, 0, 0, 1, 1]);
         starts.ShouldBe([0L, 0, 0, 3, 3]);
@@ -51,14 +54,14 @@ public sealed class AhenkCepTests
     public void ALongSceneIsCutAtSentencesWithPauses()
     {
         var sentence = "bu cümle yaklaşık altmış harf uzunluğunda bir deneme cümlesidir. ";
-        var pieces = AhenkCepText.Chunk(string.Concat(Enumerable.Repeat(sentence, 8)), 1.0);
+        var pieces = Text.Chunk(string.Concat(Enumerable.Repeat(sentence, 8)), 1.0);
 
         pieces.Count.ShouldBeGreaterThan(1);
         pieces.ShouldAllBe(p => p.Text.Length <= AhenkCepText.MaxLetters && p.Text.EndsWith('.'));
         pieces.SkipLast(1).ShouldAllBe(p => p.Pause == AhenkCepText.SentencePause);
         pieces[^1].Pause.ShouldBe(0);
-        AhenkCepText.Chunk("kısa bir cümle", 1.0).ShouldBe([("kısa bir cümle.", 0.0)]);
-        AhenkCepText.Pieces("123 !!!", 1.0).ShouldBeEmpty("a piece without a letter is not spoken");
+        Text.Chunk("kısa bir cümle", 1.0).ShouldBe([("kısa bir cümle.", 0.0)]);
+        Text.Pieces("123 !!!", 1.0).ShouldBeEmpty("a piece without a letter is not spoken");
     }
 
     [Fact]
@@ -189,7 +192,7 @@ public sealed class AhenkCepTests
             Assert.Skip("The Ahenk Cep model and the ONNX Runtime library are not on this computer.");
         }
 
-        using var synthesizer = new AhenkCepSynthesizer(library, 2, model);
+        using var synthesizer = new AhenkCepSynthesizer(library, 2, Text, model);
         var samples = synthesizer.Speak("merhaba, bugün hava çok güzel.", 0, 1.0);
 
         samples.Length.ShouldBeInRange(AhenkCepModel.SampleRate / 2, AhenkCepModel.SampleRate * 6);

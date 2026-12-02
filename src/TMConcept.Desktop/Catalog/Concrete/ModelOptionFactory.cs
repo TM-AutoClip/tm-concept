@@ -6,7 +6,8 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Catalog;
 
 /// <inheritdoc cref="IModelOptionFactory" />
-public sealed class ModelOptionFactory(IEnumerable<IModelFit> fits, SpeechService speech, IApiKeyDialog keyDialog, Localizer text) : IModelOptionFactory
+public sealed class ModelOptionFactory(IEnumerable<IModelFit> fits, SpeechService speech, IApiKeyDialog keyDialog, Localizer text,
+    Engines.Images.ILocalImageCatalog images) : IModelOptionFactory
 {
     private readonly IReadOnlyList<IModelFit> _fits = fits.ToList();
 
@@ -50,6 +51,6 @@ public sealed class ModelOptionFactory(IEnumerable<IModelFit> fits, SpeechServic
         var voice = model.Capabilities.HasFlag(ModelCapability.Speech) ? speech.EngineOf(model) : null;
         var fit = Fit(model, hardware);
         var provider = model.RunsHere ? null : keyDialog.ProviderName(model.Provider);
-        return ModelFactLookup.For(model, voice, fit.Card, fit.NoCard, fit.ProcessorChosen, provider);
+        return ModelFactLookup.For(model, voice, fit.Card, fit.NoCard, fit.ProcessorChosen, provider, images);
     }
 }

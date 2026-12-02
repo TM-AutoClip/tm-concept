@@ -7,7 +7,7 @@ namespace TMConcept.Engines.Images;
 /// <param name="Flags">sd-cli's memory options (flash attention is not here: the engine always passes it).</param>
 /// <param name="ReserveGib">The graphics memory kept free for the system and other programs (<c>--max-vram -n</c>), in GiB.</param>
 /// <param name="Reason">Why it was refused (empty otherwise).</param>
-public sealed record ImageMemoryPlan(ImageMemoryLevel Level, IReadOnlyList<string> Flags, int ReserveGib, string Reason)
+public sealed record ImageMemoryPlan(ImageMemoryLevel Level, IReadOnlyList<string> Flags, int ReserveGib, string Reason) : IImageMemoryPlan
 {
     /// <summary>Free card memory this level needs (with the reserve).</summary>
     public long NeededVideoBytes { get; init; }

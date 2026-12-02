@@ -20,10 +20,10 @@ public sealed class EngineTests
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         return
         [
-            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance), NullLogger<HyperFramesEngine>.Instance),
-            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance),
-            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance),
-            new ThreeJsEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance), NullLogger<ThreeJsEngine>.Instance),
+            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
+            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
+            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
+            new ThreeJsEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<ThreeJsEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
         ];
     }
 
@@ -75,7 +75,7 @@ public sealed class EngineTests
         var input = SampleRender.Input();
         input.Title = "</script><script>alert(1)</script>";
 
-        var html = HyperFramesEngine.IndexHtml(input);
+        var html = TMConcept.Tests.Engines.EnginePages.IndexHtml(input);
 
         html.ShouldNotContain("</script><script>alert");
         html.ShouldContain("Content-Security-Policy");

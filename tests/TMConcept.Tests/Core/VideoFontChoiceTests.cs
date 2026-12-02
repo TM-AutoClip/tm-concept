@@ -175,7 +175,7 @@ public sealed class VideoFontChoiceTests : IDisposable
             ("fonts/Tinos-Regular.ttf", "400", "normal"), ("fonts/Tinos-Bold.ttf", "700", "normal"),
             ("fonts/Tinos-Italic.ttf", "400", "italic"), ("fonts/Tinos-BoldItalic.ttf", "700", "italic"),
         ]);
-        var page = HyperFramesEngine.IndexHtml(input);
+        var page = TMConcept.Tests.Engines.EnginePages.IndexHtml(input);
         page.ShouldContain("src: url(\"fonts/Tinos-BoldItalic.ttf\") format(\"truetype\"); font-weight: 700; font-style: italic;");
         page.ShouldContain("font-weight: 700; font-style: italic; }");
         page.ShouldContain(".tm-title { font-family: var(--tm-font); font-weight: 700; font-style: italic;");

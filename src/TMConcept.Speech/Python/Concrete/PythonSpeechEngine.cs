@@ -94,7 +94,7 @@ public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, P
             throw new SpeechException($"{Name} is not installed. It is installed when a process that uses it starts (after a confirmation).") { Code = "missing" };
         }
 
-        await PythonFiles.WriteScriptsAsync(layout.ScriptsFolder, cancellationToken).ConfigureAwait(false);
+        await installer.Files.WriteScriptsAsync(layout.ScriptsFolder, cancellationToken).ConfigureAwait(false);
         var reference = Voice.CopiesVoice && VoiceSampleLibrary.SampleOf(request.Voice) is not null
             ? await samples.WriteForAsync(request.Voice, Name, cancellationToken).ConfigureAwait(false)
             : string.Empty;

@@ -150,12 +150,12 @@ public sealed class TextBackdropTests
         Styled.Render.Apply(input, Styled.Of(new VideoStyle { Name = "t", Identity = { PaletteId = "forest" } }));
         input.Style!.OutlineBoost.ShouldBe(1, "until the images are measured");
         input.Style.OutlineBoost = TextBackdrop.BackdropBoost;
-        HyperFramesEngine.IndexHtml(input).ShouldContain("0 0 0.5em #00000080");
+        TMConcept.Tests.Engines.EnginePages.IndexHtml(input).ShouldContain("0 0 0.5em #00000080");
         RenderInputBuilder.ToJson(input).ShouldContain("\"outlineBoost\": 2.2");
 
         RemotionEngine.InputTs.ShouldContain("outlineBoost?: number;");
-        TemplateHelpers.RevideoHelpers.ShouldContain("input.style?.outlineBoost ?? 1");
-        TemplateHelpers.RevideoHelpers.ShouldContain("shadowBlur");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RevideoHelpers.ShouldContain("input.style?.outlineBoost ?? 1");
+        TMConcept.Tests.Engines.EnginePages.Helpers.RevideoHelpers.ShouldContain("shadowBlur");
     }
 
     [Fact]

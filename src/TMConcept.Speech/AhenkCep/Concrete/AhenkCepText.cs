@@ -11,9 +11,10 @@ namespace TMConcept.Speech.AhenkCep;
 /// most 250 characters (fewer at a slow speed: 18 letters per second, 10 s) cut at the last sentence end, else the last clause mark, else
 /// the last word that fits, with 0.25 s after a sentence and 0.12 s after a clause (<see cref="Chunk"/>); a piece without a full stop gets
 /// one (<see cref="Finish"/>); ids, word of each character and word starts (<see cref="Piece"/>). The text arrives already in its spoken
-/// form (the app's Turkish normalizer reads numbers and abbreviations), so trnorm itself is not ported.
+/// form (the app's Turkish normalizer reads numbers and abbreviations), so trnorm itself is not ported. A service of the speech worker's
+/// container since 0.1.84 (code layout); the same text rules.
 /// </summary>
-internal static partial class AhenkCepText
+internal sealed partial class AhenkCepText : IAhenkCepText
 {
     /// <summary>Letters per second the piece length is planned with.</summary>
     public const double LettersPerSecond = 18.0;
@@ -36,7 +37,7 @@ internal static partial class AhenkCepText
         .GroupBy(p => p.c, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().i, StringComparer.Ordinal);
 
     /// <summary>The pieces of a scene's spoken text at <paramref name="speed"/>.</summary>
-    public static IReadOnlyList<AhenkCepPiece> Pieces(string spoken, double speed)
+    public IReadOnlyList<AhenkCepPiece> Pieces(string spoken, double speed)
     {
         ArgumentNullException.ThrowIfNull(spoken);
         var pieces = new List<AhenkCepPiece>();
@@ -53,7 +54,7 @@ internal static partial class AhenkCepText
     /// The text in the model's characters: typography made plain, Turkish lower case (I → ı, İ → i), Turkish letters kept and other letters
     /// without their accents, any character the model does not know a space, spaces collapsed.
     /// </summary>
-    public static string Alphabet(string text)
+    public string Alphabet(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var plain = new StringBuilder(text.Length);
@@ -84,7 +85,7 @@ internal static partial class AhenkCepText
     /// <summary>
     /// The pieces of <paramref name="text"/> (already in the model's characters) with the pause after each; the last piece has none.
     /// </summary>
-    public static IReadOnlyList<(string Text, double Pause)> Chunk(string text, double speed)
+    public IReadOnlyList<(string Text, double Pause)> Chunk(string text, double speed)
     {
         ArgumentNullException.ThrowIfNull(text);
         var limit = (int)Math.Min(MaxLetters, LettersPerSecond * MaxSeconds * Math.Max(speed, 0.1));
@@ -132,7 +133,7 @@ internal static partial class AhenkCepText
     }
 
     /// <summary>A piece ends with a full stop, a question or an exclamation mark (one is added, trailing commas and dashes go).</summary>
-    public static string Finish(string piece)
+    public string Finish(string piece)
     {
         ArgumentNullException.ThrowIfNull(piece);
         var bare = piece.TrimEnd('"', '\'', ')');
@@ -140,7 +141,7 @@ internal static partial class AhenkCepText
     }
 
     /// <summary>The id of each character, the word it belongs to and where that word starts.</summary>
-    public static (long[] Ids, long[] Words, long[] WordStarts) Piece(string text)
+    public (long[] Ids, long[] Words, long[] WordStarts) Piece(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var ids = new long[text.Length];

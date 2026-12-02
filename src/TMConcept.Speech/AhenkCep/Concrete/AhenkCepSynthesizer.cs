@@ -11,8 +11,9 @@ namespace TMConcept.Speech.AhenkCep;
 /// (<see cref="AhenkCepNoise"/>) into 64-value latent frames; the decoder turns them into sound 100 frames at a time with 8 frames of context
 /// on each side, 1920 samples per frame (48 kHz). The pause after a piece is silence.
 /// </summary>
-internal sealed class AhenkCepSynthesizer : IDisposable
+internal sealed class AhenkCepSynthesizer : IAhenkCepSynthesizer
 {
+    private readonly IAhenkCepText _spoken;
     private readonly OnnxRuntime _runtime;
     private readonly OnnxRuntime.Session _text;
     private readonly OnnxRuntime.Session _condition;
@@ -20,8 +21,9 @@ internal sealed class AhenkCepSynthesizer : IDisposable
     private readonly OnnxRuntime.Session _decoder;
 
     /// <summary>Loads the model of <paramref name="modelFolder"/> (empty: the current folder, as the worker runs).</summary>
-    public AhenkCepSynthesizer(string libraryFolder, int threads, string modelFolder = "")
+    public AhenkCepSynthesizer(string libraryFolder, int threads, IAhenkCepText text, string modelFolder = "")
     {
+        _spoken = text ?? throw new ArgumentNullException(nameof(text));
         var missing = AhenkCepModel.Files.Select(f => Path.Combine(modelFolder, f.ExecutablePath)).FirstOrDefault(f => !File.Exists(f));
         if (missing is not null)
         {
@@ -52,9 +54,6 @@ internal sealed class AhenkCepSynthesizer : IDisposable
         }
     }
 
-    /// <summary>Whether the current folder holds the Ahenk Cep model (the worker loads it instead of a sherpa-onnx voice).</summary>
-    public static bool IsHere() => File.Exists(AhenkCepModel.StepFile) && File.Exists(AhenkCepModel.DecoderFile);
-
     /// <summary>The library version, for the log.</summary>
     public string RuntimeVersion => _runtime.Version;
 
@@ -67,7 +66,7 @@ internal sealed class AhenkCepSynthesizer : IDisposable
     /// </summary>
     public float[] Speak(string text, int style, double speed, ulong seed = 0)
     {
-        var pieces = AhenkCepText.Pieces(text, speed);
+        var pieces = _spoken.Pieces(text, speed);
         var audio = new List<float>();
         var frames = 0;
         for (var i = 0; i < pieces.Count; i++)

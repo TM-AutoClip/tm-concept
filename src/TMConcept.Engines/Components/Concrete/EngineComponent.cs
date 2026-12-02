@@ -2,6 +2,7 @@ using TMConcept.Core.Components;
 using TMConcept.Core.Engines;
 using TMConcept.Core.Tools;
 using TMConcept.Engines.Engines;
+using TMConcept.Engines.Tools;
 
 namespace TMConcept.Engines.Components;
 
@@ -47,12 +48,12 @@ public sealed class EngineComponent(IVideoEngine engine) : IComponent, IComponen
         var list = new List<ComponentDownload>();
         if (missing.Contains(EngineNeeds.Packages))
         {
-            list.Add(new ComponentDownload(Engine.Name + " (npm)", EngineDownloads.NpmHost, Engine.Dialect.PackageBytes));
+            list.Add(new ComponentDownload(Engine.Name + " (npm)", ToolManifest.NpmHost, Engine.Dialect.PackageBytes));
         }
 
         if (missing.Contains(EngineNeeds.Browser))
         {
-            list.Add(new ComponentDownload("Chrome Headless Shell", EngineDownloads.BrowserHost, EngineDownloads.BrowserBytes));
+            list.Add(new ComponentDownload("Chrome Headless Shell", ToolManifest.BrowserHost, ToolManifest.BrowserBytes));
         }
 
         return list;

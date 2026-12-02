@@ -61,9 +61,9 @@ public sealed partial class MusicProgressTests
     public void EveryUnitAScriptPrintsIsOneTheReaderKnows()
     {
         var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var script in PythonFiles.Scripts.Where(s => s.StartsWith("music_", StringComparison.Ordinal)))
+        foreach (var script in new PythonFiles().Scripts.Where(s => s.StartsWith("music_", StringComparison.Ordinal)))
         {
-            var text = System.Text.Encoding.UTF8.GetString(PythonFiles.Read(script));
+            var text = System.Text.Encoding.UTF8.GetString(new PythonFiles().Read(script));
             foreach (Match match in BeginUnit().Matches(text))
             {
                 used.Add(match.Groups["unit"].Value);
@@ -81,7 +81,7 @@ public sealed partial class MusicProgressTests
         var folder = Directory.CreateTempSubdirectory("tmc-progress-").FullName;
         try
         {
-            File.WriteAllBytes(Path.Combine(folder, "tmc_progress.py"), PythonFiles.Read("tmc_progress.py"));
+            File.WriteAllBytes(Path.Combine(folder, "tmc_progress.py"), new PythonFiles().Read("tmc_progress.py"));
 
             // A fake clock: 6000 tokens, 10 ms each (a whole per cent every 0.6 s), then 30 slow steps of 1.5 s, then a decoding without a count.
             var output = Run(folder, """

@@ -14,6 +14,9 @@ namespace TMConcept.Tests.Engines;
 /// </summary>
 public sealed class LocalImageTests
 {
+    // The memory planner (0.1.84: a service; the same plans).
+    private static readonly ImageMemoryPlanner Planner = new();
+
     private const long GiB = 1024L * 1024 * 1024;
 
     [Fact]
@@ -247,7 +250,7 @@ public sealed class LocalImageTests
         var model = LocalImageModels.All.Single(m => m.Id == id);
         var reading = new VramReading(cardGb == 6 ? (long)(5.9 * GiB) : cardGb * GiB, (long)(freeGib * GiB), measured, "test");
 
-        var plan = ImageMemoryPlanner.Plan(model, ImageBackend.Vulkan, reading, (long)(mainGib * GiB));
+        var plan = Planner.Plan(model, ImageBackend.Vulkan, reading, (long)(mainGib * GiB));
 
         plan.Level.ShouldBe(level);
         string.Join(' ', plan.Flags).ShouldBe(flags);
@@ -265,57 +268,57 @@ public sealed class LocalImageTests
 
         // The window in the background: Windows lowered this app's budget to 2 GiB, while 12 GiB of the card are free across all processes.
         var budget = new VramReading(16 * GiB, 2 * GiB, true, "DXGI budget") { SystemFreeBytes = 12 * GiB };
-        ImageMemoryPlanner.Plan(model, ImageBackend.Vulkan, budget, 32 * GiB).Level.ShouldBe(ImageMemoryLevel.MainMemory);
+        Planner.Plan(model, ImageBackend.Vulkan, budget, 32 * GiB).Level.ShouldBe(ImageMemoryLevel.MainMemory);
 
         // The same 2 GiB measured across all processes is a real shortage: 1 GiB after the reserve is too little to work in even from the disk.
-        ImageMemoryPlanner.Plan(model, ImageBackend.Vulkan, new VramReading(16 * GiB, 2 * GiB, true, "PDH"), 32 * GiB).Level.ShouldBe(ImageMemoryLevel.Refused);
+        Planner.Plan(model, ImageBackend.Vulkan, new VramReading(16 * GiB, 2 * GiB, true, "PDH"), 32 * GiB).Level.ShouldBe(ImageMemoryLevel.Refused);
     }
 
     [Fact]
     public void TheProcessorBuildGetsNoMemoryOptionsAndAnUnknownCardIsPlacedBySdCpp()
     {
-        var processor = ImageMemoryPlanner.Plan(LocalImageModels.ZImageTurbo, ImageBackend.Cpu, VramReading.None, null);
+        var processor = Planner.Plan(LocalImageModels.ZImageTurbo, ImageBackend.Cpu, VramReading.None, null);
         processor.Level.ShouldBe(ImageMemoryLevel.Processor);
         processor.Flags.ShouldBeEmpty();
-        var unknown = ImageMemoryPlanner.Plan(LocalImageModels.ZImageTurbo, ImageBackend.Vulkan, VramReading.None, null);
+        var unknown = Planner.Plan(LocalImageModels.ZImageTurbo, ImageBackend.Vulkan, VramReading.None, null);
         unknown.Level.ShouldBe(ImageMemoryLevel.MainMemory);
         unknown.Flags.ShouldBe(["--vae-tiling", "--max-vram", "-1", "--mmap"]);
 
         // Unknown main memory is not held against a model.
-        ImageMemoryPlanner.Plan(LocalImageModels.ZImageTurboFull, ImageBackend.Cuda, new VramReading(16 * GiB, 13 * GiB, true, "t"), null).Level
+        Planner.Plan(LocalImageModels.ZImageTurboFull, ImageBackend.Cuda, new VramReading(16 * GiB, 13 * GiB, true, "t"), null).Level
             .ShouldBe(ImageMemoryLevel.MainMemory);
     }
 
     [Fact]
     public void AnOutOfMemoryEndStepsDownCardMainMemoryDiskUntilTheTextEncoderRunsOnTheProcessor()
     {
-        var card = ImageMemoryPlanner.Plan(LocalImageModels.ZImageTurbo, ImageBackend.Vulkan, new VramReading(16 * GiB, 13 * GiB, true, "t"), null);
+        var card = Planner.Plan(LocalImageModels.ZImageTurbo, ImageBackend.Vulkan, new VramReading(16 * GiB, 13 * GiB, true, "t"), null);
         card.Level.ShouldBe(ImageMemoryLevel.Card);
 
-        var main = ImageMemoryPlanner.StepDown(card).ShouldNotBeNull();
+        var main = Planner.StepDown(card).ShouldNotBeNull();
         main.Level.ShouldBe(ImageMemoryLevel.MainMemory);
         main.Flags.ShouldBe(["--vae-tiling", "--max-vram", "-1", "--mmap"]);
-        var disk = ImageMemoryPlanner.StepDown(main).ShouldNotBeNull();
+        var disk = Planner.StepDown(main).ShouldNotBeNull();
         disk.Level.ShouldBe(ImageMemoryLevel.Disk);
         disk.Flags.ShouldBe(["--vae-tiling", "--max-vram", "-1", "--mmap", "--params-backend", "diffusion=disk,te=cpu,vae=cpu"]);
-        var encoder = ImageMemoryPlanner.StepDown(disk).ShouldNotBeNull();
+        var encoder = Planner.StepDown(disk).ShouldNotBeNull();
         encoder.Level.ShouldBe(ImageMemoryLevel.DiskTextEncoder);
         encoder.Flags.ShouldBe(["--vae-tiling", "--max-vram", "-1", "--mmap", "--params-backend", "diffusion=disk,te=cpu,vae=cpu", "--backend", "te=cpu"]);
-        ImageMemoryPlanner.StepDown(encoder).ShouldBeNull();
+        Planner.StepDown(encoder).ShouldBeNull();
 
-        ImageMemoryPlanner.IsOutOfMemory("ggml_vulkan: Device memory allocation of size 3154 failed: ErrorOutOfDeviceMemory").ShouldBeTrue();
-        ImageMemoryPlanner.IsOutOfMemory("CUDA error: out of memory").ShouldBeTrue();
-        ImageMemoryPlanner.IsOutOfMemory("model manager cannot make enough memory available on Vulkan0").ShouldBeTrue();
-        ImageMemoryPlanner.IsOutOfMemory("failed to load model").ShouldBeFalse();
-        ImageMemoryPlanner.IsOutOfMemory(string.Empty).ShouldBeFalse();
+        Planner.IsOutOfMemory("ggml_vulkan: Device memory allocation of size 3154 failed: ErrorOutOfDeviceMemory").ShouldBeTrue();
+        Planner.IsOutOfMemory("CUDA error: out of memory").ShouldBeTrue();
+        Planner.IsOutOfMemory("model manager cannot make enough memory available on Vulkan0").ShouldBeTrue();
+        Planner.IsOutOfMemory("failed to load model").ShouldBeFalse();
+        Planner.IsOutOfMemory(string.Empty).ShouldBeFalse();
     }
 
     [Fact]
     public void EveryModelClassGivesItsOwnMemoryFiguresPerCardClass()
     {
         var catalog = new CatalogModel { Provider = ModelProviders.Local, Id = "x", Capabilities = ModelCapability.Image };
-        var zImage = SdCppModelSource.For(catalog, LocalImageModels.ZImageTurbo, null!);
-        var flux = SdCppModelSource.For(catalog, LocalImageModels.Flux2Klein, null!);
+        var zImage = SdCppModelSource.For(catalog, LocalImageModels.ZImageTurbo, null!, Planner);
+        var flux = SdCppModelSource.For(catalog, LocalImageModels.Flux2Klein, null!, Planner);
         zImage.ShouldBeOfType<ZImageLocalModel>();
         flux.ShouldBeOfType<SdCppLocalModel>();
 
@@ -343,7 +346,7 @@ public sealed class LocalImageTests
         // when the card has less than the working memory left after the reserve; the arguments always name the same weights files.
         foreach (var model in LocalImageModels.All)
         {
-            var local = SdCppModelSource.For(new CatalogModel { Provider = ModelProviders.Local, Id = model.Id, Capabilities = ModelCapability.Image }, model, null!);
+            var local = SdCppModelSource.For(new CatalogModel { Provider = ModelProviders.Local, Id = model.Id, Capabilities = ModelCapability.Image }, model, null!, Planner);
             foreach (var card in new[] { 4.0, 5.9, 8, 12, 16, 24, 32 })
             {
                 foreach (var free in new[] { 0.5, 1.5, 2.5, 3.3, 4.3, 6, 10, 20, 30 }.Where(f => f <= card))

@@ -102,13 +102,13 @@ public sealed class DrawStyleCatalogTests
         Styled.Render.Apply(input, Styled.Of(new VideoStyle { Name = "x" }, draw: DrawStyle.Terminal));
         input.Style!.Texture.ShouldBe("scanlines");
         input.Style.DrawStyle.ShouldBe("terminal");
-        var page = HyperFramesEngine.IndexHtml(input);
+        var page = TMConcept.Tests.Engines.EnginePages.IndexHtml(input);
         page.ShouldContain("<div id=\"tm-texture\"");
         page.ShouldContain("#tm-texture {");
 
         var plain = RenderInputBuilder.Build("t", "en", [new("v", "c", "", 1000)], 1080, 1920, 30);
-        HyperFramesEngine.IndexHtml(plain).ShouldNotContain("tm-texture", customMessage: "a video without a template keeps its page");
-        StyleTextureCss.Css("unknown").ShouldBeEmpty();
+        TMConcept.Tests.Engines.EnginePages.IndexHtml(plain).ShouldNotContain("tm-texture", customMessage: "a video without a template keeps its page");
+        TMConcept.Tests.Engines.EnginePages.Textures.Css("unknown").ShouldBeEmpty();
     }
 
     [Fact]

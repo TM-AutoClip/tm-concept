@@ -6,9 +6,9 @@ namespace TMConcept.Engines.Engines;
 /// (falling back to <c>theme</c> for a video without a template), so the same file serves every video. Ready helpers shorten the code a model
 /// writes (fewer output tokens, which matters most for local models) and keep titles, colours and fonts the template's. Since S7 of the code
 /// layout report (B21) they are real script files embedded in the assembly (<c>Engines/Files</c>), no longer JavaScript inside C# strings;
-/// the text written is the same.
+/// the text written is the same. A service from the container since 0.1.84 (it reads the embedded files once, cached for the process).
 /// </summary>
-public static class TemplateHelpers
+public sealed class TemplateHelpers : ITemplateHelpers
 {
     private static readonly Lazy<string> Script = new(() => Resource("TMConcept.Engines.Helpers.tm.js"));
 
@@ -18,20 +18,17 @@ public static class TemplateHelpers
 
     private static readonly Lazy<string> Three = new(() => Resource("TMConcept.Engines.Helpers.tm3.js"));
 
-    /// <summary>HyperFrames: <c>tm.js</c>, loaded after <c>window.INPUT</c> and before <c>scene.js</c>; defines <c>window.TM</c>.</summary>
-    public static string HyperFramesScript => Script.Value;
+    /// <inheritdoc />
+    public string HyperFramesScript => Script.Value;
 
-    /// <summary>Remotion: <c>src/tm.tsx</c> (<c>import {tmColor, tmFont, TmTitle} from './tm';</c>).</summary>
-    public static string RemotionHelpers => Remotion.Value;
+    /// <inheritdoc />
+    public string RemotionHelpers => Remotion.Value;
 
-    /// <summary>Revideo: <c>src/tm.ts</c> (<c>import {tmColor, tmFont} from './tm';</c>).</summary>
-    public static string RevideoHelpers => Revideo.Value;
+    /// <inheritdoc />
+    public string RevideoHelpers => Revideo.Value;
 
-    /// <summary>
-    /// Three.js (1 Dec 2026): <c>tm3.js</c>, loaded after three.js and before the model's file; defines <c>window.TM3</c> (the renderer, the
-    /// camera, image planes, seeded randomness, palette colours, titles, the tested templates of the strict mode and the frame loop).
-    /// </summary>
-    public static string ThreeScript => Three.Value;
+    /// <inheritdoc />
+    public string ThreeScript => Three.Value;
 
     /// <summary>An embedded helper file, with LF line endings and without the file's last line break (as the strings were before S7).</summary>
     private static string Resource(string name)

@@ -15,9 +15,9 @@ namespace TMConcept.Engines.AppOllama;
 /// fallback);</item>
 /// <item>nothing else: Ollama runs on the processor.</item>
 /// </list>
-/// A folder whose name is not a known backend is never deleted.
+/// A folder whose name is not a known backend is never deleted. A service from the container since 0.1.84 (it reads the disk).
 /// </summary>
-public static partial class AppOllamaBackends
+public sealed partial class AppOllamaBackends : IAppOllamaBackends
 {
     /// <summary>The CUDA 12 backend.</summary>
     public const string Cuda12 = "cuda_v12";
@@ -28,8 +28,8 @@ public static partial class AppOllamaBackends
     /// <summary>The Vulkan backend.</summary>
     public const string Vulkan = "vulkan";
 
-    /// <summary>The backends to keep on a computer with <paramref name="report"/>.</summary>
-    public static IReadOnlyList<string> Keep(GpuReport report)
+    /// <inheritdoc />
+    public IReadOnlyList<string> Keep(GpuReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
         var keep = new List<string>();
@@ -61,14 +61,11 @@ public static partial class AppOllamaBackends
         return keep;
     }
 
-    /// <summary>Whether a folder of <c>lib/ollama/</c> is a graphics backend (only those are ever deleted).</summary>
-    public static bool IsBackend(string folderName) => BackendName().IsMatch(folderName ?? string.Empty);
+    /// <inheritdoc />
+    public bool IsBackend(string folderName) => BackendName().IsMatch(folderName ?? string.Empty);
 
-    /// <summary>
-    /// The backend folders under <paramref name="libraryFolder"/> (<c>lib/ollama</c>) that this computer does not need (the caller deletes
-    /// them). Empty when the folder does not exist.
-    /// </summary>
-    public static IReadOnlyList<string> Unneeded(string libraryFolder, GpuReport report)
+    /// <inheritdoc />
+    public IReadOnlyList<string> Unneeded(string libraryFolder, GpuReport report)
     {
         ArgumentNullException.ThrowIfNull(libraryFolder);
         if (!Directory.Exists(libraryFolder))
@@ -83,11 +80,8 @@ public static partial class AppOllamaBackends
             .ToList();
     }
 
-    /// <summary>
-    /// The backend folder an archive entry lies in (<c>lib/ollama/cuda_v12/ggml-cuda.dll</c> → <c>cuda_v12</c>, with any folder above
-    /// <c>lib</c>); null for an entry outside a backend folder (the program, the processor libraries).
-    /// </summary>
-    public static string? BackendOf(string entryName)
+    /// <inheritdoc />
+    public string? BackendOf(string entryName)
     {
         var parts = (entryName ?? string.Empty).Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         for (var i = 0; i + 2 < parts.Length; i++)

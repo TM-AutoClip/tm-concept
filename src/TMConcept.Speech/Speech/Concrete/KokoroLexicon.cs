@@ -10,7 +10,7 @@ namespace TMConcept.Speech.Speech;
 /// (names, coined words) are reported, so the app can warn that the narration leaves them out. The check splits words the way the text
 /// reaches the dictionary (lowercase; letters, digits, apostrophes and hyphens); it is close to sherpa-onnx's own split, not identical.
 /// </summary>
-internal sealed partial class KokoroLexicon
+internal sealed partial class KokoroLexicon : IKokoroLexicon
 {
     private readonly HashSet<string> _words;
 

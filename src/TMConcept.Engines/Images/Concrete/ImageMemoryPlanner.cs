@@ -25,8 +25,10 @@ namespace TMConcept.Engines.Images;
 /// is unknown gets the main memory level (sd.cpp's own placement) with a 1 GiB reserve; the processor build gets no memory options. A run
 /// that ends out of memory (<see cref="IsOutOfMemory"/>) steps down one level at a time (<see cref="StepDown"/>): card → main memory → disk →
 /// disk with the text encoder on the processor. Every level but the card is slower and the engine says so on screen.
+/// <para>0.1.84 (code layout): a service from the container instead of a static class; the levels' options and the step down are tables
+/// (<see cref="LevelFlags"/>, <see cref="Lower"/>) instead of switches on the level. The same plans.</para>
 /// </summary>
-public static class ImageMemoryPlanner
+public sealed class ImageMemoryPlanner : IImageMemoryPlanner
 {
     /// <summary>One GiB.</summary>
     public const long Gibibyte = 1024L * 1024 * 1024;
@@ -44,13 +46,25 @@ public static class ImageMemoryPlanner
         "not enough memory",
     ];
 
-    /// <summary>The plan for a run of <paramref name="model"/> with the <paramref name="backend"/> build.</summary>
-    /// <param name="model">The model.</param>
-    /// <param name="backend">The build.</param>
-    /// <param name="memory">The card's memory read just before (ignored for the processor build).</param>
-    /// <param name="freeMainMemory">Free main memory (null = unknown; never held against the model).</param>
-    /// <param name="settings">The model's figures for this card (null = <see cref="DefaultSettings"/>).</param>
-    public static ImageMemoryPlan Plan(LocalImageModel model, ImageBackend backend, VramReading memory, long? freeMainMemory, ImageMemorySettings? settings = null)
+    /// <summary>What each level adds to the base options (<c>--vae-tiling --max-vram -R</c>).</summary>
+    private static readonly IReadOnlyDictionary<ImageMemoryLevel, IReadOnlyList<string>> LevelFlags = new Dictionary<ImageMemoryLevel, IReadOnlyList<string>>
+    {
+        [ImageMemoryLevel.Card] = [],
+        [ImageMemoryLevel.MainMemory] = ["--mmap"],
+        [ImageMemoryLevel.Disk] = ["--mmap", "--params-backend", "diffusion=disk,te=cpu,vae=cpu"],
+        [ImageMemoryLevel.DiskTextEncoder] = ["--mmap", "--params-backend", "diffusion=disk,te=cpu,vae=cpu", "--backend", "te=cpu"],
+    };
+
+    /// <summary>The next lower level after an out-of-memory end; a level not here has none.</summary>
+    private static readonly IReadOnlyDictionary<ImageMemoryLevel, ImageMemoryLevel> Lower = new Dictionary<ImageMemoryLevel, ImageMemoryLevel>
+    {
+        [ImageMemoryLevel.Card] = ImageMemoryLevel.MainMemory,
+        [ImageMemoryLevel.MainMemory] = ImageMemoryLevel.Disk,
+        [ImageMemoryLevel.Disk] = ImageMemoryLevel.DiskTextEncoder,
+    };
+
+    /// <inheritdoc />
+    public ImageMemoryPlan Plan(LocalImageModel model, ImageBackend backend, VramReading memory, long? freeMainMemory, ImageMemorySettings? settings = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(memory);
@@ -96,48 +110,29 @@ public static class ImageMemoryPlanner
             : For(ImageMemoryLevel.Disk, reserveGib) with { NeededVideoBytes = cardNeed, NeededMainBytes = diskMain };
     }
 
-    /// <summary>The next lower level after an out-of-memory end (null: there is none). Only the options change, never the model.</summary>
-    public static ImageMemoryPlan? StepDown(ImageMemoryPlan plan)
+    /// <inheritdoc />
+    public ImageMemoryPlan? StepDown(ImageMemoryPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return plan.Level switch
-        {
-            ImageMemoryLevel.Card => For(ImageMemoryLevel.MainMemory, plan.ReserveGib) with { NeededVideoBytes = plan.NeededVideoBytes, NeededMainBytes = plan.NeededMainBytes },
-            ImageMemoryLevel.MainMemory => For(ImageMemoryLevel.Disk, plan.ReserveGib) with { NeededVideoBytes = plan.NeededVideoBytes, NeededMainBytes = plan.NeededMainBytes },
-            ImageMemoryLevel.Disk => For(ImageMemoryLevel.DiskTextEncoder, plan.ReserveGib) with { NeededVideoBytes = plan.NeededVideoBytes, NeededMainBytes = plan.NeededMainBytes },
-            _ => null,
-        };
+        return Lower.TryGetValue(plan.Level, out var lower)
+            ? For(lower, plan.ReserveGib) with { NeededVideoBytes = plan.NeededVideoBytes, NeededMainBytes = plan.NeededMainBytes }
+            : null;
     }
 
-    /// <summary>The graphics memory kept free: max(1 GiB, size / 16) when measured, size / 8 when estimated.</summary>
-    public static long Reserve(VramReading memory)
+    /// <inheritdoc />
+    public long Reserve(VramReading memory)
     {
         ArgumentNullException.ThrowIfNull(memory);
         return memory.Measured ? Math.Max(Gibibyte, memory.TotalBytes / 16) : memory.TotalBytes / 8;
     }
 
-    /// <summary>Whether sd-cli's output says the memory ran out.</summary>
-    public static bool IsOutOfMemory(string output) =>
+    /// <inheritdoc />
+    public bool IsOutOfMemory(string output) =>
         !string.IsNullOrEmpty(output) && OutOfMemoryTexts.Any(t => output.Contains(t, StringComparison.OrdinalIgnoreCase));
 
     private static ImageMemoryPlan For(ImageMemoryLevel level, int reserveGib)
     {
-        var flags = new List<string> { "--vae-tiling", "--max-vram", "-" + reserveGib.ToString(CultureInfo.InvariantCulture) };
-        if (level is ImageMemoryLevel.MainMemory or ImageMemoryLevel.Disk or ImageMemoryLevel.DiskTextEncoder)
-        {
-            flags.Add("--mmap");
-        }
-
-        if (level is ImageMemoryLevel.Disk or ImageMemoryLevel.DiskTextEncoder)
-        {
-            flags.AddRange(["--params-backend", "diffusion=disk,te=cpu,vae=cpu"]);
-        }
-
-        if (level == ImageMemoryLevel.DiskTextEncoder)
-        {
-            flags.AddRange(["--backend", "te=cpu"]);
-        }
-
+        List<string> flags = ["--vae-tiling", "--max-vram", "-" + reserveGib.ToString(CultureInfo.InvariantCulture), .. LevelFlags[level]];
         return new ImageMemoryPlan(level, flags, reserveGib, string.Empty);
     }
 

@@ -10,7 +10,7 @@ namespace TMConcept.Engines.Engines;
 /// The shared Chrome Headless Shell of the engines: the app's copy (<c>&lt;tools&gt;/chrome</c>), Remotion's own copy, or (Linux, where
 /// Puppeteer has no ARM64 build) the system's Chromium. A render never downloads a browser by itself.
 /// </summary>
-public sealed partial class ChromeLocator(IAppPaths paths, IToolPlatform platform, ILogger<ChromeLocator> logger)
+public sealed partial class ChromeLocator(IAppPaths paths, IToolPlatform platform, ILogger<ChromeLocator> logger) : IChromeLocator
 {
     /// <summary>The app's browser folder.</summary>
     public string Root => Path.Combine(paths.ToolsDirectory, "chrome");

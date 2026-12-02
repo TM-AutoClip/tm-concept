@@ -166,7 +166,8 @@ internal static class Program
     }
 
     /// <summary>
-    /// The speech worker (started by the app itself): no window, no data folder lock, no services. It writes its own log file
+    /// The speech worker (started by the app itself): no window, no data folder lock, none of the app's services; only its own container
+    /// (0.1.84, <see cref="Speech.Speech.SpeechWorkerModule"/>: the worker and one class per model kind). It writes its own log file
     /// (<c>speech-worker-yyyy-MM-dd.log</c>) in the folder the app passes in <see cref="Speech.Speech.SpeechWorker.LogDirectoryVariable"/>.
     /// </summary>
     private static int RunSpeechWorker(string[] args)
@@ -180,7 +181,11 @@ internal static class Program
         new CrashLog(logger).Attach();
         try
         {
-            return Speech.Speech.SpeechWorker.Run(args, Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.Error, logger);
+            var services = new ServiceCollection();
+            new Speech.Speech.SpeechWorkerModule().Register(services);
+            using var container = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+            return container.GetRequiredService<Speech.Speech.ISpeechWorker>()
+                .Run(args, Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.Error, logger);
         }
         catch (Exception ex)
         {

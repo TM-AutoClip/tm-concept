@@ -6,4 +6,4 @@ namespace TMConcept.Speech.Music;
 /// <param name="Url">Where it comes from (Hugging Face, pinned revision).</param>
 /// <param name="Sha256">Its SHA-256.</param>
 /// <param name="Bytes">Its size.</param>
-public sealed record RakkaseWeight(string Target, string File, Uri Url, string Sha256, long Bytes);
+public sealed record RakkaseWeight(string Target, string File, Uri Url, string Sha256, long Bytes) : IRakkaseWeight;

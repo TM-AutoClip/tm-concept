@@ -29,6 +29,10 @@ namespace TMConcept.Tests.Speech;
 /// </summary>
 public sealed class LocalMusicTests : IDisposable
 {
+    // The installer's build and fingerprint rules (0.1.84: they read the shipped lock files through the installer's files service).
+    private static readonly PythonInstaller Rules = new(null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<PythonInstaller>.Instance,
+        new PythonFiles());
+
     private const long GiB = 1024L * 1024 * 1024;
 
     private static IReadOnlyList<LocalMusicFamily> Families => RegisteredMusicFamilies.All;
@@ -170,10 +174,10 @@ public sealed class LocalMusicTests : IDisposable
     {
         foreach (var environment in Families.Select(f => f.Environment))
         {
-            PythonFiles.HasLock(environment, environment.CudaBackend).ShouldBeTrue(environment.Key);
-            PythonFiles.HasLock(environment, PythonPins.CpuBackend).ShouldBeFalse(environment.Key + ": far too slow on the processor to offer");
-            var text = PythonFiles.Lock(environment, environment.CudaBackend);
-            PythonFiles.ExcludeNewer(environment, environment.CudaBackend).ShouldBe("2026-11-01T00:00:00Z");
+            new PythonFiles().HasLock(environment, environment.CudaBackend).ShouldBeTrue(environment.Key);
+            new PythonFiles().HasLock(environment, PythonPins.CpuBackend).ShouldBeFalse(environment.Key + ": far too slow on the processor to offer");
+            var text = new PythonFiles().Lock(environment, environment.CudaBackend);
+            new PythonFiles().ExcludeNewer(environment, environment.CudaBackend).ShouldBe("2026-11-01T00:00:00Z");
             var packages = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToList();
             packages.ShouldAllBe(p => p.Contains("==", StringComparison.Ordinal), "every package at an exact version");
             foreach (var asked in environment.Packages.Where(p => p.Contains("==", StringComparison.Ordinal)))
@@ -183,21 +187,21 @@ public sealed class LocalMusicTests : IDisposable
             }
         }
 
-        PythonFiles.Lock(LocalMusicEnvironments.MusicGen, "cu128").ShouldContain("torch==2.8.0+cu128");
-        PythonFiles.Lock(LocalMusicEnvironments.AudioLdm2, "cu128").ShouldContain("transformers==4.47.1", Case.Sensitive, "AudioLDM 2's pipeline breaks on newer ones");
-        var magnet = PythonFiles.Lock(LocalMusicEnvironments.Magnet, "cu121");
+        new PythonFiles().Lock(LocalMusicEnvironments.MusicGen, "cu128").ShouldContain("torch==2.8.0+cu128");
+        new PythonFiles().Lock(LocalMusicEnvironments.AudioLdm2, "cu128").ShouldContain("transformers==4.47.1", Case.Sensitive, "AudioLDM 2's pipeline breaks on newer ones");
+        var magnet = new PythonFiles().Lock(LocalMusicEnvironments.Magnet, "cu121");
         magnet.ShouldContain("torch==2.1.0+cu121");
         magnet.ShouldContain("xformers==0.0.22.post7");
         magnet.Split('\n').Single(l => l.StartsWith("triton==", StringComparison.Ordinal))
             .ShouldContain("sys_platform == 'linux'", Case.Sensitive, "triton 2.1.0 has no Windows build");
-        PythonFiles.Lock(LocalMusicEnvironments.DiffRhythm, "cu124").ShouldContain("transformers==4.49.0", Case.Sensitive, "newer ones break its transformer silently");
-        PythonFiles.Lock(LocalMusicEnvironments.DiffRhythm, "cu124").ShouldContain("torch==2.6.0+cu124");
-        var song = PythonFiles.Lock(LocalMusicEnvironments.SongGeneration, "cu124");
+        new PythonFiles().Lock(LocalMusicEnvironments.DiffRhythm, "cu124").ShouldContain("transformers==4.49.0", Case.Sensitive, "newer ones break its transformer silently");
+        new PythonFiles().Lock(LocalMusicEnvironments.DiffRhythm, "cu124").ShouldContain("torch==2.6.0+cu124");
+        var song = new PythonFiles().Lock(LocalMusicEnvironments.SongGeneration, "cu124");
         song.ShouldContain("hydra-core==1.0.7");
         song.ShouldContain("omegaconf==2.2.0", Case.Sensitive, "its no-deps list at its own version, not the resolve's");
         song.Split('\n').Count(l => l.StartsWith("omegaconf==", StringComparison.Ordinal)).ShouldBe(1);
-        PythonFiles.Lock(LocalMusicEnvironments.Yue2, "cu128").ShouldContain("torch==2.10.0+cu128", Case.Sensitive, "PyPI's 2.10.0 is processor-only on Windows");
-        var yue = PythonFiles.Lock(LocalMusicEnvironments.Yue, "cu124");
+        new PythonFiles().Lock(LocalMusicEnvironments.Yue2, "cu128").ShouldContain("torch==2.10.0+cu128", Case.Sensitive, "PyPI's 2.10.0 is processor-only on Windows");
+        var yue = new PythonFiles().Lock(LocalMusicEnvironments.Yue, "cu124");
         yue.ShouldContain("exllamav2 @ https://github.com/turboderp-org/exllamav2/releases/download/v0.2.8/exllamav2-0.2.8+cu124.torch2.6.0-cp311-cp311-win_amd64.whl ; sys_platform == 'win32'");
         yue.ShouldContain("flash_attn-2.7.4.post1+cu124torch2.6.0cxx11abiFALSE-cp311-cp311-win_amd64.whl ; sys_platform == 'win32'");
         PythonInstaller.CudaVersion("cu124").ShouldBe("12.4");
@@ -588,7 +592,7 @@ public sealed class LocalMusicTests : IDisposable
         var environment = _python.EnvironmentPython(family.Environment.Key);
         Directory.CreateDirectory(Path.GetDirectoryName(environment)!);
         await File.WriteAllTextAsync(environment, "fake", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(_python.EnvironmentMarker(family.Environment.Key), PythonInstaller.Fingerprint(family.Environment, "cu128"),
+        await File.WriteAllTextAsync(_python.EnvironmentMarker(family.Environment.Key), Rules.Fingerprint(family.Environment, "cu128"),
             TestContext.Current.CancellationToken);
         await store.InstallModelAsync(family, family.Variants[0], null, CancellationToken.None);
         var generator = new TestGenerator(family, store, _layout, installer, _python, runner, logger);
@@ -615,7 +619,7 @@ public sealed class LocalMusicTests : IDisposable
     private LocalMusicStore Store(FakeDownloader downloader) => new(_layout, downloader, NullLogger<LocalMusicStore>.Instance);
 
     private PythonInstaller Installer(IGpuInfo gpu, FakeRunner? runner = null) =>
-        new(_python, new UvTools(Path.Combine(_paths.ToolsDirectory, "uv.exe")), runner ?? new FakeRunner(), gpu, NullLogger<PythonInstaller>.Instance);
+        new(_python, new UvTools(Path.Combine(_paths.ToolsDirectory, "uv.exe")), runner ?? new FakeRunner(), gpu, NullLogger<PythonInstaller>.Instance, new PythonFiles());
 
     /// <summary>The app's Python, as its marker names it.</summary>
     private void InstallPython()

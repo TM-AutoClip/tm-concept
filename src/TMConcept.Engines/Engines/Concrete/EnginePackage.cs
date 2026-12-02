@@ -16,7 +16,7 @@ namespace TMConcept.Engines.Engines;
 /// (plan "gelistirici-todo-concept-plani" L7): the cache is deleted after a successful install, like the other install leftovers (§24); until
 /// then it stayed for good next to the packages. The price: the install of a new lock downloads every package again.
 /// </summary>
-public sealed class EnginePackage(string name, IAppPaths paths, IToolLocator tools, IProcessRunner runner, ILogger logger)
+public sealed class EnginePackage(string name, IAppPaths paths, IToolLocator tools, IProcessRunner runner, ILogger logger) : IEnginePackage
 {
     /// <summary>The name of npm's cache folder inside a package folder.</summary>
     public const string NpmCacheFolder = "npm-cache";

@@ -10,7 +10,7 @@ namespace TMConcept.Speech.Music;
 /// unpacked, their check file looked for, then put in place by the caller. The pinned weight files are downloaded by the stores themselves
 /// (<see cref="PinnedAssetStoreBase{TKey}"/>, S8; <c>PinnedFileInstaller</c> did both before).
 /// </summary>
-public sealed class PinnedSourceUnpacker(IArchiveDownloader downloader, ILogger logger)
+public sealed class PinnedSourceUnpacker(IArchiveDownloader downloader, ILogger logger) : IPinnedSourceUnpacker
 {
     /// <summary>
     /// Downloads the source archive <paramref name="archive"/> into <paramref name="downloads"/> (network), unpacks it there, checks that its

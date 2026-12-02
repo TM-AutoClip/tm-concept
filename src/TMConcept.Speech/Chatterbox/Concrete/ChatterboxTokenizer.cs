@@ -13,7 +13,7 @@ namespace TMConcept.Speech.Chatterbox;
 /// Python's str.lower(), which turns "I" into "i" also in Turkish; not needed here). Turkish letters survive NFKD as a base letter and a
 /// combining mark ("ş" = s + U+0327, "İ" = I + U+0307; "ı" has no decomposition), all in the vocabulary.
 /// </summary>
-internal sealed class ChatterboxTokenizer
+internal sealed class ChatterboxTokenizer : IChatterboxTokenizer
 {
     private const string SpaceToken = "[SPACE]";
     private readonly Dictionary<string, int> _vocab;

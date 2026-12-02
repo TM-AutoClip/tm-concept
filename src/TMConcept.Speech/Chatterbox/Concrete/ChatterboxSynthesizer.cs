@@ -13,7 +13,7 @@ namespace TMConcept.Speech.Chatterbox;
 /// <see cref="ChatterboxModel.PartGapMs"/> of silence. Mirrors the onnx-community example script; no cfg (the graphs have no unconditional
 /// pass, and upstream advises cfg 0 when the sample's language differs from the text's).
 /// </summary>
-internal sealed class ChatterboxSynthesizer : IDisposable
+internal sealed class ChatterboxSynthesizer : IChatterboxSynthesizer
 {
     private readonly OnnxRuntime _runtime;
     private readonly OnnxRuntime.Session _encoder;
@@ -66,9 +66,6 @@ internal sealed class ChatterboxSynthesizer : IDisposable
             return session;
         }
     }
-
-    /// <summary>Whether the current folder holds the Chatterbox model (the worker loads it instead of a sherpa-onnx voice).</summary>
-    public static bool IsHere() => File.Exists(ChatterboxModel.DecoderFile) && File.Exists(ChatterboxModel.LanguageModelFile);
 
     /// <summary>How long each graph took to open, for the log.</summary>
     public string LoadTimes { get; private set; } = string.Empty;
@@ -265,5 +262,5 @@ internal sealed class ChatterboxSynthesizer : IDisposable
 
     /// <summary>What the speech encoder gives for one voice sample.</summary>
     private sealed record Conditioning(string Key, float[] Features, int FeatureTokens, long[] PromptTokens, float[] SpeakerEmbedding,
-        float[] SpeakerFeatures, long[] SpeakerFeaturesShape);
+        float[] SpeakerFeatures, long[] SpeakerFeaturesShape) : IChatterboxConditioning;
 }

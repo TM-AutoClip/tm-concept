@@ -16,18 +16,20 @@ public sealed partial class SysfsAdapterSource : IGraphicsAdapterSource, IVideoM
 {
     private readonly string _root;
     private readonly ILogger<SysfsAdapterSource> _logger;
+    private readonly IPciVendors _vendors;
 
     /// <summary>The system's <c>/sys/class/drm</c>.</summary>
-    public SysfsAdapterSource(ILogger<SysfsAdapterSource> logger)
-        : this("/sys/class/drm", logger)
+    public SysfsAdapterSource(ILogger<SysfsAdapterSource> logger, IPciVendors vendors)
+        : this("/sys/class/drm", logger, vendors)
     {
     }
 
     /// <summary>Another folder laid out like <c>/sys/class/drm</c> (tests).</summary>
-    internal SysfsAdapterSource(string root, ILogger<SysfsAdapterSource> logger)
+    internal SysfsAdapterSource(string root, ILogger<SysfsAdapterSource> logger, IPciVendors vendors)
     {
         _root = root;
         _logger = logger;
+        _vendors = vendors;
     }
 
     /// <inheritdoc />
@@ -53,11 +55,11 @@ public sealed partial class SysfsAdapterSource : IGraphicsAdapterSource, IVideoM
                     continue;
                 }
 
-                var vendor = PciVendors.Vendor(vendorId);
+                var vendor = _vendors.Vendor(vendorId);
                 var deviceId = Text(Path.Combine(device, "device")) ?? string.Empty;
                 long? memory = long.TryParse(Text(Path.Combine(device, "mem_info_vram_total")), NumberStyles.None, CultureInfo.InvariantCulture, out var bytes)
                     && bytes > 0 ? bytes : null;
-                var name = PciVendors.Label(vendor) + (deviceId.Length > 0 ? " (" + deviceId.Replace("0x", string.Empty, StringComparison.OrdinalIgnoreCase) + ")" : string.Empty);
+                var name = _vendors.Label(vendor) + (deviceId.Length > 0 ? " (" + deviceId.Replace("0x", string.Empty, StringComparison.OrdinalIgnoreCase) + ")" : string.Empty);
                 list.Add(new GpuAdapter(vendor, name, memory, device));
             }
         }

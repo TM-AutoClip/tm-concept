@@ -16,7 +16,7 @@ namespace TMConcept.Speech.Speech;
 /// of a scene (the next request starts it again). The worker is tied to the app like every other child process. Its error output is logged
 /// as a warning line by line, and a failure's log line carries the worker's last messages (read to their end once the worker has exited).
 /// </summary>
-public sealed class SpeechWorkerClient(IChildProcessGuard children, ILogger<SpeechWorkerClient> logger) : IDisposable
+public sealed class SpeechWorkerClient(IChildProcessGuard children, ILogger<SpeechWorkerClient> logger) : ISpeechWorkerClient
 {
     // Never disposed: without AvailableWaitHandle it holds no unmanaged resource, and a Release that comes late (an idle stop or a request
     // still finishing while the app closes) must not throw ObjectDisposedException on a thread-pool thread.

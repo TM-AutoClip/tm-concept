@@ -9,7 +9,7 @@ namespace TMConcept.Speech.Music;
 /// its archive while it is unpacked (two families may share a folder, <see cref="LocalMusicFamily.Folder"/>), <c>home/</c> the folder the libraries write to. The environments are the Python ones
 /// (<c>&lt;tools&gt;/speech-py/env-&lt;key&gt;</c>), the scripts the app's Python files (<c>&lt;tools&gt;/speech-py/scripts</c>).
 /// </summary>
-public sealed class LocalMusicLayout(IAppPaths paths)
+public sealed class LocalMusicLayout(IAppPaths paths) : ILocalMusicLayout
 {
     /// <summary>The marker of a finished install (holds what was installed).</summary>
     public const string Marker = ".tmc-installed";

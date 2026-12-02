@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Shouldly;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using TMConcept.Core.Speech;
 using TMConcept.Core.Tools;
@@ -12,6 +13,46 @@ namespace TMConcept.Tests.Speech;
 
 public sealed class SpeechWorkerTests
 {
+    [Fact]
+    public void TheWorkerProcessContainerHasOneModelPerKindInTheOrderTheWorkerAsks()
+    {
+        // 0.1.84: the speech worker's own container (what Program builds for --speech-worker), checked the same way.
+        var services = new ServiceCollection();
+        new SpeechWorkerModule().Register(services);
+        using var container = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+
+        var models = container.GetServices<IWorkerModel>().ToList();
+        models.Select(m => m.GetType().Name).ShouldBe(["EmbeddingWorkerModel", "ChatterboxWorkerModel", "AhenkCepWorkerModel", "SherpaWorkerModel"]);
+        models.Select(m => m.Order).ShouldBeUnique();
+        var worker = container.GetRequiredService<ISpeechWorker>().ShouldBeOfType<SpeechWorker>();
+        worker.Models.Last().ShouldBeOfType<SherpaWorkerModel>("the sherpa-onnx voice is asked last");
+        worker.Models.Last().IsHere().ShouldBeTrue("it takes any folder, as the worker did before the other models came");
+        container.GetRequiredService<ISherpaLibrary>().ShouldBeSameAs(container.GetRequiredService<ISherpaLibrary>(), "the libraries' resolver is set once per process");
+    }
+
+    [Fact]
+    public void AnEmbeddingRequestToAVoiceAndASpeechRequestToTheEmbeddingModelAreRefused()
+    {
+        var voice = new SherpaWorkerSession(null!);
+        var refused = voice.Embed(["a"]);
+        refused.Ok.ShouldBeFalse();
+        refused.Code.ShouldBe("engine");
+        refused.Error.ShouldBe("This worker holds a voice, not the embedding model.");
+
+        var embedder = new EmbeddingWorkerSession(null!);
+        var noVoice = embedder.Speak(new SpeechWorkerRequest("a", "tr", 0, 1, 8, "x.wav"), NullLogger.Instance);
+        noVoice.Ok.ShouldBeFalse();
+        noVoice.Error.ShouldBe("This worker holds the embedding model, not a voice.");
+    }
+
+    // The worker as the worker process's container builds it.
+    private static ISpeechWorker Worker()
+    {
+        var services = new ServiceCollection();
+        new SpeechWorkerModule().Register(services);
+        return services.BuildServiceProvider().GetRequiredService<ISpeechWorker>();
+    }
+
     [Fact]
     public void AWrittenWaveHasTheRightLengthAndFormat()
     {
@@ -34,7 +75,7 @@ public sealed class SpeechWorkerTests
     {
         using var error = new StringWriter();
 
-        SpeechWorker.Run([SpeechWorker.Argument], new MemoryStream(), new MemoryStream(), error, NullLogger.Instance).ShouldBe(2);
+        Worker().Run([SpeechWorker.Argument], new MemoryStream(), new MemoryStream(), error, NullLogger.Instance).ShouldBe(2);
 
         error.ToString().ShouldContain("usage");
     }
@@ -48,7 +89,7 @@ public sealed class SpeechWorkerTests
         using var output = new MemoryStream();
         using var error = new StringWriter();
 
-        var exit = SpeechWorker.Run([SpeechWorker.Argument, Path.Combine(paths.ToolsDirectory, "none"), "2"], input, output, error, NullLogger.Instance);
+        var exit = Worker().Run([SpeechWorker.Argument, Path.Combine(paths.ToolsDirectory, "none"), "2"], input, output, error, NullLogger.Instance);
 
         exit.ShouldBe(3);
         var lines = Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries);

@@ -12,7 +12,7 @@ public static class PythonPins
 
     /// <summary>
     /// The moment a lock file is made against when its header names none (every lock names its own since 0.1.54; see
-    /// <see cref="PythonFiles.ExcludeNewer"/>).
+    /// <see cref="IPythonFiles.ExcludeNewer"/>).
     /// </summary>
     public const string ExcludeNewer = "2026-11-01T00:00:00Z";
 

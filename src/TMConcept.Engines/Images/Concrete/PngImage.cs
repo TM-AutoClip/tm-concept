@@ -6,14 +6,15 @@ namespace TMConcept.Engines.Images;
 /// <summary>
 /// A small PNG reader for one question: is the picture a single colour? (sd-cli writes 8-bit RGB PNGs; a blank black or white picture is a
 /// known Vulkan result with some quantized weights.) Reads the IHDR and IDAT chunks, inflates them and undoes the row filters. Answers false
-/// for what it does not read (another bit depth, a palette, interlacing, a broken file): such a picture is never called blank.
+/// for what it does not read (another bit depth, a palette, interlacing, a broken file): such a picture is never called blank. A service
+/// from the container since 0.1.84 (it reads the disk).
 /// </summary>
-public static class PngImage
+public sealed class PngImage : IPngImage
 {
     private static readonly byte[] Signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
-    /// <summary>Whether the PNG file is one colour from corner to corner (false when it cannot be read).</summary>
-    public static bool IsSingleColour(string file)
+    /// <inheritdoc />
+    public bool IsSingleColour(string file)
     {
         try
         {
@@ -25,8 +26,8 @@ public static class PngImage
         }
     }
 
-    /// <summary>Whether the PNG bytes are one colour from corner to corner (false when they cannot be read).</summary>
-    public static bool IsSingleColour(ReadOnlySpan<byte> png)
+    /// <inheritdoc />
+    public bool IsSingleColour(ReadOnlySpan<byte> png)
     {
         if (png.Length < 33 || !png[..8].SequenceEqual(Signature))
         {

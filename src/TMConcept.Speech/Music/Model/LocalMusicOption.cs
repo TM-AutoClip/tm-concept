@@ -8,4 +8,4 @@ namespace TMConcept.Speech.Music;
 /// <param name="Name">The argument (<c>--budget</c>).</param>
 /// <param name="Value">Its value; empty for a switch (<c>--low-vram</c>).</param>
 /// <param name="InFamilyFolder">Its value is a path inside the family's model folder (forward slashes), given to the script as a full path.</param>
-public sealed record LocalMusicOption(string Name, string Value = "", bool InFamilyFolder = false);
+public sealed record LocalMusicOption(string Name, string Value = "", bool InFamilyFolder = false) : ILocalMusicOption;

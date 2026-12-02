@@ -7,7 +7,7 @@ namespace TMConcept.Speech.Music;
 /// <c>ayarlar.json</c>, <c>ace-step/</c> ACE-Step 1.5's source with its <c>.venv</c> (made by uv) and <c>checkpoints/</c> (the weights, a
 /// component of their own), <c>downloads/</c> the source archives while they are unpacked, <c>home/</c> the folder its libraries write to.
 /// </summary>
-public sealed class RakkaseLayout(IAppPaths paths)
+public sealed class RakkaseLayout(IAppPaths paths) : IRakkaseLayout
 {
     /// <summary>The marker of a finished install (holds what was installed).</summary>
     public const string Marker = ".tmc-installed";

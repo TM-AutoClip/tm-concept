@@ -9,7 +9,7 @@ namespace TMConcept.Speech.Python;
 /// environment per <see cref="PythonEnvironment"/>, <c>models/&lt;code&gt;/</c> the model files of a voice, <c>scripts/</c> the worker and
 /// its adapters, <c>home/</c> the folders libraries write to (Hugging Face, PyTorch, matplotlib, numba).
 /// </summary>
-public sealed class PythonLayout(IAppPaths paths)
+public sealed class PythonLayout(IAppPaths paths) : IPythonLayout
 {
     /// <summary>The marker file of an installed environment (holds its fingerprint).</summary>
     public const string Marker = ".tmc-installed";

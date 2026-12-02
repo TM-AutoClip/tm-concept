@@ -30,9 +30,9 @@ public sealed class ThreeJsEngineTests
         var tools = new ToolInstaller(paths, platform, new ToolDownloader(DownloadTransport.Network, NullLogger<ToolDownloader>.Instance),
             NullLogger<ToolInstaller>.Instance);
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
-        var library = new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance);
-        return new Kit(new ThreeJsEngine(paths, tools, chrome, runner, library, NullLogger<ThreeJsEngine>.Instance),
-            new HyperFramesEngine(paths, tools, chrome, runner, library, NullLogger<HyperFramesEngine>.Instance), library,
+        var library = new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers);
+        return new Kit(new ThreeJsEngine(paths, tools, chrome, runner, library, NullLogger<ThreeJsEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
+            new HyperFramesEngine(paths, tools, chrome, runner, library, NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures), library,
             new EnginePackage(ThreeLibrary.PackageName, paths, tools, runner, NullLogger.Instance));
     }
 
@@ -289,7 +289,7 @@ public sealed class ThreeJsEngineTests
 
         File.ReadAllText(Path.Combine(folder, "index.html")).ShouldContain("<script type=\"module\" src=\"scene.js\"></script>");
         File.Exists(Path.Combine(folder, "tm3.js")).ShouldBeTrue();
-        HyperFramesEngine.IndexHtml(SampleRender.Input()).ShouldContain("<script src=\"scene.js\"></script>", Case.Sensitive, "a file without THREE keeps its page");
+        TMConcept.Tests.Engines.EnginePages.IndexHtml(SampleRender.Input()).ShouldContain("<script src=\"scene.js\"></script>", Case.Sensitive, "a file without THREE keeps its page");
     }
 
     [Fact]

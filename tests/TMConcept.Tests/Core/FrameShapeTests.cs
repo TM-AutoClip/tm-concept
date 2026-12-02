@@ -32,7 +32,7 @@ public sealed partial class FrameShapeTests
     /// <summary>The members tm.js gives (the keys of its frozen <c>window.TM</c>).</summary>
     private static HashSet<string> Helpers()
     {
-        var frozen = Frozen().Match(TemplateHelpers.HyperFramesScript);
+        var frozen = Frozen().Match(TMConcept.Tests.Engines.EnginePages.Helpers.HyperFramesScript);
         frozen.Success.ShouldBeTrue("tm.js ends with window.TM = Object.freeze({...})");
         return Key().Matches(frozen.Groups["body"].Value).Select(m => m.Groups["key"].Value).ToHashSet(StringComparer.Ordinal);
     }

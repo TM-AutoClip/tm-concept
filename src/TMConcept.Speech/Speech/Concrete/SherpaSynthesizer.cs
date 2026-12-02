@@ -10,7 +10,7 @@ namespace TMConcept.Speech.Speech;
 /// English words from its dictionary (sherpa-onnx 2.x has no espeak-ng; the engine spells numbers out before). Pocket TTS speaks with the
 /// samples of a voice sample (given as numbers, never as a file path).
 /// </summary>
-internal sealed class SherpaSynthesizer : IDisposable
+internal sealed class SherpaSynthesizer : ISherpaSynthesizer
 {
     /// <summary>The files of the Supertonic model, in the order of the configuration.</summary>
     public static readonly IReadOnlyList<string> ModelFiles =

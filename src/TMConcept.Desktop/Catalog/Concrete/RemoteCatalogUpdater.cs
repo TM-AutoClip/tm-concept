@@ -22,7 +22,8 @@ namespace TMConcept.Desktop.Catalog;
 /// later file no longer lists stays in the kept copy while it is installed here, so it keeps working.
 /// </summary>
 public sealed class RemoteCatalogUpdater(RemoteCatalogReader reader, EmbeddedModelCatalog catalog, IAppPaths paths, UpdateTransport transport,
-    LocalImageStore images, AppModelStore ollama, TimeProvider clock, ILogger<RemoteCatalogUpdater> logger)
+    LocalImageStore images, AppModelStore ollama, TimeProvider clock, ILogger<RemoteCatalogUpdater> logger,
+    ILocalImageCatalog imageCatalog)
 {
     private const string SavedName = "repository.json";
     private const string CheckedName = "checked.txt";
@@ -113,7 +114,7 @@ public sealed class RemoteCatalogUpdater(RemoteCatalogReader reader, EmbeddedMod
     internal int Apply(RemoteCatalog remote)
     {
         ArgumentNullException.ThrowIfNull(remote);
-        var added = LocalImageModelSet.Add(remote.Images);
+        var added = imageCatalog.Add(remote.Images);
         added += AppModelSet.Add(remote.Ollama, remote.Digests);
         added += catalog.AddModels(remote.Models.Where(m => m.Origin != ModelOrigin.Local).ToList());
         catalog.AddModels(remote.Models.Where(m => m.Origin == ModelOrigin.Local).ToList());

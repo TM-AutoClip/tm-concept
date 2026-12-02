@@ -22,4 +22,4 @@ namespace TMConcept.Speech.Python;
 /// <param name="BaseVoice">The voice whose model folder it builds on (Ahenk is a LoRA on VoxCPM2); null when none.</param>
 public sealed record PythonVoice(string Code, string Name, string Environment, string Adapter, IReadOnlyList<ToolArchive> Files,
     IReadOnlyList<string> Languages, IReadOnlyList<SpeechVoice> Voices, bool CopiesVoice, bool OnCard, int NeedMegabytes,
-    IReadOnlyDictionary<string, string> Options, string? BaseVoice = null);
+    IReadOnlyDictionary<string, string> Options, string? BaseVoice = null) : IPythonVoice;

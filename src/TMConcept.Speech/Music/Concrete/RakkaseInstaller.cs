@@ -17,7 +17,7 @@ namespace TMConcept.Speech.Music;
 /// the marker last. Nothing runs at install that the user did not agree to; the model itself is never started here.
 /// </summary>
 public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller python, PythonLayout pythonLayout, IToolLocator tools, IProcessRunner runner,
-    IArchiveDownloader downloader, ILogger<RakkaseInstaller> logger)
+    IArchiveDownloader downloader, ILogger<RakkaseInstaller> logger) : IRakkaseInstaller
 {
     private PinnedSourceUnpacker Files => new(downloader, logger);
 

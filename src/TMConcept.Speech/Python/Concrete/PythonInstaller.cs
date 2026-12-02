@@ -19,8 +19,12 @@ namespace TMConcept.Speech.Python;
 /// cache (<c>tools/speech-py/cache</c>, inside the app's data folder) is pruned after each install that ended well (<c>uv cache prune</c>:
 /// what no environment needs any more goes; a failure only writes a warning).
 /// </summary>
-public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IProcessRunner runner, IGpuInfo gpu, ILogger<PythonInstaller> logger)
+public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IProcessRunner runner, IGpuInfo gpu, ILogger<PythonInstaller> logger,
+    IPythonFiles files) : IPythonInstaller
 {
+    /// <inheritdoc />
+    public IPythonFiles Files => files;
+
     private static readonly TimeSpan[] LockRetries = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10)];
     private static readonly string[] FileLockMarkers = ["os error 5)", "os error 32)", "Access is denied", "being used by another process"];
 
@@ -32,10 +36,10 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
     }
 
     /// <summary>The PyTorch build for <paramref name="environment"/> on a computer with <paramref name="report"/>.</summary>
-    public static string Backend(PythonEnvironment environment, GpuReport report)
+    public string Backend(PythonEnvironment environment, GpuReport report)
     {
         ArgumentNullException.ThrowIfNull(environment);
-        return !environment.ProcessorOnly && SpeechDevices.CudaCard(report) is not null && PythonFiles.HasLock(environment, environment.CudaBackend)
+        return !environment.ProcessorOnly && SpeechDevices.CudaCard(report) is not null && files.HasLock(environment, environment.CudaBackend)
             ? environment.CudaBackend
             : PythonPins.CpuBackend;
     }
@@ -89,7 +93,7 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
             var recorded = File.ReadAllText(marker).Trim();
             var backend = Backend(environment);
             return recorded == Fingerprint(environment, backend)
-                || (backend == PythonPins.CpuBackend && PythonFiles.HasLock(environment, environment.CudaBackend)
+                || (backend == PythonPins.CpuBackend && files.HasLock(environment, environment.CudaBackend)
                     && recorded == Fingerprint(environment, environment.CudaBackend));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -126,8 +130,8 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
     }
 
     /// <summary>The fingerprint of an environment: Python version, PyTorch build, the lock's date and its whole text.</summary>
-    public static string Fingerprint(PythonEnvironment environment, string backend) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
-        string.Join('\n', PythonPins.PythonVersion, backend, PythonFiles.ExcludeNewer(environment, backend), PythonFiles.Lock(environment, backend)))));
+    public string Fingerprint(PythonEnvironment environment, string backend) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+        string.Join('\n', PythonPins.PythonVersion, backend, files.ExcludeNewer(environment, backend), files.Lock(environment, backend)))));
 
     /// <summary>
     /// The variables every uv run gets: where Python, the cache and the downloads go; no settings files, no progress bars; the user's own index,
@@ -165,7 +169,7 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
 
     /// <summary>
     /// <c>uv pip sync</c> of a lock file into an environment: exactly its packages, PyTorch from its own index for <paramref name="backend"/>,
-    /// nothing uploaded after <paramref name="excludeNewer"/> (the lock's own moment, <see cref="PythonFiles.ExcludeNewer"/>).
+    /// nothing uploaded after <paramref name="excludeNewer"/> (the lock's own moment, <see cref="IPythonFiles.ExcludeNewer"/>).
     /// </summary>
     public static IReadOnlyList<string> SyncArguments(string lockFile, string python, string backend, string excludeNewer) =>
     [
@@ -236,7 +240,7 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
         var uv = Uv();
         var interpreter = Interpreter ?? throw new ToolInstallException("Python for the Python voices is not installed.") { Code = "missing" };
         var backend = Backend(environment);
-        if (!PythonFiles.HasLock(environment, backend))
+        if (!files.HasLock(environment, backend))
         {
             // A card-only environment (the local music models) without a usable NVIDIA card: nothing to install for the processor.
             throw new ToolInstallException(environment.Name + " needs an NVIDIA graphics card (CUDA); there is no processor build of it.") { Code = "unsupported" };
@@ -251,11 +255,11 @@ public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IPr
 
         Directory.CreateDirectory(layout.LocksFolder);
         var lockFile = Path.Combine(layout.LocksFolder, environment.Key + "-" + backend + ".txt");
-        await File.WriteAllTextAsync(lockFile, PythonFiles.Lock(environment, backend), cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(lockFile, files.Lock(environment, backend), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Installing the Python environment {Environment} (PyTorch {Backend})", environment.Key, backend);
         progress?.Report(new ToolProgress(0.02, environment.Name));
         await RunAsync(uv, VenvArguments(folder, interpreter), progress, 0.02, cancellationToken).ConfigureAwait(false);
-        await RunAsync(uv, SyncArguments(lockFile, layout.EnvironmentPython(environment.Key), backend, PythonFiles.ExcludeNewer(environment, backend)), progress, 0.1,
+        await RunAsync(uv, SyncArguments(lockFile, layout.EnvironmentPython(environment.Key), backend, files.ExcludeNewer(environment, backend)), progress, 0.1,
             cancellationToken).ConfigureAwait(false);
         await File.WriteAllTextAsync(marker, Fingerprint(environment, backend), cancellationToken).ConfigureAwait(false);
         logger.LogInformation("The Python environment {Environment} is installed (PyTorch {Backend})", environment.Key, backend);

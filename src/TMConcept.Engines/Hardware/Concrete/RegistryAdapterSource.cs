@@ -12,7 +12,7 @@ namespace TMConcept.Engines.Hardware;
 /// Only PCI devices are listed (the basic display driver is not). The key can keep removed cards, so it only fills in what DXGI did not give.
 /// Each key is read on its own: the <c>Properties</c> sub key answers "access denied".
 /// </summary>
-public sealed partial class RegistryAdapterSource(ILogger<RegistryAdapterSource> logger) : IGraphicsAdapterSource
+public sealed partial class RegistryAdapterSource(ILogger<RegistryAdapterSource> logger, IPciVendors vendors) : IGraphicsAdapterSource
 {
     private const string ClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
@@ -66,7 +66,7 @@ public sealed partial class RegistryAdapterSource(ILogger<RegistryAdapterSource>
     /// <paramref name="description"/> the driver's name of the card, the 64-bit memory value (a long or 8 bytes), else the 32-bit one (an
     /// int or 4 bytes).
     /// </summary>
-    public static GpuAdapter? Adapter(string? deviceId, string? description, object? memory64, object? memory32)
+    public GpuAdapter? Adapter(string? deviceId, string? description, object? memory64, object? memory32)
     {
         if (deviceId is null || VendorId().Match(deviceId) is not { Success: true } vendor)
         {
@@ -74,8 +74,8 @@ public sealed partial class RegistryAdapterSource(ILogger<RegistryAdapterSource>
         }
 
         var memory = Bytes(memory64) ?? Bytes(memory32);
-        var maker = PciVendors.Vendor(vendor.Groups[1].Value);
-        var name = string.IsNullOrWhiteSpace(description) ? PciVendors.Label(maker) : description.Trim();
+        var maker = vendors.Vendor(vendor.Groups[1].Value);
+        var name = string.IsNullOrWhiteSpace(description) ? vendors.Label(maker) : description.Trim();
         return new GpuAdapter(maker, name, memory is > 0 ? memory : null);
     }
 

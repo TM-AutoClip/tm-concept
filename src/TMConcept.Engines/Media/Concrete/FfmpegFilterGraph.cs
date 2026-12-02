@@ -8,7 +8,7 @@ namespace TMConcept.Engines.Media;
 /// from there with the laid-over input), and mixes the sounds at the end. The text is the same as the one hand-built method wrote before
 /// (MuxTests, StyleMuxTests, MusicMuxTests compare it).
 /// </summary>
-public sealed class FfmpegFilterGraph
+public sealed class FfmpegFilterGraph : IFfmpegFilterGraph
 {
     private readonly List<string> _inputs = [];
     private readonly List<string> _sides = [];

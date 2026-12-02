@@ -13,7 +13,7 @@ namespace TMConcept.Engines.Images;
 /// <param name="Id">Model id (the catalog's <c>local/&lt;id&gt;</c>).</param>
 /// <param name="Name">Display name (the catalog's name).</param>
 /// <param name="Weights">The weights files with their roles; exactly one is the diffusion model or the whole checkpoint.</param>
-public sealed record LocalImageModel(string Id, string Name, IReadOnlyList<ImageModelFile> Weights)
+public sealed record LocalImageModel(string Id, string Name, IReadOnlyList<ImageModelFile> Weights) : ILocalImageModel
 {
     /// <summary>The family (<c>z-image</c>, <c>flux2</c>, <c>flux3</c>, <c>sd3</c>, <c>sdxl</c>, <c>qwen-image</c>), for the log and the tests.</summary>
     public string Family { get; init; } = string.Empty;

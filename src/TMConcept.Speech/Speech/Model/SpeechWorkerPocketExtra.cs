@@ -8,4 +8,4 @@ namespace TMConcept.Speech.Speech;
 /// </summary>
 internal sealed record SpeechWorkerPocketExtra(
     [property: JsonPropertyName("max_reference_audio_len")] float MaxReferenceSeconds,
-    [property: JsonPropertyName("seed")] int Seed);
+    [property: JsonPropertyName("seed")] int Seed) : ISpeechWorkerPocketExtra;

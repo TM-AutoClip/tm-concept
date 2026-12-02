@@ -10,6 +10,8 @@
   <ItemGroup>
     <!-- The Linux Ollama release is a .tar.zst; .NET 10 has no zstd decoder (MIT, managed, no native library). -->
     <PackageReference Include="ZstdSharp.Port" />
+    <!-- 0.1.84: Engines registers its own services (EnginesModule). -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
   <ItemGroup>
     <!-- Pinned npm packages and scripts of each engine (unpacked into the tools folder). -->

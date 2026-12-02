@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Hardware;
 /// (<c>IDXGIAdapter3::QueryVideoMemoryInfo</c>, local segment group: budget − current usage), which Windows lowers when other programs use
 /// the card; the Vulkan build of sd-cli sees the same budget.
 /// </summary>
-public sealed unsafe partial class DxgiAdapterSource(ILogger<DxgiAdapterSource> logger) : IGraphicsAdapterSource, IVideoMemorySource
+public sealed unsafe partial class DxgiAdapterSource(ILogger<DxgiAdapterSource> logger, IPciVendors vendors) : IGraphicsAdapterSource, IVideoMemorySource
 {
     private const int NotFound = unchecked((int)0x887A0002);
     private const uint SoftwareFlag = 2;
@@ -52,7 +52,7 @@ public sealed unsafe partial class DxgiAdapterSource(ILogger<DxgiAdapterSource> 
             {
                 var name = new string(description.Description).TrimEnd('\0').Trim();
                 var memory = (long)description.DedicatedVideoMemory;
-                list.Add(new GpuAdapter(PciVendors.Vendor(description.VendorId), name, memory > 0 ? memory : null, Luid(description)));
+                list.Add(new GpuAdapter(vendors.Vendor(description.VendorId), name, memory > 0 ? memory : null, Luid(description)));
                 return true;
             });
             return list;

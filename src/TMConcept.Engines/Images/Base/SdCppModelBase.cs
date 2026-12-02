@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Images;
 /// same plan for <see cref="IGpuCoordinator"/>'s check. A family that behaves differently overrides <see cref="MemorySettings"/>
 /// (<see cref="ZImageLocalModel"/>).</para>
 /// </summary>
-public abstract class SdCppModelBase(CatalogModel catalog, LocalImageModel files, ImageBackendSelector backends) : LocalModelBase(catalog)
+public abstract class SdCppModelBase(CatalogModel catalog, LocalImageModel files, IImageBackendSelector backends, IImageMemoryPlanner planner) : LocalModelBase(catalog)
 {
     private const long Gibibyte = 1024L * 1024 * 1024;
 
@@ -52,7 +52,7 @@ public abstract class SdCppModelBase(CatalogModel catalog, LocalImageModel files
     public ImageMemoryPlan PlanImage(ImageBackend backend, MemorySnapshot memory)
     {
         ArgumentNullException.ThrowIfNull(memory);
-        return ImageMemoryPlanner.Plan(files, backend, memory.Card, memory.FreeMainBytes, MemorySettings(memory.Card));
+        return planner.Plan(files, backend, memory.Card, memory.FreeMainBytes, MemorySettings(memory.Card));
     }
 
     /// <inheritdoc />

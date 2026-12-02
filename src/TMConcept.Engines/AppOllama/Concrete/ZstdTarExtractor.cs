@@ -14,15 +14,12 @@ namespace TMConcept.Engines.AppOllama;
 /// only the tests unpack a Linux package there); a hard link becomes a copy of the file it names. A link to a file the archive does not hold
 /// is a broken package (<see cref="InvalidDataException"/>) on Windows; elsewhere a symbolic link is made as it is.
 /// </para>
+/// <para>A service from the container since 0.1.84 (it writes the disk).</para>
 /// </summary>
-public static class ZstdTarExtractor
+public sealed class ZstdTarExtractor : IZstdTarExtractor
 {
-    /// <summary>
-    /// Unpacks <paramref name="archive"/> into <paramref name="targetFolder"/> (made when missing). An entry whose name
-    /// <paramref name="skip"/> accepts (its name inside the archive, with <c>/</c>) is not written (a graphics backend this computer does not
-    /// need); a link to a skipped file is skipped too.
-    /// </summary>
-    public static async Task ExtractAsync(string archive, string targetFolder, CancellationToken cancellationToken, Func<string, bool>? skip = null)
+    /// <inheritdoc />
+    public async Task ExtractAsync(string archive, string targetFolder, CancellationToken cancellationToken, Func<string, bool>? skip = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(archive);
         ArgumentException.ThrowIfNullOrEmpty(targetFolder);
@@ -80,8 +77,8 @@ public static class ZstdTarExtractor
         MakeLinks(links);
     }
 
-    /// <summary>The full path of an entry inside <paramref name="root"/>; throws <see cref="InvalidDataException"/> when it would lie outside.</summary>
-    internal static string Inside(string root, string name)
+    /// <inheritdoc />
+    public string Inside(string root, string name)
     {
         if (string.IsNullOrEmpty(name) || Path.IsPathRooted(name))
         {
@@ -98,8 +95,8 @@ public static class ZstdTarExtractor
         return full;
     }
 
-    /// <summary>An entry name with <c>/</c> and without a leading <c>./</c>.</summary>
-    internal static string Normalized(string name)
+    /// <inheritdoc />
+    public string Normalized(string name)
     {
         var normalized = name.Replace('\\', '/');
         while (normalized.StartsWith("./", StringComparison.Ordinal))
@@ -162,5 +159,5 @@ public static class ZstdTarExtractor
     }
 
     /// <summary>A link to make after the files: where it goes, the file it names, the archive's own link text.</summary>
-    private sealed record Link(string Destination, string Source, string Text, bool Symbolic, bool Skipped);
+    private sealed record Link(string Destination, string Source, string Text, bool Symbolic, bool Skipped) : ITarLink;
 }

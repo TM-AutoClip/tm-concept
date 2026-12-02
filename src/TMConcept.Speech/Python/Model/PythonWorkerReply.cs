@@ -1,7 +1,7 @@
 namespace TMConcept.Speech.Python;
 
 /// <summary>The Python worker's answer to one line (<see cref="Code"/> of a failure: <c>model</c>, <c>engine</c>, <c>request</c>).</summary>
-public sealed record PythonWorkerReply
+public sealed record PythonWorkerReply : IPythonWorkerReply
 {
     /// <summary>Whether it worked.</summary>
     public bool Ok { get; init; }

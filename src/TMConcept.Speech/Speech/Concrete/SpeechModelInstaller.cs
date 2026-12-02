@@ -7,6 +7,7 @@ namespace TMConcept.Speech.Speech;
 
 /// <summary>Downloads a pinned voice model (SHA-256 checked before unpacking) into <c>&lt;tools&gt;/speech/&lt;name&gt;</c>, only after consent.</summary>
 public sealed class SpeechModelInstaller(IAppPaths paths, IArchiveDownloader downloader, IToolPlatform platform, ILogger<SpeechModelInstaller> logger)
+    : ISpeechModelInstaller
 {
     private const string Marker = ".installed";
 

@@ -8,7 +8,7 @@ namespace TMConcept.Speech.Embeddings;
 /// Runtime version, so the positions below (taken from onnxruntime_c_api.h, API version 11 and later) do not move. Used only in the worker
 /// process, never in the window process.
 /// </summary>
-internal sealed unsafe class OnnxRuntime : IDisposable
+internal sealed unsafe class OnnxRuntime : IOnnxRuntime
 {
     private const uint ApiVersion = 11;
     private const int TensorFloat = 1;
@@ -317,7 +317,7 @@ internal sealed unsafe class OnnxRuntime : IDisposable
     }
 
     /// <summary>An open model: its handle and the names of its inputs and outputs.</summary>
-    internal sealed class Session(OnnxRuntime runtime, IntPtr handle, IReadOnlyList<string> inputs, IReadOnlyList<string> outputs) : IDisposable
+    internal sealed class Session(OnnxRuntime runtime, IntPtr handle, IReadOnlyList<string> inputs, IReadOnlyList<string> outputs) : IOnnxSession
     {
         // UTF-8 copies of the names, made once: a language model step passes 61 names, thousands of steps per video.
         private readonly Dictionary<string, IntPtr> _names = new(StringComparer.Ordinal);
@@ -362,7 +362,7 @@ internal sealed unsafe class OnnxRuntime : IDisposable
     }
 
     /// <summary>A tensor of ONNX Runtime: an input over a pinned managed array, or an output ONNX Runtime allocated.</summary>
-    internal sealed class Value(OnnxRuntime runtime, IntPtr handle, GCHandle pin) : IDisposable
+    internal sealed class Value(OnnxRuntime runtime, IntPtr handle, GCHandle pin) : IOnnxValue
     {
         private GCHandle _pin = pin;
 

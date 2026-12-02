@@ -19,10 +19,11 @@ public static class ModelFactLookup
     /// The facts of <paramref name="model"/>; <paramref name="engine"/> is its voice engine (null for other models), <paramref name="cardBytes"/>
     /// the memory of the card it would run on (null = unknown or none), <paramref name="noCard"/> whether there is no card it can use,
     /// <paramref name="processorChosen"/> whether the processor is chosen under Image acceleration and <paramref name="providerName"/> the
-    /// display name of its provider (null = its code).
+    /// display name of its provider (null = its code). <paramref name="images"/> is the app's local image catalog (0.1.84: a service; the app
+    /// passes it, so models the repository's catalog added are found; null reads the built-in models only).
     /// </summary>
     public static ModelFacts For(CatalogModel model, ISpeechEngine? engine, long? cardBytes, bool noCard, bool processorChosen = false,
-        string? providerName = null)
+        string? providerName = null, ILocalImageCatalog? images = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var app = model.Origin == ModelOrigin.AppOllama ? AppModelAdvisor.Find(model.Id) : null;
@@ -31,7 +32,7 @@ public static class ModelFactLookup
         {
             Languages = engine is null ? null : ContentLanguages.All.Where(engine.Supports).ToList(),
             CopiesVoice = voice?.CopiesVoice ?? (engine is { SpeaksOnlyWithSamples: true } ? true : null),
-            DownloadBytes = DownloadBytes(model, voice) ?? app?.Bytes,
+            DownloadBytes = DownloadBytes(model, voice, images?.All ?? LocalImageModels.All) ?? app?.Bytes,
             CardBytes = cardBytes,
             NoCard = noCard,
             ProcessorChosen = processorChosen,
@@ -41,7 +42,7 @@ public static class ModelFactLookup
         };
     }
 
-    private static long? DownloadBytes(CatalogModel model, PythonVoice? voice)
+    private static long? DownloadBytes(CatalogModel model, PythonVoice? voice, IReadOnlyList<LocalImageModel> images)
     {
         if (model.Origin != ModelOrigin.Local)
         {
@@ -56,6 +57,6 @@ public static class ModelFactLookup
             return files + (baseVoice?.Files.Sum(f => f.ApproximateBytes) ?? 0);
         }
 
-        return LocalImageModelSet.All.FirstOrDefault(m => m.Id == model.Id && model.Capabilities.HasFlag(ModelCapability.Image))?.TotalBytes;
+        return images.FirstOrDefault(m => m.Id == model.Id && model.Capabilities.HasFlag(ModelCapability.Image))?.TotalBytes;
     }
 }

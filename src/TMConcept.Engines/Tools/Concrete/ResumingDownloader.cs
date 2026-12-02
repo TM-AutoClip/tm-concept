@@ -243,5 +243,5 @@ public sealed class ResumingDownloader(DownloadTransport transport, ILogger<Resu
     }
 
     /// <summary>A failure that another attempt may cure (a server error, an early end, a stalled read).</summary>
-    private sealed class RetryableException(string message) : IOException(message);
+    private sealed class RetryableException(string message) : IOException(message), Core.Diagnostics.IAppError;
 }

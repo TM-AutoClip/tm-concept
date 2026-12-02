@@ -8,7 +8,8 @@ namespace TMConcept.Engines.Images;
 /// it always runs from main memory or the disk there; it then needs only 1.25 GiB of working memory on the card (0.1.16 made Z-Image Turbo Q8
 /// pictures on the 6 GB RTX 3060 Laptop with <c>--max-vram 4</c> and sd.cpp's own placement, about 71 s each). Larger cards use the defaults.
 /// </summary>
-public sealed class ZImageLocalModel(CatalogModel catalog, LocalImageModel files, ImageBackendSelector backends) : SdCppModelBase(catalog, files, backends)
+public sealed class ZImageLocalModel(CatalogModel catalog, LocalImageModel files, IImageBackendSelector backends, IImageMemoryPlanner planner)
+    : SdCppModelBase(catalog, files, backends, planner)
 {
     /// <summary>The figures on cards up to the 6 GB class: 1.25 GiB of working memory off the card.</summary>
     public static readonly ImageMemorySettings UpTo6Gb = new(ImageMemoryPlanner.WorkingBytes, 1280L * 1024 * 1024, ImageMemoryPlanner.Gibibyte);

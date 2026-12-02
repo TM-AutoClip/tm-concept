@@ -31,9 +31,9 @@ namespace TMConcept.Engines.Images;
 /// processor build when that build is installed, and the session's next images go to the processor build directly: the same model, much
 /// slower, so it is shown as a yellow line and logged as a warning (0.1.17 did it silently).
 /// </summary>
-public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store, ImageBackendSelector backends, IComputeRuntimeProbe probe,
+public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store, IImageBackendSelector backends, IComputeRuntimeProbe probe,
     IProcessRunner runner, IGpuCoordinator gpu, IVramProbe vram, ISystemMemory memory, IMemoryWaiter waiter, ILogger<SdCppImageEngine> logger,
-    IMemoryNotices notices) : IImageEngine
+    IMemoryNotices notices, IImageMemoryPlanner planner, ILocalImageCatalog catalog, IPngImage png) : IImageEngine
 {
     /// <summary>The long side of a generated picture.</summary>
     public const int LongSide = 1024;
@@ -64,23 +64,18 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
         }
 
         var choice = backends.Choose();
-        var driver = choice.Backend switch
+        var build = backends.Of(choice.Backend);
+        if (!build.DriverLoads(probe))
         {
-            ImageBackend.Cuda => probe.CudaDriver(),
-            ImageBackend.Vulkan => probe.VulkanLoader(),
-            _ => true,
-        };
-        if (!driver)
-        {
-            return new ImageEngineProblem(ImageEngineProblems.Images, DriverMissing(choice.Backend));
+            return new ImageEngineProblem(ImageEngineProblems.Images, build.DriverMissing);
         }
 
-        if (LocalImageModelSet.All.FirstOrDefault(m => m.Id == model.Model.Id) is not { } local)
+        if (catalog.Find(model.Model.Id) is not { } local)
         {
             return null;
         }
 
-        var reason = TooSmall(local, choice) ?? TooOld(local, tools.Archive(ImageBackendSelector.Tools(choice.Backend)[0])?.Version);
+        var reason = TooSmall(local, choice) ?? TooOld(local, tools.Archive(backends.Tools(choice.Backend)[0])?.Version);
         return reason is null ? null : new ImageEngineProblem(ImageEngineProblems.Images, reason);
     }
 
@@ -88,7 +83,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
     public async Task<ImageResult> GenerateAsync(ImageRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var model = LocalImageModelSet.All.FirstOrDefault(m => m.Id == request.Model.Model.Id)
+        var model = catalog.Find(request.Model.Model.Id)
             ?? throw new InvalidOperationException($"There is no local image model '{request.Model.Model.Id}'.");
         if (store.Missing(model).Count > 0)
         {
@@ -110,7 +105,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
             fallback = false;
         }
 
-        if (TooOld(model, tools.Archive(ImageBackendSelector.Tools(choice.Backend)[0])?.Version) is { } old)
+        if (TooOld(model, tools.Archive(backends.Tools(choice.Backend)[0])?.Version) is { } old)
         {
             throw new InvalidOperationException(old);
         }
@@ -267,7 +262,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
     /// </summary>
     private async Task<string?> RunPlannedAsync(LocalImageModel model, ImageRequest request, ImageBackendChoice choice, CancellationToken cancellationToken)
     {
-        var local = SdCppModelSource.For(request.Model.Model, model, backends);
+        var local = SdCppModelSource.For(request.Model.Model, model, backends, planner);
         var plan = local.PlanImage(ImageBackend.Cpu, new MemorySnapshot(VramReading.None, null));
         if (choice.Backend != ImageBackend.Cpu)
         {
@@ -294,7 +289,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
 
         Placed(local, plan);
         var (failure, outOfMemory) = await RunAsync(model, request, choice, plan, cancellationToken).ConfigureAwait(false);
-        while (failure is not null && outOfMemory && ImageMemoryPlanner.StepDown(plan) is { } lower)
+        while (failure is not null && outOfMemory && planner.StepDown(plan) is { } lower)
         {
             // Only the options change, never the model.
             logger.LogWarning(LogEvents.OnScreen, "{Model}: sd-cli ran out of memory at {Level}; one more run at {Lower}", model.Id, plan.Level, lower.Level);
@@ -323,7 +318,7 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
     private async Task<(string? Failure, bool OutOfMemory)> RunAsync(LocalImageModel model, ImageRequest request, ImageBackendChoice choice, ImageMemoryPlan plan,
         CancellationToken cancellationToken)
     {
-        var kinds = ImageBackendSelector.Tools(choice.Backend);
+        var kinds = backends.Tools(choice.Backend);
         var cli = tools.Require(kinds[0]);
         // The CUDA runtime libraries live in their own folder; the loader must find them next to sd-cli's own.
         var libraries = kinds.Skip(1).Select(k => Path.GetDirectoryName(tools.Require(k))!).ToList();
@@ -343,15 +338,15 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
         {
             logger.LogError("{Model}: sd-cli ({Backend}) ended with code {Code} (0x{Hex:X8}) after {Seconds:0.0} s", model.Id, choice.Backend, result.ExitCode,
                 result.ExitCode, watch.Elapsed.TotalSeconds);
-            return (Failure(model.Name, choice.Backend, result.ExitCode, ChildOutput.Summary(result.LastLines)), ImageMemoryPlanner.IsOutOfMemory(result.LastLines));
+            return (Failure(model.Name, backends.Of(choice.Backend), result.ExitCode, ChildOutput.Summary(result.LastLines)), planner.IsOutOfMemory(result.LastLines));
         }
 
-        if (PngImage.IsSingleColour(request.Output))
+        if (png.IsSingleColour(request.Output))
         {
             logger.LogError("{Model}: sd-cli ({Backend}) made a picture of a single colour after {Seconds:0.0} s", model.Id, choice.Backend,
                 watch.Elapsed.TotalSeconds);
             File.Delete(request.Output);
-            return (Blank(model.Name, choice.Backend), false);
+            return (Blank(model.Name, backends.Of(choice.Backend)), false);
         }
 
         logger.LogInformation("{Model}: {Width}×{Height} image in {Seconds:0.0} s", model.Id, width, height, watch.Elapsed.TotalSeconds);
@@ -378,13 +373,14 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
     /// driver's library (the CUDA build on a computer without NVIDIA's driver, the Vulkan build without a Vulkan driver), so the text names
     /// both fixes; any other code is shown in hexadecimal too (Windows status codes are read that way).
     /// </summary>
-    public static string Failure(string modelName, ImageBackend backend, int exitCode, string output)
+    public static string Failure(string modelName, IImageBackend backend, int exitCode, string output)
     {
-        var build = BuildName(backend);
+        ArgumentNullException.ThrowIfNull(backend);
+        var build = backend.BuildName;
         var reason = exitCode == DllNotFound
             ? $"a required library (DLL) of the {build} build could not be loaded (exit code 0xC0000135). Install or repair the Microsoft Visual C++ "
                 + $"2015–2022 runtime (x64) from {VisualCppRedistributable}; every build needs it."
-                + (backend == ImageBackend.Cpu
+                + (!backend.OnCard
                     ? string.Empty
                     : " If it is installed, the graphics driver this build needs may be missing: choose another Image acceleration under Settings → General (Vulkan for AMD and Intel cards, Processor without a graphics card).")
             : $"sd-cli {build} build ended with exit code {exitCode.ToString(CultureInfo.InvariantCulture)} (0x{exitCode.ToString("X8", CultureInfo.InvariantCulture)})"
@@ -400,20 +396,11 @@ public sealed class SdCppImageEngine(IToolInstaller tools, LocalImageStore store
             + $"Install it from {VisualCppRedistributable} and start the video again.";
     }
 
-    /// <summary>The error when the chosen GPU build's driver library does not load (found before anything is paid for).</summary>
-    public static string DriverMissing(ImageBackend backend) => backend == ImageBackend.Cuda
-        ? "The NVIDIA CUDA build is chosen, but NVIDIA's driver (CUDA) is not installed on this computer. Choose Automatic or another Image acceleration under Settings → General."
-        : $"The {BuildName(backend)} build is chosen, but no Vulkan driver is installed on this computer. Update the graphics driver, or choose Processor under Settings → General → Image acceleration.";
-
     /// <summary>The error of a picture of a single colour.</summary>
-    public static string Blank(string modelName, ImageBackend backend) =>
-        $"{modelName} made a blank picture (a single colour) with the {BuildName(backend)} build. Some graphics drivers do this with these weights; "
-        + "try another local image model or another Image acceleration under Settings → General.";
-
-    private static string BuildName(ImageBackend backend) => backend switch
+    public static string Blank(string modelName, IImageBackend backend)
     {
-        ImageBackend.Cuda => "NVIDIA CUDA",
-        ImageBackend.Vulkan => "Vulkan",
-        _ => "processor",
-    };
+        ArgumentNullException.ThrowIfNull(backend);
+        return $"{modelName} made a blank picture (a single colour) with the {backend.BuildName} build. Some graphics drivers do this with these weights; "
+            + "try another local image model or another Image acceleration under Settings → General.";
+    }
 }

@@ -7,4 +7,4 @@ namespace TMConcept.Engines.Media;
 /// It goes through the mix even when it is the only sound (the narration always did, since 0.1.0: its level and format stay as they were);
 /// a sound without it is written straight to the output when it is alone (the music alone, 0.1.44).
 /// </param>
-public sealed record FfmpegAudioStream(string Chain, string Label, bool AlwaysMixed);
+public sealed record FfmpegAudioStream(string Chain, string Label, bool AlwaysMixed) : IFfmpegAudioStream;

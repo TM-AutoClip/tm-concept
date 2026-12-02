@@ -27,7 +27,7 @@ namespace TMConcept.Speech.Music;
 /// Its script takes the words to sing (<c>--lyrics-file</c>, an empty file for an instrumental piece; 28 Nov 2026: SongGeneration, YuE).
 /// </param>
 public sealed record LocalMusicFamily(string Key, string Name, PythonEnvironment Environment, string Script, IReadOnlyList<LocalMusicVariant> Variants,
-    ToolArchive? Source = null, string SourceLicense = "MIT", string SourceName = "", string Folder = "", bool Lyrics = false)
+    ToolArchive? Source = null, string SourceLicense = "MIT", string SourceName = "", string Folder = "", bool Lyrics = false) : ILocalMusicFamily
 {
     /// <summary>The folder under <c>&lt;tools&gt;/music-models</c> its models live in.</summary>
     public string FolderName => Folder.Length == 0 ? Key : Folder;

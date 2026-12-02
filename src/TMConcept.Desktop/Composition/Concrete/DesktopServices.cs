@@ -321,7 +321,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.NarrationCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.MusicCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostEstimator, Core.Videos.VideoCostEstimator>();
-        services.AddSingleton<Speech.Speech.SpeechModelInstaller>();
+        new Speech.Composition.SpeechModule().Register(services); // 0.1.84: voice model installer, Python layout, files, installer, models, worker
         services.AddSingleton(s => new Speech.Speech.SpeechWorkerClient(s.GetRequiredService<Core.Processes.IChildProcessGuard>(),
             s.GetRequiredService<ILogger<Speech.Speech.SpeechWorkerClient>>()) { LogDirectory = paths.LogDirectory, LibraryDirectory = paths.LibraryDirectory });
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.SupertonicSpeechEngine>();
@@ -333,11 +333,7 @@ public static class DesktopServices
 
         // The Python voices (0.1.17): uv installs a pinned Python and one environment per voice family into <tools>/speech-py; each voice speaks
         // in one Python worker (one voice at a time), on an NVIDIA card through CUDA when there is one; uv's cache is emptied after each install run (2 Dec).
-        services.AddSingleton<Speech.Python.PythonLayout>();
-        services.AddSingleton<Speech.Python.PythonInstaller>();
         services.AddSingleton<Core.Components.IInstallCleanup, Speech.Python.UvCacheCleanup>();
-        services.AddSingleton<Speech.Python.PythonModelStore>();
-        services.AddSingleton<Speech.Python.PythonWorkerClient>();
         foreach (var voice in Speech.Python.PythonVoices.All)
         {
             services.AddSingleton<Core.Speech.ISpeechEngine>(s => new Speech.Python.PythonSpeechEngine(voice, s.GetRequiredService<Speech.Python.PythonLayout>(),
@@ -376,7 +372,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Hardware.IImageAccelerationSetting>(s => s.GetRequiredService<PreferencesImageAcceleration>());
         services.AddSingleton<PreferencesOcrAcceleration>();
         services.AddSingleton<Core.Hardware.IOcrAccelerationSetting>(s => s.GetRequiredService<PreferencesOcrAcceleration>());
-        services.AddSingleton<Engines.Images.ImageBackendSelector>();
+        new Engines.Composition.EnginesModule().Register(services); // 0.1.84: the image builds and catalog, PCI vendors, engine helpers, Ollama unpacking
         services.AddSingleton<Catalog.IHardwareSnapshotProvider, Catalog.HardwareSnapshotProvider>();
 
         // 0.1.17 (one pipeline, local and online models mixed): every model is an IModel; a local one on the graphics card is used only inside

@@ -12,6 +12,9 @@ namespace TMConcept.Tests.Engines;
 /// </summary>
 public sealed class GpuDetectionTests
 {
+    // The registry source's card rule (0.1.84: PCI vendors are a service).
+    private static readonly RegistryAdapterSource Registry = new(Microsoft.Extensions.Logging.Abstractions.NullLogger<RegistryAdapterSource>.Instance, new PciVendors());
+
     private const long GiB = 1024L * 1024 * 1024;
 
     [Theory]
@@ -22,8 +25,8 @@ public sealed class GpuDetectionTests
     [InlineData(0x1414u, GpuVendor.Other)]
     public void PciVendorIdsNameTheMaker(uint id, GpuVendor vendor)
     {
-        PciVendors.Vendor(id).ShouldBe(vendor);
-        PciVendors.Vendor("0x" + id.ToString("x4", System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(vendor);
+        new PciVendors().Vendor(id).ShouldBe(vendor);
+        new PciVendors().Vendor("0x" + id.ToString("x4", System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(vendor);
     }
 
     [Fact]
@@ -37,7 +40,7 @@ public sealed class GpuDetectionTests
         Card(root, "card2", "0x8086", "0x1234", "0x040300", null);
         Directory.CreateDirectory(Path.Combine(root, "renderD128"));
 
-        var cards = new SysfsAdapterSource(root, NullLogger<SysfsAdapterSource>.Instance).Read();
+        var cards = new SysfsAdapterSource(root, NullLogger<SysfsAdapterSource>.Instance, new PciVendors()).Read();
 
         cards.Count.ShouldBe(2);
         cards[0].ShouldBe(new GpuAdapter(GpuVendor.Amd, "AMD (73bf)", 17_163_091_968, Path.Combine(root, "card0", "device")), "the device folder is the key of its memory readings");
@@ -48,7 +51,7 @@ public sealed class GpuDetectionTests
     public void SysfsWithoutTheFolderFindsNothing()
     {
         using var paths = new TempPaths();
-        new SysfsAdapterSource(Path.Combine(paths.DataDirectory, "missing"), NullLogger<SysfsAdapterSource>.Instance).Read().ShouldBeEmpty();
+        new SysfsAdapterSource(Path.Combine(paths.DataDirectory, "missing"), NullLogger<SysfsAdapterSource>.Instance, new PciVendors()).Read().ShouldBeEmpty();
     }
 
     [Fact]
@@ -60,15 +63,15 @@ public sealed class GpuDetectionTests
     [Fact]
     public void RegistryValuesGiveTheMakerAndThe64BitMemoryFirst()
     {
-        RegistryAdapterSource.Adapter(@"PCI\VEN_1002&DEV_73BF&SUBSYS_0E3A1002", "AMD Radeon RX 6800 XT", 16L * GiB, 0)
+        Registry.Adapter(@"PCI\VEN_1002&DEV_73BF&SUBSYS_0E3A1002", "AMD Radeon RX 6800 XT", 16L * GiB, 0)
             .ShouldBe(new GpuAdapter(GpuVendor.Amd, "AMD Radeon RX 6800 XT", 16L * GiB));
-        RegistryAdapterSource.Adapter(@"pci\ven_10de&dev_2504", "NVIDIA GeForce RTX 3060", null, BitConverter.GetBytes(unchecked((int)(4L * GiB - 1))))
+        Registry.Adapter(@"pci\ven_10de&dev_2504", "NVIDIA GeForce RTX 3060", null, BitConverter.GetBytes(unchecked((int)(4L * GiB - 1))))
             .ShouldBe(new GpuAdapter(GpuVendor.Nvidia, "NVIDIA GeForce RTX 3060", 4L * GiB - 1));
-        RegistryAdapterSource.Adapter(@"PCI\VEN_8086&DEV_46A6", null, BitConverter.GetBytes(8L * GiB), null)
+        Registry.Adapter(@"PCI\VEN_8086&DEV_46A6", null, BitConverter.GetBytes(8L * GiB), null)
             .ShouldBe(new GpuAdapter(GpuVendor.Intel, "Intel", 8L * GiB));
-        RegistryAdapterSource.Adapter(@"PCI\VEN_8086&DEV_46A6", "Intel Iris Xe", null, null)!.VideoMemoryBytes.ShouldBeNull();
-        RegistryAdapterSource.Adapter(@"ROOT\BasicDisplay", "Microsoft Basic Display Adapter", 1L, 1).ShouldBeNull();
-        RegistryAdapterSource.Adapter(null, "x", 1L, 1).ShouldBeNull();
+        Registry.Adapter(@"PCI\VEN_8086&DEV_46A6", "Intel Iris Xe", null, null)!.VideoMemoryBytes.ShouldBeNull();
+        Registry.Adapter(@"ROOT\BasicDisplay", "Microsoft Basic Display Adapter", 1L, 1).ShouldBeNull();
+        Registry.Adapter(null, "x", 1L, 1).ShouldBeNull();
     }
 
     [Fact]
@@ -130,8 +133,8 @@ public sealed class GpuDetectionTests
     {
         // Runs the real probes (read-only native calls; nothing is started on the graphics card). Only "does not throw" is checked: the
         // result depends on the computer.
-        Should.NotThrow(() => new DxgiAdapterSource(NullLogger<DxgiAdapterSource>.Instance).Read());
-        Should.NotThrow(() => new RegistryAdapterSource(NullLogger<RegistryAdapterSource>.Instance).Read());
+        Should.NotThrow(() => new DxgiAdapterSource(NullLogger<DxgiAdapterSource>.Instance, new PciVendors()).Read());
+        Should.NotThrow(() => new RegistryAdapterSource(NullLogger<RegistryAdapterSource>.Instance, new PciVendors()).Read());
         Should.NotThrow(() => new NativeRuntimeProbe().VulkanLoader());
     }
 

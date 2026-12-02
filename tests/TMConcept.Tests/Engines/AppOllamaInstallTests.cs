@@ -23,6 +23,12 @@ namespace TMConcept.Tests.Engines;
 /// </summary>
 public sealed class AppOllamaInstallTests
 {
+    // The backend rules and an unpacking component (0.1.84: services; prune and unpack read no other part of the component).
+    private static readonly AppOllamaBackends Backends = new();
+
+    private static readonly AppOllamaComponent Unpacker = new(null!, null!, null!, null!, null!, NullLogger<AppOllamaComponent>.Instance, Backends,
+        new ZstdTarExtractor());
+
     private static readonly GpuReport Amd = new([new GpuAdapter(GpuVendor.Amd, "Radeon RX 6600", 8L << 30)], false, true);
 
     private static GpuReport Nvidia(int driver, int capability = 0) =>
@@ -57,7 +63,7 @@ public sealed class AppOllamaInstallTests
         var archive = AppOllamaRelease.Archives.First(a => a.Rid == "win-x64") with { Sha256 = sha256 ?? Convert.ToHexStringLower(SHA256.HashData(body)) };
         var component = new AppOllamaComponent(paths, new Platform("win-x64"), new ToolDownloader(new DownloadTransport(() => network), NullLogger<ToolDownloader>.Instance),
             gpu, new AppOllamaLayout(Path.Combine(paths.ToolsDirectory, "ollama-models"), Path.Combine(paths.ToolsDirectory, "ollama-home")),
-            NullLogger<AppOllamaComponent>.Instance)
+            NullLogger<AppOllamaComponent>.Instance, Backends, new ZstdTarExtractor())
         {
             Archives = [archive],
         };
@@ -86,20 +92,20 @@ public sealed class AppOllamaInstallTests
     [Fact]
     public void OnlyTheBackendThisCardNeedsIsKept()
     {
-        AppOllamaBackends.Keep(Nvidia(13000, 89)).ShouldBe([AppOllamaBackends.Cuda13, AppOllamaBackends.Vulkan]);
-        AppOllamaBackends.Keep(Nvidia(13000, 61)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Vulkan], "CUDA 13 dropped Pascal cards");
-        AppOllamaBackends.Keep(Nvidia(12080)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Vulkan]);
-        AppOllamaBackends.Keep(Nvidia(0)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Cuda13, AppOllamaBackends.Vulkan], "an unknown driver keeps both");
-        AppOllamaBackends.Keep(Nvidia(13000)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Cuda13, AppOllamaBackends.Vulkan],
+        Backends.Keep(Nvidia(13000, 89)).ShouldBe([AppOllamaBackends.Cuda13, AppOllamaBackends.Vulkan]);
+        Backends.Keep(Nvidia(13000, 61)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Vulkan], "CUDA 13 dropped Pascal cards");
+        Backends.Keep(Nvidia(12080)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Vulkan]);
+        Backends.Keep(Nvidia(0)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Cuda13, AppOllamaBackends.Vulkan], "an unknown driver keeps both");
+        Backends.Keep(Nvidia(13000)).ShouldBe([AppOllamaBackends.Cuda12, AppOllamaBackends.Cuda13, AppOllamaBackends.Vulkan],
             "a CUDA 13 driver with an unknown card capability keeps both (an older card needs CUDA 12)");
-        AppOllamaBackends.Keep(Amd).ShouldBe([AppOllamaBackends.Vulkan]);
-        AppOllamaBackends.Keep(GpuReport.None).ShouldBeEmpty();
-        AppOllamaBackends.IsBackend("rocm_v7_1").ShouldBeTrue();
-        AppOllamaBackends.IsBackend("ggml-base.dll").ShouldBeFalse();
-        AppOllamaBackends.BackendOf("lib/ollama/cuda_v12/ggml-cuda.dll").ShouldBe("cuda_v12");
-        AppOllamaBackends.BackendOf("ollama-linux/lib/ollama/vulkan/").ShouldBe("vulkan");
-        AppOllamaBackends.BackendOf("lib/ollama/ggml-base.dll").ShouldBeNull();
-        AppOllamaBackends.BackendOf("ollama.exe").ShouldBeNull();
+        Backends.Keep(Amd).ShouldBe([AppOllamaBackends.Vulkan]);
+        Backends.Keep(GpuReport.None).ShouldBeEmpty();
+        Backends.IsBackend("rocm_v7_1").ShouldBeTrue();
+        Backends.IsBackend("ggml-base.dll").ShouldBeFalse();
+        Backends.BackendOf("lib/ollama/cuda_v12/ggml-cuda.dll").ShouldBe("cuda_v12");
+        Backends.BackendOf("ollama-linux/lib/ollama/vulkan/").ShouldBe("vulkan");
+        Backends.BackendOf("lib/ollama/ggml-base.dll").ShouldBeNull();
+        Backends.BackendOf("ollama.exe").ShouldBeNull();
     }
 
     [Fact]
@@ -115,7 +121,7 @@ public sealed class AppOllamaInstallTests
 
         File.WriteAllText(Path.Combine(library, "ggml-base.dll"), "x");
 
-        AppOllamaComponent.Prune(library, Amd).ShouldBe(["cuda_v12", "cuda_v13", "rocm_v7_1"]);
+        Unpacker.Prune(library, Amd).ShouldBe(["cuda_v12", "cuda_v13", "rocm_v7_1"]);
 
         Directory.EnumerateDirectories(library).Select(Path.GetFileName).Order(StringComparer.Ordinal).ShouldBe(["something_new", "vulkan"]);
         File.Exists(Path.Combine(library, "ggml-base.dll")).ShouldBeTrue("the processor libraries always stay");
@@ -216,14 +222,14 @@ public sealed class AppOllamaInstallTests
         Write(archive, ("bin/ollama", "fake program"), ("lib/ollama/libggml-base.so", "x"), ("lib/ollama/cuda_v13/libggml-cuda.so", "y"));
         var target = Path.Combine(paths.DataDirectory, "unpacked");
 
-        await AppOllamaComponent.ExtractAsync(archive, target, CancellationToken.None);
+        await Unpacker.ExtractAsync(archive, target, CancellationToken.None);
 
         File.ReadAllText(Path.Combine(target, "bin", "ollama")).ShouldBe("fake program");
         File.Exists(Path.Combine(target, "lib", "ollama", "cuda_v13", "libggml-cuda.so")).ShouldBeTrue();
 
         var evil = Path.Combine(paths.DataDirectory, "evil.tar.zst");
         Write(evil, ("../outside.txt", "no"));
-        await Should.ThrowAsync<InvalidDataException>(() => AppOllamaComponent.ExtractAsync(evil, Path.Combine(paths.DataDirectory, "evil"), CancellationToken.None));
+        await Should.ThrowAsync<InvalidDataException>(() => Unpacker.ExtractAsync(evil, Path.Combine(paths.DataDirectory, "evil"), CancellationToken.None));
         File.Exists(Path.Combine(paths.DataDirectory, "outside.txt")).ShouldBeFalse();
     }
 
@@ -242,7 +248,7 @@ public sealed class AppOllamaInstallTests
             Link(TarEntryType.SymbolicLink, "lib/ollama/cuda_v13/libggml.so", "../libcudart.so.12.8.90"));
         var target = Path.Combine(paths.DataDirectory, "unpacked");
 
-        await AppOllamaComponent.ExtractAsync(archive, target, CancellationToken.None, name => AppOllamaBackends.BackendOf(name) == "cuda_v13");
+        await Unpacker.ExtractAsync(archive, target, CancellationToken.None, name => Backends.BackendOf(name) == "cuda_v13");
 
         File.ReadAllText(Path.Combine(target, "lib", "ollama", "libcudart.so.12.8.90")).ShouldBe("cuda runtime");
         File.ReadAllText(Path.Combine(target, "lib", "ollama", "libcudart.so.12")).ShouldBe("cuda runtime");
@@ -256,11 +262,11 @@ public sealed class AppOllamaInstallTests
 
         var outside = Path.Combine(paths.DataDirectory, "outside.tar.zst");
         WriteEntries(outside, Link(TarEntryType.SymbolicLink, "lib/evil.so", "../../outside.txt"));
-        await Should.ThrowAsync<InvalidDataException>(() => AppOllamaComponent.ExtractAsync(outside, Path.Combine(paths.DataDirectory, "o"), CancellationToken.None));
+        await Should.ThrowAsync<InvalidDataException>(() => Unpacker.ExtractAsync(outside, Path.Combine(paths.DataDirectory, "o"), CancellationToken.None));
 
         var hard = Path.Combine(paths.DataDirectory, "hard.tar.zst");
         WriteEntries(hard, Link(TarEntryType.HardLink, "lib/evil.so", "../secret"));
-        await Should.ThrowAsync<InvalidDataException>(() => AppOllamaComponent.ExtractAsync(hard, Path.Combine(paths.DataDirectory, "h"), CancellationToken.None));
+        await Should.ThrowAsync<InvalidDataException>(() => Unpacker.ExtractAsync(hard, Path.Combine(paths.DataDirectory, "h"), CancellationToken.None));
     }
 
     [Fact]

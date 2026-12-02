@@ -18,7 +18,7 @@ namespace TMConcept.Speech.Python;
 /// request. A cancel kills it at once (the next request starts it again). Its error output is the libraries' chatter: kept for the log of a
 /// failure, and lines the worker marks as warnings are logged as warnings.
 /// </summary>
-public sealed class PythonWorkerClient(IChildProcessGuard children, ILogger<PythonWorkerClient> logger) : IDisposable
+public sealed class PythonWorkerClient(IChildProcessGuard children, ILogger<PythonWorkerClient> logger) : IPythonWorkerClient
 {
     /// <summary>The prefix of the worker's warning lines.</summary>
     public const string WarningPrefix = "[tmc:warn]";

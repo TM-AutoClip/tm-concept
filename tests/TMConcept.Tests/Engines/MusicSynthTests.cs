@@ -68,7 +68,7 @@ public sealed class MusicSynthTests
 
         synth.DependsOn.ShouldBe([ComponentCodes.Node]);
         synth.Ready.ShouldBeFalse();
-        synth.Downloads().Single().Host.ShouldBe(EngineDownloads.NpmHost);
+        synth.Downloads().Single().Host.ShouldBe(ToolManifest.NpmHost);
         synth.Folders().ShouldBe([Path.Combine(paths.ToolsDirectory, "engines", MusicSynthRules.PackageName)]);
         font.DependsOn.ShouldBeEmpty();
         font.Ready.ShouldBeFalse();

@@ -4,7 +4,7 @@ namespace TMConcept.Speech.Python;
 /// One line to the Python worker (<c>worker.py</c>): <c>load</c> (adapter, model folder, device, free graphics memory it needs, threads,
 /// options), <c>synth</c> (text, language, voice, reference clip, speed, output WAV) or <c>quit</c>. Unused fields are left out of the line.
 /// </summary>
-public sealed record PythonWorkerRequest(string Cmd)
+public sealed record PythonWorkerRequest(string Cmd) : IPythonWorkerRequest
 {
     /// <summary>The adapter (<c>adapter_&lt;name&gt;.py</c>).</summary>
     public string? Adapter { get; init; }

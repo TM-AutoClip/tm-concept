@@ -220,9 +220,11 @@ public abstract class ChildProcessGuardBase(ILogger logger) : IChildProcessGuard
     }
 
     /// <summary>Removes the process from the tracked set when the caller is done with it.</summary>
-    private sealed class Adoption(ChildProcessGuardBase guard, Process process) : IDisposable
+    private sealed class Adoption(ChildProcessGuardBase guard, Process process) : IChildAdoption
     {
         private int _done;
+
+        public bool Released => Volatile.Read(ref _done) == 1;
 
         public void Dispose()
         {

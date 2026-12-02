@@ -11,7 +11,7 @@ namespace TMConcept.Engines.Components;
 
 /// <summary>The components of this project: Node.js, ffmpeg, the local voice's libraries, uv (the Python voices' installer), the engines and their browser, stable-diffusion.cpp and the local image models.</summary>
 public sealed class EngineComponentSource(IToolInstaller installer, IEnumerable<IVideoEngine> engines, ChromeLocator chrome, LocalImageStore images,
-    ImageBackendSelector backends, IProcessRunner runner, ILoggerFactory loggers) : IComponentSource
+    IImageBackendSelector backends, IProcessRunner runner, ILoggerFactory loggers, ILocalImageCatalog catalog) : IComponentSource
 {
     private readonly Lazy<IReadOnlyList<IComponent>> _components = new(() =>
     {
@@ -26,7 +26,7 @@ public sealed class EngineComponentSource(IToolInstaller installer, IEnumerable<
             .. engines.OrderBy(e => e.Kind).Select(e => new EngineComponent(e)),
             new BrowserComponent(chrome),
             imageRuntime,
-            .. LocalImageModelSet.All.Select(m => new ImageModelComponent(m, images, imageRuntime)),
+            .. catalog.All.Select(m => new ImageModelComponent(m, images, imageRuntime)),
         ];
     });
 

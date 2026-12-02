@@ -83,7 +83,7 @@ public sealed class PythonVoiceTests
         using var paths = new TempPaths();
         var gpu = new FakeGpu(Nvidia12);
         var layout = new PythonLayout(paths);
-        var installer = new PythonInstaller(layout, null!, null!, gpu, NullLogger<PythonInstaller>.Instance);
+        var installer = new PythonInstaller(layout, null!, null!, gpu, NullLogger<PythonInstaller>.Instance, new PythonFiles());
         var models = new PythonModelStore(layout, null!, NullLogger<PythonModelStore>.Instance);
         var engines = PythonVoices.All.Select(v => PythonWorkerTests.Engine(paths, null!, gpu, v)).ToList();
         var source = new PythonComponentSource(engines, new EmbeddedModelCatalog(), installer, layout, models);
@@ -102,7 +102,7 @@ public sealed class PythonVoiceTests
         source.Components.Count(c => c.Code.StartsWith(ComponentCodes.PythonEnvironmentPrefix, StringComparison.Ordinal)).ShouldBe(5, "VoxCPM2, Trendyol and Ahenk share one; yazgı has its own (0.1.35)");
 
         // Without an NVIDIA card the processor build is planned: smaller, and said so.
-        var amd = new PythonInstaller(layout, null!, null!, new FakeGpu(Amd16), NullLogger<PythonInstaller>.Instance);
+        var amd = new PythonInstaller(layout, null!, null!, new FakeGpu(Amd16), NullLogger<PythonInstaller>.Instance, new PythonFiles());
         var onAmd = new PythonEnvironmentComponent(PythonEnvironments.Xtts, amd, layout).Downloads().Single();
         onAmd.Name.ShouldContain("processor");
         onAmd.ApproximateBytes.ShouldBeLessThan(1 * GiB);

@@ -22,7 +22,7 @@ namespace TMConcept.Engines.AppOllama;
 /// of their own. It never touches an Ollama the user installed.
 /// </summary>
 public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, IArchiveDownloader downloader, IGpuInfo gpu, AppOllamaLayout layout,
-    ILogger<AppOllamaComponent> logger) : IComponent, IAppOllamaRuntime
+    ILogger<AppOllamaComponent> logger, IAppOllamaBackends backends, IZstdTarExtractor tar) : IComponent, IAppOllamaRuntime
 {
     private const string Marker = ".installed";
     private const string RemovedKey = "removed";
@@ -122,11 +122,11 @@ public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, 
 
             // The backends this computer does not need are never written (about 2 GB less on the disk while unpacking).
             var report = gpu.Detect();
-            var keep = AppOllamaBackends.Keep(report);
+            var keep = backends.Keep(report);
             var skipped = new SortedSet<string>(StringComparer.Ordinal);
             bool Skip(string name)
             {
-                if (AppOllamaBackends.BackendOf(name) is not { } backend || keep.Contains(backend, StringComparer.Ordinal))
+                if (backends.BackendOf(name) is not { } backend || keep.Contains(backend, StringComparer.Ordinal))
                 {
                     return false;
                 }
@@ -218,12 +218,12 @@ public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, 
     }
 
     /// <summary>
-    /// Deletes the backend folders of an unpacked package that this computer does not need (<see cref="AppOllamaBackends.Unneeded"/>);
+    /// Deletes the backend folders of an unpacked package that this computer does not need (<see cref="IAppOllamaBackends.Unneeded"/>);
     /// returns their names.
     /// </summary>
-    public static IReadOnlyList<string> Prune(string libraryFolder, GpuReport report)
+    public IReadOnlyList<string> Prune(string libraryFolder, GpuReport report)
     {
-        var unneeded = AppOllamaBackends.Unneeded(libraryFolder, report);
+        var unneeded = backends.Unneeded(libraryFolder, report);
         foreach (var folder in unneeded)
         {
             Directory.Delete(folder, recursive: true);
@@ -236,13 +236,13 @@ public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, 
     /// Unpacks a zip with .NET or a <c>.tar.zst</c> with the managed zstd decoder, entry by entry: an entry <paramref name="skip"/> accepts
     /// (its name inside the archive, with <c>/</c>) is not written, and every entry must land inside <paramref name="targetFolder"/>.
     /// </summary>
-    public static Task ExtractAsync(string archive, string targetFolder, CancellationToken cancellationToken, Func<string, bool>? skip = null)
+    public Task ExtractAsync(string archive, string targetFolder, CancellationToken cancellationToken, Func<string, bool>? skip = null)
     {
         ArgumentNullException.ThrowIfNull(archive);
         ArgumentNullException.ThrowIfNull(targetFolder);
         if (archive.EndsWith(".tar.zst", StringComparison.OrdinalIgnoreCase))
         {
-            return ZstdTarExtractor.ExtractAsync(archive, targetFolder, cancellationToken, skip);
+            return tar.ExtractAsync(archive, targetFolder, cancellationToken, skip);
         }
 
         return Task.Run(() => ExtractZip(archive, targetFolder, skip, cancellationToken), cancellationToken);
@@ -274,10 +274,10 @@ public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, 
 
         var left = (removed ?? []).Select(n => n?.GetValueKind() == System.Text.Json.JsonValueKind.String ? n.GetValue<string>() : null).OfType<string>()
             .ToHashSet(StringComparer.Ordinal);
-        return AppOllamaBackends.Keep(gpu.Detect()).Where(left.Contains).ToList();
+        return backends.Keep(gpu.Detect()).Where(left.Contains).ToList();
     }
 
-    private static void ExtractZip(string archive, string targetFolder, Func<string, bool>? skip, CancellationToken cancellationToken)
+    private void ExtractZip(string archive, string targetFolder, Func<string, bool>? skip, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(targetFolder);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetFolder)) + Path.DirectorySeparatorChar;
@@ -285,8 +285,8 @@ public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, 
         foreach (var entry in zip.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var name = ZstdTarExtractor.Normalized(entry.FullName);
-            var target = ZstdTarExtractor.Inside(root, name);
+            var name = tar.Normalized(entry.FullName);
+            var target = tar.Inside(root, name);
             if (skip?.Invoke(name) == true)
             {
                 continue;

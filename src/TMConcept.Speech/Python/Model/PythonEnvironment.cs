@@ -16,4 +16,4 @@ namespace TMConcept.Speech.Python;
 /// CUDA 12.1, <see cref="PythonPins.Cuda121Backend"/>).
 /// </param>
 public sealed record PythonEnvironment(string Key, string Name, IReadOnlyList<string> Packages, long CudaBytes, long CpuBytes, bool ProcessorOnly = false,
-    string CudaBackend = PythonPins.CudaBackend);
+    string CudaBackend = PythonPins.CudaBackend) : IPythonEnvironment;

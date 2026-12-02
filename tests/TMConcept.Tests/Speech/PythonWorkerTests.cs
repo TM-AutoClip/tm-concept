@@ -167,7 +167,7 @@ public sealed class PythonWorkerTests
     public async Task EveryShippedScriptIsValidPython()
     {
         using var setup = await Setup.CreateAsync();
-        var scripts = PythonFiles.Scripts.Where(s => s.EndsWith(".py", StringComparison.Ordinal)).Select(s => Path.Combine(setup.Layout.ScriptsFolder, s)).ToList();
+        var scripts = new PythonFiles().Scripts.Where(s => s.EndsWith(".py", StringComparison.Ordinal)).Select(s => Path.Combine(setup.Layout.ScriptsFolder, s)).ToList();
         var info = new ProcessStartInfo(setup.Python) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
         foreach (var argument in (string[])["-I", "-c", "import ast, sys\nfor f in sys.argv[1:]:\n    ast.parse(open(f, encoding='utf-8').read(), f)"])
         {
@@ -184,7 +184,7 @@ public sealed class PythonWorkerTests
     internal static PythonSpeechEngine Engine(TempPaths paths, PythonWorkerClient client, IGpuInfo gpu, PythonVoice voice)
     {
         var layout = new PythonLayout(paths);
-        return new PythonSpeechEngine(voice, layout, new PythonInstaller(layout, null!, null!, gpu, NullLogger<PythonInstaller>.Instance),
+        return new PythonSpeechEngine(voice, layout, new PythonInstaller(layout, null!, null!, gpu, NullLogger<PythonInstaller>.Instance, new PythonFiles()),
             new PythonModelStore(layout, null!, NullLogger<PythonModelStore>.Instance), client,
             new VoiceSampleLibrary(null!, null!, paths, NullLogger<VoiceSampleLibrary>.Instance), gpu, NullLogger<PythonSpeechEngine>.Instance);
     }
@@ -212,7 +212,7 @@ public sealed class PythonWorkerTests
             var python = FindPython();
             Assert.SkipWhen(python is null, "No Python on the PATH.");
             var setup = new Setup(python!, new TempPaths());
-            await PythonFiles.WriteScriptsAsync(setup.Layout.ScriptsFolder, TestContext.Current.CancellationToken);
+            await new PythonFiles().WriteScriptsAsync(setup.Layout.ScriptsFolder, TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(setup.Layout.ScriptsFolder, "adapter_fake.py"), FakeAdapter, TestContext.Current.CancellationToken);
             Directory.CreateDirectory(Path.Combine(setup.Layout.Root, "models", "fake"));
             return setup;
