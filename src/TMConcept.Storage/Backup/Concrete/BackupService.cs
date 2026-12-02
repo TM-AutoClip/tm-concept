@@ -29,8 +29,8 @@ namespace TMConcept.Storage.Backup;
 /// schema steps (since 0.1.17): an older one is upgraded through every step it lacks while it is restored; one made before upgrades were
 /// recorded, or by a newer version, is refused.
 /// </summary>
-public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault, ConceptDatabase database, KdfParameters kdf,
-    TimeProvider clock, ILogger<BackupService> logger)
+public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault, ConceptDatabase database, IDatabaseWork databaseWork,
+    KdfParameters kdf, TimeProvider clock, ILogger<BackupService> logger) : IBackupService
 {
     private const string KeySetting = Stores.SettingKeys.BackupKey;
     private const string LastSetting = Stores.SettingKeys.BackupLast;
@@ -237,7 +237,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
                 }
             }
 
-            DatabaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(copy, passphrase));
+            databaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(copy, passphrase));
             var databaseBytes = await File.ReadAllBytesAsync(copy, cancellationToken).ConfigureAwait(false);
             header.DatabaseLength = databaseBytes.Length;
             var headerBytes = JsonSerializer.SerializeToUtf8Bytes(header, StorageJsonContext.Default.BackupHeader);
@@ -406,7 +406,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
             if (File.Exists(paths.DatabaseFile))
             {
                 // A database file without a key file cannot be opened by anyone; it is moved aside, never deleted.
-                DatabaseWork.ReleaseFiles(paths.DatabaseFile);
+                databaseWork.ReleaseFiles(paths.DatabaseFile);
                 File.Move(paths.DatabaseFile, paths.DatabaseFile + ".orphan-" + clock.GetUtcNow().ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
             }
 
@@ -724,7 +724,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
             // reach its upgrade. A wrong key or a damaged file fails the first read of the upgrade itself (SqliteException below).
             try
             {
-                await ConceptDatabase.EnsureSchemaAsync(db, cancellationToken, logger).ConfigureAwait(false);
+                await database.EnsureSchemaAsync(db, cancellationToken, logger).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex)
             {
@@ -749,7 +749,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
         }
         finally
         {
-            DatabaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(file, Convert.ToHexString(dek)));
+            databaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(file, Convert.ToHexString(dek)));
         }
     }
 
@@ -789,7 +789,7 @@ public sealed class BackupService(IAppPaths paths, DatabaseKey key, Vault vault,
 
     private void Delete(string file, string passphrase)
     {
-        DatabaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(file, passphrase));
+        databaseWork.ReleaseCopy(ConceptDatabase.ConnectionString(file, passphrase));
         try
         {
             File.Delete(file);

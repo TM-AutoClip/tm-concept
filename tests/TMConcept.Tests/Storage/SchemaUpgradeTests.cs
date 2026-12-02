@@ -239,7 +239,7 @@ public sealed class SchemaUpgradeTests
     public async Task ABackupMadeBeforeUpgradesWereRecordedIsRefusedBeforeAnythingChanges()
     {
         using var h = await StorageHarness.CreatedAsync();
-        var backups = new BackupService(h.Paths, h.Key, h.Vault, h.Database, TMConcept.Storage.Crypto.KdfParameters.Fast, TimeProvider.System,
+        var backups = new BackupService(h.Paths, h.Key, h.Vault, h.Database, h.Work, TMConcept.Storage.Crypto.KdfParameters.Fast, TimeProvider.System,
             NullLogger<BackupService>.Instance);
 
         // The database inside the backup: the tables without a record (as 0.1.16 wrote them).

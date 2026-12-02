@@ -28,12 +28,16 @@ public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDis
     private readonly ProviderHttp _http;
     private readonly LocalServerHttp _servers;
     private readonly ILogger _logger;
+    private readonly LocalServerSet _set;
+    private readonly Dictionary<EndpointKind, ILocalServerKind> _kinds;
 
-    /// <summary>Over the saved servers and the local server HTTP layer.</summary>
-    public EndpointChatTransport(EndpointRegistry endpoints, EndpointTransport transport, ILoggerFactory loggers)
+    /// <summary>Over the saved servers, the local server HTTP layer and the server kinds (one per <see cref="EndpointKind"/>, from the container).</summary>
+    public EndpointChatTransport(EndpointRegistry endpoints, EndpointTransport transport, IEnumerable<ILocalServerKind> kinds, ILoggerFactory loggers)
     {
         ArgumentNullException.ThrowIfNull(transport);
+        ArgumentNullException.ThrowIfNull(kinds);
         ArgumentNullException.ThrowIfNull(loggers);
+        _kinds = kinds.ToDictionary(k => k.Kind);
         _endpoints = endpoints;
         _transport = transport;
         _http = new ProviderHttp(transport.Http, loggers.CreateLogger<ProviderHttp>());
@@ -41,6 +45,7 @@ public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDis
         _logger = loggers.CreateLogger<EndpointChatTransport>();
         Ollama = new OllamaServer(_servers, loggers.CreateLogger<OllamaServer>());
         LmStudio = new LmStudioServer(_servers, loggers.CreateLogger<LmStudioServer>());
+        _set = new LocalServerSet(transport, _http, _servers, Ollama, LmStudio, _logger);
     }
 
     /// <summary>Ollama's own API (model list, memory, unload).</summary>
@@ -66,13 +71,7 @@ public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDis
 
         var token = string.IsNullOrEmpty(apiKey) ? endpoint.Token : apiKey;
         var saved = endpoint.Models.FirstOrDefault(m => m.Id == model.Id);
-        if (endpoint.Kind == EndpointKind.Ollama)
-        {
-            return new OllamaChatClient(endpoint, saved, model, token, Ollama, _servers, _logger);
-        }
-
-        var chat = new EndpointProvider(endpoint, saved, _transport, _http, _logger).CreateChat(model, token);
-        return endpoint.Kind == EndpointKind.LmStudio ? new LmStudioChatClient(chat, endpoint, token, LmStudio) : chat;
+        return KindOf(endpoint).CreateChat(_set, endpoint, saved, model, token);
     }
 
     /// <inheritdoc />
@@ -155,12 +154,7 @@ public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDis
     public async Task<IReadOnlyList<LoadedServerModel>> LoadedAsync(LocalEndpoint endpoint, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        return endpoint.Kind switch
-        {
-            EndpointKind.Ollama => await Ollama.LoadedAsync(LocalServerAddress.Root(endpoint), endpoint.Token, cancellationToken).ConfigureAwait(false),
-            EndpointKind.LmStudio => await LmStudio.LoadedAsync(LocalServerAddress.Root(endpoint), endpoint.Token, cancellationToken).ConfigureAwait(false),
-            _ => [],
-        };
+        return await KindOf(endpoint).LoadedAsync(_set, endpoint, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -294,4 +288,10 @@ public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDis
 
         return 0;
     }
+
+    /// <summary>The class of the saved server's kind; a kind with no registered class is named in the error (0.1.83 review).</summary>
+    private ILocalServerKind KindOf(LocalEndpoint endpoint) =>
+        _kinds.TryGetValue(endpoint.Kind, out var kind)
+            ? kind
+            : throw new InvalidOperationException($"No local server kind is registered for '{endpoint.Kind}' (server '{endpoint.Name}').");
 }

@@ -32,8 +32,8 @@ namespace TMConcept.Desktop.Startup;
 /// Every step until the daily backup writes its time to the log (<c>startup.&lt;step&gt; &lt;ms&gt;</c>, <see cref="IStepTimer"/>);
 /// <c>startup.at.&lt;point&gt;</c> lines are the time since <c>Main</c> began.
 /// </summary>
-public sealed class AppStartup(IServiceProvider services, Vault vault, Localizer text, LanguageResources languageResources, UiPreferencesFile preferences,
-    AppSession session, WindowHost windows, BackupService backup, IActivityLog activity, INotifier notifier, CrashLog crash, IStepTimer timer,
+public sealed class AppStartup(IServiceProvider services, IVault vault, Localizer text, LanguageResources languageResources, UiPreferencesFile preferences,
+    AppSession session, WindowHost windows, IBackupService backup, IActivityLog activity, INotifier notifier, CrashLog crash, IStepTimer timer,
     ILogger<AppStartup> logger)
 {
     private IClassicDesktopStyleApplicationLifetime? _desktop;

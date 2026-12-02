@@ -261,7 +261,7 @@ public sealed class ResearchBackendTests
     private static WikipediaResearchBackend Wikipedia(FixtureHttp http) => new(new DocumentTransport(() => http),
         new WikipediaFetcher(new DocumentTransport(() => http), NullLogger<WikipediaFetcher>.Instance), NullLogger<WikipediaResearchBackend>.Instance);
 
-    private static WebPageFetcher Web(FixtureHttp http) => new(new DocumentTransport(() => http), NullLogger<WebPageFetcher>.Instance);
+    private static WebPageFetcher Web(FixtureHttp http) => new(new ReadableText(), new DocumentTransport(() => http), NullLogger<WebPageFetcher>.Instance);
 
     /// <summary>A key store with one Tavily key (or none).</summary>
     private sealed class MemoryKeys(string secret) : IApiKeyStore

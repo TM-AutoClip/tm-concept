@@ -11,7 +11,8 @@ namespace TMConcept.Storage.Keys;
 /// by a protector (DPAPI on Windows, Secret Service on Linux, or a master password). The user does not type anything when an operating
 /// system protector is used.
 /// </summary>
-public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProtector> protectors, ILogger<Vault> logger)
+public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProtector> protectors, ConceptDatabase conceptDatabase,
+    IDatabaseWork databaseWork, IKeyFile keyFile, ILogger<Vault> logger) : IVault
 {
     private readonly List<IKeyProtector> _protectors = protectors.ToList();
 
@@ -25,14 +26,14 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
     public IKeyProtector PasswordProtector => _protectors.First(p => p.Method == KeyMethods.Password);
 
     /// <summary>Method used by the current key file (<c>null</c> before creation).</summary>
-    public string? Method => KeyFile.Read(paths.KeyFile)?.Method;
+    public string? Method => keyFile.Read(paths.KeyFile)?.Method;
 
     /// <summary>
     /// First start: a new key, sealed with <paramref name="protector"/>, and an empty database with the schema. Runs on the thread pool
     /// (sealing and opening the encrypted file derive keys; the window's thread only awaits it).
     /// </summary>
     public Task CreateAsync(IKeyProtector protector, CancellationToken cancellationToken) =>
-        DatabaseWork.RunAsync(() => CreateWorkAsync(protector, cancellationToken), cancellationToken);
+        databaseWork.RunAsync(() => CreateWorkAsync(protector, cancellationToken), cancellationToken);
 
     private async Task CreateWorkAsync(IKeyProtector protector, CancellationToken cancellationToken)
     {
@@ -50,16 +51,16 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
             if (File.Exists(paths.DatabaseFile))
             {
                 // A database without a key file cannot be opened by anyone; it is moved aside, never deleted.
-                DatabaseWork.ReleaseFiles(paths.DatabaseFile);
+                databaseWork.ReleaseFiles(paths.DatabaseFile);
                 File.Move(paths.DatabaseFile, paths.DatabaseFile + ".orphan-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            await using (var db = await new ConceptDatabase(paths, key).OpenAsync(cancellationToken).ConfigureAwait(false))
+            await using (var db = await conceptDatabase.OpenAsync(cancellationToken).ConfigureAwait(false))
             {
-                await ConceptDatabase.EnsureSchemaAsync(db, cancellationToken, logger).ConfigureAwait(false);
+                await conceptDatabase.EnsureSchemaAsync(db, cancellationToken, logger).ConfigureAwait(false);
             }
 
-            KeyFile.Write(paths.KeyFile, envelope);
+            keyFile.Write(paths.KeyFile, envelope);
             logger.LogInformation("Encrypted database created (key protection: {Method})", protector.Method);
         }
         finally
@@ -77,11 +78,11 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
     /// thread pool: unsealing a master password (Argon2id) and opening the encrypted file derive keys, which held the unlock window's thread.
     /// </summary>
     public Task OpenAsync(Action? keyOpened, CancellationToken cancellationToken) =>
-        DatabaseWork.RunAsync(() => OpenWorkAsync(keyOpened, cancellationToken), cancellationToken);
+        databaseWork.RunAsync(() => OpenWorkAsync(keyOpened, cancellationToken), cancellationToken);
 
     private async Task OpenWorkAsync(Action? keyOpened, CancellationToken cancellationToken)
     {
-        var envelope = KeyFile.Read(paths.KeyFile) ?? throw new InvalidOperationException("There is no key file; the database was never created here.");
+        var envelope = keyFile.Read(paths.KeyFile) ?? throw new InvalidOperationException("There is no key file; the database was never created here.");
         var protector = _protectors.FirstOrDefault(p => p.Method == envelope.Method)
             ?? throw new InvalidOperationException($"The key file uses '{envelope.Method}', which this app does not know.");
         if (!protector.IsAvailable)
@@ -112,7 +113,7 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
             SchemaUpgradeResult upgrade;
             using (StepTimer.Process.Step("startup.database_upgrade", countConnections: true))
             {
-                upgrade = await new ConceptDatabase(paths, key).UpgradeAsync(logger, cancellationToken).ConfigureAwait(false);
+                upgrade = await conceptDatabase.UpgradeAsync(logger, cancellationToken).ConfigureAwait(false);
             }
 
             if (upgrade.Applied.Count > 0)
@@ -124,7 +125,7 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
         catch
         {
             key.Clear();
-            DatabaseWork.ReleaseFiles();
+            databaseWork.ReleaseFiles();
             throw;
         }
 
@@ -136,19 +137,19 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
     /// pool (a master password seal derives a key).
     /// </summary>
     public Task ChangeProtectionAsync(IKeyProtector protector, CancellationToken cancellationToken) =>
-        DatabaseWork.RunAsync(() => ChangeProtectionWorkAsync(protector, cancellationToken), cancellationToken);
+        databaseWork.RunAsync(() => ChangeProtectionWorkAsync(protector, cancellationToken), cancellationToken);
 
     private async Task ChangeProtectionWorkAsync(IKeyProtector protector, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(protector);
 
         // The database key itself does not change (only its seal), but no pooled connection outlives the old seal.
-        DatabaseWork.ReleaseFiles();
-        var old = KeyFile.Read(paths.KeyFile);
+        databaseWork.ReleaseFiles();
+        var old = keyFile.Read(paths.KeyFile);
         var dek = key.Copy();
         try
         {
-            KeyFile.Write(paths.KeyFile, await protector.ProtectAsync(dek, cancellationToken).ConfigureAwait(false));
+            keyFile.Write(paths.KeyFile, await protector.ProtectAsync(dek, cancellationToken).ConfigureAwait(false));
         }
         finally
         {
@@ -191,7 +192,7 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
 
         var envelope = await protector.ProtectAsync(dek, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(paths.DatabaseFile))!);
-        if (!DatabaseWork.ReleaseFiles(paths.DatabaseFile))
+        if (!databaseWork.ReleaseFiles(paths.DatabaseFile))
         {
             throw new InvalidOperationException("The database file is still in use; nothing was installed.");
         }
@@ -203,18 +204,18 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
         // made before upgrades were recorded, or by a newer version, is refused). The key file comes after it.
         try
         {
-            await using (var db = await new ConceptDatabase(paths, key).OpenAsync(cancellationToken).ConfigureAwait(false))
+            await using (var db = await conceptDatabase.OpenAsync(cancellationToken).ConfigureAwait(false))
             {
-                await ConceptDatabase.EnsureSchemaAsync(db, cancellationToken, logger).ConfigureAwait(false);
+                await conceptDatabase.EnsureSchemaAsync(db, cancellationToken, logger).ConfigureAwait(false);
             }
 
-            KeyFile.Write(paths.KeyFile, envelope);
+            keyFile.Write(paths.KeyFile, envelope);
         }
         catch (Exception ex)
         {
             key.Clear();
             logger.LogError(ex, "The restored database does not have this version's schema; it is removed again and nothing is installed");
-            DatabaseWork.ReleaseFiles(paths.DatabaseFile);
+            databaseWork.ReleaseFiles(paths.DatabaseFile);
             try
             {
                 // The removed file is this restore's own copy of the backup (the backup file itself stays where it was).
@@ -244,7 +245,7 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
     public void Lock()
     {
         key.Clear();
-        DatabaseWork.ReleaseFiles();
+        databaseWork.ReleaseFiles();
     }
 
     /// <summary>
@@ -255,7 +256,7 @@ public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProt
     public string SetAside()
     {
         key.Clear();
-        if (!DatabaseWork.ReleaseFiles(paths.DatabaseFile))
+        if (!databaseWork.ReleaseFiles(paths.DatabaseFile))
         {
             logger.LogWarning("The database file is still held open while it is set aside");
         }

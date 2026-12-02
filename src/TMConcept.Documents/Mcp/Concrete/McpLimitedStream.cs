@@ -3,7 +3,7 @@ using TMConcept.Core.Research;
 namespace TMConcept.Documents.Mcp;
 
 /// <summary>Reads an HTTP answer and refuses it once it passes <see cref="ResearchLimits.McpMessageBytesMax"/> bytes (a server that never ends a line cannot fill the memory).</summary>
-public sealed class McpLimitedStream(Stream inner) : Stream
+public sealed class McpLimitedStream(Stream inner) : Stream, IReadCounter
 {
     private long _read;
 

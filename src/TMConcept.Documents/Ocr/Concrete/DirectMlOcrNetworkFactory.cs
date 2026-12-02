@@ -5,7 +5,7 @@ namespace TMConcept.Documents.Ocr;
 /// recogniser's width padded to multiples of <see cref="LocalOcrModels.RecognizerWidthMin"/>, the detector's input as it is (already a
 /// multiple of <see cref="LocalOcrModels.DetectorStride"/>).
 /// </summary>
-public sealed class DirectMlOcrNetworkFactory(DirectMlRuntimeStore store) : IOcrNetworkFactory
+public sealed class DirectMlOcrNetworkFactory(IDirectMlRuntimeStore store) : IOcrNetworkFactory
 {
     /// <inheritdoc />
     public string Device => "graphics card (DirectML)";

@@ -4,7 +4,7 @@ using TMConcept.Core.Documents;
 namespace TMConcept.Documents.Web;
 
 /// <summary>
-/// The common part of fetching a document: only http and https, and only from the public internet (<see cref="NetworkAddresses"/>: an
+/// The common part of fetching a document: only http and https, and only from the public internet (<see cref="INetworkAddressPolicy"/>: an
 /// address on this computer or the local network is refused, also when a redirect leads there; the real transport checks the resolved
 /// addresses too); the app's own HTTP layer (<see cref="DocumentTransport"/>) with one time limit for the whole fetch, the body included
 /// (<see cref="DocumentLimits.WebSecondsMax"/>: a server that sends its page a few bytes a minute is cut off), a size limit
@@ -50,8 +50,11 @@ public abstract class DocumentFetcherBase(DocumentTransport transport, ILogger l
             : null;
     }
 
-    /// <summary>Refuses an address whose host is this computer or the local network (<see cref="NetworkAddresses.IsLocalHost"/>).</summary>
-    public static void RefuseLocal(Uri address) => SafeHttp.RefuseLocal(address);
+    /// <summary>Refuses an address whose host is this computer or the local network (the transport's <see cref="INetworkAddressPolicy"/>).</summary>
+    public void RefuseLocal(Uri address) => _http.RefuseLocal(address);
+
+    /// <summary>Which addresses this fetcher may reach (its transport's rule).</summary>
+    public INetworkAddressPolicy Addresses => transport.Addresses;
 
     /// <summary>Fetches <paramref name="address"/> within the limits (<see cref="SafeHttp"/>).</summary>
     protected Task<WebResponse> GetAsync(Uri address, CancellationToken cancellationToken) => _http.GetAsync(address, cancellationToken);

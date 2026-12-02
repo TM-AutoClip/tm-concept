@@ -7,8 +7,11 @@ namespace TMConcept.Providers.Endpoints;
 /// request (minutes for a large model on a consumer graphics card) and then writes far slower than a data centre. Tests replace it with
 /// one pointed at a fake server.
 /// </summary>
-public sealed record EndpointTransport(ProviderTransport Http)
+public sealed record EndpointTransport(ProviderTransport Http) : Core.Net.IHttpTransport
 {
+    /// <summary>Makes a handler of <see cref="Http"/> (the local servers' clients run on the same transport).</summary>
+    public Func<HttpMessageHandler> CreateHandler => Http.CreateHandler;
+
     /// <summary>
     /// The real network: the first line may take up to an hour (model load + prompt processing of a long prompt), then 15 minutes of
     /// silence or 3 hours for a whole answer end it (a 64 000-token video code answer at 10 tokens a second takes about 107 minutes).

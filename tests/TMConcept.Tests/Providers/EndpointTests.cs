@@ -28,7 +28,7 @@ public sealed class EndpointTests
     private static (EndpointRegistry Registry, EndpointChatTransport Transport) Create(FakeEndpointServer server)
     {
         var registry = new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance);
-        return (registry, new EndpointChatTransport(registry, server.Transport, NullLoggerFactory.Instance));
+        return (registry, new EndpointChatTransport(registry, server.Transport, ServerKinds.All, NullLoggerFactory.Instance));
     }
 
     private static LocalEndpoint Endpoint(FakeEndpointServer server, string token = "", bool schema = false, int maxOutput = 4096) => new()
@@ -207,7 +207,7 @@ public sealed class EndpointTests
         await registry.SaveAsync(endpoint, None);
         var logger = new EntryLogger();
         var http = new ProviderHttp(server.Transport.Http, NullLogger<ProviderHttp>.Instance);
-        var client = new EndpointProvider(endpoint, endpoint.Models[0], server.Transport, http, logger).CreateChat(EndpointCodes.Catalog(endpoint)[0], Token);
+        var client = new EndpointProvider(endpoint, endpoint.Models[0], ServerKinds.Of(endpoint.Kind), server.Transport, http, logger).CreateChat(EndpointCodes.Catalog(endpoint)[0], Token);
         var steps = new List<ChatProgress>();
 
         var answer = await client.SendAsync(new ChatRequest("s", "u", Stream: true, Progress: new ForwardProgress<ChatProgress>(steps.Add)), None);

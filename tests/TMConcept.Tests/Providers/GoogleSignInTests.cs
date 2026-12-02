@@ -131,14 +131,14 @@ public sealed class GoogleSignInTests : IDisposable
     [Fact]
     public void ADesktopClientFileIsReadAndOtherFilesAreRefusedWithACode()
     {
-        GoogleOAuthClientFile.Parse(ClientFile).ShouldBe(Client);
+        new GoogleOAuthClientFile().Parse(ClientFile).ShouldBe(Client);
         Code("""{"web":{"client_id":"x","client_secret":"y"}}""").ShouldBe("file.web");
         Code("""{"type":"service_account","private_key":"z"}""").ShouldBe("file.kind");
         Code("""{"installed":{"client_id":"x"}}""").ShouldBe("file.fields");
         Code("{\"installed\":").ShouldBe("file.json");
         Code("[1,2]").ShouldBe("file.json");
 
-        static string Code(string json) => Should.Throw<GoogleSignInException>(() => GoogleOAuthClientFile.Parse(json)).Code;
+        static string Code(string json) => Should.Throw<GoogleSignInException>(() => new GoogleOAuthClientFile().Parse(json)).Code;
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public sealed class GoogleSignInTests : IDisposable
         var store = new MemorySignIns();
         await store.SaveAsync(Record("refresh-1"), CancellationToken.None);
         var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
-        var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http, signIn);
+        var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http, signIn, new SpeechAudioWriter());
         var model = new ResolvedModel(new CatalogModel { Provider = "google-cloud", Id = "chirp3-hd", Name = "c", Capabilities = ModelCapability.Speech },
             new ApiKey { Provider = "google-cloud", Label = "Google", Secret = "fake-api-key-not-used-0123" }, string.Empty);
 

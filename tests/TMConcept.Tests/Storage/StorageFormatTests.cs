@@ -69,7 +69,7 @@ public sealed class StorageFormatTests
             "the file records the schema steps it went through");
 
         // Opening again leaves a current schema alone.
-        var again = await h.QueryAsync(db => ConceptDatabase.EnsureSchemaAsync(db, CancellationToken.None,
+        var again = await h.QueryAsync(db => h.Database.EnsureSchemaAsync(db, CancellationToken.None,
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
         again.Applied.ShouldBeEmpty();
         (await h.QueryAsync(db => db.SchemaObjects.CountAsync(o => o.Type == ConceptSchema.TableType && !o.Name.StartsWith("__EFMigrations")))).ShouldBe(21);

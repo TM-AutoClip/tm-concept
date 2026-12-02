@@ -11,7 +11,7 @@ namespace TMConcept.Providers.GoogleAuth;
 /// not this sign-in's); a request for another path (the browser's icon) gets 404 and the listener waits on. Each connection is read
 /// apart, so a browser connection that sends nothing does not hold up the real answer.
 /// </summary>
-public sealed class LoopbackCodeListener : IDisposable
+public sealed class LoopbackCodeListener : ILoopbackCodeListener
 {
     private const int MaxRequestBytes = 16 * 1024;
     private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(10);

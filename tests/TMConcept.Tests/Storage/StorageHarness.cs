@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using TMConcept.Storage.Composition;
 using TMConcept.Storage.Crypto;
 using TMConcept.Storage.Database;
 using TMConcept.Storage.Keys;
@@ -12,9 +14,18 @@ internal sealed class StorageHarness : IDisposable
     {
         Passwords = new FixedPasswords(password);
         Protector = new PasswordKeyProtector(Passwords, KdfParameters.Fast);
-        Vault = new Vault(Paths, Key, [Protector], NullLogger<Vault>.Instance);
-        Database = new ConceptDatabase(Paths, Key);
+        Database = new ConceptDatabase(Paths, Key, Work, Steps);
+        Vault = new Vault(Paths, Key, [Protector], Database, Work, new KeyFile(), NullLogger<Vault>.Instance);
     }
+
+    /// <summary>
+    /// The app's schema steps with its data steps, taken from <see cref="StorageModule.AddDataSteps"/> itself (0.1.83 review: never a copy of
+    /// the list, so a step registered later is in every harness-based upgrade test too).
+    /// </summary>
+    public static EfSchemaSteps Steps { get; } = ModuleSteps();
+
+    /// <summary>This harness's database work (its writer gates); the vault, the database and the backups share it, as in the app.</summary>
+    public DatabaseWork Work { get; } = new();
 
     public TempPaths Paths { get; } = new();
 
@@ -50,4 +61,12 @@ internal sealed class StorageHarness : IDisposable
     }
 
     public void Dispose() => Paths.Dispose();
+
+    private static EfSchemaSteps ModuleSteps()
+    {
+        var services = new ServiceCollection();
+        StorageModule.AddDataSteps(services);
+        using var provider = services.BuildServiceProvider();
+        return new EfSchemaSteps(provider.GetServices<IMigrationDataStep>().ToList());
+    }
 }

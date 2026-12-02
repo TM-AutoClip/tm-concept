@@ -24,7 +24,7 @@ namespace TMConcept.Storage.Database;
 /// Every database file goes through here: the first start, every unlock, and a restored backup (an older backup is upgraded the same way).
 /// Every statement comes from EF Core: no SQL is written by hand.
 /// </summary>
-internal sealed partial class SchemaUpgrader(ISchemaSteps steps, ILogger logger, TimeProvider clock)
+internal sealed partial class SchemaUpgrader(ISchemaSteps steps, ILogger logger, TimeProvider clock) : ISchemaUpgrader
 {
     private readonly TimeProvider _clock = clock;
 
@@ -216,5 +216,5 @@ internal sealed partial class SchemaUpgrader(ISchemaSteps steps, ILogger logger,
     private static partial Regex StepId();
 
     /// <summary>A file's schema: whether it has tables, its newest applied step (empty = none) and the steps it lacks, oldest first.</summary>
-    private sealed record SchemaState(bool HasTables, string Last, IReadOnlyList<string> Pending);
+    private sealed record SchemaState(bool HasTables, string Last, IReadOnlyList<string> Pending) : ISchemaState;
 }

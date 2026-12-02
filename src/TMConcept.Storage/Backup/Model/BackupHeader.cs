@@ -4,7 +4,7 @@ namespace TMConcept.Storage.Backup;
 /// The header inside a format 03 backup (encrypted with the rest): what was included, how long the database copy is, the image files that
 /// follow it, and the counts shown before a restore.
 /// </summary>
-public sealed class BackupHeader
+public sealed class BackupHeader : IBackupHeader
 {
     /// <summary>Format version (3).</summary>
     public int Format { get; set; } = 3;

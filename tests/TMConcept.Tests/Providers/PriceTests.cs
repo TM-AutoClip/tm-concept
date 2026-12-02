@@ -38,7 +38,7 @@ public sealed class PriceTests
         var json = File("2026-11-07", ("anthropic", "claude-sonnet-5-5", 2.5m), ("anthropic", "claude-opus-5-5", 4000m), ("anthropic", "claude-haiku-5-5", 50m),
             ("someone", "new-model", 1m), ("local", "supertonic", 1m));
 
-        var table = PriceCheck.ReadFile(json, catalog, Today, out var problem, out var dropped)!;
+        var table = new PriceCheck().ReadFile(json, catalog, Today, out var problem, out var dropped)!;
         catalog.ApplyPrices([table]);
 
         problem.ShouldBeEmpty();
@@ -59,7 +59,7 @@ public sealed class PriceTests
     [InlineData("not json", "JSON")]
     public void AFileWithAnotherSchemaABadDateOrBrokenJsonIsRefused(string json, string reason)
     {
-        PriceCheck.ReadFile(json, new EmbeddedModelCatalog(), Today, out var problem, out _).ShouldBeNull();
+        new PriceCheck().ReadFile(json, new EmbeddedModelCatalog(), Today, out var problem, out _).ShouldBeNull();
         problem.ShouldContain(reason);
     }
 
@@ -68,7 +68,7 @@ public sealed class PriceTests
     {
         var catalog = new EmbeddedModelCatalog();
 
-        var table = PriceCheck.ReadOpenRouter(OpenRouter, catalog, Today, out var problem, out _)!;
+        var table = new PriceCheck().ReadOpenRouter(OpenRouter, catalog, Today, out var problem, out _)!;
 
         problem.ShouldBeEmpty();
         table.PricedOn.ShouldBe("2026-11-07");
@@ -89,7 +89,7 @@ public sealed class PriceTests
             .Answer(HttpStatusCode.OK, File("2026-11-07", ("anthropic", "claude-sonnet-5-5", 2.5m)))
             .Answer(HttpStatusCode.OK, OpenRouter);
         var catalog = new EmbeddedModelCatalog();
-        var updater = new PriceUpdater(new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance), catalog, paths, clock, NullLogger<PriceUpdater>.Instance);
+        var updater = new PriceUpdater(new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance), new PriceCheck(), catalog, paths, clock, NullLogger<PriceUpdater>.Instance);
 
         (await updater.UpdateAsync(force: false, CancellationToken.None)).ShouldBeTrue();
 
@@ -111,7 +111,7 @@ public sealed class PriceTests
 
         // Offline start: the saved copies are used without the network.
         var offline = new EmbeddedModelCatalog();
-        new PriceUpdater(new ProviderHttp(new FakeHttp().Transport, NullLogger<ProviderHttp>.Instance), offline, paths, clock, NullLogger<PriceUpdater>.Instance)
+        new PriceUpdater(new ProviderHttp(new FakeHttp().Transport, NullLogger<ProviderHttp>.Instance), new PriceCheck(), offline, paths, clock, NullLogger<PriceUpdater>.Instance)
             .LoadSaved();
         offline.Find("anthropic", "claude-sonnet-5-5")!.InputUsd.ShouldBe(2.5m);
         offline.Prices.Select(p => p.Source).ShouldBe([PriceSources.BuiltIn, PriceSources.Repository, PriceSources.OpenRouter]);
@@ -120,7 +120,7 @@ public sealed class PriceTests
         using var empty = new TempPaths();
         var fresh = new EmbeddedModelCatalog();
         var failing = new FakeHttp();
-        var none = new PriceUpdater(new ProviderHttp(failing.Transport, NullLogger<ProviderHttp>.Instance), fresh, empty, clock, NullLogger<PriceUpdater>.Instance);
+        var none = new PriceUpdater(new ProviderHttp(failing.Transport, NullLogger<ProviderHttp>.Instance), new PriceCheck(), fresh, empty, clock, NullLogger<PriceUpdater>.Instance);
         none.LoadSaved();
         failing.Answer(HttpStatusCode.ServiceUnavailable, "x").Answer(HttpStatusCode.ServiceUnavailable, "x");
         (await none.UpdateAsync(force: false, CancellationToken.None)).ShouldBeTrue();
@@ -134,7 +134,7 @@ public sealed class PriceTests
         var catalog = new EmbeddedModelCatalog();
         var json = System.IO.File.ReadAllText(Path.Combine(RepositoryFiles.Root, "pricing", "prices.json"));
 
-        var table = PriceCheck.ReadFile(json, catalog, Today, out var problem, out var dropped)!;
+        var table = new PriceCheck().ReadFile(json, catalog, Today, out var problem, out var dropped)!;
 
         problem.ShouldBeEmpty();
         dropped.ShouldBe(0);
@@ -153,7 +153,7 @@ public sealed class PriceTests
     {
         using var paths = new TempPaths();
         var catalog = new EmbeddedModelCatalog();
-        var updater = new PriceUpdater(new ProviderHttp(new FakeHttp().Transport, NullLogger<ProviderHttp>.Instance), catalog, paths,
+        var updater = new PriceUpdater(new ProviderHttp(new FakeHttp().Transport, NullLogger<ProviderHttp>.Instance), new PriceCheck(), catalog, paths,
             new FakeTimeProvider(Today), NullLogger<PriceUpdater>.Instance);
         Directory.CreateDirectory(updater.Folder);
         System.IO.File.WriteAllText(Path.Combine(updater.Folder, "repository.json"), File("2026-01-01", ("anthropic", "claude-sonnet-5-5", 2.5m)));
@@ -169,7 +169,7 @@ public sealed class PriceTests
     [InlineData("{\"schema\":1,\"pricedOn\":\"2026-11-07\",\"models\":[null,{\"provider\":null,\"id\":null},{\"provider\":\"anthropic\",\"id\":\"claude-sonnet-5-5\",\"inputUsd\":2.5}]}", 2)]
     public void AMissingListOrBrokenEntriesAreRefusedWithoutAnException(string json, int dropped)
     {
-        var table = PriceCheck.ReadFile(json, new EmbeddedModelCatalog(), Today, out var problem, out var count);
+        var table = new PriceCheck().ReadFile(json, new EmbeddedModelCatalog(), Today, out var problem, out var count);
 
         if (dropped < 0)
         {
@@ -187,11 +187,11 @@ public sealed class PriceTests
     public void TheLimitIsTheBuiltInPriceNotTheOneInUse()
     {
         var catalog = new EmbeddedModelCatalog();
-        catalog.ApplyPrices([PriceCheck.ReadFile(File("2026-11-07", ("anthropic", "claude-sonnet-5-5", 30m)), catalog, Today, out _, out _)!]);
+        catalog.ApplyPrices([new PriceCheck().ReadFile(File("2026-11-07", ("anthropic", "claude-sonnet-5-5", 30m)), catalog, Today, out _, out _)!]);
         catalog.Find("anthropic", "claude-sonnet-5-5")!.InputUsd.ShouldBe(30m);
 
         // 500 is under 20 times the price in use (30) but 250 times the built-in one (2): dropped.
-        PriceCheck.ReadFile(File("2026-11-08", ("anthropic", "claude-sonnet-5-5", 500m)), catalog, Today, out _, out var dropped)!.Models.ShouldBeEmpty();
+        new PriceCheck().ReadFile(File("2026-11-08", ("anthropic", "claude-sonnet-5-5", 500m)), catalog, Today, out _, out var dropped)!.Models.ShouldBeEmpty();
         dropped.ShouldBe(1);
     }
 
@@ -204,7 +204,7 @@ public sealed class PriceTests
             .Answer(HttpStatusCode.OK, File("2026-11-07", ("anthropic", "claude-sonnet-5-5", 2.5m)))
             .Answer(HttpStatusCode.OK, OpenRouter);
         var catalog = new EmbeddedModelCatalog();
-        var updater = new PriceUpdater(new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance), catalog, paths, clock, NullLogger<PriceUpdater>.Instance);
+        var updater = new PriceUpdater(new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance), new PriceCheck(), catalog, paths, clock, NullLogger<PriceUpdater>.Instance);
         (await updater.UpdateAsync(force: false, CancellationToken.None)).ShouldBeTrue();
 
         // A list of nulls, then an OpenRouter answer with no model of the catalog: both are refused, nothing throws.
@@ -218,7 +218,7 @@ public sealed class PriceTests
         catalog.Find("openrouter", "anthropic/claude-sonnet-5.5")!.OutputUsd.ShouldBe(12m);
 
         // An absurd OpenRouter price for a known model is dropped, not an overflow.
-        PriceCheck.ReadOpenRouter("{\"data\":[{\"id\":\"anthropic/claude-sonnet-5.5\",\"pricing\":{\"prompt\":\"79228162514264337593543950335\"}}]}",
+        new PriceCheck().ReadOpenRouter("{\"data\":[{\"id\":\"anthropic/claude-sonnet-5.5\",\"pricing\":{\"prompt\":\"79228162514264337593543950335\"}}]}",
             catalog, Today, out _, out var dropped)!.Models.ShouldBeEmpty();
         dropped.ShouldBe(1);
     }

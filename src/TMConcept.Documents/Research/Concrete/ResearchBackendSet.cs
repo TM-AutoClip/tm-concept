@@ -14,7 +14,7 @@ namespace TMConcept.Documents.Research;
 /// <see cref="DisposeAsync"/> ends them after the run.
 /// </summary>
 public sealed class ResearchBackendSet(WikipediaResearchBackend wikipedia, WikidataResearchBackend wikidata, UrlResearchBackend urls, TavilyResearchBackend tavily,
-    IApiKeyStore keys, McpConnector connector, WebPageFetcher web, ILoggerFactory loggers)
+    IApiKeyStore keys, McpConnector connector, WebPageFetcher web, ILoggerFactory loggers) : IResearchBackendSet
 {
     /// <summary>The backends of a run with <paramref name="settings"/>.</summary>
     public async Task<IReadOnlyList<IResearchBackend>> ForRunAsync(ResearchSettings settings, CancellationToken cancellationToken)

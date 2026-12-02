@@ -10,7 +10,7 @@ namespace TMConcept.Documents.Mcp;
 /// (<see cref="McpStdioChannel.Start"/>) and handed to the app's <see cref="IChildProcessGuard"/>, so it never outlives the app; an
 /// address is reached without redirects. The session is initialized before it is given back.
 /// </summary>
-public sealed class McpConnector(McpHttpTransport transport, IChildProcessGuard children, ILoggerFactory loggers)
+public sealed class McpConnector(McpHttpTransport transport, IChildProcessGuard children, ILoggerFactory loggers) : IMcpConnector
 {
     /// <summary>A started, initialized session with <paramref name="server"/>; the caller disposes it. <see cref="McpException"/> with the reason.</summary>
     public async Task<McpClient> ConnectAsync(McpServerSettings server, CancellationToken cancellationToken)

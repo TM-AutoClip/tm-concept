@@ -14,14 +14,15 @@ namespace TMConcept.Providers.Endpoints;
 /// <c>&lt;think&gt;</c> blocks are removed from the answer (and from the live progress), a stream without usage is no warning (a local call
 /// is free), and the answer limit is fitted into the context the user confirmed for the model.
 /// </summary>
-public sealed class EndpointProvider(LocalEndpoint endpoint, EndpointModel? model, EndpointTransport transport, ProviderHttp http, ILogger logger)
+public sealed class EndpointProvider(LocalEndpoint endpoint, EndpointModel? model, ILocalServerKind kind, EndpointTransport transport, ProviderHttp http,
+    ILogger logger)
     : OpenAICompatibleProviderBase(http, logger)
 {
     /// <summary>Name used in logs when the user gave none.</summary>
     public const string DefaultName = "Local server";
 
-    // LM Studio's endpoint keeps the server's own address; its OpenAI-compatible API is under /v1.
-    private readonly Uri _address = LocalServerAddress.ChatBase(endpoint);
+    // LM Studio's endpoint keeps the server's own address; its OpenAI-compatible API is under /v1 (the kind knows where).
+    private readonly Uri _address = kind.ChatBase(endpoint);
 
     /// <inheritdoc />
     public override string Code => EndpointCodes.For(endpoint.Id);

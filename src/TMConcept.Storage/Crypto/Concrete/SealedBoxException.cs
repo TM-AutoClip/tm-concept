@@ -4,7 +4,7 @@ namespace TMConcept.Storage.Crypto;
 /// A sealed file could not be opened. A wrong password and a damaged file are deliberately not told apart (AES-GCM cannot tell them apart
 /// either; telling them apart would help guessing).
 /// </summary>
-public sealed class SealedBoxException : Exception
+public sealed class SealedBoxException : Core.Diagnostics.ConceptException
 {
     /// <summary>Creates.</summary>
     public SealedBoxException()

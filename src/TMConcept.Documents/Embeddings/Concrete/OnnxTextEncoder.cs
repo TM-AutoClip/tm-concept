@@ -8,7 +8,7 @@ namespace TMConcept.Documents.Embeddings;
 /// (<c>input_ids</c>, <c>attention_mask</c>, <c>token_type_ids</c>), mean pooling over the tokens of the first output and L2 normalization.
 /// One text per run, so there is no padding to leave out of the mean.
 /// </summary>
-public sealed class OnnxTextEncoder : IDisposable
+public sealed class OnnxTextEncoder : ITextEncoder
 {
     private readonly InferenceSession _session;
     private readonly UnigramTokenizer _tokenizer;

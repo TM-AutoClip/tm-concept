@@ -15,7 +15,7 @@ namespace TMConcept.Documents.Ocr;
 /// (<see cref="OcrGpuModel.Device"/>: Linux, "Processor only") always on the processor.
 /// </summary>
 public sealed class LocalOcrEngine(IAppPaths paths, IArchiveDownloader downloader, IPageImageDecoder decoder, ILoggerFactory loggers,
-    OcrGpuModel gpu, DirectMlOcrNetworkFactory card, IGpuCoordinator coordinator, TimeProvider clock)
+    OcrGpuModel gpu, DirectMlOcrNetworkFactory card, IGpuCoordinator coordinator, TimeProvider clock) : ILocalOcrEngine
 {
     private readonly ILogger _logger = loggers.CreateLogger<LocalOcrEngine>();
 

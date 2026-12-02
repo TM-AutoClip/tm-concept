@@ -5,7 +5,7 @@ namespace TMConcept.Storage.Database;
 /// choices): the profile, the kind and the choice as one JSON document (<see cref="Core.Render.CoreJsonContext"/>), so a field added to a
 /// choice later needs no schema step. Removed with the profile.
 /// </summary>
-public sealed class ProfileChoiceRow
+public sealed class ProfileChoiceRow : IEntity
 {
     /// <summary>The profile.</summary>
     public Guid ProfileId { get; set; }

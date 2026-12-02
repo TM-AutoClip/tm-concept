@@ -14,7 +14,7 @@ namespace TMConcept.Documents.Ocr;
 /// another model asks for the card (<see cref="LocalModelBase.UnloadAsync"/>). The first failure of DirectML (it cannot load, a network
 /// cannot be opened or run) makes it unusable until the app is started again; that is logged once and said once on screen.
 /// </summary>
-public sealed class OcrGpuModel(DirectMlRuntimeStore store, IOcrAccelerationSetting setting, ILogger<OcrGpuModel> logger)
+public sealed class OcrGpuModel(IDirectMlRuntimeStore store, IOcrAccelerationSetting setting, ILogger<OcrGpuModel> logger)
     : LocalModelBase(new CatalogModel
     {
         Provider = ModelProviders.Local,

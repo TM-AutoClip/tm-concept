@@ -8,13 +8,10 @@ namespace TMConcept.Providers.GoogleAuth;
 /// client works with the loopback sign-in: its file holds <c>{"installed": {"client_id", "client_secret", …}}</c>. A "Web application"
 /// client (<c>"web"</c>), another JSON (a service account key) or a damaged file is refused with a code the page turns into a clear text.
 /// </summary>
-public static class GoogleOAuthClientFile
+public sealed class GoogleOAuthClientFile : GoogleOAuthClientFileBase
 {
-    /// <summary>The largest file read (a client file is under 1 KB).</summary>
-    public const int MaxBytes = 64 * 1024;
-
     /// <summary>Reads the client of a client file's text.</summary>
-    public static GoogleOAuthClient Parse(string json)
+    public override GoogleOAuthClient Parse(string json)
     {
         JsonNode? root;
         try
@@ -46,18 +43,6 @@ public static class GoogleOAuthClientFile
         }
 
         return new GoogleOAuthClient(id, secret);
-    }
-
-    /// <summary>Reads a client file from disk (off the window's thread).</summary>
-    public static async Task<GoogleOAuthClient> ReadAsync(string path, CancellationToken cancellationToken)
-    {
-        var info = new FileInfo(path);
-        if (!info.Exists || info.Length is 0 or > MaxBytes)
-        {
-            throw new GoogleSignInException("The client file is empty or too large.") { Code = "file.kind" };
-        }
-
-        return Parse(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
     }
 
     private static string Text(JsonNode? node) =>

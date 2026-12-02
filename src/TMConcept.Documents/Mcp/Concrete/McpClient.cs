@@ -15,7 +15,7 @@ namespace TMConcept.Documents.Mcp;
 /// JSON) is an <see cref="McpException"/> "protocol" too, so a third-party server can only fail its own backend. A tool's text is DATA: the
 /// caller treats it like a fetched web page.
 /// </summary>
-public sealed class McpClient(IMcpChannel channel, ILogger logger) : IAsyncDisposable
+public sealed class McpClient(IMcpChannel channel, ILogger logger) : IMcpClient
 {
     /// <summary>The protocol version the app asks for.</summary>
     public const string ProtocolVersion = "2025-06-18";

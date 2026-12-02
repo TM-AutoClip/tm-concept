@@ -46,9 +46,9 @@ public sealed class AcceptedLicensesStepTests
     [Fact]
     public void AFlagThatWasNeverSetAddsNothingAndADamagedDocumentIsLeftAsItIs()
     {
-        var json = EfSchemaSteps.AcceptedLicensesOf("{\"RemotionLicenseAccepted\":false,\"AcceptedModelLicenses\":[]}").ShouldNotBeNull();
+        var json = Version0165DataStep.AcceptedLicensesOf("{\"RemotionLicenseAccepted\":false,\"AcceptedModelLicenses\":[]}").ShouldNotBeNull();
         json.ShouldNotContain("RemotionLicenseAccepted");
         json.ShouldContain("\"AcceptedLicenses\":[]");
-        EfSchemaSteps.AcceptedLicensesOf("{not json").ShouldBeNull();
+        Version0165DataStep.AcceptedLicensesOf("{not json").ShouldBeNull();
     }
 }

@@ -11,6 +11,7 @@ using TMConcept.Core.Runs;
 namespace TMConcept.Storage.Database
 {
     [EntityFrameworkInternal]
+    [System.CodeDom.Compiler.GeneratedCode("dotnet-ef", "10.0.14")]
     public partial class RunEntityType
     {
         public static RuntimeEntityType Create(RuntimeModel model, RuntimeEntityType baseEntityType = null)

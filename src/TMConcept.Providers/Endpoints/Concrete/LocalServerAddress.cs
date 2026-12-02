@@ -4,7 +4,8 @@ namespace TMConcept.Providers.Endpoints;
 
 /// <summary>
 /// Addresses of a local server: its root (the typed address without <c>/v1</c>, <c>/api/v1</c>, <c>/api/v0</c> or <c>/api</c>; Ollama's and
-/// LM Studio's own API live there) and the base of its OpenAI-compatible API (<c>{root}/v1/</c> for LM Studio, the saved address otherwise).
+/// LM Studio's own API live there). The base of its OpenAI-compatible API depends on the server's kind (<see cref="ILocalServerKind.ChatBase"/>,
+/// 0.1.83; before, a branch on the kind here).
 /// Every result ends with a slash, so <c>new Uri(root, "api/tags")</c> keeps a path before it.
 /// </summary>
 public static class LocalServerAddress
@@ -35,18 +36,6 @@ public static class LocalServerAddress
         return EndpointAddress.TryParse(endpoint.BaseUrl, out var address)
             ? Root(address)
             : throw new InvalidOperationException("The local server's address is not a valid http or https address.");
-    }
-
-    /// <summary>The base of the OpenAI-compatible API of a saved endpoint (<c>…/v1/</c>).</summary>
-    public static Uri ChatBase(LocalEndpoint endpoint)
-    {
-        ArgumentNullException.ThrowIfNull(endpoint);
-        if (!EndpointAddress.TryParse(endpoint.BaseUrl, out var address))
-        {
-            throw new InvalidOperationException("The local server's address is not a valid http or https address.");
-        }
-
-        return endpoint.Kind is EndpointKind.Ollama or EndpointKind.LmStudio ? new Uri(Root(address), "v1/") : address;
     }
 
     /// <summary>The address saved for a server found at <paramref name="root"/>: without the trailing slash.</summary>

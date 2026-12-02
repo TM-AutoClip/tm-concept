@@ -27,7 +27,7 @@ public sealed class DocumentStorageTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static DocumentLibrary Library(StorageHarness h, IDocumentEmbedder? embedder = null) =>
-        new(h.Paths, new DocumentStore(h.Database), [new PlainTextExtractor(), new MarkdownExtractor()], [], embedder ?? new FixedEmbedder(false),
+        new(h.Paths, new DocumentStore(h.Database), [new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader()), new MarkdownExtractor(new TMConcept.Documents.Extractors.TextFileReader())], [], embedder ?? new FixedEmbedder(false),
             TimeProvider.System, NullLogger<DocumentLibrary>.Instance, new DocumentStore(h.Database));
 
     private static async Task<(Profile Profile, string File)> PrepareAsync(StorageHarness h, string text = "Silk came by caravan.\n\nThe emperor taxed it.")
@@ -74,7 +74,7 @@ public sealed class DocumentStorageTests
     {
         using var h = await StorageHarness.CreatedAsync();
         var (profile, file) = await PrepareAsync(h, "   \n\n  ");
-        var library = new DocumentLibrary(h.Paths, new DocumentStore(h.Database), [new PlainTextExtractor(), new BrokenExtractor()], [], new FixedEmbedder(false),
+        var library = new DocumentLibrary(h.Paths, new DocumentStore(h.Database), [new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader()), new BrokenExtractor()], [], new FixedEmbedder(false),
             TimeProvider.System, NullLogger<DocumentLibrary>.Instance, new DocumentStore(h.Database));
 
         var empty = await library.AddFileAsync(profile.Id, file, null, None);
@@ -248,7 +248,7 @@ public sealed class DocumentStorageTests
 
         // The copy is canceled while it is written: no ".part" stays behind.
         using var cancel = new CancellationTokenSource();
-        var library = new DocumentLibrary(h.Paths, new CancelOnLookup(store, cancel), [new PlainTextExtractor()], [], new FixedEmbedder(false), TimeProvider.System,
+        var library = new DocumentLibrary(h.Paths, new CancelOnLookup(store, cancel), [new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader())], [], new FixedEmbedder(false), TimeProvider.System,
             NullLogger<DocumentLibrary>.Instance, new DocumentStore(h.Database));
         await Should.ThrowAsync<OperationCanceledException>(() => library.AddFileAsync(profile.Id, file, null, cancel.Token));
         Directory.GetFiles(library.Folder, "*.part", SearchOption.AllDirectories).ShouldBeEmpty();
@@ -256,7 +256,7 @@ public sealed class DocumentStorageTests
     }
 
     private static BackupService Service(StorageHarness h) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
+        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
 
     /// <summary>Reports at once (a Progress would post later).</summary>
     private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>

@@ -19,7 +19,7 @@ public sealed class BackupTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static BackupService Service(StorageHarness h, TimeProvider? clock = null) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, KdfParameters.Fast, clock ?? TimeProvider.System, NullLogger<BackupService>.Instance);
+        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, clock ?? TimeProvider.System, NullLogger<BackupService>.Instance);
 
     private static async Task<(StorageHarness H, string File)> BackupAsync()
     {

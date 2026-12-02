@@ -17,8 +17,8 @@ namespace TMConcept.Desktop.Reports;
 /// recognition" setting, and where the local OCR reads now (with why DirectML failed in this run, paths masked).
 /// </summary>
 public sealed class SystemReport(Localizer text, UiPreferencesFile preferences, IToolLocator tools, IEnumerable<IVideoEngine> engines,
-    IEnumerable<ISpeechEngine> voices, AppPaths paths, Core.Hardware.IGpuInfo gpu, TimeProvider clock, TMConcept.Documents.Pdf.PdfiumStore pdfium,
-    TMConcept.Documents.Ocr.DirectMlRuntimeStore cardRuntime, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Hardware.IOcrAccelerationSetting ocrSetting, LogScrubber scrubber)
+    IEnumerable<ISpeechEngine> voices, AppPaths paths, Core.Hardware.IGpuInfo gpu, TimeProvider clock, TMConcept.Documents.Pdf.IPdfiumStore pdfium,
+    TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Hardware.IOcrAccelerationSetting ocrSetting, LogScrubber scrubber)
 {
     /// <summary>The text.</summary>
     public string Build()

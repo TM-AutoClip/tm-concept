@@ -4,7 +4,7 @@ namespace TMConcept.Storage.Backup;
 /// The backup key derived from the backup password (kept in the encrypted database, never the password itself). It lets the app write
 /// daily backups without asking; opening a backup always needs the password.
 /// </summary>
-public sealed class BackupKeyRecord
+public sealed class BackupKeyRecord : Crypto.IKdfParameters
 {
     /// <summary>Argon2id salt (base64).</summary>
     public string Salt { get; set; } = string.Empty;

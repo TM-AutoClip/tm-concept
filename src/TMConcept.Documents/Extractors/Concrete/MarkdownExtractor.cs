@@ -9,7 +9,7 @@ namespace TMConcept.Documents.Extractors;
 /// path ("History › Trade"); links keep their text, images and HTML tags are dropped, emphasis marks are taken away. The first top heading is
 /// the title.
 /// </summary>
-public sealed partial class MarkdownExtractor : DocumentExtractorBase
+public sealed partial class MarkdownExtractor(ITextFileReader text) : DocumentExtractorBase
 {
     /// <inheritdoc />
     public override DocumentKind Kind => DocumentKind.Markdown;
@@ -71,7 +71,7 @@ public sealed partial class MarkdownExtractor : DocumentExtractorBase
     }
 
     /// <inheritdoc />
-    protected override ExtractedDocument Read(string file, CancellationToken cancellationToken) => Parse(TextFiles.Read(file));
+    protected override ExtractedDocument Read(string file, CancellationToken cancellationToken) => Parse(text.Read(file));
 
     /// <summary>One line without its Markdown marks.</summary>
     private static string Inline(string line)

@@ -42,7 +42,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
     /// at any depth), else the addresses in the text ("[title](address)" or a bare address with the line's text as its title), else the
     /// answer itself as one hit titled after the query.
     /// </summary>
-    public static IReadOnlyList<ResearchHit> ParseHits(string text, string name, string query)
+    public static IReadOnlyList<ResearchHit> ParseHits(string text, string name, string query, INetworkAddressPolicy addresses)
     {
         var answer = (text ?? string.Empty).Trim();
         if (answer.Length == 0)
@@ -55,7 +55,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
             try
             {
                 using var json = JsonDocument.Parse(answer);
-                if (Results(json.RootElement, 0) is { Count: > 0 } results)
+                if (Results(json.RootElement, 0, addresses) is { Count: > 0 } results)
                 {
                     return results;
                 }
@@ -72,7 +72,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
             var link = MarkdownLink().Match(line);
             if (link.Success)
             {
-                if (IsPublic(link.Groups[2].Value))
+                if (IsPublic(link.Groups[2].Value, addresses))
                 {
                     hits.Add(new ResearchHit(string.Empty, link.Groups[1].Value.Trim(), link.Groups[2].Value, string.Empty));
                 }
@@ -81,7 +81,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
             }
 
             var bare = BareUrl().Match(line);
-            if (bare.Success && bare.Value.TrimEnd('.', ',', ')', ';') is var url && IsPublic(url))
+            if (bare.Success && bare.Value.TrimEnd('.', ',', ')', ';') is var url && IsPublic(url, addresses))
             {
                 var title = line.Replace(bare.Value, string.Empty, StringComparison.Ordinal).Trim(' ', '-', '*', ':', '|', '\t', '\r');
                 hits.Add(new ResearchHit(string.Empty, title.Length > 0 ? title : bare.Value, url, string.Empty));
@@ -109,7 +109,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
     protected override async Task<IReadOnlyList<ResearchHit>> SearchCoreAsync(ResearchQuery query, CancellationToken cancellationToken)
     {
         var text = await CallAsync(server.SearchTool, server.SearchArgument, query.Text, cancellationToken).ConfigureAwait(false);
-        return ParseHits(text, Name, query.Text);
+        return ParseHits(text, Name, query.Text, web.Addresses);
     }
 
     /// <inheritdoc />
@@ -124,7 +124,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
         {
             // The same check as the app's own fetching: a found address on this computer or the local network never goes to the fetch tool.
             var address = DocumentFetcherBase.WebAddress(hit.Url) ?? throw new DocumentRejectedException("address", "This is not a web address.", hit.Url);
-            SafeHttp.RefuseLocal(address);
+            web.RefuseLocal(address);
         }
 
         var text = hit.InlineText.Length > 0 ? hit.InlineText : await CallAsync(server.FetchTool, server.FetchArgument, hit.Url, cancellationToken).ConfigureAwait(false);
@@ -137,7 +137,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
         return new FetchedDocument(DocumentKind.Mcp, hit.Title, hit.Url, string.Empty, Encoding.UTF8.GetBytes(page), ".md");
     }
 
-    private static List<ResearchHit>? Results(JsonElement element, int depth)
+    private static List<ResearchHit>? Results(JsonElement element, int depth, INetworkAddressPolicy addresses)
     {
         if (depth > 4)
         {
@@ -146,7 +146,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
 
         if (element.ValueKind == JsonValueKind.Array)
         {
-            var hits = element.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Select(Hit).OfType<ResearchHit>().ToList();
+            var hits = element.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Select(e => Hit(e, addresses)).OfType<ResearchHit>().ToList();
             if (hits.Count > 0)
             {
                 return hits;
@@ -158,7 +158,7 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
             var children = element.ValueKind == JsonValueKind.Object ? element.EnumerateObject().Select(p => p.Value) : element.EnumerateArray();
             foreach (var child in children)
             {
-                if (Results(child, depth + 1) is { Count: > 0 } found)
+                if (Results(child, depth + 1, addresses) is { Count: > 0 } found)
                 {
                     return found;
                 }
@@ -168,12 +168,12 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
         return null;
     }
 
-    private static ResearchHit? Hit(JsonElement item)
+    private static ResearchHit? Hit(JsonElement item, INetworkAddressPolicy addresses)
     {
         string First(string[] names) => names.Select(n => item.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? string.Empty : string.Empty)
             .FirstOrDefault(v => v.Length > 0) ?? string.Empty;
         var url = First(UrlNames);
-        if (!IsPublic(url))
+        if (!IsPublic(url, addresses))
         {
             return null;
         }
@@ -186,8 +186,8 @@ public sealed partial class McpResearchBackend(McpServerSettings server, McpConn
     /// Whether <paramref name="url"/> is a full http(s) address whose host is not this computer or the local network: a search answer can
     /// carry any address a page planted (a router's page, the cloud metadata address), and such a hit is never offered.
     /// </summary>
-    private static bool IsPublic(string url) =>
-        url.Contains("://", StringComparison.Ordinal) && DocumentFetcherBase.WebAddress(url) is { } address && !NetworkAddresses.IsLocalHost(address.Host);
+    private static bool IsPublic(string url, INetworkAddressPolicy addresses) =>
+        url.Contains("://", StringComparison.Ordinal) && DocumentFetcherBase.WebAddress(url) is { } address && !addresses.IsLocalHost(address.Host);
 
     /// <summary>Calls one of the two chosen tools (only those), opening the session the first time.</summary>
     private async Task<string> CallAsync(string tool, string argument, string value, CancellationToken cancellationToken)

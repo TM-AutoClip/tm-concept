@@ -138,18 +138,20 @@ public sealed class McpClientTests
         http.Requests.Select(r => JsonDocument.Parse(r.Body).RootElement.GetProperty("method").GetString()).ShouldNotContain("tools/call");
     }
 
+    private static readonly PublicNetworkPolicy Addresses = new();
+
     [Fact]
     public void ASearchAnswerIsReadAsResultsAsLinksOrAsTheTextItself()
     {
-        var nested = McpResearchBackend.ParseHits("""{"web":{"results":[{"name":"A","link":"https://a.example/x","description":"d"}]}}""", "srv", "q");
+        var nested = McpResearchBackend.ParseHits("""{"web":{"results":[{"name":"A","link":"https://a.example/x","description":"d"}]}}""", "srv", "q", Addresses);
         (nested.Single().Title, nested.Single().Url, nested.Single().Snippet).ShouldBe(("A", "https://a.example/x", "d"));
 
-        var links = McpResearchBackend.ParseHits("1. [The guard](https://b.example/guard)\n2. Byzantine army - https://c.example/army.\n3. no link", "srv", "q");
+        var links = McpResearchBackend.ParseHits("1. [The guard](https://b.example/guard)\n2. Byzantine army - https://c.example/army.\n3. no link", "srv", "q", Addresses);
         links.Select(h => (h.Title, h.Url)).ShouldBe([("The guard", "https://b.example/guard"), ("2. Byzantine army", "https://c.example/army")]);
 
-        var text = McpResearchBackend.ParseHits("The Varangian Guard was formed in 988.", "srv", "guard").ShouldHaveSingleItem();
+        var text = McpResearchBackend.ParseHits("The Varangian Guard was formed in 988.", "srv", "guard", Addresses).ShouldHaveSingleItem();
         (text.Title, text.Url, text.InlineText).ShouldBe(("srv: guard", string.Empty, "The Varangian Guard was formed in 988."));
-        McpResearchBackend.ParseHits("  ", "srv", "q").ShouldBeEmpty();
+        McpResearchBackend.ParseHits("  ", "srv", "q", Addresses).ShouldBeEmpty();
     }
 
     [Fact]
@@ -158,14 +160,14 @@ public sealed class McpClientTests
         var json = McpResearchBackend.ParseHits("""
             {"results":[{"title":"Router","url":"http://192.168.1.1/admin"},{"title":"Metadata","url":"http://169.254.169.254/latest/meta-data/"},
                         {"title":"Guard","url":"https://example.org/guard"}]}
-            """, "srv", "q");
+            """, "srv", "q", Addresses);
         json.Select(h => h.Url).ShouldBe(["https://example.org/guard"]);
 
         var text = McpResearchBackend.ParseHits(
-            "1. [admin](http://127.0.0.1:8080/admin)\n2. http://localhost/x\n3. http://printer.local/status\n4. Army https://example.org/army", "srv", "q");
+            "1. [admin](http://127.0.0.1:8080/admin)\n2. http://localhost/x\n3. http://printer.local/status\n4. Army https://example.org/army", "srv", "q", Addresses);
         text.Select(h => h.Url).ShouldBe(["https://example.org/army"]);
 
-        var only = McpResearchBackend.ParseHits("Open http://10.0.0.5/secret now", "srv", "q").ShouldHaveSingleItem();
+        var only = McpResearchBackend.ParseHits("Open http://10.0.0.5/secret now", "srv", "q", Addresses).ShouldHaveSingleItem();
         (only.Url, only.InlineText).ShouldBe((string.Empty, "Open http://10.0.0.5/secret now"), "with no public address the answer is only text");
     }
 
@@ -270,7 +272,7 @@ public sealed class McpClientTests
             FetchArgument = "url",
         },
         new McpConnector(new McpHttpTransport(() => http), new RecordingChildGuard(), NullLoggerFactory.Instance),
-        new WebPageFetcher(new DocumentTransport(() => http), NullLogger<WebPageFetcher>.Instance),
+        new WebPageFetcher(new ReadableText(), new DocumentTransport(() => http), NullLogger<WebPageFetcher>.Instance),
         NullLogger<McpResearchBackend>.Instance);
 
     /// <summary>A server on the other end of two pipes: it answers initialize, tools/list and tools/call (pinging the client first).</summary>

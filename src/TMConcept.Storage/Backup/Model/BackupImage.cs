@@ -1,7 +1,7 @@
 namespace TMConcept.Storage.Backup;
 
 /// <summary>A file inside a backup (a channel photo or a document copy): its path relative to the library folder, its length in the payload and its SHA-256.</summary>
-public sealed class BackupImage
+public sealed class BackupImage : IBackupEntryFile
 {
     /// <summary>Path relative to the library folder (as the database stores it).</summary>
     public string Path { get; set; } = string.Empty;

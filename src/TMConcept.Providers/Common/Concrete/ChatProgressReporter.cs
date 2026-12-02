@@ -8,7 +8,7 @@ namespace TMConcept.Providers.Common;
 /// reported at once; while the model writes at most every <see cref="Gap"/> (4 a second), so a fast stream does not flood the screen.
 /// Nothing is done without a progress.
 /// </summary>
-public sealed class ChatProgressReporter(IProgress<ChatProgress>? target, TimeProvider clock)
+public sealed class ChatProgressReporter(IProgress<ChatProgress>? target, TimeProvider clock) : IChatProgressReporter
 {
     /// <summary>Shortest time between two "writing" reports.</summary>
     public static readonly TimeSpan Gap = TimeSpan.FromMilliseconds(250);

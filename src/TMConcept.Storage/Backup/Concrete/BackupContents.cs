@@ -5,7 +5,7 @@ namespace TMConcept.Storage.Backup;
 /// chosen: the file is encrypted with the backup password, but whoever has file and password can use them. Automatic backups (daily, before
 /// a large change) default to everything except the keys.
 /// </summary>
-public sealed class BackupContents
+public sealed class BackupContents : IBackupContents
 {
     /// <summary>API keys.</summary>
     public bool Keys { get; set; }

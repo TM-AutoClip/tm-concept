@@ -22,7 +22,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// search) are acted on. A storage error is shown and logged, never a crash.
 /// </summary>
 public sealed partial class TrashViewModel(AppSession session, IConceptStore concepts, IConceptBoard board, IConfirmDialog confirm, ConceptEvents events, IActivityLog activity,
-    BackupService backup, Core.Deletion.ConceptDeletion deletion, Localizer text, Core.Scenes.ISceneFormat format, ILogger<TrashViewModel> logger)
+    IBackupService backup, Core.Deletion.ConceptDeletion deletion, Localizer text, Core.Scenes.ISceneFormat format, ILogger<TrashViewModel> logger)
     : PageViewModelBase
 {
     private readonly List<ConceptCardViewModel> _all = [];

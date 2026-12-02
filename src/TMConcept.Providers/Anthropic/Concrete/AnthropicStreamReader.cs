@@ -12,7 +12,7 @@ namespace TMConcept.Providers.Anthropic;
 /// and <c>message_delta.usage</c> (cumulative output). An unreadable event line is skipped and counted. <see cref="Answer"/> can be read
 /// at any time: after a broken stream it holds what had arrived (the usage already billed).
 /// </summary>
-public sealed class AnthropicStreamReader
+public sealed class AnthropicStreamReader : Common.IStreamLineReader
 {
     private readonly StringBuilder _text = new();
     private readonly Dictionary<long, string> _blocks = [];
@@ -145,5 +145,18 @@ public sealed class AnthropicStreamReader
             Math.Max(before.CacheRead, JsonRead.Long(node["cache_read_input_tokens"])),
             Math.Max(before.CacheWrite, JsonRead.Long(node["cache_creation_input_tokens"])),
             Math.Max(before.Output, JsonRead.Long(node["output_tokens"])));
+    }
+
+    /// <summary>Reads a whole streamed (SSE) or plain JSON Messages answer at once (before 0.1.83 the static class AnthropicStream).</summary>
+    public static AnthropicAnswer Parse(string body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        var reader = new AnthropicStreamReader();
+        foreach (var line in body.Split('\n'))
+        {
+            reader.Add(line);
+        }
+
+        return reader.Answer();
     }
 }

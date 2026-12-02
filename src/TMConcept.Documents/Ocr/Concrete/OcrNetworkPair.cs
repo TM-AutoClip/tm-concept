@@ -1,7 +1,7 @@
 namespace TMConcept.Documents.Ocr;
 
 /// <summary>The local OCR's two networks opened on one device (0.1.27); disposing the pair closes both.</summary>
-public sealed class OcrNetworkPair(IOcrNetwork detector, IOcrNetwork recognizer) : IDisposable
+public sealed class OcrNetworkPair(IOcrNetwork detector, IOcrNetwork recognizer) : IOcrNetworks, IDisposable
 {
     private int _disposed;
 

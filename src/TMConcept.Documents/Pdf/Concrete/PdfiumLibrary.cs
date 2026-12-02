@@ -8,7 +8,7 @@ namespace TMConcept.Documents.Pdf;
 /// reflection, nothing the trimmer could drop, and the single-file and folder builds behave the same. PDFium is not thread-safe: every call
 /// goes through <see cref="Gate"/>; the library is set up once per process and never torn down while the app runs.
 /// </summary>
-internal sealed unsafe class PdfiumLibrary
+internal sealed unsafe class PdfiumLibrary : IPdfiumLibrary
 {
     /// <summary>BGRx, four bytes a pixel (<c>FPDFBitmap_BGRx</c>).</summary>
     private const int BitmapBgrx = 3;

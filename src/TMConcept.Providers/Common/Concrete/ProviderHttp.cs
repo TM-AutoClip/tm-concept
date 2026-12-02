@@ -20,7 +20,7 @@ namespace TMConcept.Providers.Common;
 /// the allowed headers, the answer and the request body, both masked and cut to <see cref="ProviderErrorLog"/>'s sizes) and is written only on
 /// a failure (a network error or a timeout carries the request body too). Pictures never: a request with images writes "N images, X KB".
 /// </summary>
-public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<ProviderHttp> logger) : IDisposable
+public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<ProviderHttp> logger) : IProviderHttp
 {
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(60);
     private static readonly IProviderErrorReader StandardErrors = new StandardErrorReader();

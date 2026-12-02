@@ -8,7 +8,7 @@ namespace TMConcept.Documents.Ocr;
 /// The DirectML runtime of the local OCR as a component (0.1.27, Windows x64 with a graphics card): offered with the local OCR when the
 /// "Text recognition" setting is Automatic, downloaded only after the user confirmed it (its confirmation names Microsoft's licence).
 /// </summary>
-public sealed class DirectMlRuntimeComponent(DirectMlRuntimeStore store) : IComponent
+public sealed class DirectMlRuntimeComponent(IDirectMlRuntimeStore store) : IComponent
 {
     /// <inheritdoc />
     public string Code => PageTextEngines.OcrGpuComponent;

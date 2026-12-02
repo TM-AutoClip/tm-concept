@@ -5,7 +5,7 @@ using TMConcept.Core.Tools;
 namespace TMConcept.Documents.Pdf;
 
 /// <summary>PDFium as a component (0.1.27): installed with the engine of "Text from scanned pages", after the user confirmed the download list.</summary>
-public sealed class PdfiumComponent(PdfiumStore store) : IComponent
+public sealed class PdfiumComponent(IPdfiumStore store) : IComponent
 {
     /// <inheritdoc />
     public string Code => PageTextEngines.PdfRendererComponent;

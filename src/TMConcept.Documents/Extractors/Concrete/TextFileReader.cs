@@ -3,16 +3,13 @@ using System.Text;
 namespace TMConcept.Documents.Extractors;
 
 /// <summary>
-/// Reads a text file whose encoding is not declared: a byte order mark wins, then strict UTF-8, otherwise the Windows "ANSI" page of the
-/// text (<see cref="LegacyEncodings.DecodeAnsi"/>: Turkish when its letters are there, else Western; never fails).
+/// Decodes a text file's bytes: a UTF-8, UTF-16 LE or UTF-16 BE byte order mark wins; then strict UTF-8; otherwise the Windows "ANSI" page
+/// (<see cref="LegacyEncodings.DecodeAnsi"/>: Turkish pages of older editors are windows-1254).
 /// </summary>
-public static class TextFiles
+public sealed class TextFileReader : TextFileReaderBase
 {
-    /// <summary>The text of <paramref name="file"/>.</summary>
-    public static string Read(string file) => Decode(File.ReadAllBytes(file));
-
-    /// <summary>The text of <paramref name="bytes"/>.</summary>
-    public static string Decode(byte[] bytes)
+    /// <inheritdoc />
+    public override string Decode(byte[] bytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))

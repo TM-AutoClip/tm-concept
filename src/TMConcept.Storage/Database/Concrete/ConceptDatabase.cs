@@ -11,18 +11,37 @@ namespace TMConcept.Storage.Database;
 /// <summary>
 /// The encrypted database (SQLite3 Multiple Ciphers; the whole file is encrypted, table names included) through EF Core
 /// (<see cref="ConceptDbContext"/>), opened for each piece of work and closed after it; the stores run each piece of work through
-/// <see cref="ReadAsync{T}"/> / <see cref="WriteAsync{T}"/> (on the thread pool, writes one at a time, <see cref="DatabaseWork"/>). The key goes in the connection string's Password
+/// <see cref="ReadAsync{T}"/> / <see cref="WriteAsync{T}"/> (on the thread pool, writes one at a time, <see cref="IDatabaseWork"/>). The key goes in the connection string's Password
 /// (Microsoft.Data.Sqlite sends it as <c>PRAGMA key</c>; SQLite3 Multiple Ciphers encrypts with its default ChaCha20-Poly1305). Pooling is
 /// on (0.1.39): a closed connection stays open in the pool, so the next piece of work does not derive the key again; before a file is
-/// replaced, moved, locked or upgraded the pool lets it go (<see cref="DatabaseWork.ReleaseFiles"/>). The pool is keyed by the whole
+/// replaced, moved, locked or upgraded the pool lets it go (<see cref="IDatabaseWork.ReleaseFiles"/>). The pool is keyed by the whole
 /// connection string, key included: another key never gets a pooled connection of this one. Foreign keys are on (cascades: deleting a profile removes its concepts,
 /// queue, embeddings and video records; deleting a concept removes its embedding and queue entry and leaves its videos with
 /// an empty link). Secure delete (deleted content overwritten with zeros) is how SQLite3 Multiple Ciphers is built; it is checked whenever
 /// a file comes in. EF Core writes every statement (no SQL is written by hand). Every connection waits for another connection's lock
-/// (<see cref="WaitForLocks"/>) instead of failing at once with "database is locked".
+/// (<see cref="WaitForLocks"/>) instead of failing at once with "database is locked". One for the app (<see cref="StorageModule"/>): the vault
+/// and the backups use the same one, so they share its writer gates and schema steps.
 /// </summary>
-public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
+public sealed class ConceptDatabase : IConceptDatabase
 {
+    private readonly IAppPaths _paths;
+    private readonly DatabaseKey _key;
+    private readonly IDatabaseWork _work;
+    private readonly ISchemaSteps _steps;
+
+    /// <summary>The database of <paramref name="paths"/>' data folder, opened with <paramref name="key"/>.</summary>
+    internal ConceptDatabase(IAppPaths paths, DatabaseKey key, IDatabaseWork work, ISchemaSteps steps)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentNullException.ThrowIfNull(steps);
+        _paths = paths;
+        _key = key;
+        _work = work;
+        _steps = steps;
+    }
+
     /// <summary>
     /// Told after a store wrote settings that pages read once and keep (0.1.80, B6a: keys, models, profiles, the app settings); one per
     /// database, given to the pages through the container.
@@ -34,13 +53,13 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
 
     /// <summary>Opens the database of this data folder.</summary>
     internal Task<ConceptDbContext> OpenAsync(CancellationToken cancellationToken) =>
-        OpenAsync(ConnectionString(paths.DatabaseFile, key.Passphrase()), cancellationToken);
+        OpenAsync(ConnectionString(_paths.DatabaseFile, _key.Passphrase()), cancellationToken);
 
     /// <summary>Reads: <paramref name="work"/> on its own connection, on the thread pool (reads run side by side).</summary>
     internal Task<T> ReadAsync<T>(Func<ConceptDbContext, Task<T>> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);
-        return DatabaseWork.RunAsync(async () =>
+        return _work.RunAsync(async () =>
         {
             await using var db = await OpenAsync(cancellationToken).ConfigureAwait(false);
             return await work(db).ConfigureAwait(false);
@@ -65,9 +84,9 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
     internal Task<T> WriteAsync<T>(Func<ConceptDbContext, Task<T>> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);
-        return DatabaseWork.RunAsync(async () =>
+        return _work.RunAsync(async () =>
         {
-            var writer = DatabaseWork.Writer(paths.DatabaseFile);
+            var writer = _work.Writer(_paths.DatabaseFile);
 
             // How long this write waited for an earlier one (0.1.80 Ö2): counted on the step timer, written on the lines of the steps
             // that count connections (an approval's "concepts.approve.write" shows whether it waited). A free gate is taken at once and
@@ -158,14 +177,14 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
     /// <see cref="DatabaseVersionException"/> and stays as it was. Called before the file is used (unlock, first start).
     /// </summary>
     public Task<SchemaUpgradeResult> UpgradeAsync(ILogger logger, CancellationToken cancellationToken) =>
-        new SchemaUpgrader(EfSchemaSteps.Instance, logger, TimeProvider.System).UpgradeFileAsync(paths.DatabaseFile, key.Passphrase(),
-            Path.Combine(paths.BackupDirectory, ConceptSchema.UpgradeBackupFolder), cancellationToken);
+        new SchemaUpgrader(_steps, logger, TimeProvider.System).UpgradeFileAsync(_paths.DatabaseFile, _key.Passphrase(),
+            Path.Combine(_paths.BackupDirectory, ConceptSchema.UpgradeBackupFolder), cancellationToken);
 
     /// <summary>
     /// Brings the open <paramref name="db"/> to this version's schema in place: a new file gets its tables; a file that is itself a temporary
     /// copy (a backup being restored, an older one too) goes through the schema steps it lacks. The same refusals as
     /// <see cref="UpgradeAsync"/>; an SQLite build without secure delete is refused.
     /// </summary>
-    internal static Task<SchemaUpgradeResult> EnsureSchemaAsync(ConceptDbContext db, CancellationToken cancellationToken, ILogger logger) =>
-        new SchemaUpgrader(EfSchemaSteps.Instance, logger, TimeProvider.System).UpgradeInPlaceAsync(db, cancellationToken);
+    internal Task<SchemaUpgradeResult> EnsureSchemaAsync(ConceptDbContext db, CancellationToken cancellationToken, ILogger logger) =>
+        new SchemaUpgrader(_steps, logger, TimeProvider.System).UpgradeInPlaceAsync(db, cancellationToken);
 }

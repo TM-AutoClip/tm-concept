@@ -8,12 +8,12 @@ namespace TMConcept.Documents.Web;
 /// The readable text of a web page as Markdown, without running anything: the title (Open Graph title, else &lt;title&gt;); the body of the
 /// longest &lt;article&gt;, else &lt;main&gt;, else &lt;body&gt;; scripts, styles, navigation, headers, footers, forms, side bars and comments
 /// left out; headings become "#" lines, list items "- " lines, paragraphs and blocks keep their breaks; entities are decoded. Every pattern
-/// has a time limit, so a hostile page cannot hang the app.
+/// has a time limit, so a hostile page cannot hang the app. 0.1.83: a service (before a static class wrongly listed as an entry point).
 /// </summary>
-public static partial class ReadableText
+public sealed partial class ReadableText : ReadableTextBase
 {
     /// <summary>The title and the Markdown text of <paramref name="html"/>.</summary>
-    public static (string Title, string Text) FromHtml(string html)
+    public override (string Title, string Text) FromHtml(string html)
     {
         var page = Comment().Replace(html ?? string.Empty, " ");
         var title = Decode(OgTitle().Match(page) is { Success: true } og ? og.Groups[1].Value : TitleTag().Match(page).Groups[1].Value);
@@ -32,22 +32,7 @@ public static partial class ReadableText
     }
 
     /// <summary>The charset a page declares in a meta tag; empty when none.</summary>
-    public static string DeclaredCharset(string head) => MetaCharset().Match(head ?? string.Empty) is { Success: true } m ? m.Groups[1].Value : string.Empty;
-
-    /// <summary>The text of <paramref name="body"/> in <paramref name="charset"/> (from the header, else the page's meta tag, else UTF-8).</summary>
-    public static string Decode(byte[] body, string charset)
-    {
-        ArgumentNullException.ThrowIfNull(body);
-        var name = charset;
-        if (name.Length == 0)
-        {
-            name = DeclaredCharset(Encoding.ASCII.GetString(body, 0, Math.Min(body.Length, 4096)));
-        }
-
-        // The old code pages too (windows-1254 and iso-8859-9 of older Turkish pages); an unknown name is read as UTF-8.
-        var encoding = name.Length > 0 ? Extractors.LegacyEncodings.Named(name) ?? Encoding.UTF8 : Encoding.UTF8;
-        return encoding.GetString(body);
-    }
+    public override string DeclaredCharset(string head) => MetaCharset().Match(head ?? string.Empty) is { Success: true } m ? m.Groups[1].Value : string.Empty;
 
     private static string Strip(string html) => Tag().Replace(html, " ");
 

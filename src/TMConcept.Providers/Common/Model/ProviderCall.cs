@@ -7,7 +7,7 @@ namespace TMConcept.Providers.Common;
 /// G2/G4/G5): the provider's name, the model (empty: none, e.g. a key test), the response headers that carry the provider's request id (the
 /// first present one wins) and the provider's error body reader. A provider makes its own with <see cref="ProviderBase.Call"/>.
 /// </summary>
-public sealed record ProviderCall(string Provider, string Model, IReadOnlyList<string> RequestIdHeaders, IProviderErrorReader Errors)
+public sealed record ProviderCall(string Provider, string Model, IReadOnlyList<string> RequestIdHeaders, IProviderErrorReader Errors) : IProviderCall
 {
     /// <summary>
     /// The images the request carries (0.1.77): when there are any, a failed request's log line says "N images, X KB" in place of its body,

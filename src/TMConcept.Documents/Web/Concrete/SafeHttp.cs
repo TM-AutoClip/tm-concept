@@ -10,7 +10,7 @@ namespace TMConcept.Documents.Web;
 
 /// <summary>
 /// The app's guarded HTTP for documents and research (0.1.21, shared since 0.1.22): only http and https, and only to the public internet
-/// (<see cref="NetworkAddresses"/>: an address on this computer or the local network is refused, also when a redirect leads there; the real
+/// (<see cref="INetworkAddressPolicy"/>: an address on this computer or the local network is refused, also when a redirect leads there; the real
 /// transport checks the resolved addresses too); one time limit for the whole request, the body included; a size limit
 /// (<see cref="DocumentLimits.WebBytesMax"/>, also when the server does not say the size); at most <see cref="RedirectsMax"/> redirects for a
 /// GET and none for a POST; a User-Agent that names the app, its version and its public project page (as the Wikimedia policy asks), nothing
@@ -20,7 +20,7 @@ namespace TMConcept.Documents.Web;
 /// found", 401/403 of a request with a key "key", a wait answer that stays "rate", any other failure says the system's reason
 /// (<see cref="DocumentRejectedException"/>).
 /// </summary>
-public sealed class SafeHttp(DocumentTransport transport, ILogger logger)
+public sealed class SafeHttp(DocumentTransport transport, ILogger logger) : ISafeHttp
 {
     /// <summary>Redirects followed at most.</summary>
     public const int RedirectsMax = 5;
@@ -41,11 +41,11 @@ public sealed class SafeHttp(DocumentTransport transport, ILogger logger)
     public static string UserAgent { get; } = "TM-Concept/" + (typeof(SafeHttp).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0")
         + " (+" + ProjectAddress + "; open-source desktop app)";
 
-    /// <summary>Refuses an address whose host is this computer or the local network (<see cref="NetworkAddresses.IsLocalHost"/>).</summary>
-    public static void RefuseLocal(Uri address)
+    /// <summary>Refuses an address whose host is this computer or the local network (the transport's <see cref="INetworkAddressPolicy"/>).</summary>
+    public void RefuseLocal(Uri address)
     {
         ArgumentNullException.ThrowIfNull(address);
-        if (NetworkAddresses.IsLocalHost(address.Host))
+        if (transport.Addresses.IsLocalHost(address.Host))
         {
             throw new DocumentRejectedException("private", "The address is on this computer or the local network.", address.Host);
         }

@@ -15,7 +15,7 @@ public sealed class AccountVoiceCache(ConceptDatabase database) : SettingDocumen
 
     /// <inheritdoc />
     /// <remarks>The lists are read again from the account in the background after every picker load: not a change of the user's settings.</remarks>
-    protected override bool AnnouncesWrites => false;
+    public override bool AnnouncesWrites => false;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<AccountVoice>?> GetAsync(string provider, CancellationToken cancellationToken)

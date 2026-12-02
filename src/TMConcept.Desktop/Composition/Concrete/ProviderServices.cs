@@ -23,7 +23,9 @@ public static class ProviderServices
     {
         services.AddSingleton(ProviderTransport.Network);
         services.AddSingleton<ProviderHttp>();
+        services.AddSingleton<Providers.Pricing.IPriceCheck, Providers.Pricing.PriceCheck>();
         services.AddSingleton<Providers.Pricing.PriceUpdater>();
+        services.AddSingleton<Providers.Speech.ISpeechAudioWriter, Providers.Speech.SpeechAudioWriter>();
         services.AddSingleton<ICostCalculator, CostCalculator>();
         services.AddSingleton<StepModelResolver>();
         // Every chat call goes through a graphics card lease (one local model on the card at a time, 0.1.17).
@@ -42,6 +44,7 @@ public static class ProviderServices
         AddProvider<Providers.Speech.ElevenLabsProvider>(services);
         // 0.1.47 (C6, H3): "Sign in with Google" for Google Cloud Text-to-Speech with the user's own desktop client (the API key stays).
         services.AddSingleton<Providers.GoogleAuth.GoogleTokenClient>();
+        services.AddSingleton<Providers.GoogleAuth.IGoogleOAuthClientFile, Providers.GoogleAuth.GoogleOAuthClientFile>();
         services.AddSingleton<Providers.GoogleAuth.GoogleCloudSignIn>();
         services.AddSingleton<Core.Keys.IProviderSignIn>(s => s.GetRequiredService<Providers.GoogleAuth.GoogleCloudSignIn>());
         services.AddSingleton<Providers.Embeddings.IEmbeddingTransport, Providers.Embeddings.OpenAIEmbeddings>();
@@ -57,6 +60,10 @@ public static class ProviderServices
         services.AddSingleton<LocalServerSync>();
         services.AddSingleton<EmbeddedModelCatalog>();
         services.AddSingleton<IModelCatalog, MergedModelCatalog>();
+        // 0.1.83: one class per server kind (Generic, Ollama, LM Studio); the transport looks them up by the saved kind.
+        services.AddSingleton<ILocalServerKind, GenericServerKind>();
+        services.AddSingleton<ILocalServerKind, OllamaServerKind>();
+        services.AddSingleton<ILocalServerKind, LmStudioServerKind>();
         services.AddSingleton<EndpointChatTransport>();
         services.AddSingleton<IChatTransport>(s => s.GetRequiredService<EndpointChatTransport>());
         services.AddSingleton<IEndpointProbe>(s => s.GetRequiredService<EndpointChatTransport>());

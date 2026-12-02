@@ -79,7 +79,7 @@ public sealed class WebFetchTests
             <aside>Related links</aside><footer>Copyright</footer></body></html>
             """;
         var handler = new SavedAnswers().Add(HttpStatusCode.OK, "text/html; charset=utf-8", html);
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
 
         var page = await fetcher.FetchAsync("example.org/silk", string.Empty, None);
 
@@ -108,7 +108,7 @@ public sealed class WebFetchTests
             .Add(HttpStatusCode.OK, "image/png", "png")
             .Add(HttpStatusCode.NotFound, "text/html", "no")
             .Add(HttpStatusCode.OK, "text/html", new string('x', (int)DocumentLimits.WebBytesMax + 10));
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
 
         var pdf = await fetcher.FetchAsync("https://example.org/files/report.pdf", string.Empty, None);
         (pdf.Extension, pdf.Title).ShouldBe((".pdf", "report"));
@@ -121,7 +121,7 @@ public sealed class WebFetchTests
     [Fact]
     public async Task AnUnreachableAddressSaysTheSystemsReason()
     {
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => new SavedAnswers { Failure = new HttpRequestException("No such host is known.") }),
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => new SavedAnswers { Failure = new HttpRequestException("No such host is known.") }),
             NullLogger<WebPageFetcher>.Instance);
         var error = await Should.ThrowAsync<DocumentRejectedException>(() => fetcher.FetchAsync("https://nowhere.invalid", string.Empty, None));
         (error.Code, error.Detail).ShouldBe(("network", "No such host is known."));
@@ -140,7 +140,7 @@ public sealed class WebFetchTests
     public async Task AnAddressOnThisComputerOrTheLocalNetworkIsRefusedBeforeAnyRequest(string address)
     {
         var handler = new SavedAnswers().Add(HttpStatusCode.OK, "text/html", "<p>router admin</p>");
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
 
         (await Should.ThrowAsync<DocumentRejectedException>(() => fetcher.FetchAsync(address, string.Empty, None))).Code.ShouldBe("private");
 
@@ -154,7 +154,7 @@ public sealed class WebFetchTests
             .Redirect(HttpStatusCode.Found, "/moved")
             .Add(HttpStatusCode.OK, "text/html", "<p>Moved here.</p>")
             .Redirect(HttpStatusCode.MovedPermanently, "http://192.168.0.1/login");
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
 
         var page = await fetcher.FetchAsync("https://example.org/old", string.Empty, None);
         page.Url.ShouldBe("https://example.org/moved");
@@ -180,12 +180,12 @@ public sealed class WebFetchTests
     [InlineData("93.184.216.34", true)]
     [InlineData("2606:4700::1111", true)]
     public void OnlyPublicAddressesAreConnectedTo(string address, bool reachable) =>
-        NetworkAddresses.IsPublic(IPAddress.Parse(address)).ShouldBe(reachable);
+        new PublicNetworkPolicy().IsPublic(IPAddress.Parse(address)).ShouldBe(reachable);
 
     [Fact]
     public async Task ABodyThatTricklesIsCutOffAtTheTimeLimit()
     {
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => new TricklingAnswer()) { TimeLimit = TimeSpan.FromMilliseconds(300) },
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => new TricklingAnswer()) { TimeLimit = TimeSpan.FromMilliseconds(300) },
             NullLogger<WebPageFetcher>.Instance);
 
         var error = await Should.ThrowAsync<DocumentRejectedException>(() => fetcher.FetchAsync("https://example.org/slow", string.Empty, None));
@@ -199,7 +199,7 @@ public sealed class WebFetchTests
         // Thousands of unclosed script tags: every pattern that looks for their end scans the rest of the page.
         var html = "<html><body>" + string.Concat(Enumerable.Repeat("<script>x ", 400_000));
         var handler = new SavedAnswers().Add(HttpStatusCode.OK, "text/html", html);
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
 
         var error = await Should.ThrowAsync<DocumentRejectedException>(() => fetcher.FetchAsync("https://example.org/broken", string.Empty, None));
 
@@ -214,7 +214,7 @@ public sealed class WebFetchTests
         var handler = new SavedAnswers().Add(HttpStatusCode.OK, "text/html; charset=windows-1254", body)
             .Add(HttpStatusCode.OK, "text/html", TMConcept.Documents.Extractors.LegacyEncodings.Named("iso-8859-9")!
                 .GetBytes("<html><head><meta charset=\"iso-8859-9\"></head><body><p>Şeker ılık.</p></body></html>"));
-        var fetcher = new WebPageFetcher(new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
+        var fetcher = new WebPageFetcher(new ReadableText(), new DocumentTransport(() => handler), NullLogger<WebPageFetcher>.Instance);
 
         Encoding.UTF8.GetString((await fetcher.FetchAsync("https://example.org/eski", string.Empty, None)).Content).ShouldContain("Ağaç, şişe, ılık, İstanbul, Göğüs.");
         Encoding.UTF8.GetString((await fetcher.FetchAsync("https://example.org/meta", string.Empty, None)).Content).ShouldContain("Şeker ılık.");
@@ -261,7 +261,7 @@ public sealed class WebFetchTests
     {
         var handler = new CountingAnswers();
         var transport = new DocumentTransport(() => handler);
-        var fetchers = Enumerable.Range(0, 3).Select(_ => new WebPageFetcher(transport, NullLogger<WebPageFetcher>.Instance)).ToList();
+        var fetchers = Enumerable.Range(0, 3).Select(_ => new WebPageFetcher(new ReadableText(), transport, NullLogger<WebPageFetcher>.Instance)).ToList();
 
         await Task.WhenAll(fetchers.SelectMany((f, i) => new[]
         {
@@ -273,7 +273,7 @@ public sealed class WebFetchTests
         handler.Total.ShouldBe(6);
     }
 
-    private static WebPageFetcher Web(FixtureHttp http) => new(new DocumentTransport(() => http), NullLogger<WebPageFetcher>.Instance);
+    private static WebPageFetcher Web(FixtureHttp http) => new(new ReadableText(), new DocumentTransport(() => http), NullLogger<WebPageFetcher>.Instance);
 
     /// <summary>Answers every request with a page after a short wait and counts how many requests to one host overlap.</summary>
     private sealed class CountingAnswers : HttpMessageHandler

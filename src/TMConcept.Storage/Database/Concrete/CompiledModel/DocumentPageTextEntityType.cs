@@ -12,6 +12,7 @@ using TMConcept.Core.Documents;
 namespace TMConcept.Storage.Database
 {
     [EntityFrameworkInternal]
+    [System.CodeDom.Compiler.GeneratedCode("dotnet-ef", "10.0.14")]
     public partial class DocumentPageTextEntityType
     {
         public static RuntimeEntityType Create(RuntimeModel model, RuntimeEntityType baseEntityType = null)

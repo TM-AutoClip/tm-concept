@@ -54,8 +54,13 @@ internal static class Program
         --context ConceptDbContext --output-dir $output --namespace TMConcept.Storage.Database --no-color
     if ($LASTEXITCODE -ne 0) { throw 'dotnet ef dbcontext optimize failed' }
     # The repository stores LF line endings and no byte order mark (.gitattributes); dotnet-ef writes CRLF with one.
+    # 0.1.83: dotnet-ef marks its entity type classes only [EntityFrameworkInternal]; they are tool output, so they also get [GeneratedCode]
+    # like every other generated type (the architecture guardrails leave tool-made code out by that attribute only, ProductionTypes.IsGenerated;
+    # GeneratedCodeTests checks that the attribute is written nowhere else under src/).
     foreach ($file in Get-ChildItem $output -Filter *.cs) {
         $text = [IO.File]::ReadAllText($file.FullName) -replace "`r`n", "`n"
+        $text = [regex]::Replace($text, '(?m)^( *)\[EntityFrameworkInternal\]\n( *public partial class )',
+            ('$1[EntityFrameworkInternal]' + "`n" + '$1[System.CodeDom.Compiler.GeneratedCode("dotnet-ef", "' + $efVersion + '")]' + "`n" + '$2'))
         [IO.File]::WriteAllText($file.FullName, $text, (New-Object Text.UTF8Encoding $false))
     }
     Write-Output "Compiled model written to $output"

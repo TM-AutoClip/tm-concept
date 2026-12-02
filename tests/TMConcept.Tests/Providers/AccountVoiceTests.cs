@@ -110,7 +110,7 @@ public sealed class AccountVoiceTests
         var cache = new MemoryCache();
         var log = new TMConcept.Tests.Documents.RecordingLogger<AccountVoiceLibrary>();
         var library = new AccountVoiceLibrary(cache, [source], new MemoryKeys(ElevenKey), new FakeTimeProvider(), log);
-        var engine = new ElevenLabsSpeechEngine(provider, http, library);
+        var engine = new ElevenLabsSpeechEngine(provider, http, library, new SpeechAudioWriter());
         await library.LoadAsync(CancellationToken.None);
 
         var result = await library.RefreshAsync("elevenlabs", CancellationToken.None);
@@ -134,7 +134,7 @@ public sealed class AccountVoiceTests
         cache.Saved["elevenlabs"] = [new AccountVoice("SavedVoice0000000009", "Kayıtlı", "cloned", [])];
         var clock = new FakeTimeProvider();
         var library = new AccountVoiceLibrary(cache, [source], new MemoryKeys(ElevenKey), clock, NullLogger<AccountVoiceLibrary>.Instance);
-        var engine = new ElevenLabsSpeechEngine(provider, http, library);
+        var engine = new ElevenLabsSpeechEngine(provider, http, library, new SpeechAudioWriter());
 
         engine.Voices("tr").ShouldBe(ElevenLabsSpeechEngine.Premade, "nothing is read before a picker asks");
         await library.LoadAsync(CancellationToken.None);

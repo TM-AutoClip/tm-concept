@@ -14,7 +14,7 @@ public sealed class InterfaceBindingTests
     public static readonly Version BaselineGone = new(0, 1, 85);
 
     /// <summary>The most lines the baseline may have; only ever lowered (to the count when classes leave it).</summary>
-    public const int Ceiling = 798;
+    public const int Ceiling = 693;
 
     private const string Baseline = "InterfaceBindingBaseline.txt";
 

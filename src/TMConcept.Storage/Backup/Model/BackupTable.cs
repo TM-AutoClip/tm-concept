@@ -14,7 +14,7 @@ namespace TMConcept.Storage.Backup;
 /// <param name="ClearAsync">Removes every row.</param>
 /// <param name="ReadOneAsync">Reads one whole row (every column by its name).</param>
 internal sealed record BackupTable(Type Entity, BackupPart Part, Func<ConceptDbContext, CancellationToken, Task> ClearAsync,
-    Func<ConceptDbContext, CancellationToken, Task> ReadOneAsync)
+    Func<ConceptDbContext, CancellationToken, Task> ReadOneAsync) : IBackupTable
 {
     /// <summary>The table of <typeparamref name="T"/>.</summary>
     public static BackupTable Of<[DynamicallyAccessedMembers(ConceptDbContext.EntityMembers)] T>(Func<ConceptDbContext, DbSet<T>> set, BackupPart part)

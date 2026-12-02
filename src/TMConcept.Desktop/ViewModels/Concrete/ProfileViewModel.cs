@@ -28,7 +28,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// with the same checks and photo copy as Save (<see cref="CreateFromChannelAsync"/>), so the profile being edited is never written over.
 /// </summary>
 public sealed partial class ProfileViewModel(AppSession session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, FileDialogs dialogs,
-    IConfirmDialog confirm, IActivityLog activity, Localizer text, ILogger<ProfileViewModel> logger, BackupService backup,
+    IConfirmDialog confirm, IActivityLog activity, Localizer text, ILogger<ProfileViewModel> logger, IBackupService backup,
     Core.Deletion.ProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
     IChannelInspirationDialog inspiration)
     : PageViewModelBase

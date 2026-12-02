@@ -6,7 +6,7 @@ namespace TMConcept.Documents.Ocr;
 /// processor (<see cref="PaddleOcrRecognizer"/>); a failure of the app's own code around the networks fails the page as it would on the
 /// processor.
 /// </summary>
-public sealed class OcrCardException : InvalidOperationException
+public sealed class OcrCardException : InvalidOperationException, Core.Diagnostics.IAppError
 {
     /// <summary>Creates it.</summary>
     public OcrCardException()

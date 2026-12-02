@@ -45,7 +45,9 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
 3. Read the generated `Up` method. EF Core rebuilds SQLite tables where SQLite cannot alter them; check that data is kept. When the change
    needs data moved (for example a column split in two), add it inside the step with EF Core's migration operations, still no SQL text.
    When the rows already there need another value than the new column's default (and the generated step must stay as the tool wrote it),
-   add a data step to `EfSchemaSteps.AfterStepAsync`: EF Core LINQ (`ExecuteUpdateAsync`), run right after its step on the same working
+   add a data step: one sealed class `Database/Concrete/DataSteps/VersionNNNNDataStep.cs` derived from `MigrationDataStepBase`
+   (`IMigrationDataStep`, keyed by the step's name, at most one per name) and one line in `StorageModule.AddDataSteps` (0.1.83; before, an
+   if/else chain on the name in `EfSchemaSteps`). EF Core LINQ (`ExecuteUpdateAsync`), run right after its step on the same working
    copy. `Version0118` has one: the topic suggestions of 0.1.17 become `Picked` (0.1.17 blocked them all and never recorded which ones got
    a concept), the column's default `Shown` is only for new rows. `Version0119` (the templates table `video_styles`, one JSON document per
    template, and the profile's `ChannelPhoto` column) needs none: no row gets a template, and an empty photo is the right value.

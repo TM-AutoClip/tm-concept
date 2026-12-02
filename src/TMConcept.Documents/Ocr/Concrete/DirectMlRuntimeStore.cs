@@ -11,7 +11,7 @@ namespace TMConcept.Documents.Ocr;
 /// card; downloaded only after the user agreed.
 /// </summary>
 public sealed class DirectMlRuntimeStore(IAppPaths paths, IToolPlatform platform, IGpuInfo gpu, IZipEntryDownloader downloader,
-    ILogger<DirectMlRuntimeStore> logger)
+    ILogger<DirectMlRuntimeStore> logger) : IDirectMlRuntimeStore
 {
     /// <summary>The runtime id that has a DirectML build.</summary>
     public const string Rid = "win-x64";

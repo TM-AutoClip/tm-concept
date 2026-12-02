@@ -4,7 +4,7 @@ namespace TMConcept.Documents.Ocr;
 /// The recogniser's character list (CTC): class 0 is the blank, class i (1 … n) is the i-th character of the list, and the class after the
 /// list is a space (PaddleOCR's <c>use_space_char</c>). The Latin list is bundled (<see cref="LocalOcrModels.DictionaryResource"/>).
 /// </summary>
-public sealed class OcrDictionary
+public sealed class OcrDictionary : IOcrDictionary
 {
     private readonly string[] _characters;
 

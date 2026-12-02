@@ -27,7 +27,7 @@ namespace TMConcept.Storage.Database;
 /// per app version that changes it, docs/database.md). After any change here run tools/database-step.ps1 -Name VersionNNNN (or .sh) once
 /// for the version: it writes the step and the compiled model; SchemaUpgradeTests and CompiledModelTests fail until then.
 /// </summary>
-internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> options) : DbContext(options)
+internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> options) : DbContext(options), IRowUpsert
 {
     // What EF Core reads of an entity type by reflection (its own annotation on Set<TEntity>, which it keeps internal).
     internal const DynamicallyAccessedMemberTypes EntityMembers = DynamicallyAccessedMemberTypes.PublicConstructors

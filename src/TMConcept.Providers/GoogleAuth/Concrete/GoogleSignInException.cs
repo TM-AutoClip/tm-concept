@@ -7,7 +7,7 @@ namespace TMConcept.Providers.GoogleAuth;
 /// state), <c>denied</c> (refused in the browser), <c>code</c> (no code came back), <c>timeout</c> (no answer in time), <c>no_refresh</c>
 /// (Google gave no refresh token), <c>expired</c> (the refresh token was refused: sign in again). Never holds a token or a secret.
 /// </summary>
-public sealed class GoogleSignInException : Exception
+public sealed class GoogleSignInException : Core.Diagnostics.ConceptException
 {
     /// <summary>Creates.</summary>
     public GoogleSignInException()

@@ -4,7 +4,7 @@ namespace TMConcept.Storage.Database;
 /// A template as stored (<c>video_styles</c>): its id, name and times as columns, everything else as one JSON document
 /// (<see cref="Core.Render.CoreJsonContext"/>), so a field added to <see cref="Core.Styles.VideoStyle"/> later needs no schema step.
 /// </summary>
-public sealed class VideoStyleRow
+public sealed class VideoStyleRow : IEntity
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; }

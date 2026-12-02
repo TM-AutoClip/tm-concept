@@ -461,7 +461,9 @@ public static class DesktopServices
         services.AddSingleton<IConceptSource, TopicConceptSource>();
         services.AddSingleton<IConceptSource, IdeaConceptSource>();
         services.AddSingleton<IConceptSource, Core.Documents.DocumentConceptSource>();
-        services.AddSingleton(TMConcept.Documents.Web.DocumentTransport.Network);
+        services.AddSingleton<TMConcept.Documents.Web.INetworkAddressPolicy, TMConcept.Documents.Web.PublicNetworkPolicy>();
+        services.AddSingleton(s => TMConcept.Documents.Web.DocumentTransport.Network(s.GetRequiredService<TMConcept.Documents.Web.INetworkAddressPolicy>()));
+        services.AddSingleton<TMConcept.Documents.Extractors.ITextFileReader, TMConcept.Documents.Extractors.TextFileReader>();
         services.AddSingleton<Core.Documents.IDocumentExtractor, TMConcept.Documents.Extractors.PdfExtractor>();
         services.AddSingleton<Core.Documents.IDocumentExtractor, TMConcept.Documents.Extractors.DocxExtractor>();
         services.AddSingleton<Core.Documents.IDocumentExtractor, TMConcept.Documents.Extractors.PlainTextExtractor>();
@@ -485,13 +487,12 @@ public static class DesktopServices
         services.AddSingleton<TMConcept.Documents.Ocr.LocalOcrEngine>();
         services.AddSingleton<Core.Components.IComponentSource, TMConcept.Documents.Ocr.LocalOcrComponentSource>();
 
-        // 0.1.27: PDF pages drawn by PDFium (a component) for the OCR and vision models; the local OCR on the graphics card (DirectML, Windows,
-        // a component) page by page when the card is free.
-        services.AddSingleton<TMConcept.Documents.Pdf.PdfiumStore>();
+        // 0.1.27: PDFium draws PDF pages (a component) for OCR and vision models; DirectML runs the local OCR on a free graphics card (Windows).
+        services.AddSingleton<TMConcept.Documents.Pdf.IPdfiumStore, TMConcept.Documents.Pdf.PdfiumStore>();
         services.AddSingleton<TMConcept.Documents.Pdf.IPdfPageRenderer, TMConcept.Documents.Pdf.PdfiumRenderer>();
         services.AddSingleton<TMConcept.Documents.Pdf.IPageImageEncoder, Documents.SkiaPageImageEncoder>();
         services.AddSingleton<Core.Components.IComponentSource, TMConcept.Documents.Pdf.PdfiumComponentSource>();
-        services.AddSingleton<TMConcept.Documents.Ocr.DirectMlRuntimeStore>();
+        services.AddSingleton<TMConcept.Documents.Ocr.IDirectMlRuntimeStore, TMConcept.Documents.Ocr.DirectMlRuntimeStore>();
         services.AddSingleton<Core.Components.IComponentSource, TMConcept.Documents.Ocr.DirectMlRuntimeComponentSource>();
         services.AddSingleton<TMConcept.Documents.Ocr.DirectMlOcrNetworkFactory>();
         services.AddSingleton<TMConcept.Documents.Ocr.OcrGpuModel>();
@@ -507,6 +508,7 @@ public static class DesktopServices
     {
         services.AddSingleton<IConceptSource, Core.Research.ResearchConceptSource>();
         services.AddSingleton<Core.Research.ResearchRun>();
+        services.AddSingleton<TMConcept.Documents.Web.IReadableText, TMConcept.Documents.Web.ReadableText>();
         services.AddSingleton<TMConcept.Documents.Web.WebPageFetcher>();
         services.AddSingleton<TMConcept.Documents.Web.WikipediaFetcher>();
         services.AddSingleton<TMConcept.Documents.Research.WikipediaResearchBackend>();
@@ -526,9 +528,7 @@ public static class DesktopServices
         services.AddSingleton<IMasterPasswordSource>(s => s.GetRequiredService<UiMasterPassword>());
         services.AddSingleton<IKeyProtector, PasswordKeyProtector>();
         os.Register(services);
-        services.AddSingleton<Vault>();
-        services.AddSingleton<BackupService>();
-        services.AddSingleton<ConceptDatabase>();
+        new TMConcept.Storage.Composition.StorageModule().Register(services);
         services.AddSingleton<Core.Settings.ISettingsWriteNotice>(s => s.GetRequiredService<ConceptDatabase>().Writes);
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IProfileStore, ProfileStore>();

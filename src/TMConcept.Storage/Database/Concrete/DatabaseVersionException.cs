@@ -4,7 +4,7 @@ namespace TMConcept.Storage.Database;
 /// The database file has a schema this app cannot use as it is (<see cref="Problem"/>). The file itself is never changed by the check; a
 /// failed upgrade leaves it exactly as it was. An <see cref="InvalidOperationException"/>, so the restore check refuses such a backup.
 /// </summary>
-public sealed class DatabaseVersionException : InvalidOperationException
+public sealed class DatabaseVersionException : InvalidOperationException, Core.Diagnostics.IAppError
 {
     /// <summary>Creates.</summary>
     public DatabaseVersionException()

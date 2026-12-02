@@ -10,7 +10,7 @@ namespace TMConcept.Storage.Stores;
 /// database and its backups). Reading, writing and removing a row was copied into every such store before S4 (code layout report, B15); the
 /// keys and their backup parts are listed in <see cref="SettingKeys"/>.
 /// </summary>
-public abstract class SettingDocumentStoreBase(ConceptDatabase database)
+public abstract class SettingDocumentStoreBase(ConceptDatabase database) : ISettingDocumentStore
 {
     /// <summary>The database.</summary>
     protected ConceptDatabase Database { get; } = database;
@@ -24,7 +24,7 @@ public abstract class SettingDocumentStoreBase(ConceptDatabase database)
     /// Whether a write of this store is told to the pages that keep settings (<see cref="ConceptDatabase.Writes"/>, 0.1.80 B6a). A cache the
     /// app fills by itself in the background says no.
     /// </summary>
-    protected virtual bool AnnouncesWrites => true;
+    public virtual bool AnnouncesWrites => true;
 
     /// <summary>Writes <paramref name="value"/> under <paramref name="key"/> (added or replaced) in its own write.</summary>
     protected async Task SaveAsync<T>(string key, T value, JsonTypeInfo<T> type, CancellationToken cancellationToken)

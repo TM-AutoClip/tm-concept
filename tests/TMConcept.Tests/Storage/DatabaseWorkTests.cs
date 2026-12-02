@@ -148,7 +148,7 @@ public sealed class DatabaseWorkTests
 
         // The pooled connections of the restored file let it go: it can be moved away and back.
         target.Vault.Lock();
-        DatabaseWork.ReleaseFiles(target.Paths.DatabaseFile).ShouldBeTrue();
+        target.Work.ReleaseFiles(target.Paths.DatabaseFile).ShouldBeTrue();
         var moved = target.Paths.DatabaseFile + ".moved";
         File.Move(target.Paths.DatabaseFile, moved);
         File.Move(moved, target.Paths.DatabaseFile);
@@ -229,7 +229,7 @@ public sealed class DatabaseWorkTests
     }
 
     private static BackupService Service(StorageHarness h) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
+        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
 
     private static void InterlockedMax(ref int target, int value)
     {

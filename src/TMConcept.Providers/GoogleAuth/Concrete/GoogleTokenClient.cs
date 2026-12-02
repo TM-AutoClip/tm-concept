@@ -11,7 +11,7 @@ namespace TMConcept.Providers.GoogleAuth;
 /// token for a new access token, and the revocation of a token at sign-out. Through the shared HTTP layer, so a failure is a
 /// <see cref="ProviderException"/> whose text never holds the token sent.
 /// </summary>
-public sealed class GoogleTokenClient(ProviderHttp http, TimeProvider clock)
+public sealed class GoogleTokenClient(ProviderHttp http, TimeProvider clock) : IGoogleTokenClient
 {
     private const string Name = "Google";
 

@@ -5,7 +5,7 @@ namespace TMConcept.Documents.Pdf;
 /// Ready only when the component is installed; a library that cannot be loaded is an <see cref="InvalidOperationException"/> with the reason
 /// (the reading then goes on with what PdfPig can hand on).
 /// </summary>
-public sealed class PdfiumRenderer(PdfiumStore store) : IPdfPageRenderer
+public sealed class PdfiumRenderer(IPdfiumStore store) : IPdfPageRenderer
 {
     /// <summary>The longest side of a drawn page.</summary>
     public const int SideMax = 30_000;

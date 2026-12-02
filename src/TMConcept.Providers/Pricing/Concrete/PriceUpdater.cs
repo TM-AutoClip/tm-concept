@@ -16,7 +16,8 @@ namespace TMConcept.Providers.Pricing;
 /// (<see cref="PriceCheck"/>) and kept as the last good copy in <c>&lt;data&gt;/prices</c>. Every network part is optional: offline, or with a
 /// refused file, the last good copy (or the built-in table) stays. No key, no personal data is sent; outcomes are logged.
 /// </summary>
-public sealed class PriceUpdater(ProviderHttp http, IModelCatalog catalog, IAppPaths paths, TimeProvider clock, ILogger<PriceUpdater> logger)
+public sealed class PriceUpdater(ProviderHttp http, IPriceCheck check, IModelCatalog catalog, IAppPaths paths, TimeProvider clock,
+    ILogger<PriceUpdater> logger) : IPriceUpdater
 {
     /// <summary>The prices file of the public repository.</summary>
     public static readonly Uri RepositoryFile = new("https://raw.githubusercontent.com/TM-AutoClip/tm-concept/main/pricing/prices.json");
@@ -52,7 +53,7 @@ public sealed class PriceUpdater(ProviderHttp http, IModelCatalog catalog, IAppP
                 // since) would bring old prices back, and a damaged file must not be applied.
                 var saved = JsonSerializer.Deserialize(File.ReadAllText(path), ProvidersJsonContext.Default.PriceTable);
                 var problem = "empty";
-                if (saved is null || PriceCheck.Check(saved, source, catalog, clock.GetUtcNow(), out problem, out _) is not { } table)
+                if (saved is null || check.Check(saved, source, catalog, clock.GetUtcNow(), out problem, out _) is not { } table)
                 {
                     logger.LogInformation("The saved {Source} prices are not used ({Problem}); the built-in prices are used for them", source, problem);
                     continue;
@@ -88,10 +89,10 @@ public sealed class PriceUpdater(ProviderHttp http, IModelCatalog catalog, IAppP
 
         Directory.CreateDirectory(Folder);
         var changed = await FetchAsync(RepositoryFile, "GitHub", RepositoryCopy, json =>
-            PriceCheck.ReadFile(json, catalog, now, out var problem, out var dropped) is { } table ? (table, problem, dropped) : (null, problem, dropped),
+            check.ReadFile(json, catalog, now, out var problem, out var dropped) is { } table ? (table, problem, dropped) : (null, problem, dropped),
             cancellationToken).ConfigureAwait(false);
         changed |= await FetchAsync(OpenRouterModels, "OpenRouter", OpenRouterCopy, json =>
-            PriceCheck.ReadOpenRouter(json, catalog, now, out var problem, out var dropped) is { } table ? (table, problem, dropped) : (null, problem, dropped),
+            check.ReadOpenRouter(json, catalog, now, out var problem, out var dropped) is { } table ? (table, problem, dropped) : (null, problem, dropped),
             cancellationToken).ConfigureAwait(false);
         if (changed)
         {

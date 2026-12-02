@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace TMConcept.Storage.Keys;
 
 /// <summary>The open database key, in memory only.</summary>
-public sealed class DatabaseKey
+public sealed class DatabaseKey : IDatabaseKey
 {
     private byte[]? _key;
 

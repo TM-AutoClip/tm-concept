@@ -8,7 +8,7 @@ namespace TMConcept.Documents.Web;
 /// "*"; of the Allow and Disallow rules that match a path the longest wins, Allow on a tie; "*" matches any characters and "$" ends the path.
 /// No group or no matching rule allows the path.
 /// </summary>
-public sealed class RobotsTxt
+public sealed class RobotsTxt : IRobotsRules
 {
     /// <summary>The product token the app looks for in "User-agent" lines.</summary>
     public const string ProductToken = "tm-concept";

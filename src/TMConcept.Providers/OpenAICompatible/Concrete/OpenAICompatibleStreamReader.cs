@@ -11,7 +11,7 @@ namespace TMConcept.Providers.OpenAICompatible;
 /// an event stream (a provider that ignored <c>stream</c>) is kept whole and returned as it is. Comment lines (": OPENROUTER PROCESSING")
 /// and unreadable chunks are skipped; the latter are counted.
 /// </summary>
-public sealed class OpenAICompatibleStreamReader
+public sealed class OpenAICompatibleStreamReader : Common.IStreamLineReader
 {
     private readonly StringBuilder _content = new();
     private readonly StringBuilder _refusal = new();

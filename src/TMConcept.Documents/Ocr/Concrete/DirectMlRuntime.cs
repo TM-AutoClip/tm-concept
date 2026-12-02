@@ -11,7 +11,7 @@ namespace TMConcept.Documents.Ocr;
 /// A session gets the DirectML backend on the fastest graphics card (high performance, graphics cards only), memory patterns off and
 /// sequential execution, as the DirectML backend requires. Any failure is an <see cref="OcrCardException"/> with ONNX Runtime's reason.
 /// </summary>
-internal sealed unsafe class DirectMlRuntime
+internal sealed unsafe class DirectMlRuntime : IDirectMlRuntime
 {
     private const uint ApiVersion = 24;
     private const int TensorFloat = 1;

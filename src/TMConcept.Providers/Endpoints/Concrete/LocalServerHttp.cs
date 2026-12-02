@@ -12,7 +12,7 @@ namespace TMConcept.Providers.Endpoints;
 /// chat) goes through <see cref="ProviderHttp"/> and fails with a <see cref="Core.Providers.ProviderException"/> by status. The token goes
 /// in a bearer header only when one is set and is never logged.
 /// </summary>
-public sealed class LocalServerHttp(EndpointTransport transport, ProviderHttp http) : IDisposable
+public sealed class LocalServerHttp(EndpointTransport transport, ProviderHttp http) : ILocalServerHttp
 {
     private readonly HttpClient _quiet = new(transport.Http.CreateHandler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
 

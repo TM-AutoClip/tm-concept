@@ -76,7 +76,7 @@ public sealed class DeletedDataTests
     private static async Task FillAsync(string file)
     {
         await using var db = await ConceptDatabase.OpenAsync(Plain(file), None);
-        await ConceptDatabase.EnsureSchemaAsync(db, None, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        await new SchemaUpgrader(StorageHarness.Steps, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeProvider.System).UpgradeInPlaceAsync(db, None);
         (await db.SecureDelete.Select(s => s.Value).SingleAsync(None)).ShouldBe(ConceptSchema.SecureDeleteOn);
         var profile = new Profile { Name = "Channel" };
         db.Profiles.Add(profile);

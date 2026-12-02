@@ -13,7 +13,8 @@ namespace TMConcept.Documents.Web;
 /// robots.txt allows it (<see cref="RobotsTxt"/>, read once per site and kept for <see cref="RobotsKeep"/>); an address the user typed is
 /// fetched as asked.
 /// </summary>
-public sealed class WebPageFetcher(DocumentTransport transport, ILogger<WebPageFetcher> logger) : DocumentFetcherBase(transport, logger)
+public sealed class WebPageFetcher(IReadableText readable, DocumentTransport transport, ILogger<WebPageFetcher> logger)
+    : DocumentFetcherBase(transport, logger)
 {
     /// <summary>How long a site's robots.txt is kept (a site whose robots.txt could not be reached is asked again sooner).</summary>
     public static readonly TimeSpan RobotsKeep = TimeSpan.FromHours(1);
@@ -46,7 +47,7 @@ public sealed class WebPageFetcher(DocumentTransport transport, ILogger<WebPageF
                 return new FetchedDocument(DocumentKind.Web, title.Length > 0 ? title : response.Address.Host, url, string.Empty, Encoding.UTF8.GetBytes(markdown), ".md");
             case "text/plain" or "text/markdown":
                 return new FetchedDocument(DocumentKind.Web, Path.GetFileNameWithoutExtension(response.Address.AbsolutePath) is { Length: > 0 } name ? name : response.Address.Host,
-                    url, string.Empty, Encoding.UTF8.GetBytes(ReadableText.Decode(response.Body, response.Charset)), ".md");
+                    url, string.Empty, Encoding.UTF8.GetBytes(readable.Decode(response.Body, response.Charset)), ".md");
             default:
                 throw new DocumentRejectedException("not_text", "The address holds no page, text or PDF.", response.MediaType);
         }
@@ -85,7 +86,7 @@ public sealed class WebPageFetcher(DocumentTransport transport, ILogger<WebPageF
         try
         {
             var response = await GetAsync(new Uri(page, "/robots.txt"), cancellationToken).ConfigureAwait(false);
-            rules = RobotsTxt.Parse(ReadableText.Decode(response.Body, response.Charset));
+            rules = RobotsTxt.Parse(readable.Decode(response.Body, response.Charset));
             keep = RobotsKeep;
         }
         catch (DocumentRejectedException ex) when (ex.Code is "not_found" or "size"
@@ -114,7 +115,7 @@ public sealed class WebPageFetcher(DocumentTransport transport, ILogger<WebPageF
     {
         try
         {
-            return ReadableText.FromHtml(ReadableText.Decode(response.Body, response.Charset));
+            return readable.FromHtml(readable.Decode(response.Body, response.Charset));
         }
         catch (System.Text.RegularExpressions.RegexMatchTimeoutException ex)
         {

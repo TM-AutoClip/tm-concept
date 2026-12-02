@@ -45,7 +45,7 @@ public sealed class EmbeddedModelCatalog : IModelCatalog
         _builtIn = new PriceTable
         {
             Source = PriceSources.BuiltIn,
-            PricedOn = models.Where(m => m.Origin != ModelOrigin.Local).Select(m => m.PricedOn).DefaultIfEmpty(string.Empty).Max()!,
+            PricedOn = models.Where(m => !m.RunsHere).Select(m => m.PricedOn).DefaultIfEmpty(string.Empty).Max()!,
         };
         _prices = [_builtIn];
     }
@@ -104,7 +104,7 @@ public sealed class EmbeddedModelCatalog : IModelCatalog
         {
             foreach (var price in table.Models)
             {
-                if (ModelOrigins.Of(price.Provider) == ModelOrigin.Local || list.FirstOrDefault(m => m.Provider == price.Provider && m.Id == price.Id) is not { } model)
+                if (list.FirstOrDefault(m => m.Provider == price.Provider && m.Id == price.Id) is not { } model || model.RunsHere)
                 {
                     continue;
                 }

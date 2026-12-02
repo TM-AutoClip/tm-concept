@@ -13,7 +13,7 @@ namespace TMConcept.Documents.Pdf;
 /// the app (gzip and tar, no outside program); only the library and the licence texts are taken, a name that would leave the folder stops the
 /// install. Windows x64, Linux x64 and Linux ARM64 have a build.
 /// </summary>
-public sealed class PdfiumStore(IAppPaths paths, IToolPlatform platform, IArchiveDownloader downloader, ILogger<PdfiumStore> logger)
+public sealed class PdfiumStore(IAppPaths paths, IToolPlatform platform, IArchiveDownloader downloader, ILogger<PdfiumStore> logger) : IPdfiumStore
 {
     /// <summary>The file written after a complete install.</summary>
     public const string Marker = ".installed";

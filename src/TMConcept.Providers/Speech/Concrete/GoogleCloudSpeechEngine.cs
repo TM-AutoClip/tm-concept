@@ -17,7 +17,7 @@ namespace TMConcept.Providers.Speech;
 /// goes in <c>x-goog-api-key</c> (C). With both, the sign-in is used (a reversible choice: signing out brings the key back). No delivery
 /// markers. Cost: the catalog's price per character.
 /// </summary>
-public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, ProviderHttp http, GoogleCloudSignIn signIn) : ISpeechEngine
+public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, ProviderHttp http, GoogleCloudSignIn signIn, ISpeechAudioWriter audio) : ISpeechEngine
 {
     /// <summary>The Chirp 3: HD voice stars (the same thirty names as Gemini's voices).</summary>
     public static IReadOnlyList<string> Stars => GeminiSpeechEngine.VoiceIds;
@@ -101,7 +101,7 @@ public sealed class GoogleCloudSpeechEngine(GoogleCloudProvider provider, Provid
             throw new SpeechException("Google Cloud returned no audio.") { Code = "engine" };
         }
 
-        await SpeechAudio.WriteAsync(request.OutputWav, Convert.FromBase64String(data), 24000, cancellationToken).ConfigureAwait(false);
+        await audio.WriteAsync(request.OutputWav, Convert.FromBase64String(data), 24000, cancellationToken).ConfigureAwait(false);
         var cost = request.Text.Length * online.Model.SpeechUsdPerMillionCharacters / 1_000_000m;
         return new SpeechClip(request.OutputWav, WaveFile.DurationMs(request.OutputWav), request.Text.Length,
             decimal.Round(cost, 6, MidpointRounding.AwayFromZero), Code + "/" + online.Model.Id.ToString(CultureInfo.InvariantCulture));

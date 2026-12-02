@@ -30,7 +30,7 @@ public sealed class LocalServerTests
     private static (EndpointRegistry Registry, EndpointChatTransport Transport) Create(params string[] detect)
     {
         var registry = new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance);
-        return (registry, new EndpointChatTransport(registry, FakeLocalServer.Transport(detect), NullLoggerFactory.Instance));
+        return (registry, new EndpointChatTransport(registry, FakeLocalServer.Transport(detect), ServerKinds.All, NullLoggerFactory.Instance));
     }
 
     private static LocalEndpoint Ollama(FakeOllamaServer server, bool schema = true, bool canThink = false, long context = 16384) => new()
@@ -100,7 +100,7 @@ public sealed class LocalServerTests
     {
         using var server = new FakeEndpointServer();
         var registry = new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance);
-        using var probe = new EndpointChatTransport(registry, server.Transport, NullLoggerFactory.Instance);
+        using var probe = new EndpointChatTransport(registry, server.Transport, ServerKinds.All, NullLoggerFactory.Instance);
 
         var listing = await probe.ListModelsAsync(server.BaseUrl, string.Empty, None);
 

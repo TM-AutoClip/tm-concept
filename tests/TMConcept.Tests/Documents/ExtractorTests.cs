@@ -105,7 +105,7 @@ public sealed class ExtractorTests
         };
         await File.WriteAllBytesAsync(file, bytes, None);
 
-        var document = await new PlainTextExtractor().ExtractAsync(file, None);
+        var document = await new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader()).ExtractAsync(file, None);
 
         document.Sections.ShouldHaveSingleItem().Text.ShouldBe(text.Replace("\r\n", "\n", StringComparison.Ordinal));
     }
@@ -150,7 +150,7 @@ public sealed class ExtractorTests
             stream.SetLength(DocumentLimits.FileBytesMax + 1);
         }
 
-        await Should.ThrowAsync<InvalidDataException>(() => new PlainTextExtractor().ExtractAsync(file, None));
+        await Should.ThrowAsync<InvalidDataException>(() => new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader()).ExtractAsync(file, None));
     }
 
     /// <summary>A small .docx: styles with a heading 1 and heading 2 (style ids in Turkish, as a Turkish Word writes them), a table, a break.</summary>

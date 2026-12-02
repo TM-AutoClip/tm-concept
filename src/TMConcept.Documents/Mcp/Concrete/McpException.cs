@@ -6,7 +6,7 @@ namespace TMConcept.Documents.Mcp;
 /// address answered an error), <c>rpc</c> (the server answered a protocol error), <c>tool</c> (the tool reported an error), <c>size</c> (a
 /// message was too long), <c>protocol</c> (an answer that is not MCP), <c>not_confirmed</c> (the user has not accepted the warning yet).
 /// </summary>
-public sealed class McpException : Exception
+public sealed class McpException : Core.Diagnostics.ConceptException
 {
     /// <summary>Creates it.</summary>
     public McpException(string code, string message, Exception? inner = null)

@@ -16,7 +16,7 @@ namespace TMConcept.Providers.Speech;
 /// <see cref="AccountVoiceFilter"/>). No speed of its own here (its range is 0.7–1.2; the app stretches the clip instead). The cost is the
 /// catalog's price per character.
 /// </summary>
-public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, ProviderHttp http, AccountVoiceLibrary account) : ISpeechEngine
+public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, ProviderHttp http, AccountVoiceLibrary account, ISpeechAudioWriter audio) : ISpeechEngine
 {
     /// <summary>The premade voices offered (id, name).</summary>
     public static readonly IReadOnlyList<SpeechVoice> Premade =
@@ -98,7 +98,7 @@ public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, Provider
             return message;
         }, provider.Call(online.Model.Id), online.Key.Secret, cancellationToken).ConfigureAwait(false);
 
-        await SpeechAudio.WriteAsync(request.OutputWav, reply.Body, PcmRate, cancellationToken).ConfigureAwait(false);
+        await audio.WriteAsync(request.OutputWav, reply.Body, PcmRate, cancellationToken).ConfigureAwait(false);
         var cost = request.Text.Length * online.Model.SpeechUsdPerMillionCharacters / 1_000_000m;
         return new SpeechClip(request.OutputWav, WaveFile.DurationMs(request.OutputWav), request.Text.Length,
             decimal.Round(cost, 6, MidpointRounding.AwayFromZero), Code + "/" + online.Model.Id.ToString(CultureInfo.InvariantCulture));

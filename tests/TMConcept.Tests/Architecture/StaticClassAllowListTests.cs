@@ -16,9 +16,9 @@ public sealed class StaticClassAllowListTests
     private static readonly Dictionary<string, int> Ceilings = new(StringComparer.Ordinal)
     {
         ["const-data"] = 133,
-        ["entry-point"] = 3,
+        ["entry-point"] = 2,
         ["extension"] = 0,
-        ["pending"] = 103,
+        ["pending"] = 95,
         ["pure-helper"] = 103,
     };
 

@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.Reports;
 /// folder name (<see cref="LibraryPaths.SafeName"/>). The log lines of 0.1.4 already leave them out; this also covers older log files and
 /// exception messages. With the database locked there are none (the report says so in system.txt).
 /// </summary>
-public sealed class ReportNames(Vault vault, IProfileStore profiles, IConceptStore concepts, IVideoStore videos, ILogger<ReportNames> logger)
+public sealed class ReportNames(IVault vault, IProfileStore profiles, IConceptStore concepts, IVideoStore videos, ILogger<ReportNames> logger)
 {
     /// <summary>The names, or <c>null</c> when the database is not open or could not be read.</summary>
     public async Task<IReadOnlyCollection<string>?> ListAsync(CancellationToken cancellationToken)

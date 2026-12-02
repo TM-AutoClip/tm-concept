@@ -40,7 +40,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class DocumentLibraryViewModel(AppSession session, DocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm,
     ComponentInstallFlow installs, FileDialogs dialogs, IActivityLog activity, Localizer text, ILogger<DocumentLibraryViewModel> logger,
     DocumentTextReader reader, StepModelResolver resolver, IVramProbe vram, WorkStatus work, SpendingMeter spending, TMConcept.Documents.Ocr.LocalOcrEngine ocr,
-    IModelCatalog catalog, TMConcept.Documents.Pdf.PdfiumStore pdfium, TMConcept.Documents.Ocr.DirectMlRuntimeStore cardRuntime,
+    IModelCatalog catalog, TMConcept.Documents.Pdf.IPdfiumStore pdfium, TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime,
     TMConcept.Documents.Ocr.OcrGpuModel ocrCard, IOcrAccelerationSetting ocrSetting)
     : ObservableObject
 {

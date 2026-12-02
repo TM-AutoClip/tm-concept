@@ -157,7 +157,7 @@ public sealed class LargePdfTests
     public async Task APdfLargerThanATextFileIsAccepted()
     {
         TestPdfExtractor.TextOnly().MaxBytes.ShouldBe(DocumentLimits.PdfBytesMax);
-        new PlainTextExtractor().MaxBytes.ShouldBe(DocumentLimits.FileBytesMax);
+        new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader()).MaxBytes.ShouldBe(DocumentLimits.FileBytesMax);
         DocumentLimits.PdfBytesMax.ShouldBeGreaterThan(DocumentLimits.FileBytesMax);
         using var paths = new TempPaths();
         Directory.CreateDirectory(paths.DataDirectory);

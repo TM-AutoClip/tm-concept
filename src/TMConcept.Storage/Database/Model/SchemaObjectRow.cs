@@ -1,7 +1,7 @@
 namespace TMConcept.Storage.Database;
 
 /// <summary>A row of <c>sqlite_master</c> (read only): which tables and indexes a file has.</summary>
-internal sealed class SchemaObjectRow
+internal sealed class SchemaObjectRow : IEntity
 {
     /// <summary>"table", "index", "view" or "trigger".</summary>
     public string Type { get; set; } = string.Empty;

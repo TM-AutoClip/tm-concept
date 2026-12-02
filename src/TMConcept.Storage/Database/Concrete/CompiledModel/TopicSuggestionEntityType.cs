@@ -12,6 +12,7 @@ using TMConcept.Core.Concepts;
 namespace TMConcept.Storage.Database
 {
     [EntityFrameworkInternal]
+    [System.CodeDom.Compiler.GeneratedCode("dotnet-ef", "10.0.14")]
     public partial class TopicSuggestionEntityType
     {
         public static RuntimeEntityType Create(RuntimeModel model, RuntimeEntityType baseEntityType = null)

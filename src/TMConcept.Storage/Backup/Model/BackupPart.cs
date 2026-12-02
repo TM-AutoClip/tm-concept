@@ -6,4 +6,4 @@ namespace TMConcept.Storage.Backup;
 /// </summary>
 /// <param name="Name">For the tests and the log.</param>
 /// <param name="Kept">Whether this part stays in a backup of the given contents.</param>
-internal sealed record BackupPart(string Name, Func<BackupContents, bool> Kept);
+internal sealed record BackupPart(string Name, Func<BackupContents, bool> Kept) : IBackupPart;

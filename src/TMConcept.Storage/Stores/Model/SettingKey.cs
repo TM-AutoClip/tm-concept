@@ -11,7 +11,7 @@ namespace TMConcept.Storage.Stores;
 /// <param name="Name">The key, or the start of the keys when <paramref name="Prefix"/>.</param>
 /// <param name="Prefix">One row per item (<c>sign-in.&lt;provider&gt;</c>): every key that starts with <paramref name="Name"/>.</param>
 /// <param name="Part">The backup part its rows belong to.</param>
-internal sealed record SettingKey(string Name, bool Prefix, BackupPart Part)
+internal sealed record SettingKey(string Name, bool Prefix, BackupPart Part) : ISettingKey
 {
     /// <summary>The rows of this key in <paramref name="db"/>.</summary>
     public IQueryable<SettingRow> Rows(ConceptDbContext db)

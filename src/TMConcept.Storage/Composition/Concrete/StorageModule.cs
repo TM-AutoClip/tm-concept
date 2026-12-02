@@ -1,0 +1,42 @@
+using Microsoft.Extensions.DependencyInjection;
+using TMConcept.Core.Paths;
+using TMConcept.Storage.Backup;
+using TMConcept.Storage.Database;
+using TMConcept.Storage.Keys;
+
+namespace TMConcept.Storage.Composition;
+
+/// <summary>
+/// Registers the database (one for the app, with the one <see cref="IDatabaseWork"/> whose writer gates every writer shares), its schema
+/// steps and their data steps (one sealed class per step that has one, <see cref="IMigrationDataStep"/>), the key file, the vault and the
+/// backups. The app registers the key protectors, the database key and the key derivation cost itself.
+/// </summary>
+public sealed class StorageModule : IStorageModule
+{
+    /// <inheritdoc />
+    public void Register(IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddSingleton<IDatabaseWork, DatabaseWork>();
+        services.AddSingleton<IKeyFile, KeyFile>();
+        AddDataSteps(services);
+        services.AddSingleton<ISchemaSteps, EfSchemaSteps>();
+        services.AddSingleton(s => new ConceptDatabase(s.GetRequiredService<IAppPaths>(), s.GetRequiredService<DatabaseKey>(),
+            s.GetRequiredService<IDatabaseWork>(), s.GetRequiredService<ISchemaSteps>()));
+        services.AddSingleton<Vault>();
+        services.AddSingleton<IVault>(s => s.GetRequiredService<Vault>());
+        services.AddSingleton<BackupService>();
+        services.AddSingleton<IBackupService>(s => s.GetRequiredService<BackupService>());
+    }
+
+    /// <summary>
+    /// The data steps of the schema steps, one line each (0.1.83). A new schema step whose rows need values gets its own sealed class here;
+    /// two for one step name stop the app at the first database use (<see cref="EfSchemaSteps"/>).
+    /// </summary>
+    internal static void AddDataSteps(IServiceCollection services)
+    {
+        services.AddSingleton<IMigrationDataStep, Version0118DataStep>();
+        services.AddSingleton<IMigrationDataStep, Version0163DataStep>();
+        services.AddSingleton<IMigrationDataStep, Version0165DataStep>();
+    }
+}

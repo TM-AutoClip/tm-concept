@@ -38,7 +38,7 @@ public sealed class LargeDocumentTests
     };
 
     private static DocumentLibrary Library(StorageHarness h) =>
-        new(h.Paths, new DocumentStore(h.Database), [TestPdfExtractor.TextOnly(), new PlainTextExtractor()], [], new OffEmbedder(), TimeProvider.System,
+        new(h.Paths, new DocumentStore(h.Database), [TestPdfExtractor.TextOnly(), new PlainTextExtractor(new TMConcept.Documents.Extractors.TextFileReader())], [], new OffEmbedder(), TimeProvider.System,
             NullLogger<DocumentLibrary>.Instance, new DocumentStore(h.Database));
 
     private static async Task<Profile> ProfileAsync(StorageHarness h)

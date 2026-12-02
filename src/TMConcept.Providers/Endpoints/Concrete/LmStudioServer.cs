@@ -15,7 +15,7 @@ namespace TMConcept.Providers.Endpoints;
 /// reports no graphics memory per model, and its REST load has no GPU share setting: it chooses the share itself (its per-model GPU offload
 /// setting, or <c>lms load --gpu</c>).
 /// </summary>
-public sealed class LmStudioServer(LocalServerHttp http, ILogger logger)
+public sealed class LmStudioServer(LocalServerHttp http, ILogger logger) : ILocalServerApi
 {
     /// <summary>Name used in logs and errors when the user gave none.</summary>
     public const string DefaultName = "LM Studio";

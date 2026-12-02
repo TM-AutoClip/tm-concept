@@ -16,7 +16,7 @@ namespace TMConcept.Providers.Speech;
 /// of its own (the app stretches the clip). The cost is the catalog's estimate per character. 0.1.72: the channel's tone
 /// (<see cref="SpeechRequest.Instructions"/>) is the turn's style too, after a marker's mood when there is one.
 /// </summary>
-public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp http) : ISpeechEngine
+public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp http, ISpeechAudioWriter audio) : ISpeechEngine
 {
     /// <summary>The prebuilt voices (the speech generation docs).</summary>
     public static readonly IReadOnlyList<string> VoiceIds =
@@ -107,7 +107,7 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
             throw new SpeechException("Gemini returned no audio.") { Code = "engine" };
         }
 
-        await SpeechAudio.WriteAsync(request.OutputWav, Convert.FromBase64String(data), PcmRate, cancellationToken).ConfigureAwait(false);
+        await audio.WriteAsync(request.OutputWav, Convert.FromBase64String(data), PcmRate, cancellationToken).ConfigureAwait(false);
         var cost = request.Text.Length * online.Model.SpeechUsdPerMillionCharacters / 1_000_000m;
         return new SpeechClip(request.OutputWav, WaveFile.DurationMs(request.OutputWav), request.Text.Length,
             decimal.Round(cost, 6, MidpointRounding.AwayFromZero), Code + "/" + online.Model.Id.ToString(CultureInfo.InvariantCulture));

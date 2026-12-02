@@ -1,7 +1,7 @@
 namespace TMConcept.Providers.Common;
 
 /// <summary>The HTTP layer of every provider call (tests replace it with a fake provider; nothing reaches the network then).</summary>
-public sealed record ProviderTransport(Func<HttpMessageHandler> CreateHandler)
+public sealed record ProviderTransport(Func<HttpMessageHandler> CreateHandler) : Core.Net.IHttpTransport
 {
     /// <summary>The real network.</summary>
     public static ProviderTransport Network { get; } = new(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) });

@@ -195,7 +195,7 @@ public sealed class StreamTests
     [Fact]
     public void TheWholeBodyParserStillReadsAPlainJsonAnswer()
     {
-        var answer = AnthropicStream.Parse("""
+        var answer = AnthropicStreamReader.Parse("""
             {"content":[{"type":"thinking","thinking":"x"},{"type":"text","text":"done"}],"stop_reason":"end_turn",
              "usage":{"input_tokens":10,"output_tokens":3}}
             """);

@@ -221,7 +221,7 @@ public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? save
     }
 
     /// <summary>An answer of <c>/api/chat</c> read from one JSON object (whole) or from its stream's lines.</summary>
-    private sealed class Answer
+    private sealed class Answer : IStreamLineReader
     {
         private readonly StringBuilder _text = new();
 

@@ -54,7 +54,7 @@ public sealed class OnlineVoiceTests : IDisposable
             }) } }) }.ToJsonString());
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var provider = new GoogleProvider(http, NullLogger<GoogleProvider>.Instance);
-        var engine = new GeminiSpeechEngine(provider, http);
+        var engine = new GeminiSpeechEngine(provider, http, new SpeechAudioWriter());
         var out1 = Path.Combine(_folder, "g.wav");
 
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Merhaba dünya.", "tr", "Charon", 1, out1, Model("google", "gemini-3.8-flash-tts", 17m),
@@ -81,7 +81,8 @@ public sealed class OnlineVoiceTests : IDisposable
         var fake = new FakeHttp().Answer(() => new ByteArrayContent(Pcm(12000))).Answer(() => new ByteArrayContent(Encoding.UTF8.GetBytes("{\"error\":1}")));
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var engine = new ElevenLabsSpeechEngine(new ElevenLabsProvider(http, NullLogger<ElevenLabsProvider>.Instance), http,
-            new AccountVoiceLibrary(new Fakes.FakeAccountVoiceCache(), [], new Fakes.FakeApiKeyStore(), TimeProvider.System, NullLogger<AccountVoiceLibrary>.Instance));
+            new AccountVoiceLibrary(new Fakes.FakeAccountVoiceCache(), [], new Fakes.FakeApiKeyStore(), TimeProvider.System, NullLogger<AccountVoiceLibrary>.Instance),
+            new SpeechAudioWriter());
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Selam.", "tr", "pNInz6obpgDQGcFmaJgB", 1, Path.Combine(_folder, "e.wav"),
             Model("elevenlabs", "eleven_v4", 80m), SpeechDeliveries.Whisper), CancellationToken.None);
 
@@ -109,7 +110,8 @@ public sealed class OnlineVoiceTests : IDisposable
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http,
             new TMConcept.Providers.GoogleAuth.GoogleCloudSignIn(new Fakes.FakeSignInStore(), new TMConcept.Providers.GoogleAuth.GoogleTokenClient(http, TimeProvider.System),
-                TimeProvider.System, NullLogger<TMConcept.Providers.GoogleAuth.GoogleCloudSignIn>.Instance));
+                TimeProvider.System, NullLogger<TMConcept.Providers.GoogleAuth.GoogleCloudSignIn>.Instance),
+            new SpeechAudioWriter());
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Bir.", "tr", "Achernar", 1.2, Path.Combine(_folder, "c.wav"),
             Model("google-cloud", "chirp3-hd", 30m)), CancellationToken.None);
 

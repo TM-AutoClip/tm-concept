@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace TMConcept.Storage.Backup;
 
 /// <summary>The opened content of a backup: its header and the parts of the plain bytes (database key, database copy, image files).</summary>
-internal sealed class BackupPayload(BackupHeader header, byte[] plain, int keyAt, int databaseAt, int imagesAt)
+internal sealed class BackupPayload(BackupHeader header, byte[] plain, int keyAt, int databaseAt, int imagesAt) : IBackupPayload
 {
     /// <summary>The header (format 02 files get one made from what they always held).</summary>
     public BackupHeader Header { get; } = header;
