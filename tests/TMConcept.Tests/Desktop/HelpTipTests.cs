@@ -260,7 +260,7 @@ public sealed partial class HelpTipTests
     private static IEnumerable<string> Views() =>
         Directory.EnumerateFiles(Path.Combine(RepositoryFiles.Root, "src", "TMConcept.Desktop", "Views"), "*.axaml");
 
-    private static (Window Window, HelpTip Tip) Show(Localizer text, Avalonia.Styling.ThemeVariant? theme = null)
+    private static (Window Window, HelpTip Tip) Show(IAppText text, Avalonia.Styling.ThemeVariant? theme = null)
     {
         var tip = new HelpTip { Text = Text };
         var window = new Window { Content = new StackPanel { Children = { new TextBlock { Text = "Title" }, tip } }, Width = 400, Height = 200 };

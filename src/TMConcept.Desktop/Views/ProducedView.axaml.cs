@@ -3,7 +3,7 @@ using Avalonia.Controls;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>Produced videos page.</summary>
-public sealed partial class ProducedView : UserControl
+public sealed partial class ProducedView : ViewBase
 {
     /// <summary>Creates.</summary>
     public ProducedView() => InitializeComponent();

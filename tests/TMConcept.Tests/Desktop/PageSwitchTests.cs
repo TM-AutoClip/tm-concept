@@ -61,7 +61,7 @@ public sealed class PageSwitchTests
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         if (select)
         {
-            await h.Get<AppSession>().SelectProfileAsync(profile, None);
+            await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         }
 
         return profile;
@@ -70,7 +70,7 @@ public sealed class PageSwitchTests
     private static async Task StartAsync(DesktopHarness h)
     {
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(None);
+        await h.Get<IAppSession>().LoadAsync(None);
     }
 
     private static async Task UntilAsync(Func<bool> done)
@@ -122,7 +122,7 @@ public sealed class PageSwitchTests
         c.Reset();
 
         // What the main window does when the profile picker changes: every page hears it, then the shown page is shown again.
-        await h.Get<AppSession>().SelectProfileAsync(second, None);
+        await h.Get<IAppSession>().SelectProfileAsync(second, None);
         await page.ProfileChangedAsync();
         await page.ActivateAsync();
 
@@ -210,7 +210,7 @@ public sealed class PageSwitchTests
         using var c = Harness();
         var h = c.Harness;
         await StartAsync(h);
-        var locator = h.Get<ViewLocator>();
+        var locator = h.Get<IViewLocator>();
         var page = h.Get<ConceptsViewModel>();
 
         var view = locator.Build(page);
@@ -233,7 +233,7 @@ public sealed class PageSwitchTests
 
         // Items (many short-lived view models) are not kept.
         var items = new ViewLocator(h.Get<IStepTimer>()).Register<ConceptCardViewModel, TextBlock>();
-        var card = new ConceptCardViewModel(new Concept { Title = "x" }, h.Get<TMConcept.Desktop.Localization.Localizer>(), Styled.SceneFormat);
+        var card = new ConceptCardViewModel(new Concept { Title = "x" }, h.Get<TMConcept.Desktop.Localization.IAppText>(), Styled.SceneFormat);
         items.Build(card).ShouldNotBeSameAs(items.Build(card));
     }
 

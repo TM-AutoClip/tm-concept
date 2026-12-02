@@ -25,9 +25,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// with its files, after a confirmation that shows the size). A chosen version whose thumbnail file is missing gets it made again in the background (the
 /// same rule: the first frame that is not black), so the player and the list do not show a black area.
 /// </summary>
-public sealed partial class ProducedViewModel(AppSession session, IVideoStore videos, IConceptStore concepts, Videos.VideoRows rows, Videos.VideoFiles files,
-    Core.Deletion.IVideoDeletion deletion, IConfirmDialog confirm, ConceptEvents events, Concepts.ConceptActions actions, IActivityLog activity, PlayerViewModel player,
-    IMediaTools media, Localizer text, VersionEditorViewModel editor, TimeNotesViewModel notes, Core.Runs.IRunStore runs, IVersionTrimmer trimmer,
+public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoStore videos, IConceptStore concepts, Videos.IVideoRows rows, Videos.IVideoFiles files,
+    Core.Deletion.IVideoDeletion deletion, IConfirmDialog confirm, IConceptEvents events, Concepts.IConceptActions actions, IActivityLog activity, PlayerViewModel player,
+    IMediaTools media, IAppText text, VersionEditorViewModel editor, TimeNotesViewModel notes, Core.Runs.IRunStore runs, IVersionTrimmer trimmer,
     ILogger<ProducedViewModel> logger)
     : PageViewModelBase
 {
@@ -626,7 +626,7 @@ public sealed partial class ProducedViewModel(AppSession session, IVideoStore vi
     private void Filter()
     {
         var search = TurkishFold.Fold(Search);
-        CollectionSync.Apply(Items, Videos.VideoRows.Latest(_all)
+        Collections.CollectionSync.Apply(Items, Videos.VideoRows.Latest(_all)
             .Where(r => search.Length == 0 || TurkishFold.Fold(r.Title).Contains(search, StringComparison.Ordinal)).ToList());
     }
 }

@@ -57,13 +57,13 @@ public sealed class ResearchPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = Secret }, None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
         var row = page.Settings.Picker.Row(PipelineSteps.Concepts)!;
         row.Selected = row.Options.First(o => o.Model?.Id == "claude-sonnet-5-5");
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         page.Ideas.Count = 1;
         await page.Ideas.GenerateAsync();
@@ -111,7 +111,7 @@ public sealed class ResearchPageTests
         var (h, page, fake) = await OpenAsync(web);
         using (h)
         {
-            var text = h.Get<Localizer>();
+            var text = h.Get<IAppText>();
             section = page.Research;
             section.Subject = "Varangian Guard";
             section.Count = 1;
@@ -125,7 +125,7 @@ public sealed class ResearchPageTests
             fake.Requests.ShouldBeEmpty("a canceled run calls no model");
             section.StatusIsWarning.ShouldBeTrue(section.Status);
             section.Status.ShouldBe(text[keep ? "research.fetch_canceled" : "research.fetch_canceled_dropped"]);
-            var stored = await h.Get<IDocumentStore>().ListAsync(h.Get<AppSession>().Profile!.Id, None);
+            var stored = await h.Get<IDocumentStore>().ListAsync(h.Get<IAppSession>().Profile!.Id, None);
             stored.Count.ShouldBe(keep ? 1 : 0, "the page saved before the cancel stays only when it is kept");
             page.Documents.Library.Documents.Count.ShouldBe(stored.Count, "My documents shows what is stored");
             section.Running.ShouldBeFalse();
@@ -139,7 +139,7 @@ public sealed class ResearchPageTests
         var (h, page, _) = await OpenAsync(new Routed(TwoPages));
         using (h)
         {
-            var text = h.Get<Localizer>();
+            var text = h.Get<IAppText>();
             var section = page.Research;
             section.Subject = "Varangian Guard";
             section.Count = 1;
@@ -175,7 +175,7 @@ public sealed class ResearchPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = Secret }, None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();

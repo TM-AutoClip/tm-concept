@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TMConcept.Core.Videos;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.Music;
 using TMConcept.Desktop.Videos;
 using TMConcept.Desktop.Work;
 
@@ -21,11 +22,11 @@ namespace TMConcept.Desktop.ViewModels;
 /// The times count on by themselves once a second. S5 of the code layout report (B19): each row is drawn as its step's descriptor says
 /// (<see cref="IVideoStepView"/>, from DI), no if on the step's name.
 /// </summary>
-public sealed partial class ProductionProgressViewModel : ObservableObject
+public sealed partial class ProductionProgressViewModel : ViewModelBase
 {
-    private readonly Localizer _text;
-    private readonly SpendingMeter _spending;
-    private readonly WorkStatus _work;
+    private readonly IAppText _text;
+    private readonly ISpendingMeter _spending;
+    private readonly IWorkStatus _work;
     private readonly IMusicProgressText _music;
     private readonly IReadOnlyList<IVideoStepView> _views;
     private readonly HashSet<VideoStepKind> _musicRows = [];
@@ -35,7 +36,7 @@ public sealed partial class ProductionProgressViewModel : ObservableObject
     private string _model = string.Empty;
 
     /// <summary>Creates (one per running video).</summary>
-    public ProductionProgressViewModel(Localizer text, SpendingMeter spending, WorkStatus work, IMusicProgressText music, IEnumerable<IVideoStepView> views)
+    public ProductionProgressViewModel(IAppText text, ISpendingMeter spending, IWorkStatus work, IMusicProgressText music, IEnumerable<IVideoStepView> views)
     {
         _views = views.OrderBy(v => v.Step).ToList();
         _text = text;

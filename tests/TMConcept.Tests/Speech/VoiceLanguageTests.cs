@@ -57,8 +57,8 @@ public sealed class VoiceLanguageTests
         speech.Options.ShouldNotContain(o => o.Model != null && o.Model.Id == SpeechEngines.Kokoro, "Kokoro speaks English only");
         speech.Selected!.Model!.Id.ShouldBe(SpeechEngines.Supertonic, "Supertonic is the default voice of German");
         speech.NoteIsWarning.ShouldBeTrue();
-        speech.Note.ShouldStartWith(h.Get<Localizer>().Format("speech.fallback.language", "Kokoro 82M (English)",
-            OutputLanguages.NameIn(ContentLanguages.German, h.Get<Localizer>().Language), "Supertonic 3"));
+        speech.Note.ShouldStartWith(h.Get<IAppText>().Format("speech.fallback.language", "Kokoro 82M (English)",
+            OutputLanguages.NameIn(ContentLanguages.German, h.Get<IAppText>().Language), "Supertonic 3"));
         speech.Recommended.ShouldNotContain("Kokoro");
 
         // The replacement is saved at the next prepare, so a video never uses the English-only voice.
@@ -83,7 +83,7 @@ public sealed class VoiceLanguageTests
         speech.Recommended.IndexOf("Kokoro", StringComparison.Ordinal).ShouldBeLessThan(speech.Recommended.IndexOf("Supertonic", StringComparison.Ordinal));
         speech.Selected!.Model!.Id.ShouldBe(SpeechEngines.Supertonic, "the model speaks English; only its voice is gone");
         speech.Voice!.Value.ShouldBe("0");
-        speech.Note.ShouldStartWith(h.Get<Localizer>().Format("speech.fallback.voice", speech.Voice.Label));
+        speech.Note.ShouldStartWith(h.Get<IAppText>().Format("speech.fallback.voice", speech.Voice.Label));
         speech.NoteIsWarning.ShouldBeTrue();
     }
 

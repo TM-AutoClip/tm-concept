@@ -4,7 +4,7 @@ using TMConcept.Desktop.Dialogs;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>The window that follows a new app version (<see cref="UpdateDialog"/>).</summary>
-public sealed partial class UpdateWindow : Window
+public sealed partial class UpdateWindow : WindowBase
 {
     /// <summary>Creates.</summary>
     public UpdateWindow()

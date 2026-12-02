@@ -4,5 +4,5 @@ namespace TMConcept.Desktop.Composition;
 public interface IViewRegistration
 {
     /// <summary>Adds the mapping.</summary>
-    void Register(ViewLocator locator);
+    void Register(IViewLocator locator);
 }

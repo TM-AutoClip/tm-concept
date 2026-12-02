@@ -4,7 +4,7 @@ namespace TMConcept.Desktop.Catalog;
 /// A model for the app's own Ollama copy: an exact tag of the Ollama library with the facts the built-in ones carry, and the digest of its
 /// manifest (Ollama checks every layer's SHA-256 itself; the app checks that the manifest it got is the one this file names).
 /// </summary>
-public sealed class RemoteOllamaModel
+public sealed class RemoteOllamaModel : IRemoteOllamaModel
 {
     /// <summary>The exact tag (<c>qwen3.5:9b-q4_K_M</c>; never <c>latest</c>).</summary>
     public string Tag { get; set; } = string.Empty;

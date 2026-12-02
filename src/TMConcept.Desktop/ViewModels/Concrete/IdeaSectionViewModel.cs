@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// cleared. Thrown-away duplicates and concepts a cut answer did not reach are not replaced on their own: "Fill the missing n" runs the
 /// same idea for exactly the missing count, after a question with the estimate (no money is spent again without a yes).
 /// </summary>
-public sealed partial class IdeaSectionViewModel(IConfirmDialog confirm, Localizer text, ILogger<IdeaSectionViewModel> logger) : ConceptSectionBase(text, logger)
+public sealed partial class IdeaSectionViewModel(IConfirmDialog confirm, IAppText text, ILogger<IdeaSectionViewModel> logger) : ConceptSectionBase(text, logger)
 {
     /// <summary>The idea that ran last (Fill the missing runs this one, not what the box holds now).</summary>
     private IdeaBrief? _last;

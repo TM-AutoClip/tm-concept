@@ -15,19 +15,19 @@ namespace TMConcept.Desktop.ViewModels;
 /// deleted). Each video takes the measured tempo, cut rhythm and colours when it starts. A failure is shown here and in the activity panel
 /// and never touches a video.
 /// </summary>
-public sealed partial class ReferenceVideoViewModel : ObservableObject, IDisposable
+public sealed partial class ReferenceVideoViewModel : ViewModelBase, IDisposable
 {
     private readonly IReferenceMeasurer _measurer;
     private readonly IReferenceTempoMapper _references;
     private readonly Dialogs.IFilePicker _files;
     private readonly Components.IReferenceToolsInstaller _tools;
     private readonly IActivityLog _activity;
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private CancellationTokenSource? _work;
 
     /// <summary>Shows <paramref name="profile"/> (the profile's reference, or null); made by <see cref="IMusicFormFactory"/>.</summary>
     public ReferenceVideoViewModel(IReferenceMeasurer measurer, IReferenceTempoMapper references, Dialogs.IFilePicker files, Components.IReferenceToolsInstaller tools, IActivityLog activity,
-        Localizer text, ReferenceTempoProfile? profile)
+        IAppText text, ReferenceTempoProfile? profile)
     {
         ArgumentNullException.ThrowIfNull(measurer);
         ArgumentNullException.ThrowIfNull(references);

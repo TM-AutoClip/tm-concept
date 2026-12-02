@@ -52,10 +52,10 @@ internal sealed class ScreenshotScene : IDisposable
         var harness = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(_ => chat!));
         var scene = new ScreenshotScene(harness, language);
         chat = scene.Chat;
-        harness.Get<Localizer>().Use(language);
+        harness.Get<IAppText>().Use(language);
         await FirstRunTests.CreateAsync(harness);
-        await harness.Get<AppSession>().LoadAsync(CancellationToken.None);
-        harness.Get<Localizer>().Use(language);
+        await harness.Get<IAppSession>().LoadAsync(CancellationToken.None);
+        harness.Get<IAppText>().Use(language);
         await scene.SeedAsync();
         await scene.Shell.StartAsync();
         return scene;
@@ -65,8 +65,8 @@ internal sealed class ScreenshotScene : IDisposable
     public MainWindow Open(int width, int height)
     {
         var window = new MainWindow { DataContext = Shell, Width = width, Height = height };
-        Harness.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
-        window.DataTemplates.Add(Harness.Get<ViewLocator>());
+        Harness.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
+        window.DataTemplates.Add(Harness.Get<IViewLocator>());
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return window;
@@ -84,7 +84,7 @@ internal sealed class ScreenshotScene : IDisposable
             ConceptText = turkish ? "Bizans tarihi: kuşatmalar, saray entrikaları, unutulmuş icatlar." : "Byzantine history.",
         };
         await Harness.Get<IProfileStore>().SaveAsync(Profile, CancellationToken.None);
-        await Harness.Get<AppSession>().SelectProfileAsync(Profile, CancellationToken.None);
+        await Harness.Get<IAppSession>().SelectProfileAsync(Profile, CancellationToken.None);
         await Harness.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = "fake-test-key-shots-0123456789" },
             CancellationToken.None);
 

@@ -18,9 +18,9 @@ namespace TMConcept.Desktop.Components;
 /// when something is not ready afterwards. The waiting work (a video, a concept run) goes on after the window closed. Nothing is
 /// downloaded without the confirmation. A cancellation during the install is an outcome, not an error. Every step goes to the log file.
 /// </summary>
-public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, Localizer text,
-    Work.WorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware,
-    IEnumerable<IInstallCleanup> cleanups)
+public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, IAppText text,
+    Work.IWorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware,
+    IEnumerable<IInstallCleanup> cleanups) : IComponentInstallFlow
 {
     private readonly IReadOnlyList<IInstallCleanup> _cleanups = [.. cleanups];
 
@@ -175,7 +175,7 @@ public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDial
     /// Why an install failed, in the user's language, with the system's own reason where there is one (an SSL/TLS or DNS error, a reset
     /// connection: 0.1.16 showed only "the download failed").
     /// </summary>
-    public static string Reason(Localizer text, ToolInstallException error)
+    public static string Reason(IAppText text, ToolInstallException error)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(error);

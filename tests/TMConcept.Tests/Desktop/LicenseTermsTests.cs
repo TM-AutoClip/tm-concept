@@ -23,7 +23,7 @@ public sealed class LicenseTermsTests
         using var h = new DesktopHarness(s => s.AddSingleton<IConfirmDialog>(confirm));
         await FirstRunTests.CreateAsync(h);
         var gate = h.Get<IModelStartGate>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var catalog = h.Get<IModelCatalog>();
         var supertonic = catalog.Find(ModelProviders.Local, "supertonic").ShouldNotBeNull();
         var nonCommercial = catalog.Find(ModelProviders.Local, "xtts-v2").ShouldNotBeNull();
@@ -40,9 +40,9 @@ public sealed class LicenseTermsTests
         confirm.Answers.Enqueue(false);
         (await gate.AcceptLicensesAsync(nonCommercial, EngineKind.HyperFrames)).ShouldBeFalse();
         confirm.Asked[^1].ShouldBe(text.Format("models.license.title", nonCommercial.Name));
-        h.Get<AppSession>().Settings.AcceptedLicenses.ShouldBe([LicenseTermKeys.Remotion, LicenseTermKeys.Supertonic]);
+        h.Get<IAppSession>().Settings.AcceptedLicenses.ShouldBe([LicenseTermKeys.Remotion, LicenseTermKeys.Supertonic]);
 
         (await gate.AcceptLicensesAsync(nonCommercial)).ShouldBeTrue();
-        h.Get<AppSession>().Settings.AcceptedLicenses.ShouldBe([LicenseTermKeys.Remotion, LicenseTermKeys.Supertonic, "local/xtts-v2"]);
+        h.Get<IAppSession>().Settings.AcceptedLicenses.ShouldBe([LicenseTermKeys.Remotion, LicenseTermKeys.Supertonic, "local/xtts-v2"]);
     }
 }

@@ -32,8 +32,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// 0.1.27: a press first reads the pages of the chosen documents that are still to read (<see cref="DocumentLibraryViewModel.ReadMissingBeforeUseAsync"/>),
 /// so a scanned document added without its pages read is used whole; pages read before are not read again.
 /// </summary>
-public sealed partial class DocumentSectionViewModel(AppSession session, IDocumentTopicFinder finder, IStepModelResolver resolver, IActivityLog activity,
-    ICostCalculator costs, WorkStatus work, SpendingMeter spending, DocumentLibraryViewModel library, Localizer text, ILogger<DocumentSectionViewModel> logger,
+public sealed partial class DocumentSectionViewModel(ICurrentProfile session, IDocumentTopicFinder finder, IStepModelResolver resolver, IActivityLog activity,
+    ICostCalculator costs, IWorkStatus work, ISpendingMeter spending, DocumentLibraryViewModel library, IAppText text, ILogger<DocumentSectionViewModel> logger,
     TimeProvider clock, IDocumentDigester digester, IVramProbe vram)
     : ConceptSectionBase(text, logger)
 {

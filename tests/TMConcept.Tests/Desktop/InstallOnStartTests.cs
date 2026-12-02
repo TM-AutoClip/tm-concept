@@ -34,9 +34,9 @@ public sealed class InstallOnStartTests
     private static async Task<(StepPickerViewModel Picker, Profile Profile)> VideoPickerAsync(DesktopHarness h)
     {
         await FirstRunTests.CreateAsync(h);
-        var settings = h.Get<AppSession>().Settings;
+        var settings = h.Get<IAppSession>().Settings;
         settings.AcceptedLicenses.Add(TMConcept.Core.Settings.LicenseTermKeys.Supertonic);
-        await h.Get<AppSession>().SaveAsync(settings, CancellationToken.None);
+        await h.Get<IAppSession>().SaveAsync(settings, CancellationToken.None);
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
@@ -54,7 +54,7 @@ public sealed class InstallOnStartTests
         using var h = Installing(confirm, runtime, voice, image);
         var (picker, profile) = await VideoPickerAsync(h);
         var store = h.Get<IStepModelStore>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var speech = picker.Row(PipelineSteps.Speech)!;
         var images = picker.Row(PipelineSteps.Images)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == "supertonic");
@@ -107,7 +107,7 @@ public sealed class InstallOnStartTests
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
         speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected!.Model!.Id.ShouldBe("supertonic");
-        speech.Note.ShouldContain(h.Get<Localizer>()["models.installs_on_start"]);
+        speech.Note.ShouldContain(h.Get<IAppText>()["models.installs_on_start"]);
 
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
 
@@ -159,10 +159,10 @@ public sealed class InstallOnStartTests
         using var h = Installing(new FakeConfirm(), engine);
         await FirstRunTests.CreateAsync(h);
 
-        var outcome = await h.Get<ComponentInstallFlow>().EnsureAsync([engine.Code], "install.purpose.video", null, cancel.Token);
+        var outcome = await h.Get<IComponentInstallFlow>().EnsureAsync([engine.Code], "install.purpose.video", null, cancel.Token);
 
         outcome.Ready.ShouldBeFalse();
-        outcome.Reason.ShouldBe(h.Get<Localizer>()["install.cancelled"]);
+        outcome.Reason.ShouldBe(h.Get<IAppText>()["install.cancelled"]);
     }
 
     [AvaloniaFact]
@@ -173,10 +173,10 @@ public sealed class InstallOnStartTests
         using var h = Installing(new FakeConfirm(), engine);
         await FirstRunTests.CreateAsync(h);
 
-        var outcome = await h.Get<ComponentInstallFlow>().EnsureAsync([engine.Code], "install.purpose.video", null, CancellationToken.None);
+        var outcome = await h.Get<IComponentInstallFlow>().EnsureAsync([engine.Code], "install.purpose.video", null, CancellationToken.None);
 
         outcome.Ready.ShouldBeFalse();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         outcome.Reason.ShouldBe(text.Format("install.failed", text.Format("tools.fail.timeout", "fake cancel")));
     }
 
@@ -184,7 +184,7 @@ public sealed class InstallOnStartTests
     public async Task ANetworkFailureShowsItsInnerReasonInTheUsersLanguage()
     {
         using var h = Installing(new FakeConfirm());
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var tls = TMConcept.Engines.Tools.ToolDownloader.Classify(new HttpRequestException(HttpRequestError.SecureConnectionError,
             "The SSL connection could not be established, see inner exception.",
             new System.Security.Authentication.AuthenticationException("The remote certificate is invalid: UntrustedRoot")), 5);
@@ -219,7 +219,7 @@ public sealed class InstallOnStartTests
             await general.ActivateAsync();
 
             var system = general.Installed.Single(r => r.Component == node);
-            system.Size.ShouldBe(h.Get<Localizer>()["components.system"]);
+            system.Size.ShouldBe(h.Get<IAppText>()["components.system"]);
             system.Incomplete.ShouldBeFalse();
             var incomplete = general.Installed.Single(r => r.Component == weights);
             incomplete.Incomplete.ShouldBeTrue();

@@ -20,7 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// tool. Before a server is first started or reached the user confirms a clear warning (a third-party server runs with their rights and
 /// sees the queries); a program is started without the app's environment. Every failure is shown here and logged.
 /// </summary>
-public sealed partial class ResearchSettingsViewModel(AppSession session, IApiKeyStore keys, McpConnector connector, IConfirmDialog confirm, Localizer text,
+public sealed partial class ResearchSettingsViewModel(ISettingsAccess session, IApiKeyStore keys, McpConnector connector, IConfirmDialog confirm, IAppText text,
     ILogger<ResearchSettingsViewModel> logger) : SettingsSectionBase
 {
     private bool _loading;

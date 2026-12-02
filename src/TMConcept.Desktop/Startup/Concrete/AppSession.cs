@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.Startup;
 /// State of the running app: settings (loaded once after unlock, saved through here so every reader sees the change) and the selected
 /// profile every page is filtered by. Loading also reads the user's local servers, whose models the catalog offers from then on.
 /// </summary>
-public sealed class AppSession(ISettingsStore store, IProfileStore profiles, IEndpointRegistry endpoints)
+public sealed class AppSession(ISettingsStore store, IProfileStore profiles, IEndpointRegistry endpoints) : IAppSession
 {
     /// <summary>Current settings (defaults until loaded).</summary>
     public AppSettings Settings { get; internal set; } = new();

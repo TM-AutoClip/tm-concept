@@ -23,8 +23,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// is refused while work could be using it (a video or a generation, an install or a pull, an app model in use on the graphics card); an idle
 /// model is unloaded through the graphics card coordinator first.
 /// </summary>
-public sealed partial class LocalAiSettingsViewModel(ComponentInstallFlow install, IAppOllamaRuntime runtime, IAppOllamaServer server, IAppModelStore store,
-    IAppModelRegistry registry, IGpuInfo gpu, Localizer text, IActivityLog activity, AppSession session, IComponentPlanner planner, IGpuCoordinator card,
+public sealed partial class LocalAiSettingsViewModel(IComponentInstallFlow install, IAppOllamaRuntime runtime, IAppOllamaServer server, IAppModelStore store,
+    IAppModelRegistry registry, IGpuInfo gpu, IAppText text, IActivityLog activity, ICurrentProfile session, IComponentPlanner planner, IGpuCoordinator card,
     ILogger<LocalAiSettingsViewModel> logger) : SettingsSectionBase
 {
     private const double Gibibyte = 1024.0 * 1024 * 1024;

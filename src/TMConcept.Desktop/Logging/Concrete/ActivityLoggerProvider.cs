@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.Logging;
 /// <see cref="LogScrubber"/> (paths, home folder, e-mail addresses, keys) and cut at <see cref="MaxLength"/>. The feed is resolved on the
 /// first line, not at construction: the activity log needs a logger, so taking it in the constructor would be a cycle.
 /// </summary>
-public sealed class ActivityLoggerProvider(Func<IActivityFeed?> feed, LogScrubber scrubber) : ILoggerProvider
+public sealed class ActivityLoggerProvider(Func<IActivityFeed?> feed, ILogScrubber scrubber) : ILoggerProvider, IActivityLoggerProvider
 {
     /// <summary>The lowest level shown in the panel.</summary>
     public const LogLevel MinimumLevel = LogLevel.Warning;

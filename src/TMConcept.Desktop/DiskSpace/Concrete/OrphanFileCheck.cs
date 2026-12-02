@@ -9,8 +9,8 @@ using TMConcept.Desktop.Startup;
 namespace TMConcept.Desktop.DiskSpace;
 
 /// <inheritdoc cref="IOrphanFileCheck" />
-public sealed class OrphanFileCheck(IDiskCleaner cleaner, IConfirmDialog confirm, UiPreferencesFile preferences, IComponentWorkGate gate, AppSession session,
-    IActivityLog activity, Localizer text, TimeProvider clock, ILogger<OrphanFileCheck> logger) : IOrphanFileCheck
+public sealed class OrphanFileCheck(IDiskCleaner cleaner, IConfirmDialog confirm, IUiPreferences preferences, IComponentWorkGate gate, ICurrentProfile session,
+    IActivityLog activity, IAppText text, TimeProvider clock, ILogger<OrphanFileCheck> logger) : IOrphanFileCheck
 {
     /// <summary>The least the unused files must take before the start asks (<see cref="OrphanFileRules.DefaultAskFromBytes"/>; a test sets less).</summary>
     public long AskFromBytes { get; init; } = OrphanFileRules.DefaultAskFromBytes;

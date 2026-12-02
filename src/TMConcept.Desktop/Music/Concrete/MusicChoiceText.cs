@@ -6,7 +6,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Music;
 
 /// <inheritdoc cref="IMusicChoiceText" />
-public sealed class MusicChoiceText(Localizer text, IModelOptionFactory options) : IMusicChoiceText
+public sealed class MusicChoiceText(IAppText text, IModelOptionFactory options) : IMusicChoiceText
 {
     /// <inheritdoc />
     public string ModelLabel(CatalogModel model, bool ready, LocalMusicCard card)

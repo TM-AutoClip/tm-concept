@@ -3,7 +3,7 @@ using TMConcept.Core.Activity;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>An activity line in the activity log panel at the bottom of the main window: the line with its time, and its level for the colour.</summary>
-public sealed class ActivityLineViewModel(ActivityEntry entry, string line)
+public sealed class ActivityLineViewModel(ActivityEntry entry, string line) : ViewModelBase
 {
     /// <summary>The entry.</summary>
     public ActivityEntry Entry { get; } = entry;

@@ -12,6 +12,7 @@ using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Startup;
 using TMConcept.Desktop.ViewModels;
 using TMConcept.Tests.Core;
+using TMConcept.Tests.Fakes;
 
 namespace TMConcept.Tests.Desktop;
 
@@ -27,7 +28,7 @@ public sealed class ChannelInspirationPageTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<ProfileViewModel>();
         page.StartNew();
         page.Name = "Existing";
@@ -64,7 +65,7 @@ public sealed class ChannelInspirationPageTests
 
         // The window shows the preview (and closes without making anything).
         var window = new TMConcept.Desktop.Views.ChannelInspirationWindow { DataContext = model };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<Avalonia.Controls.Button>().Single(b => b.Name == "CreateButton").IsVisible.ShouldBeTrue();
@@ -81,7 +82,7 @@ public sealed class ChannelInspirationPageTests
         made.Name.ShouldBe(model.Name);
         made.ContentLanguage.ShouldBe(ContentLanguages.Turkish);
         made.TargetSeconds.ShouldBe(95);
-        h.Get<AppSession>().Profile!.Id.ShouldBe(made.Id);
+        h.Get<IAppSession>().Profile!.Id.ShouldBe(made.Id);
         var style = (await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).Single();
         style.Name.ShouldBe(text.Format("inspire.template.name", "Tarih Kutusu"));
         style.Production.Tempo.ShouldBe(Styled.References.NearestTempo(4), "the template takes the channel's tempo");
@@ -96,7 +97,7 @@ public sealed class ChannelInspirationPageTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var styles = h.Get<IVideoStyleStore>();
         for (var i = 0; i < VideoStyleLimits.Max; i++)
         {
@@ -135,7 +136,7 @@ public sealed class ChannelInspirationPageTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var inspirer = new FakeInspirer { Cancel = true };
         using var model = Model(h, inspirer, new FakeWriter(), new Lines(), ai: null);
         model.Address = "not an address";
@@ -181,8 +182,8 @@ public sealed class ChannelInspirationPageTests
     }
 
     private static ChannelInspirationViewModel Model(DesktopHarness h, FakeInspirer inspirer, FakeWriter writer, IActivityLog activity, ResolvedModel? ai) =>
-        new(new ChannelInspirationServices(inspirer, writer, h.Get<IChannelTemplateCreator>(), () => Task.FromResult(true), _ => Task.FromResult(ai), activity,
-            TimeProvider.System, h.Get<TMConcept.Core.Frames.IFrameShapeCatalog>(), h.Get<TMConcept.Core.Channels.IChannelSamplePicker>()), h.Get<Localizer>(), NullLogger<ChannelInspirationViewModel>.Instance);
+        new(new FakeChannelInspirationServices(inspirer, writer, h.Get<IChannelTemplateCreator>(), ai, activity, TimeProvider.System,
+            h.Get<TMConcept.Core.Frames.IFrameShapeCatalog>(), h.Get<TMConcept.Core.Channels.IChannelSamplePicker>()), h.Get<IAppText>(), NullLogger<ChannelInspirationViewModel>.Instance);
 
     private sealed class FakeInspirer : IChannelInspirer
     {

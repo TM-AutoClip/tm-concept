@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.Diagnostics;
 /// was kept; age and order go by it. Answers past the limits are deleted for good (developer, 1 Dec 2026). A file that cannot be written
 /// or deleted is a warning in the log, never an error of the work.
 /// </summary>
-public sealed class FileFailedAnswerLog(IAppPaths paths, LogScrubber scrubber, TimeProvider clock, ILogger<FileFailedAnswerLog> logger)
+public sealed class FileFailedAnswerLog(IAppPaths paths, ILogScrubber scrubber, TimeProvider clock, ILogger<FileFailedAnswerLog> logger)
     : FailedAnswerLogBase(clock)
 {
     private const string TimeFormat = "yyyyMMdd-HHmmss-fff";

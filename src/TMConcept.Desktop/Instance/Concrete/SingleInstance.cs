@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.Instance;
 /// that finds the lock held but nobody listening (the copy that started it, through an update or Setup, is still closing) waits for the lock
 /// instead of ending unseen (<see cref="WaitForClosing"/>).
 /// </summary>
-public sealed class SingleInstance : IDisposable
+public sealed class SingleInstance : IDisposable, ISingleInstance
 {
     /// <summary>The lock file's name in the data folder.</summary>
     public const string LockFileName = "instance.lock";
@@ -51,7 +51,7 @@ public sealed class SingleInstance : IDisposable
     public bool IsFirst => _lock is not null;
 
     /// <summary>Takes the instance lock of the data folder (the folder must exist).</summary>
-    public static SingleInstance Acquire(string dataDirectory)
+    public static ISingleInstance Acquire(string dataDirectory)
     {
         var full = Path.GetFullPath(dataDirectory);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(full.ToUpperInvariant())))[..16];
@@ -107,7 +107,7 @@ public sealed class SingleInstance : IDisposable
     /// Takes the lock once the instance holding it has ended, trying every half second for at most <paramref name="wait"/>; the result is
     /// first when it was freed in time.
     /// </summary>
-    public static SingleInstance WaitForClosing(string dataDirectory, TimeSpan wait)
+    public static ISingleInstance WaitForClosing(string dataDirectory, TimeSpan wait)
     {
         var until = DateTime.UtcNow + wait;
         while (true)

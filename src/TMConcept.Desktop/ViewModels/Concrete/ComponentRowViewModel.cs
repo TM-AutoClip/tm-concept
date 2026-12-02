@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// An installed component in Settings → General: name, size, whether it is incomplete (on disk but not usable: a part or a program it needs
 /// is missing), and whether it can be removed or render a sample.
 /// </summary>
-public sealed partial class ComponentRowViewModel(IComponent component, string size, bool canSample, bool incomplete) : ObservableObject
+public sealed partial class ComponentRowViewModel(IComponent component, string size, bool canSample, bool incomplete) : ViewModelBase
 {
     /// <summary>The component.</summary>
     public IComponent Component { get; } = component;

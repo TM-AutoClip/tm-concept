@@ -58,7 +58,7 @@ public sealed class ImageAccelerationTests
     {
         using var h = Harness(new GpuReport([new GpuAdapter(GpuVendor.Amd, "AMD Radeon RX 7600", 8 * GiB)], false, true));
         var images = await ImagesRowAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         Choose(images, "z-image-turbo-full");
         await Until(() => images.NoteIsError);
@@ -90,7 +90,7 @@ public sealed class ImageAccelerationTests
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
         var images = picker.Row(PipelineSteps.Images)!;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         StepOption Option(string id) => images.Options.Single(o => o.Model?.Id == id);
 
         Option("flux2-klein-4b").IsOk.ShouldBeTrue();
@@ -121,7 +121,7 @@ public sealed class ImageAccelerationTests
         (await picker.PrepareAsync([PipelineSteps.Images], "install.purpose.video", CancellationToken.None)).ShouldBeFalse();
         picker.Status.ShouldBe(text.Format("picker.not_started.memory", "FLUX.2 klein 9B (Q8)", 24, "15.8"));
         confirm.Asked.ShouldBeEmpty("no licence dialog for a model this card cannot run");
-        h.Get<TMConcept.Desktop.Startup.AppSession>().Settings.AcceptedLicenses.ShouldBeEmpty();
+        h.Get<TMConcept.Desktop.Startup.IAppSession>().Settings.AcceptedLicenses.ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -137,7 +137,7 @@ public sealed class ImageAccelerationTests
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
         var images = picker.Row(PipelineSteps.Images)!;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         Choose(images, "flux2-klein-9b");
         await Until(() => images.Note.Contains(text.Format("models.license.note.noncommercial", text["license.flux-non-commercial"]), StringComparison.Ordinal));
 
@@ -156,7 +156,7 @@ public sealed class ImageAccelerationTests
         // Accepted: kept and never asked again; the download list is confirmed and the weights install.
         (await picker.PrepareAsync([PipelineSteps.Images], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         weights.Installs.ShouldBe(1);
-        h.Get<TMConcept.Desktop.Startup.AppSession>().Settings.AcceptedLicenses.ShouldBe(["local/flux2-klein-9b"]);
+        h.Get<TMConcept.Desktop.Startup.IAppSession>().Settings.AcceptedLicenses.ShouldBe(["local/flux2-klein-9b"]);
         (await picker.PrepareAsync([PipelineSteps.Images], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         confirm.Asked.Count(t => t == text.Format("models.license.title", "FLUX.2 klein 9B")).ShouldBe(2, "asked at the decline and once more; never after it was accepted");
     }
@@ -168,7 +168,7 @@ public sealed class ImageAccelerationTests
         {
             var images = await ImagesRowAsync(h);
             Choose(images, "flux2-klein-4b");
-            await Until(() => images.Note.Contains(h.Get<Localizer>()["images.memory.cpu"], StringComparison.Ordinal));
+            await Until(() => images.Note.Contains(h.Get<IAppText>()["images.memory.cpu"], StringComparison.Ordinal));
             images.NoteIsWarning.ShouldBeTrue();
             images.NoteIsError.ShouldBeFalse();
         }
@@ -177,7 +177,7 @@ public sealed class ImageAccelerationTests
         {
             var images = await ImagesRowAsync(h);
             Choose(images, "flux2-klein-4b");
-            await Until(() => images.Note.Contains(h.Get<Localizer>()["images.memory.unknown"], StringComparison.Ordinal));
+            await Until(() => images.Note.Contains(h.Get<IAppText>()["images.memory.unknown"], StringComparison.Ordinal));
             images.NoteIsWarning.ShouldBeTrue();
             images.NoteIsOk.ShouldBeFalse();
         }
@@ -190,7 +190,7 @@ public sealed class ImageAccelerationTests
         using var h = Harness(new GpuReport([new GpuAdapter(GpuVendor.Amd, "AMD Radeon RX 7800 XT", 16 * GiB)], false, true), confirm);
         await FirstRunTests.CreateAsync(h);
         var general = h.Get<GeneralSettingsViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         await general.ActivateAsync();
 
@@ -202,7 +202,7 @@ public sealed class ImageAccelerationTests
         general.Acceleration = general.AccelerationOptions.Single(o => o.Value == "Cpu");
         await general.AccelerationApplied;
 
-        h.Get<UiPreferencesFile>().Read().ImageAcceleration.ShouldBe(ImageAcceleration.Cpu);
+        h.Get<IUiPreferences>().Read().ImageAcceleration.ShouldBe(ImageAcceleration.Cpu);
         h.Get<IImageAccelerationSetting>().Value.ShouldBe(ImageAcceleration.Cpu);
         h.Get<TMConcept.Engines.Images.ImageBackendSelector>().Choose().Backend.ShouldBe(ImageBackend.Cpu);
         general.Status.ShouldBe(text.Format("settings.image_acceleration.saved", text["settings.image_acceleration.cpu"]));
@@ -233,7 +233,7 @@ public sealed class ImageAccelerationTests
             await general.AccelerationApplied;
 
             confirm.Asked.Count.ShouldBe(1, "one confirmation lists the new build");
-            general.Status.ShouldBe(h.Get<Localizer>()["install.declined"]);
+            general.Status.ShouldBe(h.Get<IAppText>()["install.declined"]);
             runtime.Installs.ShouldBe(0);
         }
         finally

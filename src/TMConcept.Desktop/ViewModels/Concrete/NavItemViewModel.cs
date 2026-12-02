@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A tab of the main window's app bar (a page).</summary>
-public sealed partial class NavItemViewModel(ShellViewModel shell, PageViewModelBase page) : ObservableObject
+public sealed partial class NavItemViewModel(ShellViewModel shell, PageViewModelBase page) : ViewModelBase
 {
     /// <summary>Page.</summary>
     public PageViewModelBase Page { get; } = page;

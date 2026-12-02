@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// "Recommended" chip is hidden while a recommended model is chosen (it would only repeat the choice).
 /// </summary>
 public sealed partial class StepModelRowViewModel(PipelineStep step, string title, string purpose, string recommended, string automatic,
-    IReadOnlyCollection<string>? recommendedCodes = null) : ObservableObject
+    IReadOnlyCollection<string>? recommendedCodes = null) : ViewModelBase
 {
     /// <summary>Step.</summary>
     public PipelineStep Step { get; } = step;

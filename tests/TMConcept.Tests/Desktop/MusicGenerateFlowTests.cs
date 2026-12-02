@@ -46,7 +46,7 @@ public sealed class MusicGenerateFlowTests
         var weights = new FakeComponent(ComponentCodes.MusicModel, ready: false, ComponentCodes.MusicEnvironment);
         using var h = Harness(confirm, generator, environment, weights);
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         confirm.Asked.Clear();
@@ -81,7 +81,7 @@ public sealed class MusicGenerateFlowTests
         var weights = new FakeComponent(ComponentCodes.MusicModel, ready: false, ComponentCodes.MusicEnvironment);
         using var h = Harness(confirm, generator, environment, weights);
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         page.Generate.Model = page.Generate.Models.Single(m => m.Key == "local/ace-step-1.5");
@@ -112,7 +112,7 @@ public sealed class MusicGenerateFlowTests
         using var h = Harness(new FakeConfirm(), generator, new FakeComponent(ComponentCodes.MusicEnvironment, ready: true),
             new FakeComponent(ComponentCodes.MusicModel, ready: true), keys => dialog = new FakeApiKeyDialog(keys));
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         page.Generate.Model = page.Generate.Models.Single(m => m.Key == "elevenlabs/music_v1");

@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// A page the research found, shown BEFORE anything is fetched: its title, where it comes from ("Wikipedia · el"), its address and short
 /// description as the tooltip, and its tick box (only ticked pages are fetched).
 /// </summary>
-public sealed partial class ResearchCandidateViewModel(ResearchHit hit, string source, bool picked) : ObservableObject
+public sealed partial class ResearchCandidateViewModel(ResearchHit hit, string source, bool picked) : ViewModelBase
 {
     /// <summary>The hit (fetched by its own backend).</summary>
     public ResearchHit Hit { get; } = hit;

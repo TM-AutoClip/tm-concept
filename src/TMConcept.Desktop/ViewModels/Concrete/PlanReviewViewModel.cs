@@ -17,8 +17,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// real image shows the same way (approve or reject). The wait never holds the window's thread: the pipeline awaits a task the buttons
 /// complete. Night mode switched on during a wait approves it (nobody is at the computer); Cancel of the queue ends the wait as a cancel.
 /// </summary>
-public sealed partial class PlanReviewViewModel(Localizer text, IActivityLog activity, INotifier notifier, ILogger<PlanReviewViewModel> logger)
-    : ObservableObject, IPlanReview
+public sealed partial class PlanReviewViewModel(IAppText text, IActivityLog activity, INotifier notifier, ILogger<PlanReviewViewModel> logger)
+    : ViewModelBase, IPlanReview
 {
     private TaskCompletionSource<PlanReviewAnswer>? _waiting;
     private Func<bool> _nightMode = () => false;

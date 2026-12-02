@@ -29,8 +29,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// more than 100 concepts in all turns the button off. A topic cut after its first or second concept stays ticked with what it got
 /// (<see cref="TopicItemViewModel.Written"/>): pressing again writes only its missing concepts, not all of them again.
 /// </summary>
-public sealed partial class TopicSectionViewModel(AppSession session, ITopicSuggester suggester, IStepModelResolver resolver, IActivityLog activity,
-    ICostCalculator costs, WorkStatus work, SpendingMeter spending, Localizer text, ILogger<TopicSectionViewModel> logger)
+public sealed partial class TopicSectionViewModel(ICurrentProfile session, ITopicSuggester suggester, IStepModelResolver resolver, IActivityLog activity,
+    ICostCalculator costs, IWorkStatus work, ISpendingMeter spending, IAppText text, ILogger<TopicSectionViewModel> logger)
     : ConceptSectionBase(text, logger)
 {
     private CancellationTokenSource? _suggestCancel;

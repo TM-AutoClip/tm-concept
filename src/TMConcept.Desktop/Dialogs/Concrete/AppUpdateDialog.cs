@@ -8,7 +8,7 @@ using TMConcept.Desktop.Views;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary><see cref="IAppUpdateDialog"/> as a modal window over the active window (none = nothing is shown).</summary>
-public sealed class AppUpdateDialog(WindowHost host, AppUpdater updater, IShellLauncher shell, Localizer text, ILogger<AppUpdateDialog> logger) : IAppUpdateDialog
+public sealed class AppUpdateDialog(IWindowHost host, IAppUpdater updater, IShellLauncher shell, IAppText text, ILogger<AppUpdateDialog> logger) : IAppUpdateDialog
 {
     /// <inheritdoc />
     public async Task<bool> ShowAsync(UpdateOffer offer)

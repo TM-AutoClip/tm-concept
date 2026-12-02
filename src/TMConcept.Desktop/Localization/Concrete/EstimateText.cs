@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Localization;
 public static class EstimateText
 {
     /// <summary>"0.42 $–0.61 $ · ≈ 12–25 min".</summary>
-    public static string Line(Localizer text, WorkEstimate estimate)
+    public static string Line(IAppText text, WorkEstimate estimate)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(estimate);
@@ -24,7 +24,7 @@ public static class EstimateText
     /// The line of reading scanned pages with <paramref name="model"/> (0.1.25): the local OCR's "free, on this computer's processor, about
     /// …", otherwise <see cref="Line"/>.
     /// </summary>
-    public static string Extraction(Localizer text, Core.Models.CatalogModel model, WorkEstimate estimate)
+    public static string Extraction(IAppText text, Core.Models.CatalogModel model, WorkEstimate estimate)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(estimate);
@@ -32,7 +32,7 @@ public static class EstimateText
     }
 
     /// <summary>"≈ 12–25 min" (minutes up to two hours, then hours), or "under a minute".</summary>
-    public static string Time(Localizer text, TimeSpan low, TimeSpan high)
+    public static string Time(IAppText text, TimeSpan low, TimeSpan high)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (high < TimeSpan.FromMinutes(1))
@@ -50,7 +50,7 @@ public static class EstimateText
     }
 
     /// <summary>"410k", "1.2M", "950" tokens.</summary>
-    public static string Tokens(Localizer text, long tokens)
+    public static string Tokens(IAppText text, long tokens)
     {
         ArgumentNullException.ThrowIfNull(text);
         return tokens >= 1_000_000

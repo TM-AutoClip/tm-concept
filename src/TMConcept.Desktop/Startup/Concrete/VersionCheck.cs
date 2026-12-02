@@ -20,8 +20,8 @@ namespace TMConcept.Desktop.Startup;
 /// components folder, and 0.1.16 then recorded the new version without asking. The data is never touched; the database has its own upgrade
 /// chain (Storage, SchemaUpgrader).
 /// </summary>
-public sealed class VersionCheck(UiPreferencesFile preferences, ComponentReinstaller components, IUpdateDialog dialog, IActivityLog activity, Localizer text,
-    ILogger<VersionCheck> logger)
+public sealed class VersionCheck(IUiPreferences preferences, IComponentReinstaller components, IUpdateDialog dialog, IActivityLog activity, IAppText text,
+    ILogger<VersionCheck> logger) : IVersionCheck
 {
     /// <summary>
     /// What to do for the <paramref name="recorded"/> version (empty = none) and the <paramref name="current"/> one. Components that were

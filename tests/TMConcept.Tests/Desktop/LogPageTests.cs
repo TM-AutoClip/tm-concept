@@ -159,7 +159,7 @@ public sealed class LogPageTests : IDisposable
     {
         // The developer (18 Nov 2026): "<title>: iptal edildi". The file keeps the placeholder; the page shows the title of this session's line.
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(_now);
         var activity = new ActivityLog(clock, NullLogger<ActivityLog>.Instance);
         activity.Add(TMConcept.Core.Activity.ActivityLevel.Warning, "#3 Greek fire: canceled", TMConcept.Core.Activity.ActivityPlaceholders.Title + ": canceled");
@@ -184,7 +184,7 @@ public sealed class LogPageTests : IDisposable
         File.ReadAllText(Directory.GetFiles(Path.Combine(_folder, "logs")).Single()).ShouldNotContain("Greek fire", Case.Sensitive, "the file never gets the title");
     }
 
-    private LogViewerViewModel Page(DesktopHarness h) => new(new AppPaths(_folder, DesktopServices.CurrentOs), h.Get<IShellLauncher>(), h.Get<Localizer>(),
+    private LogViewerViewModel Page(DesktopHarness h) => new(new AppPaths(_folder, DesktopServices.CurrentOs), h.Get<IShellLauncher>(), h.Get<IAppText>(),
         TimeProvider.System, NullLogger<LogViewerViewModel>.Instance, new Fakes.FakeActivityFeed());
 
     private static string Line(DateTimeOffset at, LogLevel level, string message) =>

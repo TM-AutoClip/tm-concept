@@ -37,12 +37,12 @@ namespace TMConcept.Desktop.ViewModels;
 /// estimate; pages that could not be read, and a declined engine install, are not tried again before every run); pages read before are never
 /// read again. With the local OCR already installed, its optional parts get their own question (one per app run).
 /// </summary>
-public sealed partial class DocumentLibraryViewModel(AppSession session, IDocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm,
-    ComponentInstallFlow installs, FileDialogs dialogs, IActivityLog activity, Localizer text, ILogger<DocumentLibraryViewModel> logger,
-    IDocumentTextReader reader, IStepModelResolver resolver, IVramProbe vram, WorkStatus work, SpendingMeter spending, TMConcept.Documents.Ocr.LocalOcrEngine ocr,
+public sealed partial class DocumentLibraryViewModel(ICurrentProfile session, IDocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm,
+    IComponentInstallFlow installs, IFileDialogs dialogs, IActivityLog activity, IAppText text, ILogger<DocumentLibraryViewModel> logger,
+    IDocumentTextReader reader, IStepModelResolver resolver, IVramProbe vram, IWorkStatus work, ISpendingMeter spending, TMConcept.Documents.Ocr.LocalOcrEngine ocr,
     IModelCatalog catalog, TMConcept.Documents.Pdf.IPdfiumStore pdfium, TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime,
     TMConcept.Documents.Ocr.OcrGpuModel ocrCard, IOcrAccelerationSetting ocrSetting)
-    : ObservableObject
+    : ViewModelBase
 {
     /// <summary>Seconds a text page takes to read on this computer, at least and at most (an estimate).</summary>
     private const double PageSecondsMin = 0.02;

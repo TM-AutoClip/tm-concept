@@ -6,7 +6,7 @@ using TMConcept.Desktop.Views;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary><see cref="IChannelInspirationDialog"/> as a modal window; a new view model every time, disposed (look canceled, temporary files deleted) when it closes.</summary>
-public sealed class ChannelInspirationDialog(WindowHost host, Func<ChannelInspirationViewModel> models, ILogger<ChannelInspirationDialog> logger)
+public sealed class ChannelInspirationDialog(IWindowHost host, Func<ChannelInspirationViewModel> models, ILogger<ChannelInspirationDialog> logger)
     : IChannelInspirationDialog
 {
     /// <inheritdoc />

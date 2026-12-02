@@ -24,9 +24,9 @@ namespace TMConcept.Desktop.Components;
 /// </list>
 /// The database, the key file, the profiles, the concepts and the videos are outside that folder and never touched.
 /// </summary>
-public sealed class ComponentReinstaller(IComponentPlanner planner, ComponentInstallFlow flow, Core.DiskSpace.IFolderDiscard discard, AppPaths paths,
-    Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IActivityLog activity, Localizer text, IComponentWorkGate gate,
-    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama, Dialogs.IInstallDialog window)
+public sealed class ComponentReinstaller(IComponentPlanner planner, IComponentInstallFlow flow, Core.DiskSpace.IFolderDiscard discard, AppPaths paths,
+    Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IActivityLog activity, IAppText text, IComponentWorkGate gate,
+    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama, Dialogs.IInstallDialog window) : IComponentReinstaller
 {
     /// <summary>The code of the delete line in the reinstall window.</summary>
     public const string DeleteStep = "tools-delete";
@@ -127,7 +127,7 @@ public sealed class ComponentReinstaller(IComponentPlanner planner, ComponentIns
             {
                 // What was deleted stays deleted; the journal keeps every component, so the next start deletes what is left of them and offers
                 // their download (one confirmation, the install window). Once they are installed by this version, the version question does
-                // not come back (VersionCheck): no loop.
+                // not come back (IVersionCheck): no loop.
                 return new InstallOutcome(false, failure);
             }
 

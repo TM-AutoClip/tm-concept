@@ -1,7 +1,7 @@
 namespace TMConcept.Desktop.Catalog;
 
 /// <summary>One weights file of a remote image model: where it is (an allowed model host, a repository at a commit, a path) and what it must be.</summary>
-public sealed class RemoteImageFile
+public sealed class RemoteImageFile : IRemoteImageFile
 {
     /// <summary>What it is (<c>Diffusion</c>, <c>Full</c>, <c>Llm</c>, <c>ClipL</c>, <c>ClipG</c>, <c>Vae</c>).</summary>
     public string Role { get; set; } = string.Empty;

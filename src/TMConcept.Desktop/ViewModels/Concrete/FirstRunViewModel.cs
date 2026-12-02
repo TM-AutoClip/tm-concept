@@ -16,8 +16,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// before anything is restored). Everything is in one window; a step cannot
 /// finish with a required value missing.
 /// </summary>
-public sealed partial class FirstRunViewModel(IVault vault, IBackupService backup, AppSession session, UiMasterPassword masterPassword,
-    UiPreferencesFile preferences, FileDialogs dialogs, Dialogs.IConfirmDialog confirm, Localizer text, ILogger<FirstRunViewModel> logger) : ObservableObject
+public sealed partial class FirstRunViewModel(IVault vault, IBackupService backup, IAppSession session, UiMasterPassword masterPassword,
+    IUiPreferences preferences, IFileDialogs dialogs, Dialogs.IConfirmDialog confirm, IAppText text, ILogger<FirstRunViewModel> logger) : ViewModelBase
 {
     /// <summary>Raised when the database is open.</summary>
     public event EventHandler? Completed;
@@ -43,7 +43,7 @@ public sealed partial class FirstRunViewModel(IVault vault, IBackupService backu
     public bool IsFormStep => IsNewStep || IsRestoreStep;
 
     /// <summary>Whether the Turkish button comes first (the system language is Turkish).</summary>
-    public bool TurkishFirst { get; } = Localizer.SystemLanguage() == "tr";
+    public bool TurkishFirst { get; } = text.SystemLanguage() == "tr";
 
     /// <summary>Whether the English button comes first.</summary>
     public bool EnglishFirst => !TurkishFirst;

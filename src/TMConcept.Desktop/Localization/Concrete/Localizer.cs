@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Localization;
 /// file). A missing key falls back to English and is logged once; a missing English key shows the key (the parity test keeps the files
 /// complete). The language changes while the app runs (<see cref="LanguageChanged"/>; views read texts as dynamic resources).
 /// </summary>
-public sealed class Localizer : ILocalizer
+public sealed class Localizer : IAppText
 {
     private const string Prefix = "TMConcept.Lang.";
     private readonly Dictionary<string, string> _english = Load("en");
@@ -94,8 +94,8 @@ public sealed class Localizer : ILocalizer
         LanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The language matching the operating system (Turkish system → tr, otherwise en; on Linux from LANG).</summary>
-    public static string SystemLanguage() => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
+    /// <inheritdoc />
+    public string SystemLanguage() => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "tr" : "en";
 
     /// <inheritdoc />
     public string Format(string key, params object[] args) => string.Format(Culture, this[key], args);

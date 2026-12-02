@@ -10,7 +10,7 @@ public sealed class ViewRegistration<TViewModel, TView>(bool cache = false) : IV
     where TView : Control, new()
 {
     /// <inheritdoc />
-    public void Register(ViewLocator locator)
+    public void Register(IViewLocator locator)
     {
         ArgumentNullException.ThrowIfNull(locator);
         locator.Register<TViewModel, TView>(cache);

@@ -74,8 +74,8 @@ public sealed class FirstRunTests
         model.BackupPassword = BackupPassword;
         await model.RestoreAsync();
         target.Get<Vault>().State.ShouldBe(VaultState.Open);
-        target.Get<AppSession>().Profile!.Name.ShouldBe("Restored");
-        target.Get<AppSession>().PendingMessage.ShouldNotBeNull();
+        target.Get<IAppSession>().Profile!.Name.ShouldBe("Restored");
+        target.Get<IAppSession>().PendingMessage.ShouldNotBeNull();
         confirm.Messages.Single().ShouldContain("1 ");
     }
 
@@ -85,10 +85,10 @@ public sealed class FirstRunTests
         using var h = new DesktopHarness();
         var model = h.Get<FirstRunViewModel>();
         model.ChooseTurkishCommand.Execute(null);
-        h.Get<TMConcept.Desktop.Localization.Localizer>().Language.ShouldBe("tr");
+        h.Get<TMConcept.Desktop.Localization.IAppText>().Language.ShouldBe("tr");
         model.Step.ShouldBe(FirstRunStep.Choice);
         model.ChooseEnglishCommand.Execute(null);
-        h.Get<TMConcept.Desktop.Localization.Localizer>()["common.back"].ShouldBe("Back");
+        h.Get<TMConcept.Desktop.Localization.IAppText>()["common.back"].ShouldBe("Back");
     }
 
     [AvaloniaFact]
@@ -120,7 +120,7 @@ public sealed class FirstRunTests
         await File.WriteAllBytesAsync(file, bytes);
 
         using var target = new DesktopHarness();
-        var text = target.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = target.Get<TMConcept.Desktop.Localization.IAppText>();
         text.Use("tr");
         var model = target.Get<FirstRunViewModel>();
         model.Step = FirstRunStep.Restore;
@@ -146,7 +146,7 @@ public sealed class FirstRunTests
         var file = await source.Get<BackupService>().CreateInFolderAsync(null, CancellationToken.None);
 
         using var target = new DesktopHarness(s => Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<TMConcept.Desktop.Dialogs.IConfirmDialog>(s, new FakeConfirm()));
-        var text = target.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = target.Get<TMConcept.Desktop.Localization.IAppText>();
         var model = target.Get<FirstRunViewModel>();
         var seen = new List<string>();
         model.PropertyChanged += (_, e) =>

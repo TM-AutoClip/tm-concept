@@ -20,15 +20,15 @@ namespace TMConcept.Desktop.ViewModels;
 /// open): new entries appear at the bottom. At most <see cref="MaxShown"/> entries are shown (the newest). An activity line of this session
 /// shows the titles and names the file leaves out (<see cref="ActivityNames"/>); an older one says that they are not kept.
 /// </summary>
-public sealed partial class LogViewerViewModel : ObservableObject
+public sealed partial class LogViewerViewModel : ViewModelBase
 {
     /// <summary>The most entries shown at once (the newest).</summary>
     public const int MaxShown = 5000;
 
-    private readonly LogFileReader _reader;
+    private readonly ILogFileReader _reader;
     private readonly AppPaths _paths;
     private readonly IShellLauncher _shell;
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly TimeProvider _clock;
     private readonly ILogger<LogViewerViewModel> _logger;
     private readonly IActivityFeed _feed;
@@ -39,7 +39,7 @@ public sealed partial class LogViewerViewModel : ObservableObject
     private int _shown;
 
     /// <summary>Creates.</summary>
-    public LogViewerViewModel(AppPaths paths, IShellLauncher shell, Localizer text, TimeProvider clock, ILogger<LogViewerViewModel> logger,
+    public LogViewerViewModel(AppPaths paths, IShellLauncher shell, IAppText text, TimeProvider clock, ILogger<LogViewerViewModel> logger,
         IActivityFeed feed)
     {
         ArgumentNullException.ThrowIfNull(paths);

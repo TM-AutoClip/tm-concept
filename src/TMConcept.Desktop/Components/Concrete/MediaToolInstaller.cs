@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Components;
 /// The installs the music choices start themselves (S3, B8; they were delegates of a services bag): the ready music library and the reference
 /// measure's tools, each in one confirmation of the app's install flow.
 /// </summary>
-public sealed class MediaToolInstaller(ComponentInstallFlow installs, IMusicLibrary library, IActivityLog activity, ILogger<MediaToolInstaller> logger)
+public sealed class MediaToolInstaller(IComponentInstallFlow installs, IMusicLibrary library, IActivityLog activity, ILogger<MediaToolInstaller> logger)
     : IMusicLibraryInstaller, IReferenceToolsInstaller
 {
     /// <inheritdoc />

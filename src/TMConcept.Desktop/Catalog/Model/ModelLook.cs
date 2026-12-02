@@ -10,4 +10,4 @@ namespace TMConcept.Desktop.Catalog;
 /// <param name="IsCaution">Orange (a non-commercial licence).</param>
 /// <param name="IsError">Red (this computer cannot run it).</param>
 /// <param name="Fit">The fit verdict it came from.</param>
-public sealed record ModelLook(string Note, bool IsOk, bool IsWarning, bool IsCaution, bool IsError, ModelFitResult Fit);
+public sealed record ModelLook(string Note, bool IsOk, bool IsWarning, bool IsCaution, bool IsError, ModelFitResult Fit) : IModelLook;

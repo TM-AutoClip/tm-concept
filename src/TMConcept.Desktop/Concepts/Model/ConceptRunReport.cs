@@ -8,4 +8,4 @@ namespace TMConcept.Desktop.Concepts;
 /// error), the line for the section's status ("5 concepts generated · 0.041 $ · 2 duplicates thrown away", or why it stopped) and how that
 /// line reads (<see cref="ActivityLevel.Error"/> red, <see cref="ActivityLevel.Warning"/> yellow).
 /// </summary>
-public sealed record ConceptRunReport(ConceptRunResult? Result, string Line, ActivityLevel Level);
+public sealed record ConceptRunReport(ConceptRunResult? Result, string Line, ActivityLevel Level) : IConceptRunReport;

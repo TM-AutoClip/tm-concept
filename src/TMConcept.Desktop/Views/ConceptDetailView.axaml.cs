@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.Views;
 /// goes to the prompts as a dislike); the list rows' Delete is "just delete" at once. The text is one selectable block (0.1.82, B8): a run
 /// per line, scene lines bold, built once per change of the lines (a card fills its lines one by one; the block is built after the last).
 /// </summary>
-public sealed partial class ConceptDetailView : UserControl
+public sealed partial class ConceptDetailView : ViewBase
 {
     private ConceptDetailViewModel? _detail;
     private INotifyCollectionChanged? _lines;

@@ -62,7 +62,7 @@ public sealed class LocalModelListTests
         server.Models.Select(m => m.Id).ShouldBe(["llama3.2:3b", "gemma3:4b"]);
         var options = picker.Row(PipelineSteps.Concepts)!.Options.Where(o => o.Model is { } m && EndpointCodes.IsEndpoint(m.Provider)).ToList();
         options.Select(o => o.Model!.Id).ShouldBe(["gemma3:4b", "llama3.2:3b"], ignoreOrder: true);
-        options.ShouldAllBe(o => o.Label.Contains(h.Get<Localizer>()["models.endpoint_free"], StringComparison.Ordinal));
+        options.ShouldAllBe(o => o.Label.Contains(h.Get<IAppText>()["models.endpoint_free"], StringComparison.Ordinal));
 
         // Loaded again at once: not looked for again; looked for again later, the saved server is left as it is.
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
@@ -80,7 +80,7 @@ public sealed class LocalModelListTests
         var api = new FakeAppOllamaApi();
         using var h = Harness(confirm, api);
         var profile = await ProfileAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Concepts)!;
@@ -129,7 +129,7 @@ public sealed class LocalModelListTests
         code.Single(o => o.Model?.Id == "gemma3:4b").IsError.ShouldBeFalse("it fits; its license badge makes it yellow, not red");
         var large = code.Single(o => o.Model?.Id == "qwen3.5:27b-q4_K_M");
         large.IsError.ShouldBeTrue();
-        large.Label.ShouldContain(h.Get<Localizer>()["models.fit.too_large"]);
+        large.Label.ShouldContain(h.Get<IAppText>()["models.fit.too_large"]);
         code.IndexOf(large).ShouldBeGreaterThan(code.IndexOf(code.First(o => o.Model?.Provider == "anthropic")), "below the online models too");
     }
 

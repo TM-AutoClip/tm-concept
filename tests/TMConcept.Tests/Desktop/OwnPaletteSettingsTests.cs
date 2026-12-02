@@ -55,7 +55,7 @@ public sealed class OwnPaletteSettingsTests
         var confirm = new FakeConfirm();
         using var h = new DesktopHarness(s => s.AddSingleton<IConfirmDialog>(confirm));
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var section = (await h.Get<SettingsViewModel>().ShowAsync<VideoStylesSettingsViewModel>()).ShouldNotBeNull();
         section.Add();
         var editor = section.Editor.ShouldNotBeNull();

@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// a video share one (<see cref="VideoRater"/>). Pressing the vote it already has clears it. A failed save is logged, shown in red under the
 /// buttons and leaves the vote as it was.
 /// </summary>
-public sealed partial class VideoRatingViewModel(IVideoRater rater, VideoRecord video, VideoVote? vote, Localizer text, ILogger logger) : ObservableObject
+public sealed partial class VideoRatingViewModel(IVideoRater rater, VideoRecord video, VideoVote? vote, IAppText text, ILogger logger) : ViewModelBase
 {
     /// <summary>The video the rating is saved for (any version of it).</summary>
     public VideoRecord Video { get; } = video;

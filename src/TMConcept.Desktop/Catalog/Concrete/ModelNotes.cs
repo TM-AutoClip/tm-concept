@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.Catalog;
 /// (languages, own voice samples, size of the model files, this card). Nothing is judged ("best", "good quality"): an unknown fact is left
 /// out. The list tip names the entries that share useful facts ("Turkish, commercial use and runs on this computer: …").
 /// </summary>
-public sealed class ModelNotes(Localizer text)
+public sealed class ModelNotes(IAppText text) : IModelNotes
 {
     /// <summary>The most names a line of the list tip shows (the rest as "+N").</summary>
     public const int MaxNames = 8;

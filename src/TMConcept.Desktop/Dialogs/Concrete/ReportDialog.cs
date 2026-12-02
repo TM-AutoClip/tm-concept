@@ -6,7 +6,7 @@ using TMConcept.Desktop.Views;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary><see cref="IReportDialog"/> as a small modal window; a new view model every time (its status line starts empty).</summary>
-public sealed class ReportDialog(WindowHost host, Func<ReportProblemViewModel> models, ILogger<ReportDialog> logger) : IReportDialog
+public sealed class ReportDialog(IWindowHost host, Func<ReportProblemViewModel> models, ILogger<ReportDialog> logger) : IReportDialog
 {
     /// <inheritdoc />
     public async Task ShowAsync()

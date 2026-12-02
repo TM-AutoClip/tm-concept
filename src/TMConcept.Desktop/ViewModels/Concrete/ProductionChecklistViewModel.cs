@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// music file missing or unreadable, an empty pronunciation dictionary) can be fixed or skipped on purpose ("Skip": a skipped music gap makes
 /// the video without its music). Skips last while the app runs and are forgotten with the profile.
 /// </summary>
-public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs.IApiKeyDialog keys, IProductionChecklist rules) : ObservableObject
+public sealed partial class ProductionChecklistViewModel(IAppText text, Dialogs.IApiKeyDialog keys, IProductionChecklist rules) : ViewModelBase
 {
     private readonly HashSet<string> _skipped = new(StringComparer.Ordinal);
     private Func<GapRowViewModel, Task>? _fix;

@@ -6,7 +6,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Components;
 
 /// <summary>The licence of a video engine that asks for one (Remotion: source-available, not open source), before its first video.</summary>
-public sealed class RemotionLicenseTerms(IEnumerable<IVideoEngine> engines, Localizer text) : ILicenseTerms
+public sealed class RemotionLicenseTerms(IEnumerable<IVideoEngine> engines, IAppText text) : ILicenseTerms
 {
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.ToList();
 

@@ -15,17 +15,17 @@ namespace TMConcept.Desktop.ViewModels;
 /// one's input. Both share the page's <see cref="ConceptRunner"/>: one paid call at a time, and while the other section runs the button is
 /// off with the reason (<see cref="Blocked"/>).
 /// </summary>
-public abstract partial class ConceptSectionBase(Localizer text, ILogger logger) : ObservableObject
+public abstract partial class ConceptSectionBase(IAppText text, ILogger logger) : ViewModelBase
 {
-    private ConceptRunner? _runner;
+    private IConceptRunner? _runner;
     private CancellationTokenSource? _cancel;
     private int _estimate;
 
     /// <summary>The page's runner (attached by the page).</summary>
-    protected ConceptRunner Runner => _runner ?? throw new InvalidOperationException("The concept page attaches its runner first.");
+    protected IConceptRunner Runner => _runner ?? throw new InvalidOperationException("The concept page attaches its runner first.");
 
     /// <summary>The interface texts.</summary>
-    protected Localizer Text { get; } = text;
+    protected IAppText Text { get; } = text;
 
     /// <summary>Whether the page's one call is held (false before the page attached its runner).</summary>
     protected bool RunnerBusy => _runner?.Busy == true;
@@ -83,7 +83,7 @@ public abstract partial class ConceptSectionBase(Localizer text, ILogger logger)
     protected virtual bool Paused => false;
 
     /// <summary>Uses the page's runner; the section follows who runs.</summary>
-    public void Attach(ConceptRunner runner)
+    public void Attach(IConceptRunner runner)
     {
         _runner = runner;
         runner.Changed += (_, _) => Refresh();

@@ -6,7 +6,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// One step of a running video in its stage list: "✓ Narration  8/8 scenes  0:41  0.012 $", the code step with its call line ("Claude
 /// Sonnet 5.5 is writing (~12,400 tokens)"), the render with the engine's line. <see cref="ProductionProgressViewModel"/> fills it.
 /// </summary>
-public sealed partial class StageRowViewModel(Videos.IVideoStepView view, string title) : ObservableObject
+public sealed partial class StageRowViewModel(Videos.IVideoStepView view, string title) : ViewModelBase
 {
     /// <summary>How the step is drawn (its count text, its call or engine line).</summary>
     public Videos.IVideoStepView View { get; } = view;

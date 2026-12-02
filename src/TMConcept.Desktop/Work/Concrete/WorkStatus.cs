@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Work;
 /// "Suggest topics", a video, an install) shows its current step here under its own owner and clears it when it ends; the newest step is
 /// shown. Used on the interface thread (a call from another thread is posted there).
 /// </summary>
-public sealed class WorkStatus
+public sealed class WorkStatus : IWorkStatus
 {
     private readonly List<(object Owner, string Text)> _steps = [];
 

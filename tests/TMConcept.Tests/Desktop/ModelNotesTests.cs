@@ -220,7 +220,7 @@ public sealed class ModelNotesTests
     {
         using var h = new DesktopHarness(s => s.AddSingleton<IGpuInfo>(new FakeGpu(8L << 30)));
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(null, ContentLanguages.Turkish, [PipelineSteps.Images, PipelineSteps.Speech]);
 
@@ -257,7 +257,7 @@ public sealed class ModelNotesTests
         new ModelNotes(text).Lines(server, ModelFacts.None).ShouldContain(text["notes.where.endpoint"]);
     }
 
-    private static Localizer Turkish()
+    private static IAppText Turkish()
     {
         var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         text.Use("tr");

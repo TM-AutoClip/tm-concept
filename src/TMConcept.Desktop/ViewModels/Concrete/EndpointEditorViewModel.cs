@@ -20,8 +20,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// app sets the context and unloads the model when another local model needs the graphics card). Their test also says which models are in
 /// memory now and, for Ollama, how much of each sits on the card and how much in main memory.
 /// </summary>
-public sealed partial class EndpointEditorViewModel(IEndpointRegistry endpoints, IEndpointProbe probe, IConfirmDialog confirm, Localizer text,
-    ILogger<EndpointEditorViewModel> logger) : ObservableObject
+public sealed partial class EndpointEditorViewModel(IEndpointRegistry endpoints, IEndpointProbe probe, IConfirmDialog confirm, IAppText text,
+    ILogger<EndpointEditorViewModel> logger) : ViewModelBase
 {
     /// <summary>The server's models (and typed ones) for the endpoint being added.</summary>
     public ObservableCollection<EndpointModelRowViewModel> Models { get; } = [];

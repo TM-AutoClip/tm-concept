@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Views;
 /// The "Kanaldan esinlen" window (0.1.53): closing it in any way (the title bar's X too) cancels a running look; it closes by itself when the
 /// profile was made.
 /// </summary>
-public sealed partial class ChannelInspirationWindow : Window
+public sealed partial class ChannelInspirationWindow : WindowBase
 {
     private ChannelInspirationViewModel? _model;
 

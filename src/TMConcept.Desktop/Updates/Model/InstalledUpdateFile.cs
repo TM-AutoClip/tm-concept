@@ -5,4 +5,4 @@ namespace TMConcept.Desktop.Updates;
 /// <param name="Version">The version whose release carries it.</param>
 /// <param name="Sha256">Its SHA-256 as Velopack's release index gives it.</param>
 /// <param name="Size">Its size in bytes.</param>
-public sealed record InstalledUpdateFile(string FileName, string Version, string Sha256, long Size);
+public sealed record InstalledUpdateFile(string FileName, string Version, string Sha256, long Size) : IInstalledUpdateFile;

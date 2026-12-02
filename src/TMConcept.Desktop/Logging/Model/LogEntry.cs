@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Logging;
 /// process that wrote it (<see cref="LogRules.AppKind"/> or <see cref="LogRules.SpeechWorkerKind"/>), its category and event id, the message,
 /// and the lines that followed it (an exception with its stack).
 /// </summary>
-public sealed record LogEntry(DateTimeOffset At, string Level, string Source, string Category, int EventId, string Message, string Detail)
+public sealed record LogEntry(DateTimeOffset At, string Level, string Source, string Category, int EventId, string Message, string Detail) : ILogEntry
 {
     /// <summary>The time as shown (<c>14:03:21.517</c>).</summary>
     public string Time => At.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);

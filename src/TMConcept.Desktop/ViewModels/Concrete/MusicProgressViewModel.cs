@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TMConcept.Core.Music;
+using TMConcept.Desktop.Music;
 
 namespace TMConcept.Desktop.ViewModels;
 
@@ -10,7 +11,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// and reads "Aşama 2/3 · blok 16/40 · %40 · 3:12"; a model that counts nothing (an online model, ACE-Step) or a stage without a count keeps
 /// it moving without a share, with the time so far. The time counts on by itself once a second.
 /// </summary>
-public sealed partial class MusicProgressViewModel(IMusicProgressText labels) : ObservableObject
+public sealed partial class MusicProgressViewModel(IMusicProgressText labels) : ViewModelBase
 {
     private readonly Stopwatch _watch = new();
     private DispatcherTimer? _timer;

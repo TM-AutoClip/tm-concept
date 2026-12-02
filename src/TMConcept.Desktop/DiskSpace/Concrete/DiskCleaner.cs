@@ -17,8 +17,8 @@ namespace TMConcept.Desktop.DiskSpace;
 /// recycle bin; the page asked first with the size and "cannot be undone"). A row that fails is listed with its reason (logged as an error,
 /// shown by the page); the others go on. Library folders a removal emptied are removed too (<see cref="Core.Deletion.LibraryPruner"/>).
 /// </summary>
-public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponentUsage usage, IComponentPlanner planner, AppSession session,
-    Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IGpuCoordinator gpu, IFolderDiscard discard, AppPaths paths, Localizer text, Engines.Engines.SampleRender sample, Core.AppOllama.IAppOllamaServer appOllama,
+public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponentUsage usage, IComponentPlanner planner, ICurrentProfile session,
+    Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IGpuCoordinator gpu, IFolderDiscard discard, AppPaths paths, IAppText text, Engines.Engines.SampleRender sample, Core.AppOllama.IAppOllamaServer appOllama,
     Core.Documents.IDocumentLibrary documents, Core.Deletion.ILibraryPruner pruner, ILogger<DiskCleaner> logger) : IDiskCleaner
 {
     /// <inheritdoc />

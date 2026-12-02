@@ -19,9 +19,9 @@ namespace TMConcept.Desktop.Updates;
 /// must have the same SHA-256 in its release's notes as in Velopack's index (and GitHub's digest), or the update is not offered for install.
 /// The installed edition's apply ends every process of the install folder, so it runs only after this app has closed.</para>
 /// </summary>
-public sealed class AppUpdater(ReleaseFeed feed, SelfReplacer replacer, Engines.Tools.ToolDownloader downloader, UiPreferencesFile preferences,
-    IAppRestarter restarter, AppSession session, Speech.Speech.SpeechWorkerClient speech, TimeProvider clock, IAppEdition edition,
-    IInstalledUpdates installed, ILogger<AppUpdater> logger)
+public sealed class AppUpdater(IReleaseFeed feed, ISelfReplacer replacer, Engines.Tools.ToolDownloader downloader, IUiPreferences preferences,
+    IAppRestarter restarter, ICurrentProfile session, Speech.Speech.SpeechWorkerClient speech, TimeProvider clock, IAppEdition edition,
+    IInstalledUpdates installed, ILogger<AppUpdater> logger) : IAppUpdater
 {
     /// <summary>The start of every release file address the app downloads (the project's own releases on GitHub).</summary>
     public const string DownloadPrefix = "https://github.com/TM-AutoClip/tm-concept/releases/download/";

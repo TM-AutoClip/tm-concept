@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Catalog;
 /// run it (a card of a lower class, or no NVIDIA card: <see cref="LocalMusicCard.CannotRun"/>), yellow "tight" when its class is exactly the
 /// card's class (0.1.60, K13), green otherwise; the entry names its class, "this card cannot run it", "tight", "NVIDIA only", "not verified on Linux".
 /// </summary>
-public sealed class MusicModelFit(Localizer text) : IModelFit
+public sealed class MusicModelFit(IAppText text) : IModelFit
 {
     /// <inheritdoc />
     public bool Handles(CatalogModel model)

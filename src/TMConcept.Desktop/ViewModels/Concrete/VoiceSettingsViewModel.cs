@@ -24,8 +24,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// The user's own voices for the voice that copies a voice (Pocket TTS): added from a recording (ffmpeg converts it; installed after a
 /// confirmation when missing), played, removed. No consent step (rule 8); the tab says whose voice is the user's responsibility.
 /// </summary>
-public sealed partial class VoiceSettingsViewModel(IPronunciationService pronunciations, IVoiceSampleLibrary samples, ComponentInstallFlow installs,
-    FileDialogs dialogs, IShellLauncher shell, IAppPaths paths, Localizer text, ISpeechService speech, IModelCatalog catalog,
+public sealed partial class VoiceSettingsViewModel(IPronunciationService pronunciations, IVoiceSampleLibrary samples, IComponentInstallFlow installs,
+    IFileDialogs dialogs, IShellLauncher shell, IAppPaths paths, IAppText text, ISpeechService speech, IModelCatalog catalog,
     ILogger<VoiceSettingsViewModel> logger)
     : SettingsSectionBase
 {

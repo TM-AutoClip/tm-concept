@@ -38,7 +38,7 @@ public sealed class MusicLibraryPageTests
     {
         var (h, editor) = await EditorAsync(new FakeSearch());
         using var _ = h;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         var library = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Library);
         library.Label.ShouldBe(text["style.music.library"]);
@@ -62,7 +62,7 @@ public sealed class MusicLibraryPageTests
         var search = new FakeSearch();
         var (h, editor) = await EditorAsync(search);
         using var _ = h;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var picker = editor.MusicPicker.ShouldNotBeNull();
         picker.Track.ShouldBeNull("chosen by the concept until a track is picked");
         picker.AttributionNote.ShouldBe(text["styles.music.credit.library"]);

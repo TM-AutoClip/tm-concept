@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Views;
 /// new concept (takes an approved one back), D or Delete deletes it without a reason, ↑↓ move. While the detail panel edits a concept
 /// (by hand or with AI) the generate sections fold away, so the editor gets the height of the page; they come back when it closes.
 /// </summary>
-public sealed partial class ConceptsView : UserControl
+public sealed partial class ConceptsView : ViewBase
 {
     private static readonly GridLength SectionsHeight = new(4, GridUnitType.Star);
     private ConceptDetailViewModel? _detail;

@@ -190,7 +190,7 @@ public sealed class RemoteCatalogTests
     public void AKeptCopyThisVersionCannotCheckNeverStopsTheStart()
     {
         using var h = new DesktopHarness();
-        var updater = h.Get<RemoteCatalogUpdater>();
+        var updater = h.Get<IRemoteCatalogUpdater>();
         Directory.CreateDirectory(updater.Folder);
 
         File.WriteAllText(Path.Combine(updater.Folder, "repository.json"), Json(Sample()).Replace("\"name\": \"GPT test\"", "\"name\": null", StringComparison.Ordinal));
@@ -288,7 +288,7 @@ public sealed class RemoteCatalogTests
     {
         var server = new FakeCatalogServer(Json(CloudOnly("gpt-test-daily")));
         using var h = Harness(server, out var clock);
-        var updater = h.Get<RemoteCatalogUpdater>();
+        var updater = h.Get<IRemoteCatalogUpdater>();
 
         (await updater.UpdateAsync(force: false, CancellationToken.None)).ShouldBeTrue();
         server.Requests.ShouldHaveSingleItem().ShouldBe(RemoteCatalogRules.RepositoryFile);
@@ -312,7 +312,7 @@ public sealed class RemoteCatalogTests
     {
         var server = new FakeCatalogServer(Json(CloudOnly("gpt-test-good")));
         using var h = Harness(server, out _);
-        var updater = h.Get<RemoteCatalogUpdater>();
+        var updater = h.Get<IRemoteCatalogUpdater>();
         var kept = Path.Combine(updater.Folder, "repository.json");
         (await updater.UpdateAsync(force: true, CancellationToken.None)).ShouldBeTrue();
         var good = File.ReadAllText(kept);
@@ -332,7 +332,7 @@ public sealed class RemoteCatalogTests
     public void ADamagedKeptCopyIsNotUsedAndTheBuiltInCatalogStays()
     {
         using var h = new DesktopHarness();
-        var updater = h.Get<RemoteCatalogUpdater>();
+        var updater = h.Get<IRemoteCatalogUpdater>();
         Directory.CreateDirectory(updater.Folder);
         var before = h.Get<EmbeddedModelCatalog>().All.Count;
 
@@ -354,7 +354,7 @@ public sealed class RemoteCatalogTests
         first.Ollama = [Ollama("remote-only9:1b-q4_K_M"), Ollama("remote-only9:2b-q4_K_M")];
         var server = new FakeCatalogServer(Json(first));
         using var h = Harness(server, out _);
-        var updater = h.Get<RemoteCatalogUpdater>();
+        var updater = h.Get<IRemoteCatalogUpdater>();
         (await updater.UpdateAsync(force: true, CancellationToken.None)).ShouldBeTrue();
 
         // The 1b model was pulled (its manifest is on disk); the next file lists neither.
@@ -369,7 +369,7 @@ public sealed class RemoteCatalogTests
         kept.Models.Select(m => m.Id).ShouldBe(["gpt-test-b"]);
     }
 
-    private static RemoteCatalogReader Reader(DesktopHarness h) => h.Get<RemoteCatalogReader>();
+    private static IRemoteCatalogReader Reader(DesktopHarness h) => h.Get<IRemoteCatalogReader>();
 
     private static string Refused(DesktopHarness h, RemoteCatalogFile file) => Refused(h, Json(file));
 

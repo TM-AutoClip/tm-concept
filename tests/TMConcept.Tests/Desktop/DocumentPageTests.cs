@@ -39,7 +39,7 @@ public sealed class DocumentPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = name, ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = Secret }, None);
         return profile;
     }
@@ -96,7 +96,7 @@ public sealed class DocumentPageTests
         var first = page.NewConcepts.Single();
         page.Documents.Subject = "walls";
         page.Documents.Count = 1;
-        page.Documents.GenerateText.ShouldBe(h.Get<Localizer>().Format("documents.generate", 1));
+        page.Documents.GenerateText.ShouldBe(h.Get<IAppText>().Format("documents.generate", 1));
         await page.Documents.GenerateAsync();
         page.Ideas.Idea = "Riots";
         await page.Ideas.GenerateAsync();
@@ -168,7 +168,7 @@ public sealed class DocumentPageTests
         page.Documents.Topics.ShouldAllBe(t => t.Checked && t.Documents.Length > 0);
         fake.Requests[0].User.ShouldContain("DOCUMENT PASSAGES");
         fake.Requests[0].User.ShouldEndWith("Suggest 2 topics now.");
-        page.Documents.GenerateText.ShouldBe(h.Get<Localizer>().Format("documents.generate.topics", 2));
+        page.Documents.GenerateText.ShouldBe(h.Get<IAppText>().Format("documents.generate.topics", 2));
 
         await page.Documents.GenerateAsync();
 
@@ -191,7 +191,7 @@ public sealed class DocumentPageTests
         page.Documents.Refresh();
 
         page.Documents.CanGenerate.ShouldBeFalse();
-        page.Documents.Blocked.ShouldBe(h.Get<Localizer>()["documents.none_ready"]);
+        page.Documents.Blocked.ShouldBe(h.Get<IAppText>()["documents.none_ready"]);
         page.Documents.CanFind.ShouldBeFalse();
         await page.Documents.GenerateAsync();
         fake.Requests.ShouldBeEmpty();
@@ -208,12 +208,12 @@ public sealed class DocumentPageTests
 
         var other = new Profile { Name = "Ottoman", ContentLanguage = ContentLanguages.Turkish, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(other, None);
-        await h.Get<AppSession>().SelectProfileAsync(other, None);
+        await h.Get<IAppSession>().SelectProfileAsync(other, None);
         await page.ProfileChangedAsync();
 
         page.Documents.Library.Documents.ShouldBeEmpty();
         page.Documents.Library.WikipediaLanguage.ShouldBe("tr");
-        await h.Get<AppSession>().SelectProfileAsync(first, None);
+        await h.Get<IAppSession>().SelectProfileAsync(first, None);
         await page.ProfileChangedAsync();
         page.Documents.Library.Documents.ShouldHaveSingleItem().Title.ShouldBe("walls");
     }
@@ -223,7 +223,7 @@ public sealed class DocumentPageTests
     {
         using var h = new DesktopHarness();
         await PrepareAsync(h);
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var page = await PageAsync(h);
         var file = Write(h, "walls.txt", "Walls.");
         await page.Documents.Library.AddFilesAsync([file]);
@@ -270,8 +270,8 @@ public sealed class DocumentPageTests
         var walls = page.Documents.Library.Documents.Single(d => d.Title == "walls");
         await page.Documents.Library.DeleteAsync(walls);
 
-        confirm.Messages.ShouldHaveSingleItem().ShouldContain(h.Get<Localizer>().Format("documents.delete.message", "walls",
-            TMConcept.Desktop.Localization.ByteSizeText.Of(6, h.Get<Localizer>().Culture)));
+        confirm.Messages.ShouldHaveSingleItem().ShouldContain(h.Get<IAppText>().Format("documents.delete.message", "walls",
+            TMConcept.Desktop.Localization.ByteSizeText.Of(6, h.Get<IAppText>().Culture)));
         discard.Discarded.ShouldHaveSingleItem().ShouldBe(library.FileOf(walls.Document));
         File.Exists(library.FileOf(walls.Document)).ShouldBeFalse("deleted for good, not moved anywhere");
         page.Documents.Library.Documents.ShouldHaveSingleItem().Title.ShouldBe("trade");
@@ -292,7 +292,7 @@ public sealed class DocumentPageTests
             s.AddSingleton<TMConcept.Core.Notifications.INotifier>(notes);
         });
         await PrepareAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         text.Use("tr");
         var page = await PageAsync(h);
         await page.Documents.Library.AddFilesAsync([Write(h, "walls.txt", "The Theodosian walls had three lines.")]);
@@ -354,7 +354,7 @@ public sealed class DocumentPageTests
         profiles.Name = "Byzantium";
         profiles.ConceptText = "History.";
         await profiles.SaveAsync();
-        var id = h.Get<AppSession>().Profile!.Id;
+        var id = h.Get<IAppSession>().Profile!.Id;
         var library = h.Get<IDocumentLibrary>();
         await library.AddFileAsync(id, Write(h, "walls.txt", "The walls held."), null, None);
         var folder = Path.Combine(library.Folder, id.ToString("N"));
@@ -375,14 +375,14 @@ public sealed class DocumentPageTests
         await PrepareAsync(h);
         var page = await PageAsync(h);
         page.Documents.Library.EmbedderReady.ShouldBeFalse();
-        page.Documents.Library.SearchLine.ShouldBe(h.Get<Localizer>()["documents.search.keyword"]);
+        page.Documents.Library.SearchLine.ShouldBe(h.Get<IAppText>()["documents.search.keyword"]);
 
         await page.Documents.Library.InstallEmbedderAsync();
 
         confirm.Messages.ShouldHaveSingleItem().ShouldContain("Multilingual E5 small · model.onnx — huggingface.co — ~118 MB");
         page.Documents.Library.EmbedderReady.ShouldBeFalse("declined: nothing was downloaded");
         Directory.Exists(h.Get<TMConcept.Documents.Embeddings.E5Embedder>().Folder).ShouldBeFalse();
-        page.Documents.Library.Status.ShouldBe(h.Get<Localizer>()["install.declined"]);
+        page.Documents.Library.Status.ShouldBe(h.Get<IAppText>()["install.declined"]);
     }
 
     [AvaloniaFact]
@@ -390,11 +390,11 @@ public sealed class DocumentPageTests
     {
         using var h = new DesktopHarness();
         await PrepareAsync(h);
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var page = await PageAsync(h);
         var view = new TMConcept.Desktop.Views.ConceptsView { DataContext = page };
         var window = new Window { Content = view, Width = 1280, Height = 646 };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 

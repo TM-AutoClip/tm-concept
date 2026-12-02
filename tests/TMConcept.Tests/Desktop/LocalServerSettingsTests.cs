@@ -25,7 +25,7 @@ public sealed class LocalServerSettingsTests
         using var h = new DesktopHarness(s => s.AddSingleton(FakeLocalServer.Transport(ollama.Root)));
         await FirstRunTests.CreateAsync(h);
         var keys = h.Get<KeysSettingsViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         await keys.ActivateAsync();
 
@@ -74,7 +74,7 @@ public sealed class LocalServerSettingsTests
         using var h = new DesktopHarness(s => s.AddSingleton(FakeLocalServer.Transport()));
         await FirstRunTests.CreateAsync(h);
         var keys = h.Get<KeysSettingsViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         await keys.ActivateAsync();
         keys.Endpoint.HasDetected.ShouldBeFalse();
         keys.Provider = keys.Providers.Single(p => p.IsEndpoint);

@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.Catalog;
 /// A local image model with a graphics card class: green when the image build's card sees its class (its own class and every lower one), red
 /// with "this card cannot run it" above, yellow when the processor build runs it or the card's memory is unknown.
 /// </summary>
-public sealed class ImageModelFit(Localizer text) : IModelFit
+public sealed class ImageModelFit(IAppText text) : IModelFit
 {
     /// <inheritdoc />
     public bool Handles(CatalogModel model)

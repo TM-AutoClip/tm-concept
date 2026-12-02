@@ -32,7 +32,7 @@ public sealed class ScannedPagesPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = "fake-test-key-0123456789abcdef" }, None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
@@ -73,7 +73,7 @@ public sealed class ScannedPagesPageTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var page = await PageAsync(h);
         var library = page.Documents.Library;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         await library.AddFilesAsync([LargePdfTests.WritePdf(h.Paths, "scan.pdf", 4, p => p % 2 == 1)]);
 
         var row = library.Documents.ShouldHaveSingleItem();
@@ -129,7 +129,7 @@ public sealed class ScannedPagesPageTests
         await section.FindTopicsAsync();
 
         fake.Requests.Count.ShouldBe(4, "pages read once are never read again");
-        confirm.Asked.Count(t => t == h.Get<Localizer>()["documents.pages.online.title"]).ShouldBe(1, "the online reading was asked once");
+        confirm.Asked.Count(t => t == h.Get<IAppText>()["documents.pages.online.title"]).ShouldBe(1, "the online reading was asked once");
     }
 
     [AvaloniaFact]
@@ -174,7 +174,7 @@ public sealed class ScannedPagesPageTests
 
         await section.GenerateAsync();
 
-        confirm.Asked.ShouldBe([h.Get<Localizer>()["documents.pages.online.title"]]);
+        confirm.Asked.ShouldBe([h.Get<IAppText>()["documents.pages.online.title"]]);
         fake.Requests.ShouldHaveSingleItem("no page was sent; the concept call used the pages already read");
         section.Library.Documents.ShouldHaveSingleItem().MissingCount.ShouldBe(2);
     }
@@ -202,7 +202,7 @@ public sealed class ScannedPagesPageTests
         await section.GenerateAsync();
 
         fake.Requests.ShouldBeEmpty("the only ticked document is still unread: no run on an empty context");
-        section.Status.ShouldBe(h.Get<Localizer>()["documents.none_ready"]);
+        section.Status.ShouldBe(h.Get<IAppText>()["documents.none_ready"]);
     }
 
     [AvaloniaFact]
@@ -232,7 +232,7 @@ public sealed class ScannedPagesPageTests
         await section.FindTopicsAsync();
 
         fake.Requests.Count.ShouldBe(4, "only the topics call: the pages that failed are not sent again");
-        confirm.Asked.Count(t => t == h.Get<Localizer>()["documents.pages.online.title"]).ShouldBe(1);
+        confirm.Asked.Count(t => t == h.Get<IAppText>()["documents.pages.online.title"]).ShouldBe(1);
     }
 
     [AvaloniaFact]
@@ -242,7 +242,7 @@ public sealed class ScannedPagesPageTests
         using var h = new DesktopHarness(s => s.AddSingleton<IConfirmDialog>(confirm));
         var page = await PageAsync(h);
         var library = page.Documents.Library;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var ocr = h.Get<TMConcept.Documents.Ocr.LocalOcrEngine>();
         foreach (var file in ocr.Missing)
         {
@@ -298,7 +298,7 @@ public sealed class ScannedPagesPageTests
         var file = LargePdfTests.WritePdf(h.Paths, "volume.pdf", 6, _ => true, lines: 12);
         await library.AddFilesAsync([file]);
         var document = library.Documents.ShouldHaveSingleItem().Document;
-        var profile = h.Get<AppSession>().Profile!.Id;
+        var profile = h.Get<IAppSession>().Profile!.Id;
 
         // An add that was canceled left the read pages of another file.
         await h.Get<IDocumentPageStore>().SavePagesAsync([new DocumentPageText { ProfileId = profile, FileSha256 = "abc", Page = 1, Text = "Okunmuş sayfa", Source = "ocr:pp-ocr-latin" }],

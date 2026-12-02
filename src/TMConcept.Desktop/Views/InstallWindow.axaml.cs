@@ -4,7 +4,7 @@ using TMConcept.Desktop.Dialogs;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>The modal install window: it cannot be closed while the install runs (Cancel stops it); it closes when its model asks.</summary>
-public sealed partial class InstallWindow : Window
+public sealed partial class InstallWindow : WindowBase
 {
     private InstallViewModel? _model;
 

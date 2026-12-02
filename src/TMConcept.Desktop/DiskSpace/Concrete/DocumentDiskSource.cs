@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// (once per file), and the kept pages of a file no document holds any more (an add that was canceled) are a leftover row of their own
 /// (<see cref="DocumentPagesDiskItem"/>), never while the library works (an add keeps pages before its document is saved).
 /// </summary>
-public sealed class DocumentDiskSource(IDocumentStore store, IProfileStore profiles, IDocumentLibrary library, TimeProvider clock, Localizer text,
+public sealed class DocumentDiskSource(IDocumentStore store, IProfileStore profiles, IDocumentLibrary library, TimeProvider clock, IAppText text,
     IDocumentPageStore pages) : IDiskItemSource
 {
     /// <summary>The key of the leftover copies' row.</summary>

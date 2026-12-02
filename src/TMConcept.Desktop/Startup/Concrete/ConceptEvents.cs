@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Startup;
 /// that keeps what it read from them (the concepts page's model bar) reads them again. Since 0.1.80 (B6a) settings count as changed only
 /// when a store wrote them (<see cref="ISettingsWriteNotice"/>), not whenever the user leaves a settings page.
 /// </summary>
-public sealed class ConceptEvents
+public sealed class ConceptEvents : IConceptEvents
 {
     /// <summary>Listens to the stores' writes of settings and to the concept board.</summary>
     public ConceptEvents(ISettingsWriteNotice writes, IConceptBoard board)

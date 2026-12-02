@@ -236,7 +236,7 @@ public sealed class StorageManagerTests
         using var h = setup.H;
         var cleaner = h.Get<IDiskCleaner>();
         var report = await cleaner.ReportAsync(None);
-        h.Get<AppSession>().WorkRunning = true;
+        h.Get<IAppSession>().WorkRunning = true;
 
         var outcome = await cleaner.RemoveAsync(DiskSelection.Full(report.Items), None);
 
@@ -341,20 +341,20 @@ public sealed class StorageManagerTests
     {
         var setup = await SetupAsync();
         using var h = setup.H;
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var page = h.Get<StorageSettingsViewModel>();
 
         await page.ActivateAsync();
 
         var kokoro = page.Items.Single(r => r.Item.Key == "component:voice.kokoro");
         kokoro.State.ShouldBe("kullanılıyor");
-        kokoro.UsedBy.ShouldBe("Kullanan: Ottoman / " + h.Get<Localizer>()["step.speech"]);
+        kokoro.UsedBy.ShouldBe("Kullanan: Ottoman / " + h.Get<IAppText>()["step.speech"]);
         page.Items.Single(r => r.Item.Key == "component:voice.supertonic").State.ShouldBe("kullanılmıyor");
         page.Totals.Select(t => t.Label).ShouldContain("Modeller");
 
         await page.CleanUnusedAsync();
 
-        setup.Confirm.Asked.ShouldBe([h.Get<Localizer>()["storage.clean.title"]]);
+        setup.Confirm.Asked.ShouldBe([h.Get<IAppText>()["storage.clean.title"]]);
         setup.Confirm.Messages[0].ShouldNotContain("Kokoro", Case.Insensitive, "a used one is never offered for clean-up");
         setup.Confirm.Messages[0].ShouldContain("Bu işlem geri alınamaz.");
         Directory.Exists(Path.Combine(h.Paths.ToolsDirectory, "engines", "hyperframes")).ShouldBeFalse("an unused tool is cleaned up");

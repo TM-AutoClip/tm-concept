@@ -4,7 +4,7 @@ namespace TMConcept.Desktop.Catalog;
 /// A local image model for stable-diffusion.cpp: the typed fields of a built-in one (no free command-line arguments), each weights file pinned
 /// to a Hugging Face commit with its SHA-256 and size.
 /// </summary>
-public sealed class RemoteImageModel
+public sealed class RemoteImageModel : IRemoteImageModel
 {
     /// <summary>The engine that runs it; only <c>sd-cpp</c> (stable-diffusion.cpp) exists.</summary>
     public string Engine { get; set; } = string.Empty;

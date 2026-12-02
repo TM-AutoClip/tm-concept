@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Updates;
 /// the other files of the release folder (icon, notices, licences) are replaced too. The new version starts from the same path, so
 /// shortcuts and the desktop entry keep working. Only the published single-file program replaces itself (a build from source does not).
 /// </summary>
-public sealed class SelfReplacer(ILogger<SelfReplacer> logger)
+public sealed class SelfReplacer(ILogger<SelfReplacer> logger) : ISelfReplacer
 {
     /// <summary>The folder name inside a Linux release archive.</summary>
     public const string ArchiveFolder = "tm-concept";

@@ -18,9 +18,9 @@ public sealed class SilentFailureTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var asked = 0;
-        h.Get<AppSession>().ProfileWanted += (_, _) => asked++;
+        h.Get<IAppSession>().ProfileWanted += (_, _) => asked++;
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
 
@@ -38,7 +38,7 @@ public sealed class SilentFailureTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<VideoViewModel>();
         await page.ActivateAsync();
 
@@ -51,7 +51,7 @@ public sealed class SilentFailureTests
         // A profile with an empty queue.
         var profile = new TMConcept.Core.Profiles.Profile { Name = "Byzantium", ContentLanguage = "en", ConceptText = "x" };
         await h.Get<TMConcept.Core.Profiles.IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await page.ActivateAsync();
         await page.ProduceAllAsync();
 

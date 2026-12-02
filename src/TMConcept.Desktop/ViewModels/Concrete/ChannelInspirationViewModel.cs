@@ -24,10 +24,10 @@ namespace TMConcept.Desktop.ViewModels;
 /// never changes). Closing the window cancels a running look and deletes its temporary files (the photo with them). The channel's address and
 /// texts are never written to the log.
 /// </summary>
-public sealed partial class ChannelInspirationViewModel : ObservableObject, IDisposable
+public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDisposable
 {
-    private readonly ChannelInspirationServices _services;
-    private readonly Localizer _text;
+    private readonly IChannelInspirationServices _services;
+    private readonly IAppText _text;
     private readonly ILogger<ChannelInspirationViewModel> _logger;
     private CancellationTokenSource? _work;
     private ChannelInspiration? _inspiration;
@@ -35,7 +35,7 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
     private bool _disposed;
 
     /// <summary>Creates.</summary>
-    public ChannelInspirationViewModel(ChannelInspirationServices services, Localizer text, ILogger<ChannelInspirationViewModel> logger)
+    public ChannelInspirationViewModel(IChannelInspirationServices services, IAppText text, ILogger<ChannelInspirationViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(text);
@@ -342,7 +342,7 @@ public sealed partial class ChannelInspirationViewModel : ObservableObject, IDis
         try
         {
             Step(_text["inspire.stage.prepare"]);
-            if (!await _services.EnsureAsync().ConfigureAwait(true))
+            if (!await _services.EnsureToolsAsync().ConfigureAwait(true))
             {
                 Status = _text["inspire.not_installed"];
                 return;

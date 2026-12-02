@@ -61,7 +61,7 @@ public sealed class EndpointSettingsTests
         using var h = Harness(server, s => s.AddSingleton<IConfirmDialog>(confirm));
         await FirstRunTests.CreateAsync(h);
         var keys = h.Get<KeysSettingsViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         await keys.ActivateAsync();
         keys.IsEndpoint.ShouldBeFalse();
         keys.Provider = keys.Providers.Single(p => p.IsEndpoint);
@@ -156,7 +156,7 @@ public sealed class EndpointSettingsTests
         using var h = Harness(server);
         await FirstRunTests.CreateAsync(h);
         var editor = h.Get<KeysSettingsViewModel>().Endpoint;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         editor.Address = "localhost:13305";
         await editor.ConnectAsync();
@@ -200,7 +200,7 @@ public sealed class EndpointSettingsTests
         var fresh = new EndpointRegistry(h.Get<IEndpointStore>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<EndpointRegistry>.Instance);
         await fresh.LoadAsync(None);
         fresh.All.Count.ShouldBe(2);
-        await h.Get<AppSession>().LoadAsync(None);
+        await h.Get<IAppSession>().LoadAsync(None);
         h.Get<IModelCatalog>().Find(EndpointCodes.For(keyless.Id), "gemma3").ShouldNotBeNull();
     }
 
@@ -229,13 +229,13 @@ public sealed class EndpointSettingsTests
         // The picker offers it free, sorted before the online models, and starting asks no key.
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
         var picker = page.Settings.Picker;
         var row = picker.Row(PipelineSteps.Topics)!;
         var option = row.Options.Single(o => o.Model?.Provider == code);
-        option.Label.ShouldBe("bonsai-27b · Lemonade · " + h.Get<Localizer>()["models.endpoint_free"]);
+        option.Label.ShouldBe("bonsai-27b · Lemonade · " + h.Get<IAppText>()["models.endpoint_free"]);
         row.Options.IndexOf(option).ShouldBeLessThan(row.Options.IndexOf(row.Options.First(o => o.Model?.Provider == "anthropic")));
         row.Selected = option;
         row.Efforts.Count.ShouldBeLessThanOrEqualTo(1);
@@ -300,7 +300,7 @@ public sealed class EndpointSettingsTests
         var endpoint = await SaveAsync(h, server);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         var concept = new Concept
         {
             ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "[on screen: a map]\nIn 672 the city was under siege.", Language = "en",

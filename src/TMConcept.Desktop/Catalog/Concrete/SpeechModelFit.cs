@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Catalog;
 /// A Python voice with a graphics card class (the same rule as the voice's note): no usable NVIDIA card → the processor (yellow); a card of a
 /// lower class → red; its own class or lower → green; the card's memory unknown → yellow.
 /// </summary>
-public sealed class SpeechModelFit(Localizer text) : IModelFit
+public sealed class SpeechModelFit(IAppText text) : IModelFit
 {
     /// <inheritdoc />
     public bool Handles(CatalogModel model)

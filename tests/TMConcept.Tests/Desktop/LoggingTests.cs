@@ -261,7 +261,7 @@ public sealed class LoggingTests : IDisposable
     public void TheAppComposesTheCrashLogAndWritesItsOwnDailyFile()
     {
         using var harness = new DesktopHarness();
-        harness.Get<CrashLog>().ShouldNotBeNull();
+        harness.Get<ICrashLog>().ShouldNotBeNull();
         harness.Get<ILoggerFactory>().CreateLogger("Harness").LogInformation("composed");
         var file = Path.Combine(harness.Paths.LogDirectory, LogFileName.For(LogRules.AppKind, DateOnly.FromDateTime(DateTime.Now)));
         ReadShared(file).ShouldContain("Harness: composed");

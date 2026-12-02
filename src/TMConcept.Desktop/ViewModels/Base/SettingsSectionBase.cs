@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A tab of the settings page. Sections come from DI (a new section = a new class).</summary>
-public abstract partial class SettingsSectionBase : ObservableObject
+public abstract partial class SettingsSectionBase : ViewModelBase
 {
     /// <summary>Localization key of the tab title.</summary>
     public abstract string TitleKey { get; }

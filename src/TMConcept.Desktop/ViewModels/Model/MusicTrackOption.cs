@@ -4,4 +4,4 @@ namespace TMConcept.Desktop.ViewModels;
 /// <param name="Track">The track; null = automatic.</param>
 /// <param name="Label">Its title (and artist).</param>
 /// <param name="Detail">Its tags or licence and length.</param>
-public sealed record MusicTrackOption(Core.Music.MusicTrack? Track, string Label, string Detail);
+public sealed record MusicTrackOption(Core.Music.MusicTrack? Track, string Label, string Detail) : IMusicTrackOption;

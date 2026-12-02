@@ -36,15 +36,15 @@ namespace TMConcept.Desktop.ViewModels;
 /// Anything declined, missing, unavailable or failed stops the process before anything is paid for, with the reason on the page and in the log.
 /// </summary>
 public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepModelStore steps, IStepModelResolver resolver, IEnumerable<IVideoEngine> engines,
-    ISpeechService speech, IVoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Catalog.IHardwareSnapshotProvider hardware, IAppPaths paths,
-    ShellLauncher shell, Localizer text, ILogger<StepPickerViewModel> logger, ILocalServerSync localServers, IAccountVoiceLibrary accountVoices, IModelListOrder order,
-    Catalog.IModelOptionFactory options) : ObservableObject
+    ISpeechService speech, IVoiceSampleLibrary voiceSamples, IComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Catalog.IHardwareSnapshotProvider hardware, IAppPaths paths,
+    ShellLauncher shell, IAppText text, ILogger<StepPickerViewModel> logger, ILocalServerSync localServers, IAccountVoiceLibrary accountVoices, IModelListOrder order,
+    Catalog.IModelOptionFactory options) : ViewModelBase
 {
     /// <summary>The "saved" mark of a row whose saved choice is not offered any more: never equal to a row's key, so it is saved again.</summary>
     private const string StaleChoice = "\u0000stale";
 
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.OrderBy(e => e.Kind).ToList();
-    private readonly Catalog.ModelNotes _notes = new(text);
+    private readonly Catalog.IModelNotes _notes = new Catalog.ModelNotes(text);
 
     // Never disposed (both): without AvailableWaitHandle they hold nothing unmanaged (a picker lives as long as its page).
     private readonly SemaphoreSlim _saving = new(1, 1);

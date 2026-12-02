@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// thumbnail can be made again while it is shown: <see cref="RefreshThumbnail"/>). Its <see cref="Rating"/> is shared by every version of the
 /// video (set by <see cref="Videos.VideoRows"/>).
 /// </summary>
-public sealed partial class VideoRowViewModel(VideoRecord video, string folder, Localizer text, IVersionFolders folders) : ObservableObject
+public sealed partial class VideoRowViewModel(VideoRecord video, string folder, IAppText text, IVersionFolders folders) : ViewModelBase
 {
     /// <summary>The record.</summary>
     public VideoRecord Video { get; } = video;

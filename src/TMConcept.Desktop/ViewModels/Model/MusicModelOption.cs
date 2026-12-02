@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// gets the badge's words, not the yellow (the step pickers' yellow covers both).
 /// </summary>
 public sealed record MusicModelOption(string Key, string Label, CatalogModel Model, bool Ready, ModelListGroup Group,
-    bool IsCaution = false, bool IsTight = false)
+    bool IsCaution = false, bool IsTight = false) : IMusicModelOption
 {
     /// <summary>Red: this computer cannot run it (listed last, still offered: rule 19).</summary>
     public bool IsError => Group == ModelListGroup.CannotRun;

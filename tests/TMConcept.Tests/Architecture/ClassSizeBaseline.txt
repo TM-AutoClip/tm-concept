@@ -2,7 +2,7 @@
 # A listed file may not grow; when it shrinks its ceiling comes down; at 600 lines or fewer it leaves the list. Empty and deleted in 0.1.88.
 src/TMConcept.Core/Concepts/Concrete/ConceptGenerator.cs | 740
 src/TMConcept.Core/Videos/Concrete/VideoAssembler.cs | 1301
-src/TMConcept.Desktop/Composition/Concrete/DesktopServices.cs | 815
+src/TMConcept.Desktop/Composition/Concrete/DesktopServices.cs | 782
 src/TMConcept.Desktop/ViewModels/Concrete/ChannelInspirationViewModel.cs | 607
 src/TMConcept.Desktop/ViewModels/Concrete/ConceptDetailViewModel.cs | 784
 src/TMConcept.Desktop/ViewModels/Concrete/ConceptsViewModel.cs | 649

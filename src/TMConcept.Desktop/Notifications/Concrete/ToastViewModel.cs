@@ -1,9 +1,10 @@
 using TMConcept.Core.Notifications;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Notifications;
 
 /// <summary>One corner notification.</summary>
-public sealed class ToastViewModel(AppNotification notification, TimeSpan duration)
+public sealed class ToastViewModel(AppNotification notification, TimeSpan duration) : ViewModelBase
 {
     /// <summary>Kind.</summary>
     public NotificationKind Kind => notification.Kind;

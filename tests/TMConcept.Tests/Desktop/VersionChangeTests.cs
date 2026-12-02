@@ -36,7 +36,7 @@ public sealed class VersionChangeTests
     public void TheLastVersionIsKeptInThePreferencesWithoutResettingAnother()
     {
         using var h = new DesktopHarness();
-        var file = h.Get<UiPreferencesFile>();
+        var file = h.Get<IUiPreferences>();
         file.Read().LastVersion.ShouldBeEmpty("0.1.15 and earlier did not record it");
         file.Change(p => p.Language = "tr");
 
@@ -54,7 +54,7 @@ public sealed class VersionChangeTests
         {
             Preferences(h).Change(p => p.LastVersion = "0.1.15");
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             dialog.Asked.ShouldBe([("0.1.15", "0.1.16")]);
             dialog.Folders.Single().ShouldEndWith("tools");
@@ -64,7 +64,7 @@ public sealed class VersionChangeTests
             Preferences(h).Read().LastVersion.ShouldBe("0.1.16");
 
             // The next start with the same version asks nothing.
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
             dialog.Asked.Count.ShouldBe(1);
         }
     }
@@ -75,8 +75,8 @@ public sealed class VersionChangeTests
         var (h, used, _, dialog, discard, _) = Setup(UpdateChoice.Later);
         using (h)
         {
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             dialog.Asked.ShouldBe([(string.Empty, "0.1.16"), (string.Empty, "0.1.16")], "coming from 0.1.15: no version was recorded, components are there");
             used.Installs.ShouldBe(0);
@@ -111,7 +111,7 @@ public sealed class VersionChangeTests
                 File.WriteAllText(Path.Combine(h.Paths.ToolsDirectory, "sd-cpp", "new", "sd-cli.exe"), "new");
             };
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             dialog.Asked.Count.ShouldBe(1);
             dialog.Sizes.ShouldBe([3L], "the window shows what the folder holds (the old sd-cli.exe: 3 bytes), since it is deleted for good");
@@ -138,7 +138,7 @@ public sealed class VersionChangeTests
         {
             confirm.Answer = false;
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             File.Exists(Path.Combine(used.Folder!, "sd-cli.exe")).ShouldBeFalse("deleted first, as the confirmation said");
             used.Installs.ShouldBe(0);
@@ -146,11 +146,11 @@ public sealed class VersionChangeTests
             Preferences(h).Read().LastVersion.ShouldBeEmpty();
 
             // The next start: offered again, declined again → forgotten (installed when a step needs it).
-            var outcome = await h.Get<TMConcept.Desktop.Components.InstallResume>().RunAsync(CancellationToken.None);
+            var outcome = await h.Get<TMConcept.Desktop.Components.IInstallResume>().RunAsync(CancellationToken.None);
             outcome.ShouldNotBeNull().Declined.ShouldBeTrue();
             confirm.Messages[^1].ShouldContain(used.Name);
             h.Get<IInstallJournal>().Unfinished().ShouldBeEmpty();
-            (await h.Get<TMConcept.Desktop.Components.InstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull("nothing left to resume");
+            (await h.Get<TMConcept.Desktop.Components.IInstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull("nothing left to resume");
         }
     }
 
@@ -163,9 +163,9 @@ public sealed class VersionChangeTests
             var marker = Path.Combine(used.Folder!, "sd-cli.exe");
             used.Ready = true;
             used.LoadedInProcess = true;
-            var expected = h.Get<Localizer>().Format("components.loaded_restart", used.Name);
+            var expected = h.Get<IAppText>().Format("components.loaded_restart", used.Name);
 
-            var outcome = await h.Get<TMConcept.Desktop.Components.ComponentReinstaller>().ReinstallAsync(CancellationToken.None);
+            var outcome = await h.Get<TMConcept.Desktop.Components.IComponentReinstaller>().ReinstallAsync(CancellationToken.None);
 
             outcome.Ready.ShouldBeFalse();
             outcome.Reason.ShouldBe(expected);
@@ -204,10 +204,10 @@ public sealed class VersionChangeTests
                 File.WriteAllText(Path.Combine(used.Folder!, "sd-cli.exe"), "new");
             };
 
-            var outcome = await h.Get<TMConcept.Desktop.Components.ComponentReinstaller>().ReinstallAsync(CancellationToken.None);
+            var outcome = await h.Get<TMConcept.Desktop.Components.IComponentReinstaller>().ReinstallAsync(CancellationToken.None);
 
             outcome.Ready.ShouldBeFalse("one component is still missing");
-            outcome.Reason.ShouldEndWith(h.Get<Localizer>()["components.reinstall.resume"]);
+            outcome.Reason.ShouldEndWith(h.Get<IAppText>()["components.reinstall.resume"]);
             File.ReadAllText(Path.Combine(used.Folder!, "sd-cli.exe")).ShouldBe("new", "the new install stays");
             File.Exists(Path.Combine(other.Folder, "pyvenv.cfg")).ShouldBeFalse("its old files were deleted with the folder; nothing is carried back");
             Directory.GetFileSystemEntries(h.Paths.DataDirectory).Where(e => Path.GetFileName(e).StartsWith("tools.", StringComparison.Ordinal)).ShouldBeEmpty("no old or failed components folder next to tools");
@@ -223,10 +223,10 @@ public sealed class VersionChangeTests
         {
             discard.FailWhen = p => p == h.Paths.ToolsDirectory;
 
-            var outcome = await h.Get<TMConcept.Desktop.Components.ComponentReinstaller>().ReinstallAsync(CancellationToken.None);
+            var outcome = await h.Get<TMConcept.Desktop.Components.IComponentReinstaller>().ReinstallAsync(CancellationToken.None);
 
             outcome.Ready.ShouldBeFalse();
-            outcome.Reason.ShouldStartWith(h.Get<Localizer>().Format("components.reinstall.delete_failed", "x", "y")[..20]);
+            outcome.Reason.ShouldStartWith(h.Get<IAppText>().Format("components.reinstall.delete_failed", "x", "y")[..20]);
             confirm.Asked.ShouldBeEmpty("nothing is downloaded onto files that could not go");
             used.Installs.ShouldBe(0);
             h.Get<IInstallJournal>().Unfinished().ShouldBe([used.Code]);
@@ -248,7 +248,7 @@ public sealed class VersionChangeTests
                 discard.Discarded.ShouldBe([used.Folder!]);
             };
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             used.Installs.ShouldBe(1);
             discard.Discarded.ShouldBe([used.Folder!], "only the updated component's files");
@@ -274,7 +274,7 @@ public sealed class VersionChangeTests
             h.Get<IInstallJournal>().Begin([unused.Code, used.Code]);
             used.OnInstall = () => Directory.Exists(used.Folder!).ShouldBeFalse("the half-finished files (and the old ones) went first");
 
-            var outcome = await h.Get<TMConcept.Desktop.Components.InstallResume>().RunAsync(CancellationToken.None);
+            var outcome = await h.Get<TMConcept.Desktop.Components.IInstallResume>().RunAsync(CancellationToken.None);
 
             outcome.ShouldNotBeNull().Ready.ShouldBeTrue();
             (used.Installs, unused.Installs).ShouldBe((1, 0), "the finished one is not downloaded again");
@@ -313,7 +313,7 @@ public sealed class VersionChangeTests
         model.Ready.ShouldBeFalse("its runtime is not ready");
         h.Get<IInstallJournal>().Begin([runtime.Code, model.Code]);
 
-        var outcome = await h.Get<TMConcept.Desktop.Components.InstallResume>().RunAsync(CancellationToken.None);
+        var outcome = await h.Get<TMConcept.Desktop.Components.IInstallResume>().RunAsync(CancellationToken.None);
 
         outcome.ShouldNotBeNull().Ready.ShouldBeTrue();
         (runtime.Installs, model.Installs).ShouldBe((1, 0));
@@ -367,8 +367,8 @@ public sealed class VersionChangeTests
         {
             confirm.Answer = false;
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             used.Installs.ShouldBe(0);
             dialog.Asked.Count.ShouldBe(2, "nothing was updated: asked again at the next start");
@@ -384,7 +384,7 @@ public sealed class VersionChangeTests
         {
             Directory.Delete(used.Folder!, recursive: true);
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             dialog.Asked.ShouldBeEmpty();
             Preferences(h).Read().LastVersion.ShouldBe("0.1.16");
@@ -402,7 +402,7 @@ public sealed class VersionChangeTests
             File.WriteAllText(Path.Combine(used.Folder!, "model.safetensors.part"), "half");
             Directory.CreateDirectory(Path.Combine(h.Paths.ToolsDirectory, "images", "empty"));
 
-            await h.Get<VersionCheck>().RunAsync("0.1.16", CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             dialog.Asked.ShouldBeEmpty();
             ComponentFolders.HasContent(used.Folder!).ShouldBeFalse();
@@ -437,14 +437,14 @@ public sealed class VersionChangeTests
     public void TheTitleNamesBothVersionsOrOnlyTheNewOne()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         text.Use("en");
 
         UpdateDialog.Title(text, "0.1.15", "0.1.16").ShouldBe("TM Concept was updated (0.1.15 → 0.1.16)");
         UpdateDialog.Title(text, string.Empty, "0.1.16").ShouldBe("TM Concept was updated (now 0.1.16)");
     }
 
-    private static UiPreferencesFile Preferences(DesktopHarness h) => h.Get<UiPreferencesFile>();
+    private static IUiPreferences Preferences(DesktopHarness h) => h.Get<IUiPreferences>();
 
     /// <summary>
     /// One component an earlier version installed (its folder is in the components folder, not ready now: a new pinned version) and one that

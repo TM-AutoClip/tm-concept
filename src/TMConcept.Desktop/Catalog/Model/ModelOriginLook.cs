@@ -10,4 +10,4 @@ namespace TMConcept.Desktop.Catalog;
 /// <param name="ShowsCardClass">The label names the model's graphics card class.</param>
 /// <param name="InstallPrefix">The component code prefix whose install state the label shows ("not installed"); null = none shown.</param>
 /// <param name="UnavailableKey">Why a saved model of this origin is not offered now; null = the catalog's or the language's reason.</param>
-public sealed record ModelOriginLook(string WhereKey, string? FreeKey, bool ShowsCardClass, string? InstallPrefix, string? UnavailableKey);
+public sealed record ModelOriginLook(string WhereKey, string? FreeKey, bool ShowsCardClass, string? InstallPrefix, string? UnavailableKey) : IModelOriginLook;

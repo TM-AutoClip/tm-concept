@@ -5,7 +5,7 @@ using TMConcept.Core.Security;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A saved key (shown masked).</summary>
-public sealed partial class ApiKeyRowViewModel(ApiKey key, string providerName) : ObservableObject
+public sealed partial class ApiKeyRowViewModel(ApiKey key, string providerName) : ViewModelBase
 {
     /// <summary>The key.</summary>
     public ApiKey Key { get; } = key;

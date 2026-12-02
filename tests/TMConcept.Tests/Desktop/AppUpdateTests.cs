@@ -82,7 +82,7 @@ public sealed class AppUpdateTests
     {
         var github = new FakeGitHub(Release("v0.1.18", "notes"));
         using var h = Harness(github, out _, out var clock);
-        var feed = h.Get<ReleaseFeed>();
+        var feed = h.Get<IReleaseFeed>();
 
         (await feed.LatestAsync(CancellationToken.None))!.Tag.ShouldBe("v0.1.18");
         github.Requests[0].Headers.UserAgent.ToString().ShouldBe(UpdateRules.UserAgent);
@@ -107,7 +107,7 @@ public sealed class AppUpdateTests
     {
         var github = new FakeGitHub(Release("v0.1.18", "notes"));
         using var h = Harness(github, out _, out var clock);
-        var feed = h.Get<ReleaseFeed>();
+        var feed = h.Get<IReleaseFeed>();
         github.Limited = clock.GetUtcNow().AddMinutes(30);
 
         (await feed.LatestAsync(CancellationToken.None)).ShouldBeNull();
@@ -124,8 +124,8 @@ public sealed class AppUpdateTests
     {
         using var h = new DesktopHarness();
 
-        (await h.Get<ReleaseFeed>().LatestAsync(CancellationToken.None)).ShouldBeNull();
-        (await h.Get<AppUpdater>().CheckAsync(CancellationToken.None)).ShouldBeNull();
+        (await h.Get<IReleaseFeed>().LatestAsync(CancellationToken.None)).ShouldBeNull();
+        (await h.Get<IAppUpdater>().CheckAsync(CancellationToken.None)).ShouldBeNull();
     }
 
     [Fact]
@@ -195,9 +195,9 @@ public sealed class AppUpdateTests
         restarter.Started.ShouldBe([program]);
 
         // The next start removes what the update left.
-        h.Get<SelfReplacer>().CleanUp();
+        h.Get<ISelfReplacer>().CleanUp();
         File.Exists(program + UpdateRules.OldSuffix).ShouldBeFalse();
-        Directory.Exists(h.Get<SelfReplacer>().Staging).ShouldBeFalse();
+        Directory.Exists(h.Get<ISelfReplacer>().Staging).ShouldBeFalse();
     }
 
     /// <summary>
@@ -209,7 +209,7 @@ public sealed class AppUpdateTests
     {
         var restarter = new FakeRestarter();
         using var h = Harness(new FakeGitHub(Release("v0.1.18", Notes(NewProgram))), out var program, out _, restarter, new FlakyServer(NewProgram));
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var updater = Updater(h);
         var offer = (await updater.CheckAsync(CancellationToken.None))!;
         using var model = new TMConcept.Desktop.Dialogs.AppUpdateViewModel(offer, updater, h.Get<TMConcept.Desktop.Os.IShellLauncher>(), text, NullLogger.Instance);
@@ -280,7 +280,7 @@ public sealed class AppUpdateTests
         File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(program)!, ReleaseAssetNames.PortableWindows)).ShouldBe(NewProgram);
         if (OperatingSystem.IsWindows())
         {
-            h.Get<SelfReplacer>().PreviousProgram.ShouldBe(program + UpdateRules.OldSuffix, "kept until the new version has started");
+            h.Get<ISelfReplacer>().PreviousProgram.ShouldBe(program + UpdateRules.OldSuffix, "kept until the new version has started");
         }
     }
 
@@ -289,7 +289,7 @@ public sealed class AppUpdateTests
     {
         var restarter = new FakeRestarter();
         using var h = Harness(new FakeGitHub(Release("v0.1.18", Notes(NewProgram))), out var program, out _, restarter, new FlakyServer(NewProgram));
-        h.Get<TMConcept.Desktop.Startup.AppSession>().WorkRunning = true;
+        h.Get<TMConcept.Desktop.Startup.IAppSession>().WorkRunning = true;
         var updater = Updater(h);
         var offer = (await updater.CheckAsync(CancellationToken.None))!;
 
@@ -309,7 +309,7 @@ public sealed class AppUpdateTests
         clock.Advance(TimeSpan.FromDays(1.1));
         (await updater.CheckAtStartAsync(CancellationToken.None)).ShouldNotBeNull();
 
-        h.Get<UiPreferencesFile>().Change(p => p.CheckForUpdates = false);
+        h.Get<IUiPreferences>().Change(p => p.CheckForUpdates = false);
         clock.Advance(TimeSpan.FromDays(2));
         (await updater.CheckAtStartAsync(CancellationToken.None)).ShouldBeNull();
     }
@@ -372,7 +372,7 @@ public sealed class AppUpdateTests
             PageSize = 2,
         };
         using var h = Harness(github, out _, out var clock);
-        var feed = h.Get<ReleaseFeed>();
+        var feed = h.Get<IReleaseFeed>();
 
         (await feed.ReleasesAsync(CancellationToken.None)).Select(r => r.Tag).ShouldBe(["v0.1.22", "v0.1.21", "v0.1.20", "v0.1.19", "v0.1.18"]);
         github.Requests.Count.ShouldBe(3, "five releases in pages of two");
@@ -396,7 +396,7 @@ public sealed class AppUpdateTests
     {
         var github = new FakeGitHub(Release("v0.1.20", "a"), Release("v0.1.19", "b"), Release("v0.1.18", "c")) { PageSize = 2 };
         using var h = Harness(github, out _, out var clock);
-        var feed = h.Get<ReleaseFeed>();
+        var feed = h.Get<IReleaseFeed>();
         github.Limited = clock.GetUtcNow().AddMinutes(30);
         github.LimitedFromPage = 2;
 
@@ -419,7 +419,7 @@ public sealed class AppUpdateTests
         var at = clock.GetUtcNow().ToString("O", System.Globalization.CultureInfo.InvariantCulture);
         File.WriteAllText(h.Paths.UpdateCheckFile, "{ \"CheckedAtUtc\": \"" + at + "\", \"ETag\": \"\\\"r1\\\"\", \"Release\": { \"tag_name\": \"v0.1.18\" } }");
 
-        (await h.Get<ReleaseFeed>().ReleasesAsync(CancellationToken.None)).Count.ShouldBe(2);
+        (await h.Get<IReleaseFeed>().ReleasesAsync(CancellationToken.None)).Count.ShouldBe(2);
         github.Requests.ShouldHaveSingleItem().Headers.IfNoneMatch.ShouldBeEmpty("the old file has no list to confirm");
     }
 
@@ -490,7 +490,7 @@ public sealed class AppUpdateTests
     public void TheWindowListsEveryVersionInTheAppsLanguage()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         text.Use("tr");
         var offer = new UpdateOffer(new AppVersion(0, 1, 20, string.Empty), "0.1.17", "## English\n- Twenty.\n\n## Türkçe\n- Yirmi.", UpdateRules.ReleasesPage, null,
             null, "no_asset")
@@ -502,7 +502,7 @@ public sealed class AppUpdateTests
             ],
         };
 
-        using var model = new TMConcept.Desktop.Dialogs.AppUpdateViewModel(offer, h.Get<AppUpdater>(), h.Get<TMConcept.Desktop.Os.IShellLauncher>(), text,
+        using var model = new TMConcept.Desktop.Dialogs.AppUpdateViewModel(offer, h.Get<IAppUpdater>(), h.Get<TMConcept.Desktop.Os.IShellLauncher>(), text,
             NullLogger.Instance);
 
         model.Title.ShouldBe("Yeni güncelleme var");
@@ -616,9 +616,9 @@ public sealed class AppUpdateTests
         (await Should.ThrowAsync<AppUpdateException>(() => Installer(offline).InstallAsync(null, CancellationToken.None))).Code.ShouldBe("no_release");
     }
 
-    private static EditionInstaller Installer(DesktopHarness h) =>
-        new(h.Get<ReleaseFeed>(), h.Get<ToolDownloader>(), h.Get<SelfReplacer>(), h.Get<IAppEdition>(), h.Get<ISetupLauncher>(), h.Get<IAppRestarter>(),
-            h.Get<TMConcept.Desktop.Startup.AppSession>(), h.Get<InstalledCopy>(), NullLogger<EditionInstaller>.Instance)
+    private static IEditionInstaller Installer(DesktopHarness h) =>
+        new EditionInstaller(h.Get<IReleaseFeed>(), h.Get<ToolDownloader>(), h.Get<ISelfReplacer>(), h.Get<IAppEdition>(), h.Get<ISetupLauncher>(), h.Get<IAppRestarter>(),
+            h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<IInstalledCopy>(), NullLogger<EditionInstaller>.Instance)
         {
             Current = "0.1.17",
             Rid = "win-x64",
@@ -627,8 +627,8 @@ public sealed class AppUpdateTests
     private static GitHubAsset Asset(string tag, string name, long size) =>
         new() { Name = name, DownloadUrl = AppUpdater.DownloadPrefix + tag + "/" + name, Size = size };
 
-    private static AppUpdater Updater(DesktopHarness h) => new(h.Get<ReleaseFeed>(), h.Get<SelfReplacer>(), h.Get<ToolDownloader>(), h.Get<UiPreferencesFile>(),
-        h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.AppSession>(), h.Get<TMConcept.Speech.Speech.SpeechWorkerClient>(), h.Get<TimeProvider>(),
+    private static IAppUpdater Updater(DesktopHarness h) => new AppUpdater(h.Get<IReleaseFeed>(), h.Get<ISelfReplacer>(), h.Get<ToolDownloader>(), h.Get<IUiPreferences>(),
+        h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<TMConcept.Speech.Speech.SpeechWorkerClient>(), h.Get<TimeProvider>(),
         h.Get<IAppEdition>(), h.Get<IInstalledUpdates>(), NullLogger<AppUpdater>.Instance)
     {
         Current = "0.1.17",
@@ -650,7 +650,7 @@ public sealed class AppUpdateTests
         {
             s.AddSingleton(new UpdateTransport(() => github));
             s.AddSingleton<TimeProvider>(time);
-            s.AddSingleton(new SelfReplacer(NullLogger<SelfReplacer>.Instance) { ProgramPath = file });
+            s.AddSingleton<ISelfReplacer>(new SelfReplacer(NullLogger<SelfReplacer>.Instance) { ProgramPath = file });
             s.AddSingleton<IAppRestarter>(restarter ?? new FakeRestarter());
             if (downloads is not null)
             {

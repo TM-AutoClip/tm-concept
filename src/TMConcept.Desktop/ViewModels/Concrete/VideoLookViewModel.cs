@@ -16,9 +16,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// (<see cref="ReadAsync"/>; S1: a section of the page from DI, <see cref="IVideoChoiceSection"/>). With the page's template
 /// (<see cref="Follow"/>) it says which palette the style suggests and that the finishing layer needs the app's drawer.
 /// </summary>
-public sealed partial class VideoLookViewModel : ObservableObject, IVideoChoiceSection
+public sealed partial class VideoLookViewModel : ViewModelBase, IVideoChoiceSection
 {
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly IProfileChoiceStore<VideoLook> _store;
     private readonly ILogger<VideoLookViewModel> _logger;
     private readonly IStyleResolver _styles;
@@ -28,7 +28,7 @@ public sealed partial class VideoLookViewModel : ObservableObject, IVideoChoiceS
     private bool _filling;
 
     /// <summary>Creates the form on the default look (<see cref="Load"/> fills it).</summary>
-    public VideoLookViewModel(Localizer text, IProfileChoiceStore<VideoLook> store, IStyleResolver styles, ILogger<VideoLookViewModel> logger)
+    public VideoLookViewModel(IAppText text, IProfileChoiceStore<VideoLook> store, IStyleResolver styles, ILogger<VideoLookViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(store);

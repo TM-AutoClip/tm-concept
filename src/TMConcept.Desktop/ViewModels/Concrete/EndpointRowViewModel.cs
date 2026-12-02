@@ -5,7 +5,7 @@ using TMConcept.Core.Security;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A saved local server (the token shown masked).</summary>
-public sealed partial class EndpointRowViewModel(LocalEndpoint endpoint) : ObservableObject
+public sealed partial class EndpointRowViewModel(LocalEndpoint endpoint) : ViewModelBase
 {
     /// <summary>The endpoint.</summary>
     public LocalEndpoint Endpoint { get; } = endpoint;

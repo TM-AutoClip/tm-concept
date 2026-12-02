@@ -27,11 +27,11 @@ namespace TMConcept.Desktop.ViewModels;
 /// card found and its memory); a change installs that build at once when a local image model is already on disk (one confirmation).
 /// Text recognition (0.1.27, per computer, shown on Windows): whether the local OCR of scanned pages may use the graphics card when it is free.
 /// </summary>
-public sealed partial class GeneralSettingsViewModel(AppSession session, Localizer text, UiPreferencesFile preferences, INotifier notifier,
+public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppText text, IUiPreferences preferences, INotifier notifier,
     IComponentPlanner components, IToolPlatform platform, Engines.Engines.SampleRender sample, IConfirmDialog confirm, ShellLauncher shell,
-    IActivityLog activity, PreferencesImageAcceleration acceleration, Engines.Images.ImageBackendSelector backends, ComponentInstallFlow installs,
-    ILogger<GeneralSettingsViewModel> logger, ComponentReinstaller reinstaller, Updates.AppUpdater updater, IAppUpdateDialog updateDialog,
-    DiskSpace.IDiskCleaner cleaner, WhatsNewCheck whatsNew, Updates.IAppEdition edition, Updates.EditionInstaller editionInstaller,
+    IActivityLog activity, PreferencesImageAcceleration acceleration, Engines.Images.ImageBackendSelector backends, IComponentInstallFlow installs,
+    ILogger<GeneralSettingsViewModel> logger, IComponentReinstaller reinstaller, Updates.IAppUpdater updater, IAppUpdateDialog updateDialog,
+    DiskSpace.IDiskCleaner cleaner, IWhatsNewCheck whatsNew, Updates.IAppEdition edition, Updates.IEditionInstaller editionInstaller,
     PreferencesOcrAcceleration ocrAcceleration, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Models.IGpuCoordinator gpu)
     : SettingsSectionBase
 {

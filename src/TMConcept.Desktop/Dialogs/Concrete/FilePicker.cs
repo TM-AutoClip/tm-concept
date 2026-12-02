@@ -5,7 +5,7 @@ using TMConcept.Desktop.Startup;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <inheritdoc cref="IFilePicker" />
-public sealed class FilePicker(FileDialogs dialogs) : IFilePicker
+public sealed class FilePicker(IFileDialogs dialogs) : IFilePicker
 {
     /// <inheritdoc />
     public Task<string?> PickMusicFileAsync() => dialogs.OpenAsync("styles.music.pick", "styles.music.filter", MusicSources.FilePatterns);

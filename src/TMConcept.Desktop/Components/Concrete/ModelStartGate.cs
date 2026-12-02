@@ -9,8 +9,8 @@ using TMConcept.Desktop.Startup;
 namespace TMConcept.Desktop.Components;
 
 /// <inheritdoc cref="IModelStartGate" />
-public sealed class ModelStartGate(AppSession session, IConfirmDialog confirm, IApiKeyDialog keyDialog, IStepModelResolver resolver,
-    ComponentInstallFlow installs, IEnumerable<ILicenseTerms> terms, Localizer text, ILogger<ModelStartGate> logger) : IModelStartGate
+public sealed class ModelStartGate(ISettingsAccess session, IConfirmDialog confirm, IApiKeyDialog keyDialog, IStepModelResolver resolver,
+    IComponentInstallFlow installs, IEnumerable<ILicenseTerms> terms, IAppText text, ILogger<ModelStartGate> logger) : IModelStartGate
 {
     private readonly IReadOnlyList<ILicenseTerms> _terms = terms.OrderBy(t => t.Order).ToList();
 

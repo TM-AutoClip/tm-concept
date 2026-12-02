@@ -32,9 +32,9 @@ namespace TMConcept.Desktop.Startup;
 /// Every step until the daily backup writes its time to the log (<c>startup.&lt;step&gt; &lt;ms&gt;</c>, <see cref="IStepTimer"/>);
 /// <c>startup.at.&lt;point&gt;</c> lines are the time since <c>Main</c> began.
 /// </summary>
-public sealed class AppStartup(IServiceProvider services, IVault vault, Localizer text, LanguageResources languageResources, UiPreferencesFile preferences,
-    AppSession session, WindowHost windows, IBackupService backup, IActivityLog activity, INotifier notifier, CrashLog crash, IStepTimer timer,
-    ILogger<AppStartup> logger)
+public sealed class AppStartup(IServiceProvider services, IVault vault, IAppText text, ILanguageResources languageResources, IUiPreferences preferences,
+    IAppSession session, IWindowHost windows, IBackupService backup, IActivityLog activity, INotifier notifier, ICrashLog crash, IStepTimer timer,
+    ILogger<AppStartup> logger) : IAppStartup
 {
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private Window? _main;
@@ -57,9 +57,9 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
             e.Handled = true;
         };
         Converters.FileBitmapConverter.Logger = services.GetRequiredService<ILogger<Converters.FileBitmapConverter>>();
-        Application.Current!.DataTemplates.Add(services.GetRequiredService<ViewLocator>());
+        Application.Current!.DataTemplates.Add(services.GetRequiredService<IViewLocator>());
         var language = preferences.Read().Language;
-        text.Use(language.Length > 0 ? language : Localizer.SystemLanguage());
+        text.Use(language.Length > 0 ? language : text.SystemLanguage());
         languageResources.Attach(Application.Current.Resources.MergedDictionaries);
         switch (vault.State)
         {
@@ -294,7 +294,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
             }
         });
         // The repository's model catalog: read at most once a day in the background; what it adds appears at the next start.
-        var remoteCatalog = services.GetRequiredService<Catalog.RemoteCatalogUpdater>();
+        var remoteCatalog = services.GetRequiredService<Catalog.IRemoteCatalogUpdater>();
         _ = Task.Run(async () =>
         {
             try
@@ -340,7 +340,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
 
         // Only now (the database is open and upgraded, the main window is up) is the previous version's program file of an update removed:
         // until here a failed start could still go back to it. In the background (a file delete never holds the window up).
-        var replacer = services.GetRequiredService<Updates.SelfReplacer>();
+        var replacer = services.GetRequiredService<Updates.ISelfReplacer>();
         _ = Task.Run(() =>
         {
             using (timer.Step("startup.self_replacer_cleanup"))
@@ -385,7 +385,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
         {
             using (timer.Step("startup.install_resume"))
             {
-                await services.GetRequiredService<Components.InstallResume>().RunAsync(CancellationToken.None).ConfigureAwait(true);
+                await services.GetRequiredService<Components.IInstallResume>().RunAsync(CancellationToken.None).ConfigureAwait(true);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -399,7 +399,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
         {
             using (timer.Step("startup.version_check"))
             {
-                await services.GetRequiredService<VersionCheck>().RunAsync(AppIdentity.ShortVersion, CancellationToken.None).ConfigureAwait(true);
+                await services.GetRequiredService<IVersionCheck>().RunAsync(AppIdentity.ShortVersion, CancellationToken.None).ConfigureAwait(true);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -475,7 +475,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
     {
         try
         {
-            await services.GetRequiredService<WhatsNewCheck>().RunAsync(AppIdentity.ShortVersion).ConfigureAwait(true);
+            await services.GetRequiredService<IWhatsNewCheck>().RunAsync(AppIdentity.ShortVersion).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -502,7 +502,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
     /// <summary>Starts the start's look for a newer version off the window's thread (its failure is seen by <see cref="IStartUpdateOffer"/>).</summary>
     private Task<Updates.UpdateOffer?> StartUpdateCheck()
     {
-        var updater = services.GetRequiredService<Updates.AppUpdater>();
+        var updater = services.GetRequiredService<Updates.IAppUpdater>();
         return Task.Run(() => updater.CheckAtStartAsync(CancellationToken.None));
     }
 

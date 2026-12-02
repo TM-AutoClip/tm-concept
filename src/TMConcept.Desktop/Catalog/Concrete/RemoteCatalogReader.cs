@@ -22,7 +22,7 @@ namespace TMConcept.Desktop.Catalog;
 /// schema or a <c>minApp</c> above this app refuses the whole file (<see cref="RemoteCatalogException"/>); an id the app has built in is
 /// left out (the built-in catalog is the floor); a model needing a newer stable-diffusion.cpp is left out.
 /// </summary>
-public sealed partial class RemoteCatalogReader(EmbeddedModelCatalog catalog)
+public sealed partial class RemoteCatalogReader(EmbeddedModelCatalog catalog) : IRemoteCatalogReader
 {
     /// <summary>Checks <paramref name="json"/> for an app of version <paramref name="appVersion"/>.</summary>
     public RemoteCatalog Read(string json, string appVersion)

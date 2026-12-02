@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using TMConcept.Core.Components;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary>One line of the install window: a component, its state, its own progress and what it is doing (or why it failed).</summary>
-public sealed partial class InstallStepViewModel(string code, string name) : ObservableObject
+public sealed partial class InstallStepViewModel(string code, string name) : ViewModelBase
 {
     /// <summary>Component code.</summary>
     public string Code { get; } = code;

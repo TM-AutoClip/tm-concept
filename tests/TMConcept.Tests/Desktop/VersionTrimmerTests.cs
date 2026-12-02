@@ -101,7 +101,7 @@ public sealed class VersionTrimmerTests
         page.Items.Single(r => r.Item.Key.StartsWith(VideoOnlyItem.KeyPrefix, StringComparison.Ordinal)).IsSelected = true;
         await page.RemoveSelectedAsync();
 
-        confirm.Asked.ShouldNotContain(h.Get<Localizer>()["storage.remove.title"], "only Keep only the video takes these rows, with its own question");
+        confirm.Asked.ShouldNotContain(h.Get<IAppText>()["storage.remove.title"], "only Keep only the video takes these rows, with its own question");
         Directory.Exists(Path.Combine(older, VideoFolders.Source)).ShouldBeTrue();
         h.Get<IVersionTrimmer>().IsVideoOnly(older).ShouldBeFalse();
     }
@@ -112,7 +112,7 @@ public sealed class VersionTrimmerTests
         var confirm = new FakeConfirm { Answer = false };
         using var h = new DesktopHarness(s => s.AddSingleton<IConfirmDialog>(confirm));
         await FirstRunTests.CreateAsync(h);
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var (older, newest) = Versions(h);
         var (profile, olderRecord, _) = await RecordsAsync(h, older, newest);
         var page = h.Get<StorageSettingsViewModel>();
@@ -126,12 +126,12 @@ public sealed class VersionTrimmerTests
         // Nothing ticked: nothing is asked or deleted.
         await page.KeepVideoOnlyAsync();
         confirm.Asked.ShouldBeEmpty();
-        page.Status.ShouldBe(h.Get<Localizer>()["storage.video_only.none"]);
+        page.Status.ShouldBe(h.Get<IAppText>()["storage.video_only.none"]);
 
         // Ticked, but the question is answered no: nothing goes.
         rows[0].IsSelected = true;
         await page.KeepVideoOnlyAsync();
-        confirm.Asked.ShouldBe([h.Get<Localizer>()["storage.video_only.title"]]);
+        confirm.Asked.ShouldBe([h.Get<IAppText>()["storage.video_only.title"]]);
         confirm.Messages[0].ShouldContain("geri alınamaz");
         confirm.Dangers[0].ShouldBeTrue();
         Directory.Exists(Path.Combine(older, VideoFolders.Source)).ShouldBeTrue();
@@ -157,7 +157,7 @@ public sealed class VersionTrimmerTests
         var (profile, olderRecord, _) = await RecordsAsync(h, older, newest);
         await new TimeNotesStore(NullLogger<TimeNotesStore>.Instance).WriteAsync(older, [new TimeNote { AtMs = 1500, Scene = 1, Text = "kept note" }], None);
         await h.Get<IVersionTrimmer>().TrimAsync(older, None);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         Should.Throw<VideoException>(() => h.Get<IVideoRemaker>().Load(olderRecord)).Code.ShouldBe(VideoFolders.VideoOnlyCode);
 

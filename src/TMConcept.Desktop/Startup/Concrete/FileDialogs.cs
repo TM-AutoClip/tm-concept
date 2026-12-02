@@ -4,7 +4,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Startup;
 
 /// <summary>Open / save file pickers of the active window.</summary>
-public sealed class FileDialogs(WindowHost host, Localizer text)
+public sealed class FileDialogs(IWindowHost host, IAppText text) : IFileDialogs
 {
     /// <summary>Asks for a file to open; <c>null</c> when canceled.</summary>
     public async Task<string?> OpenAsync(string titleKey, string filterKey, IReadOnlyList<string> patterns)

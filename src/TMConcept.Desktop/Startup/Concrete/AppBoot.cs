@@ -22,23 +22,23 @@ namespace TMConcept.Desktop.Startup;
 /// sweep of processes an earlier run left then run on a pool thread, each named on the splash; <see cref="AppStartup"/> takes over with the
 /// vault, the database and the session. Its Cancel ends the child processes, frees the lock and ends the process at any step.
 /// </summary>
-public sealed class AppBoot
+public sealed class AppBoot : IAppBoot
 {
     private readonly AppPaths _paths;
     private readonly StartOptions _options;
     private readonly Updates.IAppEdition _edition;
-    private readonly SingleInstance _instance;
+    private readonly ISingleInstance _instance;
     private readonly IStepTimer _timer = StepTimer.Process;
-    private readonly Task<Localizer> _texts;
+    private readonly Task<IAppText> _texts;
     private readonly bool _graphicsCard;
     private SplashWindow? _splash;
-    private AppStartup? _startup;
+    private IAppStartup? _startup;
 
     /// <summary>
     /// Begins loading the splash window's texts in the preferred language (none chosen yet = the system's) on a pool thread, while Avalonia
     /// starts.
     /// </summary>
-    public AppBoot(AppPaths paths, StartOptions options, Updates.IAppEdition edition, SingleInstance instance, UiPreferences preferences)
+    public AppBoot(AppPaths paths, StartOptions options, Updates.IAppEdition edition, ISingleInstance instance, UiPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         var language = preferences.Language;
@@ -47,11 +47,11 @@ public sealed class AppBoot
         _options = options;
         _edition = edition;
         _instance = instance;
-        _texts = Task.Run(() =>
+        _texts = Task.Run<IAppText>(() =>
         {
             // The texts of the window before the services: a missing key is not logged (no log yet).
             var texts = new Localizer(NullLogger<Localizer>.Instance);
-            texts.Use(language.Length > 0 ? language : Localizer.SystemLanguage());
+            texts.Use(language.Length > 0 ? language : texts.SystemLanguage());
             return texts;
         });
     }
@@ -126,7 +126,7 @@ public sealed class AppBoot
 
             var services = Services!;
             App.Services = services;
-            var startup = services.GetRequiredService<AppStartup>();
+            var startup = services.GetRequiredService<IAppStartup>();
             using (_timer.Step("startup.app_run"))
             {
                 startup.Run(desktop, new StartupSplash(splash, model, sequence));
@@ -155,7 +155,7 @@ public sealed class AppBoot
         var children = services.GetRequiredService<Engines.Processes.ChildProcessGuardBase>();
         // Linux has no job object: when the process is ending on an unhandled exception, the children (ffmpeg, Node, Chrome) are ended here
         // or they would outlive the app.
-        services.GetRequiredService<CrashLog>().Attach(terminating: () => children.KillAll());
+        services.GetRequiredService<ICrashLog>().Attach(terminating: () => children.KillAll());
         AppDomain.CurrentDomain.ProcessExit += (_, _) => children.KillAll();
         logger.LogInformation("TM Concept {Version} ({Edition} edition) starting on {Os} ({Architecture}, {Runtime}); data folder: {Mode}", AppIdentity.Version,
             _edition.Kind == Updates.AppEditionKind.Installed ? "installed" : "portable", AppIdentity.Os, AppIdentity.Architecture, AppIdentity.Runtime,
@@ -173,7 +173,7 @@ public sealed class AppBoot
         // The models the repository's model catalog added (the kept copy, checked again; no network): before anything reads the model lists.
         using (_timer.Step("startup.catalog_saved"))
         {
-            services.GetRequiredService<Catalog.RemoteCatalogUpdater>().ApplySaved();
+            services.GetRequiredService<Catalog.IRemoteCatalogUpdater>().ApplySaved();
         }
 
         using (_timer.Step("startup.sweep_orphans"))

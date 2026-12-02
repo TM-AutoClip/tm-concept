@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Dialogs;
 /// <see cref="ILogViewer"/> as one non-modal window next to the main window: a new page each time it opens (it reads the files again), today's
 /// files followed about every second while it is open, nothing read while it is closed.
 /// </summary>
-public sealed class LogViewer(WindowHost host, Func<LogViewerViewModel> models, ILogger<LogViewer> logger) : ILogViewer
+public sealed class LogViewer(IWindowHost host, Func<LogViewerViewModel> models, ILogger<LogViewer> logger) : ILogViewer
 {
     private LogWindow? _window;
 

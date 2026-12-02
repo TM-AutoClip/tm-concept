@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Views;
 /// down to the minimum width (1024). The pages live in one panel (0.1.82, B7): a page's view is built the first time it is shown and stays;
 /// a tab switch only makes another one visible, so its layout and styles are not built again ("page.X.rendered" in the log).
 /// </summary>
-public sealed partial class MainWindow : Window
+public sealed partial class MainWindow : WindowBase
 {
     /// <summary>Below this width the app bar compacts.</summary>
     public const double NarrowWidth = 1150;

@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// deleted is no longer chosen.
 /// </summary>
 public sealed partial class VideoTemplateChoiceViewModel(IVideoStyleStore styles, IProfileChoiceStore<TemplateChoice> store,
-    ILogger<VideoTemplateChoiceViewModel> logger) : ObservableObject, IVideoChoiceSection
+    ILogger<VideoTemplateChoiceViewModel> logger) : ViewModelBase, IVideoChoiceSection
 {
     private Guid? _profileId;
     private bool _filling;

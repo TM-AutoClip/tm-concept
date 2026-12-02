@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// A concept waiting to become a video: its place in the queue; while it is made, its stage list (<see cref="Progress"/>); after a failed
 /// try, the error with what the failed tries paid.
 /// </summary>
-public sealed partial class QueueRowViewModel(QueueItem item, string title) : ObservableObject
+public sealed partial class QueueRowViewModel(QueueItem item, string title) : ViewModelBase
 {
     /// <summary>The queue row.</summary>
     public QueueItem Item { get; } = item;

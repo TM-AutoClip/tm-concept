@@ -47,7 +47,7 @@ public sealed class ProfilePhotoTests
         page.ChooseChannelPhoto(photo);
         await page.SaveAsync();
 
-        page.Status.ShouldBe(h.Get<Localizer>()["common.saved"]);
+        page.Status.ShouldBe(h.Get<IAppText>()["common.saved"]);
         page.IsNew.ShouldBeFalse();
         var saved = (await h.Get<IProfileStore>().ListAsync(CancellationToken.None)).ShouldHaveSingleItem();
         saved.ChannelPhoto.ShouldNotBeNull().ShouldStartWith("Lost Engineering/channel/");
@@ -71,7 +71,7 @@ public sealed class ProfilePhotoTests
         page.ConceptText = "History.";
         page.ChooseChannelPhoto(photo);
         await page.SaveAsync();
-        var id = h.Get<AppSession>().Profile!.Id;
+        var id = h.Get<IAppSession>().Profile!.Id;
         var oldCopy = LibraryPaths.Resolve(library, (await h.Get<IProfileStore>().GetAsync(id, CancellationToken.None))!.ChannelPhoto!);
         File.Exists(oldCopy).ShouldBeTrue();
 
@@ -111,7 +111,7 @@ public sealed class ProfilePhotoTests
         page.Name = "Byzantium";
         page.ConceptText = "History.";
         await page.SaveAsync();
-        var id = h.Get<AppSession>().Profile!.Id;
+        var id = h.Get<IAppSession>().Profile!.Id;
 
         page.ChooseChannelPhoto(first);
         await page.SaveAsync();
@@ -170,7 +170,7 @@ public sealed class ProfilePhotoTests
         page.ConceptText = "History.";
         page.ChooseChannelPhoto(first);
         await page.SaveAsync();
-        var id = h.Get<AppSession>().Profile!.Id;
+        var id = h.Get<IAppSession>().Profile!.Id;
         var firstCopy = LibraryPaths.Resolve(library, (await h.Get<IProfileStore>().GetAsync(id, CancellationToken.None))!.ChannelPhoto!);
 
         // The database refuses the save: the new copy is gone, the row still points at the first photo.
@@ -251,7 +251,7 @@ public sealed class ProfilePhotoTests
         page.StartNew();
         var view = new TMConcept.Desktop.Views.ProfileView { DataContext = page };
         var window = new Avalonia.Controls.Window { Content = view, Width = 1100, Height = 900 };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 

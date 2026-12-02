@@ -10,7 +10,7 @@ public static class ProviderErrors
     };
 
     /// <summary>The text of a code (a generic text for unknown codes).</summary>
-    public static string Text(Localizer text, string code)
+    public static string Text(IAppText text, string code)
     {
         ArgumentNullException.ThrowIfNull(text);
         return text[Known.Contains(code) ? "provider.fail." + code : "provider.fail.http"];

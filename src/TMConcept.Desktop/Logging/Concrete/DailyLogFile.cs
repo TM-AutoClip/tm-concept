@@ -19,7 +19,7 @@ namespace TMConcept.Desktop.Logging;
 /// <see cref="LogRules.SweepEveryBytes"/> this process wrote; a file that cannot be deleted is written as a warning line. When a day's file cannot be opened at first, the
 /// header and the sweep come with the first entry that opens it.
 /// </summary>
-public sealed class DailyLogFile : IDisposable
+public sealed class DailyLogFile : IDisposable, IDailyLogFile
 {
     private const string Category = "TMConcept.Logging";
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
@@ -27,7 +27,7 @@ public sealed class DailyLogFile : IDisposable
     private readonly TimeProvider _clock;
     private readonly long _maxBytes;
     private readonly long _reserveBytes;
-    private readonly LogScrubber _scrubber;
+    private readonly ILogScrubber _scrubber;
     private readonly ILogRetention _retention;
     private readonly Mutex? _shared;
     private readonly Lock _gate = new();
@@ -44,7 +44,7 @@ public sealed class DailyLogFile : IDisposable
     private long _sinceSweep;
 
     /// <summary>Opens today's file of <paramref name="kind"/> in <paramref name="directory"/> (created if missing) and writes the header.</summary>
-    public DailyLogFile(string directory, string kind, TimeProvider clock, LogScrubber scrubber, long maxBytes = LogRules.MaxFileBytes,
+    public DailyLogFile(string directory, string kind, TimeProvider clock, ILogScrubber scrubber, long maxBytes = LogRules.MaxFileBytes,
         long reserveBytes = LogRules.WarningReserveBytes, long maxTotalBytes = LogRules.MaxTotalBytes)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);

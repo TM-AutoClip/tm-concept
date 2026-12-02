@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.Startup;
 /// shows nothing. Every start records a newer running version, so the notes show once. Settings → General opens the window at any time with
 /// every version.
 /// </summary>
-public sealed class WhatsNewCheck(UiPreferencesFile preferences, IWhatsNewDialog dialog, ILogger<WhatsNewCheck> logger)
+public sealed class WhatsNewCheck(IUiPreferences preferences, IWhatsNewDialog dialog, ILogger<WhatsNewCheck> logger) : IWhatsNewCheck
 {
     /// <summary>The versions the start shows for the running version <paramref name="current"/>.</summary>
     public IReadOnlyList<VersionNotes> Pending(string current) =>

@@ -11,14 +11,14 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class SettingsViewModel : PageViewModelBase
 {
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly ILogger<SettingsViewModel> _logger;
     private readonly Func<IEnumerable<SettingsSectionBase>> _sections;
     private ObservableCollection<SettingsSectionBase>? _built;
     private bool _returning;
 
     /// <summary>Takes the way to build the sections (they are built on first use).</summary>
-    public SettingsViewModel(Func<IEnumerable<SettingsSectionBase>> sections, Localizer text, ILogger<SettingsViewModel> logger)
+    public SettingsViewModel(Func<IEnumerable<SettingsSectionBase>> sections, IAppText text, ILogger<SettingsViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(text);
         _sections = sections;

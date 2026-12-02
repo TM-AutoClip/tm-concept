@@ -29,8 +29,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, IVideoRemaker remaker, ISpeechService speech, IStepModelResolver resolver,
     IVideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
-    IActivityLog activity, Localizer text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
-    Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger) : ObservableObject
+    IActivityLog activity, IAppText text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
+    Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger) : ViewModelBase
 {
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.ToList();
     private VersionSource? _source;

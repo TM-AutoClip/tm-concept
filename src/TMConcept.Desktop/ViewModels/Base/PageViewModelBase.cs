@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A page of the main window. The app bar shows every registered page as a tab, by <see cref="Order"/>.</summary>
-public abstract partial class PageViewModelBase : ObservableObject
+public abstract partial class PageViewModelBase : ViewModelBase
 {
     /// <summary>Localization key of the title.</summary>
     public abstract string TitleKey { get; }

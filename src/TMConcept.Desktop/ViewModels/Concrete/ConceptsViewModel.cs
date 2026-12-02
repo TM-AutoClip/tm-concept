@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.AppOllama;
 using TMConcept.Core.Concepts;
-using TMConcept.Core.Endpoints;
 using TMConcept.Core.Diagnostics;
+using TMConcept.Core.Endpoints;
 using TMConcept.Core.Text;
 using TMConcept.Desktop.Concepts;
 using TMConcept.Desktop.Localization;
@@ -29,11 +29,11 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ConceptsViewModel : PageViewModelBase
 {
-    private readonly AppSession _session;
+    private readonly ICurrentProfile _session;
     private readonly Core.Scenes.ISceneFormat _format;
-    private readonly ConceptActions _actions;
-    private readonly ConceptEvents _events;
-    private readonly Localizer _text;
+    private readonly IConceptActions _actions;
+    private readonly IConceptEvents _events;
+    private readonly IAppText _text;
     private readonly ILogger<ConceptsViewModel> _logger;
     private readonly IStepTimer _timer;
     private readonly List<ConceptCardViewModel> _approved = [];
@@ -49,8 +49,8 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     private bool _listRead;
 
     /// <summary>Creates the page with its bar, its four sections, its runner and its detail panel.</summary>
-    public ConceptsViewModel(AppSession session, ConceptActions actions, ConceptEvents events, Localizer text,
-        ConceptSettingsViewModel settings, ConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
+    public ConceptsViewModel(ICurrentProfile session, IConceptActions actions, IConceptEvents events, IAppText text,
+        ConceptSettingsViewModel settings, IConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
         IEndpointRegistry endpoints, IAppModelRegistry appModels, Core.Scenes.ISceneFormat format)
     {
@@ -141,7 +141,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptSettingsViewModel Settings { get; }
 
     /// <summary>The page's one paid call at a time.</summary>
-    public ConceptRunner Runner { get; }
+    public IConceptRunner Runner { get; }
 
     /// <summary>Section A: from suggested topics.</summary>
     public TopicSectionViewModel Topics { get; }
@@ -580,7 +580,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
             return card;
         }
 
-        CollectionSync.Apply(NewConcepts, fresh.DistinctBy(c => c.Id).Select(Card).ToList());
+        Collections.CollectionSync.Apply(NewConcepts, fresh.DistinctBy(c => c.Id).Select(Card).ToList());
         _listProfile = profile?.Id;
         _listRead = true;
         _approved.Clear();
@@ -622,7 +622,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     private void Filter()
     {
         var search = TurkishFold.Fold(Search);
-        CollectionSync.Apply(Approved, _approved.Where(c => search.Length == 0 || TurkishFold.Fold(c.Title).Contains(search, StringComparison.Ordinal)).ToList());
+        Collections.CollectionSync.Apply(Approved, _approved.Where(c => search.Length == 0 || TurkishFold.Fold(c.Title).Contains(search, StringComparison.Ordinal)).ToList());
     }
 
     private void Headers()

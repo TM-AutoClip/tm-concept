@@ -14,7 +14,7 @@ public sealed class DatabaseVersionTests
     public void EachProblemHasItsOwnTextAndOnlyAnUnrecordedDatabaseCanBeSetAside(string language)
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         text.Use(language);
 
         var unrecorded = UnlockViewModel.Describe(new DatabaseVersionException("x") { Problem = DatabaseVersionProblem.Unrecorded }, text);

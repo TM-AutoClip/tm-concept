@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.Logging;
 /// (Bearer / Basic headers, provider keys, secret query values and JSON fields). Code does not log these on purpose; this catches what a
 /// tool, a provider or an exception message echoes.
 /// </summary>
-public sealed partial class LogScrubber
+public sealed partial class LogScrubber : ILogScrubber
 {
     private const string Separator = @"(?:\\\\|[\\/])";
     private const string Segment = @"[^\\/\r\n""'<>|?*:]+";
@@ -78,7 +78,7 @@ public sealed partial class LogScrubber
     /// The same scrubber that also masks <paramref name="names"/> (profile names, concept and video titles) as <c>&lt;name&gt;</c>, as whole
     /// words, ignoring case; names shorter than three characters are left (they would mask ordinary words).
     /// </summary>
-    public LogScrubber WithNames(IEnumerable<string> names)
+    public ILogScrubber WithNames(IEnumerable<string> names)
     {
         ArgumentNullException.ThrowIfNull(names);
         var list = names.Select(n => n.Trim()).Where(n => n.Length >= 3).Distinct(StringComparer.OrdinalIgnoreCase)

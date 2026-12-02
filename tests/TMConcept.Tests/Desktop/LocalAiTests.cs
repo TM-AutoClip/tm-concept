@@ -108,7 +108,7 @@ public sealed class LocalAiTests
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
         var option = picker.Row(PipelineSteps.Topics)!.Options.Where(o => o.Model?.Provider == ModelProviders.AppOllama && o.Model.Id == row.Tag)
             .ShouldHaveSingleItem();
-        option.Label.ShouldNotContain(h.Get<TMConcept.Desktop.Localization.Localizer>()["models.not_installed"], Case.Sensitive, "it is installed");
+        option.Label.ShouldNotContain(h.Get<TMConcept.Desktop.Localization.IAppText>()["models.not_installed"], Case.Sensitive, "it is installed");
         picker.Row(PipelineSteps.Concepts)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == row.Tag);
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
         picker.Row(PipelineSteps.VideoCode)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == row.Tag);
@@ -173,7 +173,7 @@ public sealed class LocalAiTests
         await h.Get<IAppOllamaServer>().StartAsync(None);
         var section = h.Get<LocalAiSettingsViewModel>();
         await section.ActivateAsync();
-        var session = h.Get<TMConcept.Desktop.Startup.AppSession>();
+        var session = h.Get<TMConcept.Desktop.Startup.IAppSession>();
 
         session.WorkRunning = true;
         await section.StopServerCommand.ExecuteAsync(null);

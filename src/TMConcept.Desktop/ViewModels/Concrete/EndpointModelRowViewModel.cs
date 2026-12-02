@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// A model of a local server while it is being added or edited: ticked to keep it, with its limits (the server's context window when it
 /// reported one, otherwise <see cref="EndpointDefaults"/>; the answer limit from the context) and what it can do (images, JSON schema).
 /// </summary>
-public sealed partial class EndpointModelRowViewModel : ObservableObject
+public sealed partial class EndpointModelRowViewModel : ViewModelBase
 {
     // A saved model's display name (none for a listed or typed one): kept when the server is edited.
     private readonly string _name = string.Empty;

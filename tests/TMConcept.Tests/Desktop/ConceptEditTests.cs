@@ -29,7 +29,7 @@ public sealed class ConceptEditTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = Secret }, CancellationToken.None);
         var concept = new Concept
         {
@@ -79,10 +79,10 @@ public sealed class ConceptEditTests
         var page = await PageAsync(h);
         var view = new TMConcept.Desktop.Views.ConceptsView { DataContext = page };
         var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 646 };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         var card = page.NewConcepts.Single();
         var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.ListBox>().Single(l => l.Name == "NewList");
@@ -139,7 +139,7 @@ public sealed class ConceptEditTests
         await h.Get<IConceptStore>().SetStatusAsync([other.Id], ConceptStatus.Produced, CancellationToken.None);
         await h.Get<IEmbeddingStore>().SaveAsync([new ConceptEmbedding { ConceptId = concept.Id, ProfileId = profile.Id, Model = "m", Dimensions = 2, Vector = new SemanticCheck().ToBytes([1f, 0f]) }],
             CancellationToken.None);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = await PageAsync(h);
         var card = page.NewConcepts.Single();
         await page.ChooseAsync(card);
@@ -236,7 +236,7 @@ public sealed class ConceptEditTests
             .Answer(_ => new ChatResponse("{\"konseptler\": [{\"baslik\": \"\"}]}", new ChatUsage(3000, 0, 0, 200), null, "end_turn", "r"));
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (_, concept) = await PrepareAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = await PageAsync(h);
         await page.ChooseAsync(page.NewConcepts.Single());
         var detail = page.Detail;
@@ -278,7 +278,7 @@ public sealed class ConceptEditTests
         });
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         var (_, concept) = await PrepareAsync(h, ConceptStatus.Approved);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = await PageAsync(h);
         await page.ChooseAsync(page.Approved.Single());
         var detail = page.Detail;
@@ -360,7 +360,7 @@ public sealed class ConceptEditTests
         await page.TrashRowAsync(card);
         await send;
 
-        confirm.Messages.Single().ShouldBe(h.Get<Localizer>()["detail.unsaved"]);
+        confirm.Messages.Single().ShouldBe(h.Get<IAppText>()["detail.unsaved"]);
 
         detail.AiRunning.ShouldBeFalse("the running AI edit was canceled");
         detail.IsEmpty.ShouldBeTrue();
@@ -389,7 +389,7 @@ public sealed class ConceptEditTests
 
         var otherProfile = new Profile { Name = "Rome", ContentLanguage = ContentLanguages.English, ConceptText = "Roman history." };
         await h.Get<IProfileStore>().SaveAsync(otherProfile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(otherProfile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(otherProfile, CancellationToken.None);
         await page.ProfileChangedAsync();
         gate.SetResult();
         await send;
@@ -412,11 +412,11 @@ public sealed class ConceptEditTests
         await page.Detail.AiEditAsync();
 
         page.Detail.IsAiEditing.ShouldBeFalse();
-        page.Detail.Notice.ShouldBe(h.Get<Localizer>()["concepts.ai.not_editable"]);
+        page.Detail.Notice.ShouldBe(h.Get<IAppText>()["concepts.ai.not_editable"]);
 
         // Opened again, it is read-only with the note where to change it.
         await page.Detail.LoadAsync(card);
         page.Detail.CanEdit.ShouldBeFalse();
-        page.Detail.ReadOnlyNote.ShouldBe(h.Get<Localizer>()["detail.queued"]);
+        page.Detail.ReadOnlyNote.ShouldBe(h.Get<IAppText>()["detail.queued"]);
     }
 }

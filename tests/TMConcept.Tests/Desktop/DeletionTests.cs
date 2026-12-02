@@ -147,11 +147,11 @@ public sealed class DeletionTests
         using var h = await HarnessAsync(discard, confirm);
         var profile = await ProfileAsync(h, "Byzantium");
         var video = await VideoAsync(h, profile, "Byzantium/greek-fire/v1");
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         var page = h.Get<ProfileViewModel>();
         await page.ActivateAsync();
         discard.FailWhen = p => p == Full(h, video.Folder);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         await page.DeleteAsync();
 
@@ -219,7 +219,7 @@ public sealed class DeletionTests
 
         Directory.Exists(Path.Combine(h.Paths.LibraryDirectory, "Byzantium", "fire")).ShouldBeFalse("the orphan and its emptied concept folder go");
         File.Exists(Path.Combine(h.Paths.LibraryDirectory, "Byzantium", "walls", "v1", VideoFolders.VideoFile)).ShouldBeTrue();
-        h.Get<AppSession>().WorkRunning = true;
+        h.Get<IAppSession>().WorkRunning = true;
         Put(Path.Combine(h.Paths.LibraryDirectory, "Byzantium", "new", "v1"), VideoFolders.VideoFile, 7);
         (await cleaner.ReportAsync(None)).Items.ShouldNotContain(i => i.Key == LibraryOrphanSource.VideosKey,
             "a running video writes its folder before its record");
@@ -366,12 +366,12 @@ public sealed class DeletionTests
         using var h = await HarnessAsync(confirm: confirm);
         var profile = await ProfileAsync(h, "Byzantium");
         var video = await VideoAsync(h, profile, "Byzantium/greek-fire/v1");
-        var session = h.Get<AppSession>();
+        var session = h.Get<IAppSession>();
         await session.SelectProfileAsync(profile, None);
         var page = h.Get<ProducedViewModel>();
         await page.ActivateAsync();
         page.Selected = page.Items.Single();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         // Running before the delete: nothing is asked.
         session.WorkRunning = true;
@@ -398,12 +398,12 @@ public sealed class DeletionTests
         var profile = await ProfileAsync(h, "Byzantium");
         var concept = await ConceptAsync(h, profile, "Greek fire", ConceptStatus.Trashed);
         var video = await VideoAsync(h, profile, "Byzantium/greek-fire/v1", concept.Id);
-        var session = h.Get<AppSession>();
+        var session = h.Get<IAppSession>();
         await session.SelectProfileAsync(profile, None);
         var trash = h.Get<TrashViewModel>();
         await trash.ActivateAsync();
         trash.Items.Single().IsChecked = true;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         session.WorkRunning = true;
         await trash.DeletePermanentlyAsync();
@@ -436,7 +436,7 @@ public sealed class DeletionTests
         var listen = Path.Combine(h.Paths.WorkDirectory, "listen", "voice-sample.wav");
         Put(Path.GetDirectoryName(listen)!, "voice-sample.wav", 5);
         var page = h.Get<VoiceSettingsViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var info = new VoiceSampleInfo(sample.Id, sample.Name, 0, DateTime.UtcNow);
 
         // The system player holds the listen file: it never stops the delete.

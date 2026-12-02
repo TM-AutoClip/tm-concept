@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace TMConcept.Desktop.Updates;
 
 /// <summary>A GitHub release (the fields the updater reads).</summary>
-public sealed class GitHubRelease
+public sealed class GitHubRelease : IGitHubRelease
 {
     /// <summary>The tag (<c>v0.1.18</c>).</summary>
     [JsonPropertyName("tag_name")]

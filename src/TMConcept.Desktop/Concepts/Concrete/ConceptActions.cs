@@ -17,8 +17,8 @@ namespace TMConcept.Desktop.Concepts;
 /// behind it (0.1.80, B2, the developer: no delayed or periodic write; a failed write puts the concept back with the reason on the page and
 /// an Error in the log).
 /// </summary>
-public sealed class ConceptActions(IConceptStore concepts, IConceptBoard board, IActivityLog activity, IConfirmDialog confirm, AppSession session,
-    Localizer text, ISceneWarnings warnings, ILogger<ConceptActions> logger, IStepTimer timer, Diagnostics.IFrameProbe frames)
+public sealed class ConceptActions(IConceptStore concepts, IConceptBoard board, IActivityLog activity, IConfirmDialog confirm, ICurrentProfile session,
+    IAppText text, ISceneWarnings warnings, ILogger<ConceptActions> logger, IStepTimer timer, Diagnostics.IFrameProbe frames) : IConceptActions
 {
     /// <summary>
     /// Timing step from the click until the approved concept is drawn in "Approved" (0.1.80, Ö1); the write alone is

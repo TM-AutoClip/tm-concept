@@ -3,6 +3,7 @@ using Shouldly;
 using TMConcept.Core.Music;
 using TMConcept.Core.Videos;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.Music;
 using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Tests.Desktop;
@@ -79,7 +80,7 @@ public sealed class MusicProgressDisplayTests
     public async Task TheVideosStepRowShowsTheMusicLineWhileItIsMadeAndDropsItAfter()
     {
         using var h = new DesktopHarness();
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var progress = h.Get<Func<ProductionProgressViewModel>>()();
         IReadOnlyList<VideoStepKind> plan = [VideoStepKind.Prepare, VideoStepKind.Timing, VideoStepKind.Code];
         progress.Begin("work.video", string.Empty);

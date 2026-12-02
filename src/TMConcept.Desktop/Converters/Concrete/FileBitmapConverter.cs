@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Converters;
 /// <c>null</c> when the file is missing or not an image (logged). Pages pass about twice the width they draw (sharp on high-DPI screens), so no
 /// picture is decoded much larger than it is shown.
 /// </summary>
-public sealed class FileBitmapConverter : IValueConverter
+public sealed class FileBitmapConverter : IFileBitmapConverter
 {
     /// <summary>The shared instance.</summary>
     public static FileBitmapConverter Instance { get; } = new();

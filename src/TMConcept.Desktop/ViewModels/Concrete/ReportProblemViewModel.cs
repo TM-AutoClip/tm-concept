@@ -16,8 +16,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// system filled in (<see cref="IssueLink"/>); Copy details copies <see cref="SystemReport"/>'s text; Open log folder (1 Dec 2026, plan G9)
 /// opens the data folder's <c>logs</c> folder, for a user who wants to read the unmasked files themselves.
 /// </summary>
-public sealed partial class ReportProblemViewModel(ProblemReport report, SystemReport system, IShellLauncher shell, WindowHost host, Localizer text,
-    Paths.AppPaths paths, ILogger<ReportProblemViewModel> logger) : ObservableObject
+public sealed partial class ReportProblemViewModel(IProblemReport report, ISystemReport system, IShellLauncher shell, IWindowHost host, IAppText text,
+    Paths.AppPaths paths, ILogger<ReportProblemViewModel> logger) : ViewModelBase
 {
     /// <summary>The line under the explanation (what happened last).</summary>
     [ObservableProperty]

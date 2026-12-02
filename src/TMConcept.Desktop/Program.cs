@@ -69,7 +69,7 @@ internal static class Program
 
         timer.End("startup.options_and_lock");
         // 0.1.38: only the small preferences file is read here (the renderer must be chosen before Avalonia starts, the splash needs the
-        // language); the services, the kept catalog and the orphan sweep run after the splash window is up (AppBoot).
+        // language); the services, the kept catalog and the orphan sweep run after the splash window is up (IAppBoot).
         UiPreferences preferences;
         using (timer.Step("startup.ui_preferences"))
         {
@@ -117,7 +117,7 @@ internal static class Program
     }
 
     /// <summary>The program's logger once the services are built (null before).</summary>
-    private static ILogger? Log(Startup.AppBoot boot) => boot.Services?.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program));
+    private static ILogger? Log(Startup.IAppBoot boot) => boot.Services?.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program));
 
     /// <summary>
     /// The time from the process's start until <c>Main</c> (a single-file program unpacks and the runtime starts and compiles first): the
@@ -216,7 +216,7 @@ internal static class Program
     /// Setup, which opens the installed copy while the portable one still frees the graphics card): the lock is waited for, at most
     /// <see cref="SingleInstance.ClosingWait"/>, so the new copy opens instead of ending unseen.
     /// </summary>
-    private static SingleInstance AcquireInstance(AppPaths paths)
+    private static ISingleInstance AcquireInstance(AppPaths paths)
     {
         var instance = SingleInstance.Acquire(paths.DataDirectory);
         if (instance.IsFirst)

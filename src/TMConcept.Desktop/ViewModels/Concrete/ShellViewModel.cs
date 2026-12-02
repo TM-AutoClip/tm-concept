@@ -28,20 +28,20 @@ namespace TMConcept.Desktop.ViewModels;
 /// Folded by default since 0.1.13 (at 720 pixels the open log took a quarter of the window); the last choice is remembered
 /// (<see cref="UiPreferences.LogOpen"/>).
 /// </summary>
-public sealed partial class ShellViewModel : ObservableObject
+public sealed partial class ShellViewModel : ViewModelBase
 {
-    private readonly Localizer _text;
-    private readonly AppSession _session;
+    private readonly IAppText _text;
+    private readonly ICurrentProfile _session;
     private readonly IProfileStore _profiles;
     private readonly INotifier _notifier;
     private readonly ILogger<ShellViewModel> _logger;
     private readonly IReportDialog _report;
     private readonly ILogViewer _logs;
-    private readonly WorkStatus _work;
-    private readonly WindowHost _host;
-    private readonly SpendingMeter _spending;
-    private readonly IModelCatalog _catalog;
-    private readonly UiPreferencesFile _preferences;
+    private readonly IWorkStatus _work;
+    private readonly IWindowHost _host;
+    private readonly ISpendingMeter _spending;
+    private readonly IPriceInfo _prices;
+    private readonly IUiPreferences _preferences;
     private readonly IStepTimer _timer;
     private readonly Diagnostics.IFrameProbe _frames;
     private bool _loadingProfiles;
@@ -56,9 +56,9 @@ public sealed partial class ShellViewModel : ObservableObject
     public const int TabOrderMax = 90;
 
     /// <summary>Builds the tabs from every registered page.</summary>
-    public ShellViewModel(IEnumerable<PageViewModelBase> pages, Localizer text, AppSession session, IProfileStore profiles, INotifier notifier,
-        IReportDialog report, IActivityFeed feed, WorkStatus work, WindowHost host, SpendingMeter spending, ConceptEvents events, IModelCatalog catalog,
-        UiPreferencesFile preferences, IStepTimer timer, ILogger<ShellViewModel> logger, ILogViewer logs, Diagnostics.IFrameProbe frames)
+    public ShellViewModel(IEnumerable<PageViewModelBase> pages, IAppText text, ICurrentProfile session, IProfileStore profiles, INotifier notifier,
+        IReportDialog report, IActivityFeed feed, IWorkStatus work, IWindowHost host, ISpendingMeter spending, IConceptEvents events, IPriceInfo prices,
+        IUiPreferences preferences, IStepTimer timer, ILogger<ShellViewModel> logger, ILogViewer logs, Diagnostics.IFrameProbe frames)
     {
         ArgumentNullException.ThrowIfNull(timer);
         ArgumentNullException.ThrowIfNull(frames);
@@ -73,7 +73,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(preferences);
         _text = text;
         _spending = spending;
-        _catalog = catalog;
+        _prices = prices;
         _preferences = preferences;
         LogOpen = preferences.Read().LogOpen;
         _session = session;
@@ -485,7 +485,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var month = _spending.Breakdown.Length > 0
             ? _text.Usd(_spending.MonthUsd) + " (" + _spending.Breakdown + ")"
             : _text.Usd(_spending.MonthUsd);
-        SpendingTip = _text.Format("shell.spending.tip", month, PriceInfo.Date(_catalog));
+        SpendingTip = _text.Format("shell.spending.tip", month, _prices.Date());
     }
 
     /// <summary>Opens the detailed log page (every line of the kept log files, filtered, followed live).</summary>

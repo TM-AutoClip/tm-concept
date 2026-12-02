@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.Catalog;
 /// A model of the app's own Ollama copy, the same estimate as Settings → Local AI: weights and context on the card (green), larger than the
 /// card (red: Ollama puts the rest in main memory, much slower), no card it can use (yellow: the processor).
 /// </summary>
-public sealed class AppOllamaModelFit(Localizer text) : IModelFit
+public sealed class AppOllamaModelFit(IAppText text) : IModelFit
 {
     /// <inheritdoc />
     public bool Handles(CatalogModel model)

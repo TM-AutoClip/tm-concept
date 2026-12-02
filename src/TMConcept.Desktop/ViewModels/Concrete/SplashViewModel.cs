@@ -10,13 +10,13 @@ namespace TMConcept.Desktop.ViewModels;
 /// The splash window (0.1.38): "Starting TM Concept…", the stage now running and how far the start is, Cancel (ends the app). It depends on
 /// no service: its texts come from a <see cref="Localizer"/> made before the services, and the steps report to it (<see cref="IStartupScreen"/>).
 /// </summary>
-public sealed partial class SplashViewModel : ObservableObject, IStartupScreen
+public sealed partial class SplashViewModel : ViewModelBase, IStartupScreen
 {
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly IStartupSequence _sequence;
 
     /// <summary>Creates the model with the texts of the app's language.</summary>
-    public SplashViewModel(Localizer text, IStartupSequence sequence)
+    public SplashViewModel(IAppText text, IStartupSequence sequence)
     {
         ArgumentNullException.ThrowIfNull(text);
         _text = text;

@@ -27,13 +27,13 @@ public sealed class ShellTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(CancellationToken.None);
+        await h.Get<IAppSession>().LoadAsync(CancellationToken.None);
         await h.Get<TMConcept.Core.Profiles.IProfileStore>().SaveAsync(new TMConcept.Core.Profiles.Profile { Name = "Byzantium", ConceptText = "x" },
             CancellationToken.None);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var shell = h.Get<ShellViewModel>();
         var window = new MainWindow { DataContext = shell };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         await shell.StartAsync();
         Dispatcher.UIThread.RunJobs();
@@ -75,7 +75,7 @@ public sealed class ShellTests
         // The spending pill at the top left: nothing paid yet; the tooltip names the prices' date.
         window.FindControl<TextBlock>("SpendingText")!.Text.ShouldBe(text.Format("shell.spending.month", text.Usd(0)));
         window.FindControl<TextBlock>("SpendingLiveText")!.IsVisible.ShouldBeFalse();
-        shell.SpendingTip.ShouldBe(text.Format("shell.spending.tip", text.Usd(0), PriceInfo.Date(h.Get<IModelCatalog>())));
+        shell.SpendingTip.ShouldBe(text.Format("shell.spending.tip", text.Usd(0), h.Get<IPriceInfo>().Date()));
 
         // The app bar is one 44-pixel line; the log starts folded: one line with the newest entry.
         window.FindControl<Border>("AppBar")!.Bounds.Height.ShouldBe(44);
@@ -94,7 +94,7 @@ public sealed class ShellTests
         shell.ToggleLogCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         shell.LogOpen.ShouldBeTrue();
-        h.Get<UiPreferencesFile>().Read().LogOpen.ShouldBeTrue("the open log is remembered");
+        h.Get<IUiPreferences>().Read().LogOpen.ShouldBeTrue("the open log is remembered");
         window.FindControl<ScrollViewer>("LogScroll")!.IsVisible.ShouldBeTrue();
         window.FindControl<TextBlock>("LastLine")!.IsVisible.ShouldBeFalse();
 
@@ -104,7 +104,7 @@ public sealed class ShellTests
         shell.Last.ShouldBeNull();
         h.Get<ActivityLog>().Recent().ShouldNotBeEmpty("the memory and the log file keep the lines");
         shell.ToggleLogCommand.Execute(null);
-        h.Get<UiPreferencesFile>().Read().LogOpen.ShouldBeFalse();
+        h.Get<IUiPreferences>().Read().LogOpen.ShouldBeFalse();
         window.Close();
     }
 
@@ -115,15 +115,15 @@ public sealed class ShellTests
         {
             using var h = new DesktopHarness();
             await FirstRunTests.CreateAsync(h);
-            await h.Get<AppSession>().LoadAsync(CancellationToken.None);
-            h.Get<Localizer>().Use("tr");
+            await h.Get<IAppSession>().LoadAsync(CancellationToken.None);
+            h.Get<IAppText>().Use("tr");
             var shell = h.Get<ShellViewModel>();
             await shell.StartAsync();
             h.Get<VideoViewModel>().Badge = "12";
             h.Get<ProducedViewModel>().Badge = "140";
             h.Get<TrashViewModel>().Badge = "3";
             var window = new MainWindow { DataContext = shell, Width = width, Height = 600 };
-            h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+            h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.Classes.Contains("narrow").ShouldBe(narrow);
@@ -142,14 +142,14 @@ public sealed class ShellTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(CancellationToken.None);
-        var text = h.Get<Localizer>();
+        await h.Get<IAppSession>().LoadAsync(CancellationToken.None);
+        var text = h.Get<IAppText>();
         var shell = h.Get<ShellViewModel>();
         await shell.StartAsync();
         shell.SpendingText.ShouldBe(text.Format("shell.spending.month", text.Usd(0)));
         shell.SpendingLive.ShouldBeEmpty();
 
-        var meter = h.Get<SpendingMeter>();
+        var meter = h.Get<ISpendingMeter>();
         var run = new object();
         meter.Live(run, 0.031m);
         shell.SpendingLive.ShouldBe(text.Format("shell.spending.live", text.Usd(0.031m)));
@@ -183,7 +183,7 @@ public sealed class ShellTests
         log.Add(ActivityLevel.Info, "Profile \"Byzantium\" created.", "Profile \"" + ActivityPlaceholders.Name + "\" created.");
         shell.LastLine.ShouldEndWith("Profile \"Byzantium\" created.");
 
-        var work = h.Get<TMConcept.Desktop.Work.WorkStatus>();
+        var work = h.Get<TMConcept.Desktop.Work.IWorkStatus>();
         shell.Spinning.ShouldBeFalse();
         var owner = new object();
         work.Show(owner, "Generating concepts · Claude Sonnet 5.5 is thinking (12 s)");
@@ -204,7 +204,7 @@ public sealed class ShellTests
         toasts.Open.Count.ShouldBe(1);
         toasts.Open[0].Close();
 
-        var session = h.Get<AppSession>();
+        var session = h.Get<IAppSession>();
         session.Settings.NotificationsEnabled = false;
         toasts.Notify(new AppNotification(NotificationKind.Failed, "Video", "failed"));
         toasts.Open.ShouldBeEmpty();

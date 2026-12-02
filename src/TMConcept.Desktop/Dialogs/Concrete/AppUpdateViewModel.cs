@@ -6,6 +6,7 @@ using TMConcept.Desktop.Components;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
 using TMConcept.Desktop.Updates;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Dialogs;
 
@@ -15,8 +16,8 @@ namespace TMConcept.Desktop.Dialogs;
 /// itself; otherwise why not and the release page). The download shows its progress and can be cancelled; a failure stays on screen with
 /// its reason; on success the app restarts as the new version.
 /// </summary>
-public sealed partial class AppUpdateViewModel(UpdateOffer offer, AppUpdater updater, IShellLauncher shell, Localizer text, ILogger logger)
-    : ObservableObject, IDisposable
+public sealed partial class AppUpdateViewModel(UpdateOffer offer, IAppUpdater updater, IShellLauncher shell, IAppText text, ILogger logger)
+    : ViewModelBase, IDisposable
 {
     private CancellationTokenSource? _cancel;
     private IReadOnlyList<ReleaseNoteRow>? _versions;

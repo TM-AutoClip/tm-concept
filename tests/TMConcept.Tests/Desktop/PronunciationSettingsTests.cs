@@ -41,7 +41,7 @@ public sealed class PronunciationSettingsTests
     {
         using var h = Harness(new FakeVoice(ready: true), new FakeLauncher());
         var section = await TurkishAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         section.Words.Count.ShouldBeGreaterThan(400);
         section.Counts.ShouldBe(text.Format("voices.words.counts", section.Words.Count, 0));
@@ -102,7 +102,7 @@ public sealed class PronunciationSettingsTests
         section.ListenText = "Merhaba";
         await section.ListenAsync();
 
-        section.Status.ShouldBe(h.Get<Localizer>()["voices.listen.no_voice"]);
+        section.Status.ShouldBe(h.Get<IAppText>()["voices.listen.no_voice"]);
         voice.Spoken.ShouldBeEmpty();
     }
 

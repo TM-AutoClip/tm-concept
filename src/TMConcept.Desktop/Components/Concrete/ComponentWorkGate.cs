@@ -16,7 +16,7 @@ public sealed class ComponentWorkGate : IComponentWorkGate
     }
 
     /// <summary>Gives the gate back once.</summary>
-    private sealed class Lease(Action release) : IDisposable
+    private sealed class Lease(Action release) : IWorkLease
     {
         private int _disposed;
 

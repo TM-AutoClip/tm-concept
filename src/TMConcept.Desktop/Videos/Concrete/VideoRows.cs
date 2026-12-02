@@ -12,8 +12,8 @@ namespace TMConcept.Desktop.Videos;
 /// shows is used again (its thumbnail made again in the background stays), and a version whose folder is outside the library is left out.
 /// Every version of one video gets the same <see cref="VideoRatingViewModel"/> (its 👍 / 👎, read again from the database at each listing).
 /// </summary>
-public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths paths, Localizer text, ILogger<VideoRows> logger,
-    ILogger<VideoRatingViewModel> ratingLogger, IVersionFolders folders)
+public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths paths, IAppText text, ILogger<VideoRows> logger,
+    ILogger<VideoRatingViewModel> ratingLogger, IVersionFolders folders) : IVideoRows
 {
     /// <summary>Every version of <paramref name="profileId"/>'s videos, newest first; rows in <paramref name="kept"/> are used again.</summary>
     public async Task<IReadOnlyList<VideoRowViewModel>> ListAsync(Guid profileId, IEnumerable<VideoRowViewModel> kept, CancellationToken cancellationToken)

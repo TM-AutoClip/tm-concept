@@ -22,8 +22,8 @@ namespace TMConcept.Desktop.Concepts;
 /// on the spending pill, and ends with one report line (the activity log and a notification get it too). The models, the fine-tuning and
 /// the word check come from the page's bar (<see cref="Attach"/>).
 /// </summary>
-public sealed class ConceptRunner(AppSession session, IConceptGenerator generator, IStepModelResolver resolver, INotifier notifier, IActivityLog activity,
-    Localizer text, WorkStatus work, SpendingMeter spending, ILogger<ConceptRunner> logger)
+public sealed class ConceptRunner(ICurrentProfile session, IConceptGenerator generator, IStepModelResolver resolver, INotifier notifier, IActivityLog activity,
+    IAppText text, IWorkStatus work, ISpendingMeter spending, ILogger<ConceptRunner> logger) : IConceptRunner
 {
     private ConceptSettingsViewModel? _settings;
 

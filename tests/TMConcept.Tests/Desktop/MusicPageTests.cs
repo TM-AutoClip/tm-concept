@@ -61,7 +61,7 @@ public sealed class MusicPageTests
         var generator = new FakeGenerator();
         using var h = Harness(generator);
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var reference = Path.Combine(h.Paths.DataDirectory, "ref.wav");
         await File.WriteAllBytesAsync(reference, [1, 2, 3]);
         var page = h.Get<MusicViewModel>();
@@ -238,7 +238,7 @@ public sealed class MusicPageTests
             "{\"name\":\"Old\",\"music\":{\"source\":4,\"file\":\"C:/a.mp3\"},\"reference\":{\"source\":\"clip.mp4\"},\"drawStyle\":3}",
             TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
 
-        var editor = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
+        var editor = new VideoStyleEditorViewModel(old, false, h.Get<IAppText>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
 
         editor.Changed.ShouldBeFalse("opening an old template is no unsaved change");
         var saved = System.Text.Json.JsonSerializer.Serialize(editor.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle);

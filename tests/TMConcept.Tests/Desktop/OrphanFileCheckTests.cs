@@ -34,8 +34,8 @@ public sealed class OrphanFileCheckTests
         return (h, confirm);
     }
 
-    private static OrphanFileCheck Check(DesktopHarness h, long from) => new(h.Get<IDiskCleaner>(), h.Get<IConfirmDialog>(), h.Get<UiPreferencesFile>(),
-        h.Get<IComponentWorkGate>(), h.Get<AppSession>(), h.Get<IActivityLog>(), h.Get<Localizer>(), TimeProvider.System, NullLogger<OrphanFileCheck>.Instance)
+    private static OrphanFileCheck Check(DesktopHarness h, long from) => new(h.Get<IDiskCleaner>(), h.Get<IConfirmDialog>(), h.Get<IUiPreferences>(),
+        h.Get<IComponentWorkGate>(), h.Get<IAppSession>(), h.Get<IActivityLog>(), h.Get<IAppText>(), TimeProvider.System, NullLogger<OrphanFileCheck>.Instance)
     {
         AskFromBytes = from,
     };
@@ -46,7 +46,7 @@ public sealed class OrphanFileCheckTests
         var (h, confirm) = Setup();
         using var _ = h;
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         var freed = await Check(h, from: 1).RunAsync(CancellationToken.None);
 
@@ -59,7 +59,7 @@ public sealed class OrphanFileCheckTests
         File.Exists(Path.Combine(h.Paths.ToolsDirectory, "downloads", "model.part")).ShouldBeFalse();
         Directory.Exists(Path.Combine(h.Paths.ToolsDirectory, "sd-cpp", "master-0999-old")).ShouldBeFalse();
         Directory.Exists(Path.Combine(h.Paths.DataDirectory, "tools.old-20261125-134716")).ShouldBeFalse();
-        h.Get<UiPreferencesFile>().Read().OrphansAskedAtUtc.ShouldNotBeNull();
+        h.Get<IUiPreferences>().Read().OrphansAskedAtUtc.ShouldNotBeNull();
 
         // Asked at most once a day.
         Directory.CreateDirectory(Path.Combine(h.Paths.ToolsDirectory, "downloads"));
@@ -104,7 +104,7 @@ public sealed class OrphanFileCheckTests
         await page.RefreshAsync();
         await page.CleanOrphansCommand.ExecuteAsync(null);
 
-        confirm.Asked.ShouldBe([h.Get<Localizer>()["storage.orphans.title"]]);
+        confirm.Asked.ShouldBe([h.Get<IAppText>()["storage.orphans.title"]]);
         Directory.Exists(Path.Combine(h.Paths.DataDirectory, "tools.old-20261125-134716")).ShouldBeFalse();
     }
 }

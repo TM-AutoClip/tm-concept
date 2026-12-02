@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// (green) or not (red), its license (orange when not for commercial use) and whether it is installed.
 /// </summary>
 public sealed partial class AppModelRowViewModel(AppModelInfo model, string size, string fitText, AppModelFit fit, string license, bool installed)
-    : ObservableObject
+    : ViewModelBase
 {
     /// <summary>The model.</summary>
     public AppModelInfo Model { get; } = model;

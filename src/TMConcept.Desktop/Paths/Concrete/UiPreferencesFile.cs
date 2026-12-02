@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace TMConcept.Desktop.Paths;
 
 /// <summary>Reads and writes <see cref="UiPreferences"/>.</summary>
-public sealed class UiPreferencesFile(AppPaths paths, ILogger<UiPreferencesFile> logger)
+public sealed class UiPreferencesFile(AppPaths paths, ILogger<UiPreferencesFile> logger) : IUiPreferences
 {
     /// <summary>The preferences (defaults when the file is missing or unreadable; the reason is logged).</summary>
     public UiPreferences Read()

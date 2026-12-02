@@ -4,7 +4,7 @@ namespace TMConcept.Desktop.Catalog;
 /// The repository's model catalog (<c>catalog/models.json</c>, 0.1.26): models a release adds without an app update. Every field is
 /// checked by <see cref="RemoteCatalogReader"/>; a field the app does not know refuses the whole file.
 /// </summary>
-public sealed class RemoteCatalogFile
+public sealed class RemoteCatalogFile : IRemoteCatalogFile
 {
     /// <summary>The file's format (1); a higher one refuses the whole file (a newer app reads it).</summary>
     public int Schema { get; set; }

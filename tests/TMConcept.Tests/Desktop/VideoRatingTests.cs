@@ -25,7 +25,7 @@ public sealed class VideoRatingTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "A secret weapon. It burned on water.", Content = "c",
             Language = "en", Status = ConceptStatus.Produced };
         await h.Get<IConceptStore>().AddAsync([concept], None);
@@ -95,14 +95,14 @@ public sealed class VideoRatingTests
         page.Selected = page.Items.Single();
         var view = new TMConcept.Desktop.Views.ProducedView { DataContext = page };
         var window = new Window { Content = view, Width = 1280, Height = 720 };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
         var rating = view.FindControl<TMConcept.Desktop.Views.VideoRatingView>("RatingView").ShouldNotBeNull();
         rating.IsEffectivelyVisible.ShouldBeTrue();
         var like = rating.FindControl<Avalonia.Controls.Primitives.ToggleButton>("LikeButton").ShouldNotBeNull();
-        like.Content.ShouldBe(h.Get<Localizer>()["video.rating.like"]);
+        like.Content.ShouldBe(h.Get<IAppText>()["video.rating.like"]);
         like.Command!.Execute(null);
         for (var i = 0; i < 100 && page.Selected!.Rating!.Vote is null; i++)
         {
@@ -113,7 +113,7 @@ public sealed class VideoRatingTests
         like.IsChecked.ShouldBe(true);
         window.Close();
 
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         text.Use("tr");
         text["video.rating.like"].ShouldContain("Beğendim");
         text["video.rating.dislike"].ShouldContain("Beğenmedim");

@@ -10,4 +10,4 @@ namespace TMConcept.Desktop.ViewModels;
 /// <param name="TargetSeconds">Target length.</param>
 /// <param name="ConceptText">The channel content.</param>
 /// <param name="PhotoFile">The channel photo to keep, or null.</param>
-public sealed record ChannelProfileDraft(string Name, string Language, bool Vertical, int TargetSeconds, string ConceptText, string? PhotoFile);
+public sealed record ChannelProfileDraft(string Name, string Language, bool Vertical, int TargetSeconds, string ConceptText, string? PhotoFile) : IChannelProfileDraft;

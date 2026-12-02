@@ -85,7 +85,7 @@ public sealed class WaveOutAudioOutput : IAudioOutput
     }
 
     /// <summary>Gives the device whole sample frames from the buffer and fills the rest with silence, recording both for the clock.</summary>
-    private sealed class Padded(BufferedWaveProvider buffer, IAudioContentClock content) : IWaveProvider
+    private sealed class Padded(BufferedWaveProvider buffer, IAudioContentClock content) : IPaddedWaveProvider
     {
         public WaveFormat WaveFormat => buffer.WaveFormat;
 

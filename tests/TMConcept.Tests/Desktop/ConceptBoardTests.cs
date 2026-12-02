@@ -42,10 +42,10 @@ public sealed class ConceptBoardTests
     private static async Task<Profile> StartAsync(DesktopHarness h)
     {
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(None);
+        await h.Get<IAppSession>().LoadAsync(None);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         return profile;
     }
 
@@ -154,7 +154,7 @@ public sealed class ConceptBoardTests
         var trash = (await shell.NavigateAsync<TrashViewModel>()).ShouldNotBeNull();
         (await shell.NavigateAsync<VideoViewModel>()).ShouldNotBeNull();
         var heard = new List<(ConceptChange Change, bool WindowThread)>();
-        h.Get<ConceptEvents>().Changed += (_, change) => heard.Add((change, Dispatcher.UIThread.CheckAccess()));
+        h.Get<IConceptEvents>().Changed += (_, change) => heard.Add((change, Dispatcher.UIThread.CheckAccess()));
         var step = new object();
         w.Concepts.Reset();
 

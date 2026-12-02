@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Memory;
 /// warnings, a failure in night mode as a red error. A model's placement is said once until the next memory check (an image loop places
 /// the model before every picture).
 /// </summary>
-public sealed class MemoryNoticeLog(IActivityLog activity, Localizer text) : IMemoryNotices
+public sealed class MemoryNoticeLog(IActivityLog activity, IAppText text) : IMemoryNotices
 {
     private const double Gigabyte = 1024.0 * 1024 * 1024;
 

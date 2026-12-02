@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Notifications;
 /// desktop; duration and on/off are ours). Up to three are stacked; each closes after the user's duration (default one minute) or with its
 /// close button. Off in Settings means nothing is shown (the line is still logged).
 /// </summary>
-public sealed class ToastNotifier(AppSession session, ILogger<ToastNotifier> logger) : INotifier
+public sealed class ToastNotifier(ISettingsAccess session, ILogger<ToastNotifier> logger) : INotifier
 {
     private const int MaxVisible = 3;
     private readonly List<ToastWindow> _open = [];

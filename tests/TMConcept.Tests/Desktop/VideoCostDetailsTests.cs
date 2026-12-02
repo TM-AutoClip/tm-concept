@@ -49,10 +49,10 @@ public sealed class VideoCostDetailsTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var run = new Run { ProfileId = profile.Id, Kind = RunKind.Concepts, ActualUsd = 0.20m, Accepted = 10, CostExact = true, Status = RunStatus.Succeeded };
         await h.Get<IRunStore>().AddAsync(run, CancellationToken.None);
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = "c", Language = "en", RunId = run.Id,

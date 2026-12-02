@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// a large change; saved, default everything except the API keys), back up now, change the backup password (the current one is required),
 /// open the backup folder, last backup. Backups are password-encrypted (Argon2id + AES-256-GCM); videos are never in them.
 /// </summary>
-public sealed partial class BackupSettingsViewModel(IBackupService backup, IAppPaths paths, ShellLauncher shell, Localizer text,
+public sealed partial class BackupSettingsViewModel(IBackupService backup, IAppPaths paths, ShellLauncher shell, IAppText text,
     ILogger<BackupSettingsViewModel> logger) : SettingsSectionBase
 {
     /// <inheritdoc />

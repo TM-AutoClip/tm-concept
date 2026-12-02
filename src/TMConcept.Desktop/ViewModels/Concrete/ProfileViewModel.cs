@@ -27,8 +27,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// public details and measured samples (<see cref="IChannelInspirationDialog"/>); its "Profili oluştur" fills a new profile here and saves it
 /// with the same checks and photo copy as Save (<see cref="CreateFromChannelAsync"/>), so the profile being edited is never written over.
 /// </summary>
-public sealed partial class ProfileViewModel(AppSession session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, FileDialogs dialogs,
-    IConfirmDialog confirm, IActivityLog activity, Localizer text, Core.Templates.ITemplateApplier templateApplier, ILogger<ProfileViewModel> logger, IBackupService backup,
+public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, IFileDialogs dialogs,
+    IConfirmDialog confirm, IActivityLog activity, IAppText text, Core.Templates.ITemplateApplier templateApplier, ILogger<ProfileViewModel> logger, IBackupService backup,
     Core.Deletion.IProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
     IChannelInspirationDialog inspiration, IContentLanguageProvider languages, Core.Deletion.ILibraryPruner pruner)
     : PageViewModelBase

@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Views;
 /// The player in full screen (the same player as the page: position and sound go on). Esc closes it; ⛶ closes it through the page's
 /// player view, which opened it.
 /// </summary>
-public sealed partial class PlayerWindow : Window
+public sealed partial class PlayerWindow : WindowBase
 {
     /// <summary>Creates.</summary>
     public PlayerWindow()

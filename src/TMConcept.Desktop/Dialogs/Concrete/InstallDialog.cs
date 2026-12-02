@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Dialogs;
 /// <see cref="IInstallDialog"/> as a modal window over the active window. Without a shown window (before the main window exists) the install
 /// runs without one.
 /// </summary>
-public sealed class InstallDialog(WindowHost host) : IInstallDialog
+public sealed class InstallDialog(IWindowHost host) : IInstallDialog
 {
     /// <inheritdoc />
     public async Task<string> RunAsync(InstallViewModel model, Func<InstallViewModel, Task<string>> install)

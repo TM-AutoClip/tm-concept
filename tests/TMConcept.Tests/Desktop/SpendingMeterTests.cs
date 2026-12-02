@@ -15,7 +15,7 @@ public sealed class SpendingMeterTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var meter = h.Get<SpendingMeter>();
+        var meter = h.Get<ISpendingMeter>();
         var changes = 0;
         meter.Changed += (_, _) => changes++;
         object concepts = new(), video = new();
@@ -40,7 +40,7 @@ public sealed class SpendingMeterTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var profile = new Profile { Name = "Byzantium", ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         await h.Get<IRunStore>().AddAsync(new Run { ProfileId = profile.Id, Kind = RunKind.Concepts, Provider = "anthropic", ActualUsd = 0.12m,
@@ -48,7 +48,7 @@ public sealed class SpendingMeterTests
         await h.Get<IVideoStore>().AddAsync(new VideoRecord { ProfileId = profile.Id, Title = "Greek fire", TotalUsd = 0.30m }, [],
             CancellationToken.None);
 
-        var meter = h.Get<SpendingMeter>();
+        var meter = h.Get<ISpendingMeter>();
         await meter.RefreshAsync();
 
         meter.MonthUsd.ShouldBe(0.42m);

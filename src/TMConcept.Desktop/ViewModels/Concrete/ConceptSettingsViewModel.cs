@@ -19,8 +19,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// <see cref="IConceptTypeCatalog"/>, "Let the AI choose" first): it replaced the old "Structure" focus line and goes with every source's brief,
 /// not into the FOCUS line.
 /// </summary>
-public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, Localizer text, StepPickerViewModel picker,
-    IContentLanguageProvider languages) : ObservableObject
+public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, IAppText text, StepPickerViewModel picker,
+    IContentLanguageProvider languages) : ViewModelBase
 {
     private FocusRowViewModel? _typeRow;
     private bool _loading;

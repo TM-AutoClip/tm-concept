@@ -114,32 +114,32 @@ public sealed class ComponentRecoveryTests
         var (h, used, _, dialog, discard, confirm) = VersionChangeTests.Setup(UpdateChoice.Reinstall);
         using (h)
         {
-            h.Get<UiPreferencesFile>().Change(p => p.LastVersion = "0.1.57");
+            h.Get<IUiPreferences>().Change(p => p.LastVersion = "0.1.57");
             var fails = 1;
             discard.FailWhen = p => p == h.Paths.ToolsDirectory && fails-- > 0;
 
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
 
             dialog.Asked.ShouldBe([("0.1.57", current)]);
             used.Installs.ShouldBe(0, "nothing is downloaded onto files that could not go");
             h.Get<IInstallJournal>().Unfinished().ShouldBe([used.Code]);
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe("0.1.57");
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe("0.1.57");
 
             // The next start: what is left of the component goes, its download is confirmed once and installed.
             File.WriteAllText(Path.Combine(used.Folder!, "model.part"), "half");
             used.OnInstall = () => Directory.Exists(used.Folder!).ShouldBeFalse("the leftovers went before the download");
-            (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldNotBeNull().Ready.ShouldBeTrue();
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldNotBeNull().Ready.ShouldBeTrue();
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
 
             used.Installs.ShouldBe(1);
             confirm.Asked.Count.ShouldBe(1, "one confirmation for the download, no second question");
             dialog.Asked.Count.ShouldBe(1, "every component was installed by this version: the question does not come back");
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe(current);
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe(current);
             h.Get<IInstallRecord>().List().Single(r => r.Code == used.Code).AppVersion.ShouldBe(current);
 
             // The start after that: nothing to resume, nothing to ask, nothing downloaded.
-            (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull();
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull();
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
             (used.Installs, dialog.Asked.Count, confirm.Asked.Count).ShouldBe((1, 1, 1));
         }
     }
@@ -152,16 +152,16 @@ public sealed class ComponentRecoveryTests
         var (h, used, _, dialog, discard, _) = VersionChangeTests.Setup(UpdateChoice.Reinstall);
         using (h)
         {
-            h.Get<UiPreferencesFile>().Change(p => p.LastVersion = "0.1.57");
+            h.Get<IUiPreferences>().Change(p => p.LastVersion = "0.1.57");
 
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
-            (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull();
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
+            (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull();
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
 
             discard.Discarded.ShouldBe([h.Paths.ToolsDirectory]);
             used.Installs.ShouldBe(1);
             dialog.Asked.Count.ShouldBe(1);
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe(current);
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe(current);
             h.Get<IInstallRecord>().List().Single(r => r.Code == used.Code).AppVersion.ShouldBe(current);
         }
     }
@@ -186,9 +186,9 @@ public sealed class ComponentRecoveryTests
             File.WriteAllText(Path.Combine(used.Folder!, "weights.safetensors.part"), "half");
             used.OnInstall = () => File.Exists(Path.Combine(used.Folder!, "weights.safetensors.part")).ShouldBeFalse();
 
-            (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldNotBeNull().Ready.ShouldBeTrue();
-            (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull("it resumes once");
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldNotBeNull().Ready.ShouldBeTrue();
+            (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull("it resumes once");
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
 
             used.Installs.ShouldBe(1);
             dialog.Asked.Count.ShouldBe(1, "node was installed by 0.1.57: it still deserves the question");
@@ -223,14 +223,14 @@ public sealed class ComponentRecoveryTests
                 return true;
             };
 
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
 
-            var line = h.Get<Localizer>().Format("components.reinstall.delete_cancelled", h.Get<ComponentReinstaller>().Location());
+            var line = h.Get<IAppText>().Format("components.reinstall.delete_cancelled", h.Get<IComponentReinstaller>().Location());
             var delete = window.Models.ShouldHaveSingleItem("only the delete window: nothing is downloaded after a cancelled delete");
             delete.Steps.Single().State.ShouldBe(ComponentStepState.Failed);
             delete.Steps.Single().Detail.ShouldBe(line);
             h.Get<IInstallJournal>().Unfinished().ShouldBe([used.Code, other.Code], "the journal keeps both");
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe("0.1.57");
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe("0.1.57");
             Directory.Exists(other.Folder!).ShouldBeTrue("the walk never reached it");
 
             await NextStartsAsync(h, current);
@@ -238,7 +238,7 @@ public sealed class ComponentRecoveryTests
             (used.Installs, other.Installs).ShouldBe((1, 0), "only what was deleted is downloaded");
             confirm.Asked.Count.ShouldBe(1);
             dialog.Asked.Count.ShouldBe(1, "the question is asked once");
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe(current);
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe(current);
             h.Get<IInstallRecord>().List().Select(r => (r.Code, r.AppVersion)).ShouldBe([(used.Code, current), (other.Code, current)], ignoreOrder: true);
         }
     }
@@ -269,20 +269,20 @@ public sealed class ComponentRecoveryTests
                 return true;
             };
 
-            await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+            await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
 
             var delete = window.Models.ShouldHaveSingleItem();
             delete.Steps.Single().State.ShouldBe(ComponentStepState.Failed);
             delete.Steps.Single().Detail.ShouldContain("being used by another process");
             delete.Error.ShouldBe(delete.Steps.Single().Detail, "the failure stays on screen until the window is closed");
             h.Get<IInstallJournal>().Unfinished().ShouldBe([used.Code, other.Code]);
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe("0.1.57");
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe("0.1.57");
 
             await NextStartsAsync(h, current);
 
             (used.Installs, other.Installs).ShouldBe((1, 0));
             (dialog.Asked.Count, confirm.Asked.Count).ShouldBe((1, 1));
-            h.Get<UiPreferencesFile>().Read().LastVersion.ShouldBe(current);
+            h.Get<IUiPreferences>().Read().LastVersion.ShouldBe(current);
         }
     }
 
@@ -296,17 +296,17 @@ public sealed class ComponentRecoveryTests
         other.Ready = true;
         h.Get<IInstallRecord>().Installed(used.Code, "0.1.57");
         h.Get<IInstallRecord>().Installed(other.Code, "0.1.57");
-        h.Get<UiPreferencesFile>().Change(p => p.LastVersion = "0.1.57");
+        h.Get<IUiPreferences>().Change(p => p.LastVersion = "0.1.57");
     }
 
     /// <summary>Two next starts: the first resumes the journal and checks the version, the second must find nothing to do.</summary>
     private static async Task NextStartsAsync(DesktopHarness h, string current)
     {
-        (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldNotBeNull().Ready.ShouldBeTrue();
-        await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+        (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldNotBeNull().Ready.ShouldBeTrue();
+        await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
         h.Get<IInstallJournal>().Unfinished().ShouldBeEmpty();
-        (await h.Get<InstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull("nothing left to resume");
-        await h.Get<VersionCheck>().RunAsync(current, CancellationToken.None);
+        (await h.Get<IInstallResume>().RunAsync(CancellationToken.None)).ShouldBeNull("nothing left to resume");
+        await h.Get<IVersionCheck>().RunAsync(current, CancellationToken.None);
     }
 
     /// <summary>

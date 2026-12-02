@@ -5,7 +5,7 @@ using TMConcept.Desktop.ViewModels;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>Concept → video page.</summary>
-public sealed partial class VideoView : UserControl
+public sealed partial class VideoView : ViewBase
 {
     /// <summary>Creates.</summary>
     public VideoView() => InitializeComponent();

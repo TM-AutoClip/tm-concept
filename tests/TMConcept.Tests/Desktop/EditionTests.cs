@@ -176,7 +176,7 @@ public sealed class EditionTests
 
         await unlock.UpdateCopyCommand.ExecuteAsync(null);
 
-        unlock.Error.ShouldBe(h.Get<TMConcept.Desktop.Localization.Localizer>()["database.update_none"], "offline in the test: nothing is found");
+        unlock.Error.ShouldBe(h.Get<TMConcept.Desktop.Localization.IAppText>()["database.update_none"], "offline in the test: nothing is found");
         unlock.Busy.ShouldBeFalse();
     }
 
@@ -193,9 +193,9 @@ public sealed class EditionTests
     {
         var program = Path.Combine(Folder(), ReleaseAssetNames.PortableWindows);
         File.WriteAllText(program, "the portable program");
-        using var h = new DesktopHarness(s => s.AddSingleton(new SelfReplacer(NullLogger<SelfReplacer>.Instance) { ProgramPath = program }));
-        var root = h.Get<InstalledCopy>().Root;
-        h.Get<InstalledCopy>().Version().ShouldBeNull("nothing installed yet");
+        using var h = new DesktopHarness(s => s.AddSingleton<ISelfReplacer>(new SelfReplacer(NullLogger<SelfReplacer>.Instance) { ProgramPath = program }));
+        var root = h.Get<IInstalledCopy>().Root;
+        h.Get<IInstalledCopy>().Version().ShouldBeNull("nothing installed yet");
 
         // Installed with Setup from the browser (0.1.27); later this portable 0.1.26 is started.
         Directory.CreateDirectory(Path.Combine(root, "current"));
@@ -233,9 +233,9 @@ public sealed class EditionTests
         code.ShouldNotBeNull().ShouldNotBe("already_installed");
     }
 
-    private static EditionInstaller Installer(DesktopHarness h, string? current = null) =>
-        new(h.Get<ReleaseFeed>(), h.Get<TMConcept.Engines.Tools.ToolDownloader>(), h.Get<SelfReplacer>(), h.Get<IAppEdition>(), h.Get<ISetupLauncher>(),
-            h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.AppSession>(), h.Get<InstalledCopy>(), NullLogger<EditionInstaller>.Instance)
+    private static IEditionInstaller Installer(DesktopHarness h, string? current = null) =>
+        new EditionInstaller(h.Get<IReleaseFeed>(), h.Get<TMConcept.Engines.Tools.ToolDownloader>(), h.Get<ISelfReplacer>(), h.Get<IAppEdition>(), h.Get<ISetupLauncher>(),
+            h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<IInstalledCopy>(), NullLogger<EditionInstaller>.Instance)
         {
             Rid = "win-x64",
             Current = current ?? TMConcept.Desktop.Logging.AppIdentity.ShortVersion,

@@ -18,7 +18,7 @@ public sealed class SettingsTabGuardTests
         using var h = new DesktopHarness();
         var busy = new Section("settings.busy", 1) { Stay = true };
         var other = new Section("settings.other", 2);
-        var page = new SettingsViewModel(() => [busy, other], h.Get<Localizer>(), NullLogger<SettingsViewModel>.Instance);
+        var page = new SettingsViewModel(() => [busy, other], h.Get<IAppText>(), NullLogger<SettingsViewModel>.Instance);
         page.Sections.Count.ShouldBe(2);
         page.SelectedSection.ShouldBeSameAs(busy);
 

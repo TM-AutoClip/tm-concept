@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// <see cref="Info"/> is its line ("PDF · 12 pages · 34 passages · 1.2 MB"); <see cref="Problem"/> says why it cannot be used, when it cannot.
 /// 0.1.25: a PDF's kept pages (<see cref="PagesLine"/>) and, when some are still to read, the button that reads only those.
 /// </summary>
-public sealed partial class DocumentRowViewModel(SourceDocument document, string info, string problem) : ObservableObject
+public sealed partial class DocumentRowViewModel(SourceDocument document, string info, string problem) : ViewModelBase
 {
     /// <summary>The document.</summary>
     public SourceDocument Document { get; } = document;

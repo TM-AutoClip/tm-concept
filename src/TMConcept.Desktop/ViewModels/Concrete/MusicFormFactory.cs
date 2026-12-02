@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <inheritdoc cref="IMusicFormFactory" />
 public sealed class MusicFormFactory(IMusicModelList models, IMusicLibrary library, IMusicSearch search, IMusicLibraryInstaller libraryInstaller,
-    IReferenceMeasurer measurer, IReferenceTempoMapper references, IFilePicker files, IReferenceToolsInstaller referenceTools, IActivityLog activity, Localizer text) : IMusicFormFactory
+    IReferenceMeasurer measurer, IReferenceTempoMapper references, IFilePicker files, IReferenceToolsInstaller referenceTools, IActivityLog activity, IAppText text) : IMusicFormFactory
 {
     /// <inheritdoc />
     public MusicGenerateViewModel Generate() => new(models);

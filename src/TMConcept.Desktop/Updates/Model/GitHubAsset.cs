@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace TMConcept.Desktop.Updates;
 
 /// <summary>One file of a GitHub release (the fields the updater reads).</summary>
-public sealed class GitHubAsset
+public sealed class GitHubAsset : IGitHubAsset
 {
     /// <summary>File name (<c>TMConcept-0.1.18-win-x64.exe</c>).</summary>
     [JsonPropertyName("name")]

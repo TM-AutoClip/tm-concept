@@ -17,7 +17,7 @@ namespace TMConcept.Desktop.Views;
 /// (a list such as a drop-down picks its entry on the release). Only the left button opens the panel. A <see cref="HoverOnly"/> sign (an
 /// entry of a drop-down list, whose popup would close under a panel) only shows its tooltip: a click on it is a click on the entry.
 /// </summary>
-public sealed partial class HelpTip : UserControl
+public sealed partial class HelpTip : ViewBase
 {
     /// <summary>How long the pointer rests on the sign before the tip shows (milliseconds).</summary>
     public const int ShowDelay = 150;

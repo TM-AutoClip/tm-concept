@@ -40,14 +40,14 @@ public sealed class WhatsNewTests
     {
         var dialog = new FakeWhatsNewDialog();
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
-        var check = h.Get<WhatsNewCheck>();
+        var check = h.Get<IWhatsNewCheck>();
         var newer = BundledReleaseNotes.All[0].Version.ToString();
         var older = BundledReleaseNotes.All[1].Version.ToString();
 
         await check.RunAsync(older);
         await check.RunAsync(newer);
         await check.RunAsync(older);
-        h.Get<UiPreferencesFile>().Read().WhatsNewSeenVersion.ShouldBe(newer, "an older version never lowers what was remembered");
+        h.Get<IUiPreferences>().Read().WhatsNewSeenVersion.ShouldBe(newer, "an older version never lowers what was remembered");
         await check.RunAsync(newer);
 
         dialog.Shown.Count.ShouldBe(1);
@@ -59,7 +59,7 @@ public sealed class WhatsNewTests
     {
         var dialog = new FakeWhatsNewDialog();
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
-        var check = h.Get<WhatsNewCheck>();
+        var check = h.Get<IWhatsNewCheck>();
 
         var newer = BundledReleaseNotes.All[0].Version.ToString();
 
@@ -102,7 +102,7 @@ public sealed class WhatsNewTests
     {
         var dialog = new FakeWhatsNewDialog();
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
-        var check = h.Get<WhatsNewCheck>();
+        var check = h.Get<IWhatsNewCheck>();
         var current = BundledReleaseNotes.All[0].Version.ToString();
         var previous = BundledReleaseNotes.All[2].Version.ToString();
 
@@ -110,12 +110,12 @@ public sealed class WhatsNewTests
         await check.RunAsync(current);
 
         Shown(dialog.Shown.Single()).ShouldBe([current, BundledReleaseNotes.All[1].Version.ToString()]);
-        h.Get<UiPreferencesFile>().Read().WhatsNewSeenVersion.ShouldBe(current);
+        h.Get<IUiPreferences>().Read().WhatsNewSeenVersion.ShouldBe(current);
 
         await check.RunAsync(current);
         dialog.Shown.Count.ShouldBe(1, "the same notes are shown once");
 
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         text.Use("tr");
         var model = new WhatsNewViewModel(dialog.Shown[0], text);
         model.Title.ShouldBe("Yenilikler");
@@ -129,10 +129,10 @@ public sealed class WhatsNewTests
         var dialog = new FakeWhatsNewDialog();
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
 
-        await h.Get<WhatsNewCheck>().RunAsync("0.1.23");
+        await h.Get<IWhatsNewCheck>().RunAsync("0.1.23");
 
         dialog.Shown.ShouldBeEmpty();
-        h.Get<UiPreferencesFile>().Read().WhatsNewSeenVersion.ShouldBe("0.1.23");
+        h.Get<IUiPreferences>().Read().WhatsNewSeenVersion.ShouldBe("0.1.23");
     }
 
     [AvaloniaFact]

@@ -17,7 +17,7 @@ namespace TMConcept.Desktop.Dialogs;
 /// noticed. The window closes when the queue is canceled (the token) and the call throws <see cref="OperationCanceledException"/>; no
 /// window to show it over counts as Cancel.
 /// </summary>
-public sealed class MemoryShortfallDialog(WindowHost host, Localizer text, INotifier notifier) : IMemoryShortfallHandler
+public sealed class MemoryShortfallDialog(IWindowHost host, IAppText text, INotifier notifier) : IMemoryShortfallHandler
 {
     private const double Gigabyte = 1024.0 * 1024 * 1024;
 

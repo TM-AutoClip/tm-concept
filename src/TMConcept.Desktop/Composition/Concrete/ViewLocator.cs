@@ -18,7 +18,7 @@ namespace TMConcept.Desktop.Composition;
 /// view model) is taken out of a panel there; under anything else a new view is built for the new place, so a view never has two parents.
 /// </para>
 /// </summary>
-public sealed class ViewLocator(IStepTimer timer) : IDataTemplate
+public sealed class ViewLocator(IStepTimer timer) : IDataTemplate, IViewLocator
 {
     private readonly Dictionary<Type, (Func<Control> Create, bool Cache)> _views = [];
     private readonly ConditionalWeakTable<object, Control> _built = [];
@@ -27,7 +27,7 @@ public sealed class ViewLocator(IStepTimer timer) : IDataTemplate
     /// Adds a mapping. <paramref name="cache"/>: one view per view model, kept and used again (only for view models that live as long as
     /// the app, such as pages and settings sections; never for list items).
     /// </summary>
-    public ViewLocator Register<TViewModel, TView>(bool cache = false)
+    public IViewLocator Register<TViewModel, TView>(bool cache = false)
         where TView : Control, new()
     {
         _views[typeof(TViewModel)] = (() => new TView(), cache);

@@ -21,9 +21,9 @@ namespace TMConcept.Desktop.Catalog;
 /// log line and changes nothing: the built-in catalog is the fallback and the floor (nothing built in is removed or changed). A model a
 /// later file no longer lists stays in the kept copy while it is installed here, so it keeps working.
 /// </summary>
-public sealed class RemoteCatalogUpdater(RemoteCatalogReader reader, EmbeddedModelCatalog catalog, IAppPaths paths, UpdateTransport transport,
+public sealed class RemoteCatalogUpdater(IRemoteCatalogReader reader, EmbeddedModelCatalog catalog, IAppPaths paths, UpdateTransport transport,
     LocalImageStore images, IAppModelStore ollama, TimeProvider clock, ILogger<RemoteCatalogUpdater> logger,
-    ILocalImageCatalog imageCatalog)
+    ILocalImageCatalog imageCatalog) : IRemoteCatalogUpdater
 {
     private const string SavedName = "repository.json";
     private const string CheckedName = "checked.txt";

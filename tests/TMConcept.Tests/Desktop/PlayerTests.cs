@@ -85,7 +85,7 @@ public sealed class PlayerTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var library = h.Get<IAppPaths>().LibraryDirectory;
         var records = new List<VideoRecord>();
         foreach (var name in new[] { "no-thumbnail", "thumbnail-deleted" })

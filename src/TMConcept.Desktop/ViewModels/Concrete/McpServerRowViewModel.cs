@@ -4,7 +4,7 @@ using TMConcept.Core.Research;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A saved MCP server on Settings → Research: its name, what it is (an address or a program), its tools and whether runs use it.</summary>
-public sealed partial class McpServerRowViewModel(McpServerSettings server, string info) : ObservableObject
+public sealed partial class McpServerRowViewModel(McpServerSettings server, string info) : ViewModelBase
 {
     /// <summary>The saved server.</summary>
     public McpServerSettings Server { get; } = server;

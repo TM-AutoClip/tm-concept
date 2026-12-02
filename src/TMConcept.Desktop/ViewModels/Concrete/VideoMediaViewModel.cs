@@ -27,7 +27,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// (<see cref="MusicGenerateViewModel.CardWarning"/>, shown with the local model's choice). No default model (K12): a profile without a
 /// chosen music model shows "choose a model" and the video asks for one (<see cref="VideoStyleProblem.MusicModelMissing"/>).
 /// </summary>
-public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoiceSection, IDisposable
+public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSection, IDisposable
 {
     private readonly IMusicFormFactory _forms;
     private readonly Dialogs.IFilePicker _files;
@@ -37,8 +37,8 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
     private readonly Music.IMusicChoiceText _labels;
     private readonly IMusicSourceCatalog _sources;
     private readonly IMusicFileUsage _usage;
-    private readonly Startup.AppSession _session;
-    private readonly Localizer _text;
+    private readonly Startup.ICurrentProfile _session;
+    private readonly IAppText _text;
     private readonly ILogger<VideoMediaViewModel> _logger;
     private bool _loaded;
     private VideoMusic _music = new();
@@ -50,8 +50,8 @@ public sealed partial class VideoMediaViewModel : ObservableObject, IVideoChoice
 
     /// <summary>Creates the empty form (<see cref="LoadAsync"/> fills it).</summary>
     public VideoMediaViewModel(IMusicFormFactory forms, Dialogs.IFilePicker files, IMyMusic myMusic, Music.IMusicChoiceText labels,
-        Localizer text, IProfileChoiceStore<VideoMedia> store, IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, IMusicFileUsage usage,
-        Startup.AppSession session, ILogger<VideoMediaViewModel> logger)
+        IAppText text, IProfileChoiceStore<VideoMedia> store, IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, IMusicFileUsage usage,
+        Startup.ICurrentProfile session, ILogger<VideoMediaViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(usage);
         ArgumentNullException.ThrowIfNull(session);

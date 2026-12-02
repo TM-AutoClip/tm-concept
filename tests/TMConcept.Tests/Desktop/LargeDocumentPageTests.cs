@@ -31,7 +31,7 @@ public sealed class LargeDocumentPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = Secret }, None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
@@ -49,7 +49,7 @@ public sealed class LargeDocumentPageTests
         var page = await PageAsync(h);
         var library = page.Documents.Library;
         var file = LargePdfTests.WritePdf(h.Paths, "volume.pdf", 30, _ => true, lines: 12);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         await library.StageAsync([file]);
 
@@ -83,7 +83,7 @@ public sealed class LargeDocumentPageTests
         var page = await PageAsync(h);
         var library = page.Documents.Library;
         var file = LargePdfTests.WritePdf(h.Paths, "scan.pdf", 4, p => p % 2 == 1);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         await library.StageAsync([file]);
         var waiting = library.Pending.ShouldHaveSingleItem();
@@ -121,7 +121,7 @@ public sealed class LargeDocumentPageTests
         var section = page.Documents;
         var file = LargePdfTests.WritePdf(h.Paths, "volume.pdf", 12, _ => true, lines: 12);
         await section.Library.AddFilesAsync([file]);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         section.Pages = "abc";
         section.Blocked.ShouldBe(text["documents.plan.pages_invalid"]);

@@ -25,7 +25,7 @@ public sealed class ProfileTests
         page.StartNew();
         page.Language = page.Languages.First(l => l.Value == ContentLanguages.Turkish);
         await page.SaveAsync();
-        page.Status.ShouldNotBe(h.Get<TMConcept.Desktop.Localization.Localizer>()["common.saved"]);
+        page.Status.ShouldNotBe(h.Get<TMConcept.Desktop.Localization.IAppText>()["common.saved"]);
 
         page.SelectedTemplate = page.Templates.First(t => t.Template.Id == "history.ottoman");
         page.ApplyTemplate();
@@ -36,7 +36,7 @@ public sealed class ProfileTests
         var saved = (await h.Get<IProfileStore>().ListAsync(CancellationToken.None)).Single();
         saved.TemplateId.ShouldBe("history.ottoman");
         saved.ConceptText.ShouldEndWith("My own line.");
-        h.Get<AppSession>().Profile!.Id.ShouldBe(saved.Id);
+        h.Get<IAppSession>().Profile!.Id.ShouldBe(saved.Id);
         h.Get<ITemplateSource>().Find("history.ottoman")!.Concept.Tr.ShouldNotContain("My own line.");
     }
 
@@ -49,10 +49,10 @@ public sealed class ProfileTests
         page.StartNew();
         var view = new TMConcept.Desktop.Views.ProfileView { DataContext = page };
         var window = new Avalonia.Controls.Window { Content = view, Width = 1100, Height = 900 };
-        h.Get<TMConcept.Desktop.Localization.LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<TMConcept.Desktop.Localization.ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
 
         var box = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.TextBox>().Single(b => b.Name == "ConceptBox");
         box.PlaceholderText.ShouldBe(text["profile.concept.placeholder"]);

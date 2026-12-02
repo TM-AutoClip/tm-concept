@@ -53,7 +53,7 @@ public sealed class MusicGeneratePageTests
     {
         var (h, editor) = await EditorAsync(Nvidia, localInstalled: false);
         using var _ = h;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         var local = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateLocal);
         local.Enabled.ShouldBeTrue("a model is never refused for not being installed: it is installed when the video starts");
@@ -84,7 +84,7 @@ public sealed class MusicGeneratePageTests
     {
         var (h, editor) = await EditorAsync(Amd, localInstalled: true);
         using var _ = h;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         var local = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateLocal);
         local.Enabled.ShouldBeTrue("the choice is never blocked by the card");
@@ -128,7 +128,7 @@ public sealed class MusicGeneratePageTests
         // 28 Nov 2026: the developer's 6 GB card; MusicGen Small fits (4 GB class), MusicGen Large does not (12 GB class); both non-commercial.
         using var h = new DesktopHarness();
         var labels = h.Get<IMusicChoiceText>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var catalog = h.Get<IModelCatalog>();
         var card = new LocalMusicCard(Nvidia: true, Linux: false, VramTier.Gb6);
         var small = catalog.Find(ModelProviders.Local, "musicgen-small")!;
@@ -154,7 +154,7 @@ public sealed class MusicGeneratePageTests
     {
         using var h = new DesktopHarness();
         var labels = h.Get<IMusicChoiceText>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var processor = new CatalogModel { Provider = ModelProviders.Local, Id = "cpu-music", Name = "CPU music", Capabilities = ModelCapability.Music };
         var noNvidiaOnLinux = new LocalMusicCard(Nvidia: false, Linux: true);
 
@@ -169,7 +169,7 @@ public sealed class MusicGeneratePageTests
     {
         var (h, editor) = await EditorAsync(Amd, localInstalled: false);
         using var _ = h;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateOnline);
 
@@ -233,7 +233,7 @@ public sealed class MusicGeneratePageTests
 
         // A red one is still offered and can be chosen (rule 19), with its note.
         page.Generate.Model = page.Generate.Models.First(m => m.Key == "local/ace-step-1.5");
-        page.Generate.CardWarning.ShouldContain(h.Get<Localizer>()["styles.music.generate.nvidia_warning"]);
+        page.Generate.CardWarning.ShouldContain(h.Get<IAppText>()["styles.music.generate.nvidia_warning"]);
     }
 
     [AvaloniaFact]
@@ -242,7 +242,7 @@ public sealed class MusicGeneratePageTests
         // K13: YuE 7B (8 GB class) on an 8 GB card; MusicGen Small (4 GB) is not tight, MusicGen Large (12 GB) is red, not tight.
         using var h = PageHarness(Nvidia);
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
 
@@ -322,7 +322,7 @@ public sealed class MusicGeneratePageTests
         (await store.GetAsync(CancellationToken.None)).MusicPageModel.ShouldBe(chosen.Key, "saved for the next start");
 
         // The next start: the session reads the saved settings, a new page chooses the remembered model.
-        await h.Get<AppSession>().LoadAsync(CancellationToken.None);
+        await h.Get<IAppSession>().LoadAsync(CancellationToken.None);
         var again = ActivatorUtilities.CreateInstance<MusicViewModel>(h.Services);
         await again.ActivateAsync();
         again.Generate.Model.ShouldNotBeNull().Key.ShouldBe(chosen.Key);

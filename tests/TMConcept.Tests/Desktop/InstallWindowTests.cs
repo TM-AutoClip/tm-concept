@@ -37,7 +37,7 @@ public sealed class InstallWindowTests
         using var h = Harness(dialog, node, engine, voice);
         await FirstRunTests.CreateAsync(h);
 
-        var outcome = await h.Get<ComponentInstallFlow>().EnsureAsync([engine.Code, voice.Code], "install.purpose.video", null, CancellationToken.None);
+        var outcome = await h.Get<IComponentInstallFlow>().EnsureAsync([engine.Code, voice.Code], "install.purpose.video", null, CancellationToken.None);
 
         outcome.Ready.ShouldBeFalse();
         dialog.Runs.ShouldBe(1, "one window for the whole plan");
@@ -56,9 +56,9 @@ public sealed class InstallWindowTests
         await FirstRunTests.CreateAsync(h);
         var owner = new Window();
         owner.Show();
-        h.Get<WindowHost>().Active = owner;
+        h.Get<IWindowHost>().Active = owner;
         var dialog = h.Get<IInstallDialog>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         using (var done = InstallViewModel.For([new FakeComponent("a", ready: false)], text))
         {
@@ -85,7 +85,7 @@ public sealed class InstallWindowTests
     public void AFinishedLineDoesNotGoBackToRunningWhenALateProgressArrives()
     {
         using var h = new DesktopHarness();
-        using var model = InstallViewModel.For([new FakeComponent("a", ready: false)], h.Get<Localizer>());
+        using var model = InstallViewModel.For([new FakeComponent("a", ready: false)], h.Get<IAppText>());
 
         model.Apply(new ComponentStep(0, "a", ComponentStepState.Running, 0.5, "12 / 24 MB"));
         model.Steps[0].Detail.ShouldBe("12 / 24 MB");
@@ -118,14 +118,14 @@ public sealed class InstallWindowTests
             s.AddSingleton<IInstallCleanup>(cleanup);
         });
         await FirstRunTests.CreateAsync(h);
-        var flow = h.Get<ComponentInstallFlow>();
+        var flow = h.Get<IComponentInstallFlow>();
 
         (await flow.EnsureAsync([done.Code], "install.purpose.video", null, CancellationToken.None)).Ready.ShouldBeTrue();
         cleanup.Runs.ShouldBe(1, "after an installed run");
 
         var cancelled = await flow.EnsureAsync([stopped.Code], "install.purpose.video", null, CancellationToken.None);
         cancelled.Ready.ShouldBeFalse();
-        cancelled.Reason.ShouldBe(h.Get<Localizer>()["install.cancelled"]);
+        cancelled.Reason.ShouldBe(h.Get<IAppText>()["install.cancelled"]);
         cleanup.Runs.ShouldBe(2, "after a cancelled run");
 
         (await flow.EnsureAsync([broken.Code], "install.purpose.video", null, CancellationToken.None)).Ready.ShouldBeFalse();

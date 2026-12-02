@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Logging;
 /// them (shared). The format is <see cref="LogLine"/>'s: <c>2026-11-16 14:03:21.517 +03:00 [Warning] Category[12]: message</c>, the lines of
 /// an exception below it; the header line of a start (<c>=== TM Concept … ===</c>) is an entry of its own.
 /// </summary>
-public sealed partial class LogFileReader(string folder)
+public sealed partial class LogFileReader(string folder) : ILogFileReader
 {
     /// <summary>The days with a log file, newest first.</summary>
     public IReadOnlyList<DateOnly> Days()

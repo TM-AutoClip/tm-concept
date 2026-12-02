@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.Updates;
 /// requests left, or Retry-After) is respected until the time GitHub names, also by "Check now". Offline or refused: the last known list is
 /// used and the reason is logged. Drafts and pre-releases are never kept.
 /// </summary>
-public sealed class ReleaseFeed : IDisposable
+public sealed class ReleaseFeed : IDisposable, IReleaseFeed
 {
     private readonly AppPaths _paths;
     private readonly TimeProvider _clock;

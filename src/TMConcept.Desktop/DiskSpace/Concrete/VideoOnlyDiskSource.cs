@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// (<see cref="IVersionTrimmer.IsNewest"/>; 0.1.76: a newer folder no record names does not count), not kept as video only yet, with
 /// something to delete. Nothing is listed while work runs (a new version may be in the making).
 /// </summary>
-public sealed class VideoOnlyDiskSource(AppPaths paths, IVideoStore videos, IVersionTrimmer trimmer, AppSession session, Localizer text) : IDiskItemSource
+public sealed class VideoOnlyDiskSource(AppPaths paths, IVideoStore videos, IVersionTrimmer trimmer, ICurrentProfile session, IAppText text) : IDiskItemSource
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<IDiskItem>> ListAsync(UsageMap usage, CancellationToken cancellationToken)

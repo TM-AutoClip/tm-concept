@@ -20,7 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// database, profiles, concepts, videos, backups and logs stay). Each one asks first with the size and "cannot be undone", deletes for good
 /// (0.1.28: no recycle bin), and is refused while work runs.
 /// </summary>
-public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, Localizer text, IConfirmDialog confirm, IActivityLog activity,
+public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, IAppText text, IConfirmDialog confirm, IActivityLog activity,
     ILogger<StorageSettingsViewModel> logger) : SettingsSectionBase
 {
     /// <inheritdoc />

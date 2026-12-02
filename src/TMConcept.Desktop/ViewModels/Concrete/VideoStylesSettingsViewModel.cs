@@ -18,8 +18,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// video page picks one; each queued video reads it when it starts. Unsaved changes survive a page switch, and opening another template asks
 /// before they are dropped. A database error is logged and shown, never left to the dispatcher.
 /// </summary>
-public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store, IVideoPaletteStore palettes, Localizer text, IConfirmDialog confirm,
-    IActivityLog activity, Components.ComponentInstallFlow installs, Core.Subtitles.IWordRecognizer wordRecognizer,
+public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store, IVideoPaletteStore palettes, IAppText text, IConfirmDialog confirm,
+    IActivityLog activity, Components.IComponentInstallFlow installs, Core.Subtitles.IWordRecognizer wordRecognizer,
     IChoiceProblems<VideoStyle> checks, IStyleResolver styles, Core.Profiles.IContentLanguageProvider languages, ILogger<VideoStylesSettingsViewModel> logger)
     : SettingsSectionBase
 {

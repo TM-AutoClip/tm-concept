@@ -4,7 +4,7 @@ using TMConcept.Desktop.Dialogs;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>A confirmation window.</summary>
-public sealed partial class ConfirmWindow : Window
+public sealed partial class ConfirmWindow : WindowBase
 {
     /// <summary>Creates.</summary>
     public ConfirmWindow()

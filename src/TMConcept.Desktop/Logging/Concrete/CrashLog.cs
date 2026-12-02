@@ -6,7 +6,7 @@ namespace TMConcept.Desktop.Logging;
 /// Writes what nothing else caught, as Critical: an unhandled exception of the process (<see cref="AppDomain.UnhandledException"/>), a task
 /// exception nobody observed (<see cref="TaskScheduler.UnobservedTaskException"/>) and an exception that reached the interface thread.
 /// </summary>
-public sealed class CrashLog(ILogger logger)
+public sealed class CrashLog(ILogger logger) : ICrashLog
 {
     /// <summary>Hooks the process-wide events; <paramref name="terminating"/> runs after the entry is written when the process is ending.</summary>
     public void Attach(Action? terminating = null)

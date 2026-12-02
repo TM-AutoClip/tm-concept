@@ -32,7 +32,7 @@ public sealed class ReportTests
         Append(Path.Combine(logs, "notes.txt"), "not a log");
         File.WriteAllText(Path.Combine(h.Paths.DataDirectory, "concept.db"), "database");
 
-        var zip = await h.Get<ProblemReport>().CreateAsync(CancellationToken.None);
+        var zip = await h.Get<IProblemReport>().CreateAsync(CancellationToken.None);
 
         Path.GetDirectoryName(zip).ShouldBe(h.Paths.ReportDirectory);
         Path.GetFileName(zip).ShouldMatch(@"^tm-concept-logs-\d{8}-\d{4}\.zip$");
@@ -81,7 +81,7 @@ public sealed class ReportTests
         h.Get<TMConcept.Core.Diagnostics.IFailedAnswerLog>().Keep("Scene plan (attempt 1)",
             "Here is the plan {\"scenes\": [ cut, read from " + Path.Combine(home, "notes.txt") + " with Authorization: Bearer abcdefgh12345678");
 
-        var zip = await h.Get<ProblemReport>().CreateAsync(CancellationToken.None);
+        var zip = await h.Get<IProblemReport>().CreateAsync(CancellationToken.None);
 
         using var archive = ZipFile.OpenRead(zip);
         var entry = archive.Entries.Where(e => e.FullName.StartsWith("logs/failed-answers/answer-", StringComparison.Ordinal)).ShouldHaveSingleItem();
@@ -110,7 +110,7 @@ public sealed class ReportTests
         Append(Path.Combine(h.Paths.LogDirectory, LogFileName.For(LogRules.AppKind, today)), "Could not delete '"
             + Path.Combine(h.Paths.LibraryDirectory, "Byzantium Chronicles", "2026-11-06-1-Greek fire the secret", "video.mp4") + "': in use");
 
-        var zip = await h.Get<ProblemReport>().CreateAsync(CancellationToken.None);
+        var zip = await h.Get<IProblemReport>().CreateAsync(CancellationToken.None);
 
         using var archive = ZipFile.OpenRead(zip);
         var all = string.Join('\n', archive.Entries.Select(Read));
@@ -132,7 +132,7 @@ public sealed class ReportTests
         }
 
         File.WriteAllText(Path.Combine(h.Paths.ReportDirectory, "keep-me.zip"), "not ours");
-        var zip = await h.Get<ProblemReport>().CreateAsync(CancellationToken.None);
+        var zip = await h.Get<IProblemReport>().CreateAsync(CancellationToken.None);
 
         var left = Directory.EnumerateFiles(h.Paths.ReportDirectory, "tm-concept-logs-*.zip").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
         left.Count.ShouldBe(5);
@@ -189,7 +189,7 @@ public sealed class ReportTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(CancellationToken.None);
+        await h.Get<IAppSession>().LoadAsync(CancellationToken.None);
         var shell = h.Get<ShellViewModel>();
         var window = new MainWindow { DataContext = shell };
         window.Show();

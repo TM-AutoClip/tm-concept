@@ -15,13 +15,13 @@ namespace TMConcept.Desktop.ViewModels;
 /// a failure is shown here and in the activity panel. A track that asks for credit shows the note (H2): the video page offers the text after
 /// the video.
 /// </summary>
-public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
+public sealed partial class MusicPickerViewModel : ViewModelBase, IDisposable
 {
     private readonly IMusicLibrary _library;
     private readonly IMusicSearch _search;
     private readonly Components.IMusicLibraryInstaller _installer;
     private readonly IActivityLog _activity;
-    private readonly Localizer _text;
+    private readonly IAppText _text;
 
     // The Openverse tracks this form downloaded (0.1.76 L1: the one a later pick replaced is deleted for good once nothing uses it).
     private readonly List<string> _downloaded = [];
@@ -34,7 +34,7 @@ public sealed partial class MusicPickerViewModel : ObservableObject, IDisposable
     /// Fills the list from the library and <paramref name="track"/> (the profile's pick; null = chosen by the concept); made by
     /// <see cref="IMusicFormFactory"/>.
     /// </summary>
-    public MusicPickerViewModel(IMusicLibrary library, IMusicSearch search, Components.IMusicLibraryInstaller installer, IActivityLog activity, Localizer text,
+    public MusicPickerViewModel(IMusicLibrary library, IMusicSearch search, Components.IMusicLibraryInstaller installer, IActivityLog activity, IAppText text,
         MusicTrack? track)
     {
         ArgumentNullException.ThrowIfNull(library);

@@ -16,9 +16,9 @@ namespace TMConcept.Desktop.Reports;
 /// 0.1.27: how scanned pages are read: whether PDFium and the OCR's DirectML runtime are installed (or offered here at all), the "Text
 /// recognition" setting, and where the local OCR reads now (with why DirectML failed in this run, paths masked).
 /// </summary>
-public sealed class SystemReport(Localizer text, UiPreferencesFile preferences, IToolLocator tools, IEnumerable<IVideoEngine> engines,
+public sealed class SystemReport(IAppText text, IUiPreferences preferences, IToolLocator tools, IEnumerable<IVideoEngine> engines,
     IEnumerable<ISpeechEngine> voices, AppPaths paths, Core.Hardware.IGpuInfo gpu, TimeProvider clock, TMConcept.Documents.Pdf.IPdfiumStore pdfium,
-    TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Hardware.IOcrAccelerationSetting ocrSetting, LogScrubber scrubber)
+    TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Hardware.IOcrAccelerationSetting ocrSetting, ILogScrubber scrubber) : ISystemReport
 {
     /// <summary>The text.</summary>
     public string Build()

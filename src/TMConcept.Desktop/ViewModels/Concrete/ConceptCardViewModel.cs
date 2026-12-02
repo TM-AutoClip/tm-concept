@@ -8,7 +8,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A concept card: title and summary; the full text is loaded when the card is opened.</summary>
-public sealed partial class ConceptCardViewModel(Concept concept, Localizer text, ISceneFormat format) : ObservableObject
+public sealed partial class ConceptCardViewModel(Concept concept, IAppText text, ISceneFormat format) : ViewModelBase
 {
     /// <summary>The concept (without its text until opened).</summary>
     public Concept Concept { get; } = concept;
@@ -65,7 +65,7 @@ public sealed partial class ConceptCardViewModel(Concept concept, Localizer text
     }
 
     /// <summary>The text of a duplicate code ("similar:212:0.71", "continuation:12").</summary>
-    public static string Notes(string code, Localizer text)
+    public static string Notes(string code, IAppText text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var parts = (code ?? string.Empty).Split(':');

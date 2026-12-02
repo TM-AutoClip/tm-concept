@@ -7,7 +7,7 @@ using TMConcept.Desktop.Views;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary><see cref="IWhatsNewDialog"/> as a modal window over the active window (none = nothing is shown, which is logged).</summary>
-public sealed class WhatsNewDialog(WindowHost host, Localizer text, ILogger<WhatsNewDialog> logger) : IWhatsNewDialog
+public sealed class WhatsNewDialog(IWindowHost host, IAppText text, ILogger<WhatsNewDialog> logger) : IWhatsNewDialog
 {
     /// <inheritdoc />
     public async Task ShowAsync(IReadOnlyList<VersionNotes> versions)

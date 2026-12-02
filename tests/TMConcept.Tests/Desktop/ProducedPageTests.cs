@@ -27,7 +27,7 @@ public sealed class ProducedPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.Turkish, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var folder = Path.Combine(h.Get<IAppPaths>().LibraryDirectory, "Byzantium", "2026-11-05-1-greek-fire");
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, "video.mp4"), new byte[16]);
@@ -56,11 +56,11 @@ public sealed class ProducedPageTests
             await Task.Delay(20);
         }
 
-        page.Details.ShouldContain(h.Get<Localizer>()["produced.note.ai_voice"]);
+        page.Details.ShouldContain(h.Get<IAppText>()["produced.note.ai_voice"]);
         page.Items.Single().Badges.ShouldNotBeEmpty();
 
         // The cost lines follow the work, with readable names, and the total says the concept share is in it.
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         int At(string step) => page.Details.IndexOf(text["produced.cost." + step], StringComparison.Ordinal);
         string[] order = ["concepts", "narration-text", "image-prompt", "video-code"];
         order.Select(At).ShouldAllBe(i => i >= 0);
@@ -92,7 +92,7 @@ public sealed class ProducedPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "A weapon.", Content = "[on screen: ships]\nFire on water.",
             Language = "en", Status = ConceptStatus.Produced };
         await h.Get<IConceptStore>().AddAsync([concept], CancellationToken.None);
@@ -108,7 +108,7 @@ public sealed class ProducedPageTests
         await h.Get<IVideoStore>().AddAsync(video, [], CancellationToken.None);
         var page = h.Get<ProducedViewModel>();
         await page.ActivateAsync();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         var row = page.Items.Single();
         row.Badges.ShouldStartWith(text["produced.badge.missing"]);
@@ -139,7 +139,7 @@ public sealed class ProducedPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var long1 = string.Join(" ", Enumerable.Repeat("In 672 the city was under siege and the walls held.", 12));
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "A weapon.", Content = "[on screen: map]\n" + long1 + "\n[on screen: ships]\nFire on water.",
             Language = "en", Status = ConceptStatus.Produced };
@@ -164,7 +164,7 @@ public sealed class ProducedPageTests
         page.Scenes.Count.ShouldBe(2);
         page.Scenes[0].Narration.ShouldBe(long1, "the whole narration of the scene, not a summary");
         page.Scenes[0].Visual.ShouldBe("map");
-        page.Scenes[1].Header.ShouldBe(h.Get<Localizer>().Format("produced.scene", 2, (input.Scenes[1].DurationSeconds).ToString("0.0", h.Get<Localizer>().Culture)));
+        page.Scenes[1].Header.ShouldBe(h.Get<IAppText>().Format("produced.scene", 2, (input.Scenes[1].DurationSeconds).ToString("0.0", h.Get<IAppText>().Culture)));
         page.ConceptText.ShouldContain(long1);
         page.ConceptText.ShouldContain("Fire on water.");
         page.ScenesNote.ShouldBeEmpty();
@@ -177,7 +177,7 @@ public sealed class ProducedPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await h.Get<IVideoStore>().AddAsync(new VideoRecord { ProfileId = profile.Id, Title = "Greek fire", Folder = "Byzantium/gone", FileName = "video.mp4" }, [],
             CancellationToken.None);
         var page = h.Get<ProducedViewModel>();
@@ -186,7 +186,7 @@ public sealed class ProducedPageTests
 
         var view = new TMConcept.Desktop.Views.ProducedView { DataContext = page };
         var window = new Avalonia.Controls.Window { Content = view, Width = 1024, Height = 720 };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         foreach (var width in new[] { 1024, 1280, 1920 })
         {

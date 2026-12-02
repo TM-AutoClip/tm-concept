@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Videos;
 /// Concept → video page lists the made videos too): the video in the system's player, its folder in the file manager. Each returns what
 /// the page should say when it could not (empty when it did).
 /// </summary>
-public sealed class VideoFiles(ShellLauncher shell, Localizer text, Core.Paths.IAppPaths paths, Core.Videos.IAssetLedger ledger, ILogger<VideoFiles> logger)
+public sealed class VideoFiles(ShellLauncher shell, IAppText text, Core.Paths.IAppPaths paths, Core.Videos.IAssetLedger ledger, ILogger<VideoFiles> logger) : IVideoFiles
 {
     /// <summary>
     /// The credit the made version's asset record asks for (H2, 0.1.44), read off the window's thread; empty when it asks for none (code

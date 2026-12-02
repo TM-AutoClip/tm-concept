@@ -21,8 +21,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// Deleting <see cref="BackupRules.BulkChange"/> or more takes a backup first. Only checked cards that are visible (not hidden by the
 /// search) are acted on. A storage error is shown and logged, never a crash.
 /// </summary>
-public sealed partial class TrashViewModel(AppSession session, IConceptStore concepts, IConceptBoard board, IConfirmDialog confirm, ConceptEvents events, IActivityLog activity,
-    IBackupService backup, Core.Deletion.IConceptDeletion deletion, Localizer text, Core.Scenes.ISceneFormat format, ILogger<TrashViewModel> logger)
+public sealed partial class TrashViewModel(ICurrentProfile session, IConceptStore concepts, IConceptBoard board, IConfirmDialog confirm, IConceptEvents events, IActivityLog activity,
+    IBackupService backup, Core.Deletion.IConceptDeletion deletion, IAppText text, Core.Scenes.ISceneFormat format, ILogger<TrashViewModel> logger)
     : PageViewModelBase
 {
     private readonly List<ConceptCardViewModel> _all = [];
@@ -262,7 +262,7 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
     private void Filter()
     {
         var search = TurkishFold.Fold(Search);
-        CollectionSync.Apply(Items, _all.Where(c => search.Length == 0 || TurkishFold.Fold(c.Title).Contains(search, StringComparison.Ordinal)).ToList());
+        Collections.CollectionSync.Apply(Items, _all.Where(c => search.Length == 0 || TurkishFold.Fold(c.Title).Contains(search, StringComparison.Ordinal)).ToList());
     }
 
     private async Task LoadContentAsync(ConceptCardViewModel card)

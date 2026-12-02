@@ -14,7 +14,7 @@ namespace TMConcept.Desktop.Views;
 /// closes itself. The video page and the Produced videos page share one player and, since their views stay in the main window (0.1.82, B7),
 /// both views hear its ⛶: only the one on screen opens the full-screen window (0.1.82 review).
 /// </summary>
-public sealed partial class VideoPlayerView : UserControl
+public sealed partial class VideoPlayerView : ViewBase
 {
     private PlayerViewModel? _player;
     private PlayerWindow? _fullscreen;

@@ -22,7 +22,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// changes (the keyboard) seek once the value rests for a moment (each seek restarts ffmpeg). <see cref="Close"/> (leaving the page) and
 /// <see cref="Unload"/> give the frame memory back.
 /// </summary>
-public sealed partial class PlayerViewModel : ObservableObject, IDisposable
+public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
 {
     /// <summary>How long the seek bar must rest before the seek runs.</summary>
     public static readonly TimeSpan SeekDelay = TimeSpan.FromMilliseconds(150);
@@ -30,7 +30,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private readonly IMediaPlayback _playback;
     private readonly IToolLocator _tools;
     private readonly IFrameScheduler _frames;
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly ILogger<PlayerViewModel> _logger;
     private readonly DispatcherTimer _timer;
     private readonly WriteableBitmap?[] _bitmaps = new WriteableBitmap?[2];
@@ -44,7 +44,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _seek;
 
     /// <summary>Creates.</summary>
-    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, Localizer text, IFrameScheduler frames, ILogger<PlayerViewModel> logger)
+    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, IAppText text, IFrameScheduler frames, ILogger<PlayerViewModel> logger)
     {
         _playback = playback;
         _frames = frames;

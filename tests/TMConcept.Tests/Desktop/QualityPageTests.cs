@@ -68,7 +68,7 @@ public sealed class QualityPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "k", Secret = "fake-test-key-quality-4567" }, CancellationToken.None);
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         await h.Get<IConceptStore>().AddAsync([concept], CancellationToken.None);
@@ -119,7 +119,7 @@ public sealed class QualityPageTests
             .Answer(_ => Answer("{\"scores\":[{\"heading\":\"Readable text\",\"score\":3,\"note\":\"Small labels.\"}]}"));
         using var h = Harness(chat, engine, sheet);
         var (page, concept) = await OpenAsync(h, QualityMode.Standard);
-        page.QueueEstimateTip.ShouldContain(h.Get<TMConcept.Desktop.Localization.Localizer>()["produced.cost.quality-critic"], Case.Sensitive,
+        page.QueueEstimateTip.ShouldContain(h.Get<TMConcept.Desktop.Localization.IAppText>()["produced.cost.quality-critic"], Case.Sensitive,
             "the estimate names the critic's line");
 
         await page.ProduceAllAsync();

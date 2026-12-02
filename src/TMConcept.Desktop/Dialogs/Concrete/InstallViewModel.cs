@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TMConcept.Core.Components;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Dialogs;
 
@@ -11,16 +12,16 @@ namespace TMConcept.Desktop.Dialogs;
 /// done, failed with the reason, skipped because something it needs failed), the whole plan's progress, Cancel while it runs and, after a
 /// failure, the reason and a Close button. A finished line never goes back to "running" (progress reports can arrive late).
 /// </summary>
-public sealed partial class InstallViewModel : ObservableObject, IDisposable
+public sealed partial class InstallViewModel : ViewModelBase, IDisposable
 {
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly CancellationTokenSource _cancel = new();
 
     /// <summary>
     /// A window of other steps under <paramref name="title"/> (2 Dec 2026: "Reinstall from scratch" shows its permanent delete of the old
     /// components folder here with its progress, so a delete of tens of GB is never a silent wait).
     /// </summary>
-    public InstallViewModel(string title, IReadOnlyList<(string Code, string Name)> steps, Localizer text)
+    public InstallViewModel(string title, IReadOnlyList<(string Code, string Name)> steps, IAppText text)
     {
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(steps);
@@ -34,7 +35,7 @@ public sealed partial class InstallViewModel : ObservableObject, IDisposable
     public string Title { get; }
 
     /// <summary>The install window of <paramref name="components"/>: one line per component, in install order.</summary>
-    public static InstallViewModel For(IReadOnlyList<IComponent> components, Localizer text)
+    public static InstallViewModel For(IReadOnlyList<IComponent> components, IAppText text)
     {
         ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(text);

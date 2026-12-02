@@ -23,9 +23,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// shown and confirmed first (a local voice and local images cost nothing).
 /// </summary>
 public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixer fixer, IStepModelResolver resolver, ISpeechService speech,
-    IConfirmDialog confirm, INotifier notifier, IActivityLog activity, Localizer text, ProductionProgressViewModel progress, IAppPaths paths,
+    IConfirmDialog confirm, INotifier notifier, IActivityLog activity, IAppText text, ProductionProgressViewModel progress, IAppPaths paths,
     ITimeNotesStore timeNotes, ILogger<TimeNotesViewModel> logger)
-    : ObservableObject
+    : ViewModelBase
 {
     private VersionSource? _source;
     private Profile? _profile;

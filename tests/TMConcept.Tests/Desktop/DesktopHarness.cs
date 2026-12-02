@@ -54,7 +54,7 @@ internal sealed class DesktopHarness : IDisposable
             s.AddSingleton<TMConcept.Core.AppOllama.IAppOllamaLauncher>(new Core.FakeAppOllamaLauncher());
 
             // The installed edition is looked for in a folder of the test, never in the test machine's own %LOCALAPPDATA%\TMConcept.
-            s.AddSingleton(new TMConcept.Desktop.Updates.InstalledCopy(Microsoft.Extensions.Logging.Abstractions.NullLogger<TMConcept.Desktop.Updates.InstalledCopy>.Instance)
+            s.AddSingleton<TMConcept.Desktop.Updates.IInstalledCopy>(new TMConcept.Desktop.Updates.InstalledCopy(Microsoft.Extensions.Logging.Abstractions.NullLogger<TMConcept.Desktop.Updates.InstalledCopy>.Instance)
             {
                 Root = Path.Combine(folder, "installed-edition"),
             });

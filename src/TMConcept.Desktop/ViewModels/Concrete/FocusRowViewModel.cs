@@ -4,7 +4,7 @@ using TMConcept.Core.Concepts;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>One fine-tuning drop-down of the concept page ("Tone"): its choices in the interface language, the first one "any" (none chosen).</summary>
-public sealed partial class FocusRowViewModel : ObservableObject
+public sealed partial class FocusRowViewModel : ViewModelBase
 {
     /// <summary>Creates the row of <paramref name="dimension"/>.</summary>
     public FocusRowViewModel(FocusDimension dimension, string title, IReadOnlyList<ChoiceOption> options)

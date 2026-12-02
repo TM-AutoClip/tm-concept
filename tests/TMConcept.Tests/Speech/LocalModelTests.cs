@@ -51,7 +51,7 @@ public sealed class LocalModelTests
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.Kokoro);
         speech.Voices.First().Label.ShouldBe("Heart (American, female)");
-        speech.Note.ShouldContain(h.Get<TMConcept.Desktop.Localization.Localizer>()["models.installs_on_start"]);
+        speech.Note.ShouldContain(h.Get<TMConcept.Desktop.Localization.IAppText>()["models.installs_on_start"]);
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         confirm.Asked.Count.ShouldBe(1, "Kokoro (Apache-2.0) asks for no license, only the download list");
         (runtime.Installs, kokoro.Installs).ShouldBe((1, 1));

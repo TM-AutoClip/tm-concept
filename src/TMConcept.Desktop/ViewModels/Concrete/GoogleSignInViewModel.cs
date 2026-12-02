@@ -17,8 +17,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// "Sign out" deletes the sign-in here and revokes it at Google. The help (<see cref="Steps"/>) walks through Google's pages, each with a
 /// button to open it; when Google changes its screens only these texts change.
 /// </summary>
-public sealed partial class GoogleSignInViewModel(GoogleCloudSignIn signIn, IGoogleOAuthClientFile clientFile, FileDialogs dialogs, ShellLauncher shell,
-    WindowHost host, Localizer text, ILogger<GoogleSignInViewModel> logger) : ObservableObject
+public sealed partial class GoogleSignInViewModel(GoogleCloudSignIn signIn, IGoogleOAuthClientFile clientFile, IFileDialogs dialogs, ShellLauncher shell,
+    IWindowHost host, IAppText text, ILogger<GoogleSignInViewModel> logger) : ViewModelBase
 {
     private static readonly (string Key, string? Link)[] HelpPages =
     [

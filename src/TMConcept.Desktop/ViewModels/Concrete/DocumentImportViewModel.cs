@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// scanned (<see cref="DocumentProbe"/>), the pages to add (<see cref="Range"/>: empty = all, or "120-180"), whether its image pages are
 /// read by the text extraction model, and the estimate of reading it (filled by the library panel).
 /// </summary>
-public sealed partial class DocumentImportViewModel(string file, DocumentProbe probe, long bytes) : ObservableObject
+public sealed partial class DocumentImportViewModel(string file, DocumentProbe probe, long bytes) : ViewModelBase
 {
     /// <summary>The picked file.</summary>
     public string File { get; } = file;

@@ -5,7 +5,7 @@ using Avalonia.Interactivity;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>A bottom-right notification window: no frame, always on top, does not take focus, not in the taskbar.</summary>
-public sealed partial class ToastWindow : Window
+public sealed partial class ToastWindow : WindowBase
 {
     private const int EdgeGap = 16;
 

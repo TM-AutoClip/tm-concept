@@ -53,7 +53,7 @@ public sealed class KeysAndModelsTests
 
         settings.Sections.Select(s => s.TitleKey).ShouldNotContain("settings.models");
         settings.Sections.Select(s => s.TitleKey).ShouldNotContain("settings.tools");
-        h.Get<Localizer>().Strings.Keys.ShouldNotContain("settings.models");
+        h.Get<IAppText>().Strings.Keys.ShouldNotContain("settings.models");
         var types = typeof(SettingsViewModel).Assembly.GetTypes().Select(t => t.Name).ToList();
         types.ShouldNotContain("ModelsSettingsViewModel");
         types.ShouldNotContain("ToolsSettingsViewModel");
@@ -74,7 +74,7 @@ public sealed class KeysAndModelsTests
         });
         await FirstRunTests.CreateAsync(h);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "k", Secret = Secret }, CancellationToken.None);
-        var session = h.Get<AppSession>();
+        var session = h.Get<IAppSession>();
         var first = new Profile { Name = "First", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         var second = new Profile { Name = "Second", ContentLanguage = ContentLanguages.English, ConceptText = "y" };
         await h.Get<IProfileStore>().SaveAsync(first, CancellationToken.None);
@@ -111,7 +111,7 @@ public sealed class KeysAndModelsTests
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var concepts = picker.Row(PipelineSteps.Concepts)!;
 
         concepts.Selected = concepts.Options.First(o => o.Model?.Id == "claude-sonnet-5-5");
@@ -145,7 +145,7 @@ public sealed class KeysAndModelsTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
         var row = page.Settings.Picker.Row(PipelineSteps.Concepts)!;
@@ -205,7 +205,7 @@ public sealed class KeysAndModelsTests
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "openai", Label = "old", Secret = "fake-expired-key-0123456789" }, CancellationToken.None);
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
         var row = page.Settings.Picker.Row(PipelineSteps.Concepts)!;

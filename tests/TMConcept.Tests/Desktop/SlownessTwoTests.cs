@@ -65,10 +65,10 @@ public sealed class SlownessTwoTests
     private static async Task<Profile> PrepareAsync(DesktopHarness h, int count)
     {
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(None);
+        await h.Get<IAppSession>().LoadAsync(None);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "k", Secret = "fake-test-key-video-0123" }, None);
         for (var i = 0; i < count; i++)
         {
@@ -195,7 +195,7 @@ public sealed class SlownessTwoTests
         await page.ActivateAsync();
         var view = new ConceptDetailView { DataContext = page.Detail };
         var window = new Window { Content = view };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
 
         await page.ChooseAsync(page.NewConcepts.Single());
@@ -217,7 +217,7 @@ public sealed class SlownessTwoTests
         await PrepareAsync(h, 1);
         var shell = h.Get<ShellViewModel>();
         var window = new MainWindow { DataContext = shell };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         await shell.StartAsync();
         Dispatcher.UIThread.RunJobs();

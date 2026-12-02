@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// one and its yellow note on this computer. There is no default model (the developer, 28 Nov 2026, K12): the page passes its last choice,
 /// otherwise the user chooses. A choice the user makes raises <see cref="Chosen"/>; filling the list never does.
 /// </summary>
-public sealed partial class MusicGenerateViewModel : ObservableObject
+public sealed partial class MusicGenerateViewModel : ViewModelBase
 {
     private readonly IMusicModelList _list;
     private bool? _local;

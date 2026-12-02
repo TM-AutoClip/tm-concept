@@ -56,7 +56,7 @@ public sealed class ScreenFirstTests
     private static async Task<Profile> StartAsync(DesktopHarness h, string name = "Byzantium")
     {
         await FirstRunTests.CreateAsync(h);
-        await h.Get<AppSession>().LoadAsync(None);
+        await h.Get<IAppSession>().LoadAsync(None);
         return await ProfileAsync(h, name, select: true);
     }
 
@@ -66,7 +66,7 @@ public sealed class ScreenFirstTests
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         if (select)
         {
-            await h.Get<AppSession>().SelectProfileAsync(profile, None);
+            await h.Get<IAppSession>().SelectProfileAsync(profile, None);
         }
 
         return profile;
@@ -201,7 +201,7 @@ public sealed class ScreenFirstTests
         var h = w.Harness;
         var profile = await StartAsync(h);
         await AddAsync(h, profile, "Walls");
-        var actions = h.Get<ConceptActions>();
+        var actions = h.Get<IConceptActions>();
         var walls = (await actions.ListAsync(profile.Id)).New.Single();
         var restored = new List<ConceptStatus>();
 
@@ -289,7 +289,7 @@ public sealed class ScreenFirstTests
         var shell = h.Get<ShellViewModel>();
         await shell.StartAsync();
         var told = 0;
-        h.Get<ConceptEvents>().SettingsChanged += (_, _) => Interlocked.Increment(ref told);
+        h.Get<IConceptEvents>().SettingsChanged += (_, _) => Interlocked.Increment(ref told);
 
         // Only looked: nothing is told, the model bar is not read again.
         await shell.NavigateAsync<SettingsViewModel>();

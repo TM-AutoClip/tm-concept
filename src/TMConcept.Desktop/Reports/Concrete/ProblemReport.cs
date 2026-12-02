@@ -15,8 +15,8 @@ namespace TMConcept.Desktop.Reports;
 /// scrubbed the same way) and <see cref="ReportRules.SystemFile"/>. Nothing else of the data folder goes in (no database, no key file,
 /// no settings, no backups) and nothing is sent anywhere. Only the newest <see cref="ReportRules.KeepZips"/> zips are kept.
 /// </summary>
-public sealed class ProblemReport(AppPaths paths, SystemReport system, ReportNames names, LogScrubber scrubber, TimeProvider clock,
-    ILogRetention retention, IFailedAnswerLog failedAnswers, ILogger<ProblemReport> logger)
+public sealed class ProblemReport(AppPaths paths, ISystemReport system, IReportNames names, ILogScrubber scrubber, TimeProvider clock,
+    ILogRetention retention, IFailedAnswerLog failedAnswers, ILogger<ProblemReport> logger) : IProblemReport
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -56,7 +56,7 @@ public sealed class ProblemReport(AppPaths paths, SystemReport system, ReportNam
     }
 
     /// <summary>Copies one text file into the zip line by line, every line scrubbed (a file that went meanwhile is left out).</summary>
-    private void Add(ZipArchive archive, string file, string entry, LogScrubber masking)
+    private void Add(ZipArchive archive, string file, string entry, ILogScrubber masking)
     {
         FileStream source;
         try

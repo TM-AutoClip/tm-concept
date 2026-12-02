@@ -58,7 +58,7 @@ public sealed class MusicVideoTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var key = new ApiKey { Provider = "anthropic", Label = "k", Secret = "fake-test-key-video-0123" };
         await h.Get<IApiKeyStore>().SaveAsync(key, CancellationToken.None);
         await h.Get<IStepModelStore>().SaveAsync(new StepModelChoice { Step = PipelineSteps.Speech, ProfileId = profile.Id, Provider = ModelProviders.Local,

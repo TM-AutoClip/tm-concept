@@ -50,7 +50,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
     private readonly Core.Scenes.ISceneFormat _format;
     private readonly IVideoStepSet _steps;
-    private readonly AppSession _session;
+    private readonly ICurrentProfile _session;
     private readonly IConceptStore _concepts;
     private readonly IConceptBoard _board;
     private readonly IContentLanguageProvider _languages;
@@ -62,18 +62,18 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly IStepModelResolver _resolver;
     private readonly Core.Media.IMediaTools _media;
     private readonly IVideoCostEstimator _estimator;
-    private readonly ConceptActions _actions;
-    private readonly VideoRows _rows;
-    private readonly VideoFiles _files;
+    private readonly IConceptActions _actions;
+    private readonly IVideoRows _rows;
+    private readonly IVideoFiles _files;
     private readonly Func<ProductionProgressViewModel> _progress;
-    private readonly ConceptEvents _events;
+    private readonly IConceptEvents _events;
     private readonly INotifier _notifier;
     private readonly IVideoQueueRunner _runner;
     private readonly IActivityLog _activity;
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private readonly ILogger<VideoViewModel> _logger;
     private readonly Core.Paths.IAppPaths _paths;
-    private readonly WindowHost _host;
+    private readonly IWindowHost _host;
     private readonly Dictionary<Guid, Concept> _queued = [];
     private readonly Core.Pronunciation.IPronunciationService _pronunciations;
     private readonly IReadOnlyList<IVideoChoiceSection> _sections;
@@ -91,11 +91,11 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private volatile bool _settingsStale;
 
     /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
-    public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, IVideoPipeline pipeline,
+    public VideoViewModel(ICurrentProfile session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, IVideoPipeline pipeline,
         IEnumerable<IVideoEngine> engines, IStepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
-        ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player, IConceptBoard board,
-        Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
-        Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
+        ConceptDetailViewModel detail, IConceptActions actions, IVideoRows rows, IVideoFiles files, PlayerViewModel player, IConceptBoard board,
+        Func<ProductionProgressViewModel> progress, IConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, IAppText text,
+        Core.Paths.IAppPaths paths, IWindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
         Core.Pronunciation.IPronunciationService pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
         Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, IMusicFileCheck musicFiles, IContentLanguageProvider languages, ILogger<VideoViewModel> logger)
     {
@@ -1282,7 +1282,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             cards.TryAdd(open.Id, open);
         }
 
-        CollectionSync.Apply(Approved, approved.DistinctBy(c => c.Id).Select(c =>
+        Collections.CollectionSync.Apply(Approved, approved.DistinctBy(c => c.Id).Select(c =>
         {
             if (!cards.TryGetValue(c.Id, out var card))
             {
@@ -1299,13 +1299,13 @@ public sealed partial class VideoViewModel : PageViewModelBase
         }
 
         var rows = Queue.ToDictionary(r => r.Item.Id);
-        CollectionSync.Apply(Queue, items.Select(item => rows.TryGetValue(item.Id, out var row) ? row : new QueueRowViewModel(item,
+        Collections.CollectionSync.Apply(Queue, items.Select(item => rows.TryGetValue(item.Id, out var row) ? row : new QueueRowViewModel(item,
             queued.TryGetValue(item.ConceptId, out var concept) ? "#" + concept.Number.ToString(CultureInfo.InvariantCulture) + " " + concept.Title : "?")
         {
             Error = item.LastErrorCode.Length > 0 ? FailureText(item) : string.Empty,
         }).ToList());
         var chosen = SelectedProduced?.Video.Id;
-        CollectionSync.Apply(Produced, produced.ToList());
+        Collections.CollectionSync.Apply(Produced, produced.ToList());
         if (chosen is not null && SelectedProduced is null)
         {
             SelectedProduced = Produced.FirstOrDefault(r => r.Video.Id == chosen);

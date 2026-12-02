@@ -101,7 +101,7 @@ public sealed class VoiceCloneTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         await picker.LoadAsync(profile.Id, ContentLanguages.German, PipelineSteps.VideoPage);
         picker.Row(PipelineSteps.Speech)!.Options.ShouldNotContain(o => o.Model != null && o.Model.Id == SpeechEngines.Pocket);

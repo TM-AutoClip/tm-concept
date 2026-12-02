@@ -9,7 +9,7 @@ public sealed class UiPreferencesTests
     public void DrawingIsOnTheGraphicsCardTheLogIsFoldedUntilChosenAndOnePreferenceNeverResetsAnother()
     {
         using var h = new DesktopHarness();
-        var file = h.Get<UiPreferencesFile>();
+        var file = h.Get<IUiPreferences>();
         file.Read().UseGraphicsCard.ShouldBeTrue("a new install draws with the graphics card");
 
         file.Change(p => p.UseGraphicsCard = false);

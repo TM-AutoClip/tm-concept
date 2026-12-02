@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Views;
 /// The folded models line of a page (0.1.13, the developer: the model choices "take needless room"): the choices of <see cref="Picker"/>
 /// in one line; <see cref="IsOpen"/> tells the page to show the pickers.
 /// </summary>
-public sealed partial class ModelSummaryBar : UserControl
+public sealed partial class ModelSummaryBar : ViewBase
 {
     /// <summary>The page's pickers.</summary>
     public static readonly StyledProperty<StepPickerViewModel?> PickerProperty = AvaloniaProperty.Register<ModelSummaryBar, StepPickerViewModel?>(nameof(Picker));

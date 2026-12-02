@@ -46,7 +46,7 @@ public sealed class VideoPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "k", Secret = "fake-test-key-video-0123" }, CancellationToken.None);
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         await h.Get<IConceptStore>().AddAsync([concept], CancellationToken.None);
@@ -144,7 +144,7 @@ public sealed class VideoPageTests
         var strip = motion.Strips.ShouldHaveSingleItem();
         Path.GetDirectoryName(strip).ShouldBe(Path.Combine(folder, VideoFolders.Checks));
         File.Exists(strip).ShouldBeTrue();
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         h.Get<TMConcept.Core.Activity.IActivityFeed>().Recent()
             .ShouldContain(l => l.Text == text.Format("video." + VideoWarnings.MotionBlack, "Greek fire"));
 
@@ -186,7 +186,7 @@ public sealed class VideoPageTests
 
         // No activity panel: the notification says the video is ready, what it cost and that it is silent.
         var toast = h.Get<TMConcept.Desktop.Notifications.ToastNotifier>().Open.Last().DataContext as TMConcept.Desktop.Notifications.ToastViewModel;
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         toast!.IsWarning.ShouldBeTrue();
         toast.Message.ShouldContain(text.Format("video.silent.off", "Greek fire"));
         toast.Message.ShouldContain(text.Usd(video.TotalUsd));
@@ -199,7 +199,7 @@ public sealed class VideoPageTests
         using var h = Harness(new FakeChat(), engine);
         var (page, _) = await OpenAsync(h);
         var (window, view) = Show(h, page, 1280, 720);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
 
         // One line: code, engine, images, narration and the concept model of the AI edit; the cards are folded away.
         page.ModelsOpen.ShouldBeFalse();
@@ -477,7 +477,7 @@ public sealed class VideoPageTests
         await h.Get<IProfileStore>().SaveAsync(other, CancellationToken.None);
         var provider = h.Get<IVideoSettingsProvider>();
 
-        await h.Get<AppSession>().SelectProfileAsync(other, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(other, CancellationToken.None);
         await page.ProfileChangedAsync();
         templates.SelectedStyle.ShouldBeNull("another profile has chosen none");
         (await provider.ForRunAsync(other.Id, CancellationToken.None)).Problem.ShouldBe(VideoSettingsProblem.NoTemplate);
@@ -487,7 +487,7 @@ public sealed class VideoPageTests
         templates.SelectedStyle = templates.Styles.Single(s => s.Id == second.Id);
         await Until(async () => (await provider.ForRunAsync(other.Id, CancellationToken.None)).Settings?.TemplateId == second.Id);
 
-        await h.Get<AppSession>().SelectProfileAsync((await h.Get<IProfileStore>().GetAsync(concept.ProfileId, CancellationToken.None))!, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync((await h.Get<IProfileStore>().GetAsync(concept.ProfileId, CancellationToken.None))!, CancellationToken.None);
         await page.ProfileChangedAsync();
         templates.SelectedStyle.ShouldNotBeNull().Id.ShouldBe(first.Id, "the first profile keeps its own");
         (await provider.ForRunAsync(concept.ProfileId, CancellationToken.None)).Settings.ShouldNotBeNull().TemplateId.ShouldBe(first.Id);
@@ -535,7 +535,7 @@ public sealed class VideoPageTests
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h, chooseStyle: false);
         h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull("a new profile has no template chosen");
         (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId.ShouldBeNull();
@@ -564,7 +564,7 @@ public sealed class VideoPageTests
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await PrepareAsync(h);
         var chosen = h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldNotBeNull();
 
@@ -597,7 +597,7 @@ public sealed class VideoPageTests
         page.Queue.Single().Item.ConceptId.ShouldBe(concept.Id);
         page.Approved.ShouldBeEmpty();
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Queued);
-        page.Detail.ReadOnlyNote.ShouldBe(h.Get<TMConcept.Desktop.Localization.Localizer>()["detail.queued"], "a queued concept is shown read-only");
+        page.Detail.ReadOnlyNote.ShouldBe(h.Get<TMConcept.Desktop.Localization.IAppText>()["detail.queued"], "a queued concept is shown read-only");
         page.Detail.CanEdit.ShouldBeFalse();
         page.QueueHeader.ShouldContain("1");
 
@@ -667,7 +667,7 @@ public sealed class VideoPageTests
             s.RemoveAll<IImageEngine>();
             s.AddSingleton<IImageEngine>(images);
         });
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "fal", Label = "k", Secret = "fake-test-key-video-4567" }, CancellationToken.None);
         await page.ActivateAsync();
@@ -731,7 +731,7 @@ public sealed class VideoPageTests
             s.AddSingleton<IVideoQueueRunner>(p => new KeyGoneRunner(p.GetRequiredService<IApiKeyStore>()));
         });
         var (page, _) = await PrepareAsync(h);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var row = page.Queue.Single();
 
         await page.ProduceAllAsync();
@@ -826,7 +826,7 @@ public sealed class VideoPageTests
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode)).Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
         var (page, _) = await PrepareAsync(h);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var row = page.Queue.Single();
 
         await page.ProduceAllAsync();
@@ -866,7 +866,7 @@ public sealed class VideoPageTests
         // A file deleted from outside: "Open in player" says so instead of opening anything.
         File.Delete(made.File);
         page.PlaySystem();
-        page.Status.ShouldBe(h.Get<TMConcept.Desktop.Localization.Localizer>()["produced.file_missing"]);
+        page.Status.ShouldBe(h.Get<TMConcept.Desktop.Localization.IAppText>()["produced.file_missing"]);
         window.Close();
     }
 
@@ -891,7 +891,7 @@ public sealed class VideoPageTests
 
         // Again while it is approved: refused with the existing message.
         await page.ProduceAgainAsync();
-        page.Status.ShouldBe(h.Get<TMConcept.Desktop.Localization.Localizer>()["produced.again.already"]);
+        page.Status.ShouldBe(h.Get<TMConcept.Desktop.Localization.IAppText>()["produced.again.already"]);
     }
 
     [AvaloniaFact]
@@ -901,7 +901,7 @@ public sealed class VideoPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var folder = Path.Combine(h.Get<IAppPaths>().LibraryDirectory, "Byzantium", "2026-11-11-1-walls", VideoFolders.FirstVersion);
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, "video.mp4"), new byte[16]);
@@ -1084,7 +1084,7 @@ public sealed class VideoPageTests
         record.Warnings.ShouldNotContain(VideoWarnings.Repaired);
         var folder = LibraryPaths.Resolve(h.Get<IAppPaths>().LibraryDirectory, record.Folder);
         File.ReadAllText(Path.Combine(folder, VideoFolders.Source, engine.CodeFile)).Trim().ShouldBe(((IVideoEngine)engine).FallbackCode);
-        h.Get<TMConcept.Desktop.Localization.Localizer>()["produced.note." + VideoWarnings.AppCode].ShouldNotStartWith("produced.note.");
+        h.Get<TMConcept.Desktop.Localization.IAppText>()["produced.note." + VideoWarnings.AppCode].ShouldNotStartWith("produced.note.");
 
         var second = new Concept { ProfileId = concept.ProfileId, Title = "Iron chain", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         await h.Get<IConceptStore>().AddAsync([second], CancellationToken.None);
@@ -1112,7 +1112,7 @@ public sealed class VideoPageTests
 
         // Two code calls were paid (800 output tokens each): the row says what the failure cost, the queue item keeps it for a restart,
         // and the month's spending counts it as a failed video.
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var model = h.Get<IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!;
         var paid = 2 * h.Get<TMConcept.Core.Costs.ICostCalculator>().Exact(model, new ChatUsage(500, 0, 0, 800));
         page.Queue.Single().Error.ShouldEndWith(text.Format("video.failed.spent", text.Usd(paid)));
@@ -1121,8 +1121,8 @@ public sealed class VideoPageTests
         var lost = (await h.Get<TMConcept.Core.Runs.IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None))
             .Single(r => r.Kind == TMConcept.Core.Runs.RunKind.FailedVideo);
         (lost.ActualUsd, lost.Status, lost.Error).ShouldBe((paid, TMConcept.Core.Runs.RunStatus.Failed, "render"));
-        var spending = await TMConcept.Desktop.Localization.PriceInfo.SpendingAsync(h.Get<TMConcept.Core.Runs.IRunStore>(), h.Get<IProfileStore>(),
-            h.Get<IVideoStore>(), TimeProvider.System, text, CancellationToken.None);
+        var spending = await new TMConcept.Desktop.Work.SpendingReport(h.Get<TMConcept.Core.Runs.IRunStore>(), h.Get<IProfileStore>(),
+            h.Get<IVideoStore>(), TimeProvider.System, text).MonthAsync(CancellationToken.None);
         spending.Breakdown.ShouldContain(text.Format("models.spending.failed", text.Usd(paid)));
 
         // A second failure adds to what the item lost.
@@ -1208,7 +1208,7 @@ public sealed class VideoPageTests
         });
         using var h = Harness(chat, engine);
         var (page, concept) = await PrepareAsync(h);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var model = h.Get<IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!;
         var paid = h.Get<TMConcept.Core.Costs.ICostCalculator>().Exact(model, charged);
 
@@ -1292,7 +1292,7 @@ public sealed class VideoPageTests
             s.RemoveAll<IImageEngine>();
             s.AddSingleton<IImageEngine>(images);
         });
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "fal", Label = "k", Secret = "fake-test-key-video-4567" }, CancellationToken.None);
         await page.ActivateAsync();
@@ -1331,7 +1331,7 @@ public sealed class VideoPageTests
             s.RemoveAll<IImageEngine>();
             s.AddSingleton<IImageEngine>(images);
         });
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h);
         var second = new Concept
         {
@@ -1367,7 +1367,7 @@ public sealed class VideoPageTests
             s.RemoveAll<IImageEngine>();
             s.AddSingleton<IImageEngine>(images);
         });
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "fal", Label = "k", Secret = "fake-test-key-video-4567" }, CancellationToken.None);
         await page.ActivateAsync();
@@ -1459,7 +1459,7 @@ public sealed class VideoPageTests
         var chat = new FakeChat().Answer(_ => Code(engine.SampleCode)).Answer(_ => Code(engine.SampleCode));
         using var h = Harness(chat, engine);
         var (page, concept) = await OpenAsync(h);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
 
         // Narration off: an expected situation stays a warning; the render then fails twice.
         var direct = await Should.ThrowAsync<VideoException>(() => RunAsync(h, concept,
@@ -1496,7 +1496,7 @@ public sealed class VideoPageTests
     {
         var view = new TMConcept.Desktop.Views.VideoView { DataContext = page };
         var window = new Avalonia.Controls.Window { Content = view, Width = width, Height = height };
-        h.Get<TMConcept.Desktop.Localization.LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<TMConcept.Desktop.Localization.ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         return (window, view);
@@ -1532,7 +1532,7 @@ public sealed class VideoPageTests
             s.AddSingleton<IComponentSource>(new FakeComponents(node, ffmpeg, new TMConcept.Engines.Components.EngineComponent(engine)));
         });
         var (page, concept) = await PrepareAsync(h);
-        page.Picker.Row(PipelineSteps.VideoCode)!.Note.ShouldContain(h.Get<TMConcept.Desktop.Localization.Localizer>()["models.installs_on_start"]);
+        page.Picker.Row(PipelineSteps.VideoCode)!.Note.ShouldContain(h.Get<TMConcept.Desktop.Localization.IAppText>()["models.installs_on_start"]);
 
         await page.ProduceAllAsync();
 
@@ -1540,7 +1540,7 @@ public sealed class VideoPageTests
         confirm.Messages.Single().ShouldContain(ffmpeg.Name);
         ffmpeg.Installs.ShouldBe(0);
         chat.Requests.ShouldBeEmpty();
-        page.Queue.Single().Error.ShouldContain(h.Get<TMConcept.Desktop.Localization.Localizer>()["video.error.missing"]);
+        page.Queue.Single().Error.ShouldContain(h.Get<TMConcept.Desktop.Localization.IAppText>()["video.error.missing"]);
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Queued);
     }
 
@@ -1595,7 +1595,7 @@ public sealed class VideoPageTests
         var profile = (await h.Get<IProfileStore>().GetAsync(concept.ProfileId, CancellationToken.None))!;
         profile.ContentLanguage = ContentLanguages.Turkish;
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await page.ActivateAsync();
 
         // The page shows the Turkish default voice with a warning (0.1.6 turned narration off); the old voice is never what a video uses.
@@ -1688,8 +1688,8 @@ public sealed class VideoPageTests
 
         var view = new TMConcept.Desktop.Views.StepPickerView { DataContext = page.Picker };
         var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 720 };
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
-        h.Get<TMConcept.Desktop.Localization.LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
+        h.Get<TMConcept.Desktop.Localization.ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         code.Effort = code.Efforts.First(e => e.Value == "high");
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();

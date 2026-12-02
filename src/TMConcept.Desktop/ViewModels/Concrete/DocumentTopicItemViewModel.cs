@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// A topic "Find topics" found in the documents, with the documents that cover it and its tick box (one concept per ticked topic). The
 /// found topic itself goes into the run, so its concept is searched in its own documents with its search words.
 /// </summary>
-public sealed partial class DocumentTopicItemViewModel(DocumentTopic topic) : ObservableObject
+public sealed partial class DocumentTopicItemViewModel(DocumentTopic topic) : ViewModelBase
 {
     /// <summary>The topic as found (its documents' ids and its search words go with it).</summary>
     public DocumentTopic Topic { get; } = topic;

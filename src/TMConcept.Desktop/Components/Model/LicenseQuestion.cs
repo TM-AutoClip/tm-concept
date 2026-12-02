@@ -8,4 +8,4 @@ namespace TMConcept.Desktop.Components;
 /// <param name="Title">The question window's title.</param>
 /// <param name="Message">The terms as the question says them.</param>
 /// <param name="LogName">What the log calls them ("the Remotion license", "the license of local/xtts-v2 (cpml)").</param>
-public sealed record LicenseQuestion(string Key, string Title, string Message, string LogName);
+public sealed record LicenseQuestion(string Key, string Title, string Message, string LogName) : ILicenseQuestion;

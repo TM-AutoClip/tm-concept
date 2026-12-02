@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// Claude Haiku 5.5 (2 s)" → "Claude Haiku 5.5 is thinking (14 s)" → "… is writing (~1,200 tokens)" → "Answer received (21 s)". While the
 /// model has not written yet the seconds count on by themselves (a thinking model sends nothing for a long time).
 /// </summary>
-public sealed partial class CallStatusViewModel(Localizer text) : ObservableObject
+public sealed partial class CallStatusViewModel(IAppText text) : ViewModelBase
 {
     private readonly Stopwatch _watch = new();
     private DispatcherTimer? _timer;

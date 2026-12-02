@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Controls;
 /// Gives its child a height that follows its width (<see cref="Ratio"/> = height ÷ width; 16:9 = 0.5625), never more than the height it is
 /// offered. The player's picture uses it, so the player fits its column on any window instead of a fixed height (0.1.12 drew it 400 px tall).
 /// </summary>
-public sealed class AspectBox : Decorator
+public sealed class AspectBox : Decorator, IAspectBox
 {
     /// <summary>Height ÷ width.</summary>
     public static readonly StyledProperty<double> RatioProperty =

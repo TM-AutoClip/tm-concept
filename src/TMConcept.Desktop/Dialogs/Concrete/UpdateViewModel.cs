@@ -1,7 +1,9 @@
+using TMConcept.Desktop.ViewModels;
+
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary>Content of the window that follows a new app version (<see cref="IUpdateDialog"/>).</summary>
-public sealed class UpdateViewModel(string title, string message)
+public sealed class UpdateViewModel(string title, string message) : ViewModelBase
 {
     /// <summary>Title ("TM Concept was updated (0.1.15 → 0.1.16)").</summary>
     public string Title { get; } = title;

@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Updates;
 /// does not offer the install over it (a user who installed through Setup from the browser and later runs a kept portable copy is never asked,
 /// and an older Setup is never run over a newer install). Only read, never changed.
 /// </summary>
-public sealed class InstalledCopy(ILogger<InstalledCopy> logger)
+public sealed class InstalledCopy(ILogger<InstalledCopy> logger) : IInstalledCopy
 {
     /// <summary>The install folder (tests give a temporary one).</summary>
     public string Root { get; init; } =

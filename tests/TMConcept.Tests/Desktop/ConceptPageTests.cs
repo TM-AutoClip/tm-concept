@@ -33,7 +33,7 @@ public sealed class ConceptPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = Secret }, CancellationToken.None);
         return profile;
     }
@@ -89,7 +89,7 @@ public sealed class ConceptPageTests
     {
         var view = new TMConcept.Desktop.Views.ConceptsView { DataContext = page };
         var window = new Window { Content = view, Width = width, Height = height };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (window, view);
@@ -106,7 +106,7 @@ public sealed class ConceptPageTests
     {
         using var h = new DesktopHarness();
         await PrepareAsync(h);
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var page = await PageAsync(h);
         var (window, view) = Show(h, page);
 
@@ -144,7 +144,7 @@ public sealed class ConceptPageTests
         // windows (their page areas).
         using var h = new DesktopHarness();
         await PrepareAsync(h);
-        h.Get<Localizer>().Use("tr");
+        h.Get<IAppText>().Use("tr");
         var page = await PageAsync(h);
         var (window, view) = Show(h, page, width, height);
         var section = Named<Control>(view, "TopicSection");
@@ -169,7 +169,7 @@ public sealed class ConceptPageTests
     {
         using var h = new DesktopHarness();
         var profile = await PrepareAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var page = h.Get<ConceptsViewModel>();
         await page.ActivateAsync();
 
@@ -219,8 +219,8 @@ public sealed class ConceptPageTests
         var profile = await PrepareAsync(h);
         profile.TemplateId = "history.byzantine";
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
-        h.Get<Localizer>().Use("tr");
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        h.Get<IAppText>().Use("tr");
         var page = await PageAsync(h);
         await page.ProfileChangedAsync();
         var row = page.Settings.Picker.Row(PipelineSteps.Concepts)!;
@@ -267,7 +267,7 @@ public sealed class ConceptPageTests
         var profile = await PrepareAsync(h);
         var page = await PageAsync(h);
         TopicsModel(page);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var type = page.Settings.FocusRows.Single(r => r.Dimension.Id == "concept-type");
         type.Selected = type.Options.Single(o => o.Value == "list");
         page.Settings.ConceptType().ShouldBe("list");
@@ -364,7 +364,7 @@ public sealed class ConceptPageTests
         await h.Get<IConceptStore>().AddAsync([new Concept { ProfileId = profile.Id, Title = "Hagia Sophia", Summary = "s", Content = "c", Language = "en" }],
             CancellationToken.None);
         var page = await PageAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var section = page.Topics;
         await section.SuggestAsync();
         section.SuggestStatus.ShouldBe(text["topics.no_model"], "nothing is asked without a model");
@@ -476,7 +476,7 @@ public sealed class ConceptPageTests
 
         page.Ideas.Idea = "five concepts about sieges";
         page.Ideas.Count = 20;
-        section.GenerateText.ShouldBe(h.Get<Localizer>().Format("concepts.topics.generate", 8));
+        section.GenerateText.ShouldBe(h.Get<IAppText>().Format("concepts.topics.generate", 8));
 
         await section.GenerateAsync();
 
@@ -492,9 +492,9 @@ public sealed class ConceptPageTests
         section.Topics.Count.ShouldBe(12, "the 8 made topics left the list");
         section.Topics.ShouldAllBe(t => !t.Checked);
         section.CanGenerate.ShouldBeFalse("nothing is ticked any more");
-        section.Blocked.ShouldBe(h.Get<Localizer>()["concepts.topics.none"]);
+        section.Blocked.ShouldBe(h.Get<IAppText>()["concepts.topics.none"]);
         section.IsBlocked.ShouldBeTrue("the reason is shown again once the run is over");
-        section.Status.ShouldBe(h.Get<Localizer>().Format("concepts.done", 8, h.Get<Localizer>().Usd(run.ActualUsd)));
+        section.Status.ShouldBe(h.Get<IAppText>().Format("concepts.done", 8, h.Get<IAppText>().Usd(run.ActualUsd)));
 
         // The 8 topics that got a concept are picked (never suggested again); the other 12 were only shown and may come again.
         IReadOnlyList<TopicSuggestion> kept = [];
@@ -548,7 +548,7 @@ public sealed class ConceptPageTests
         page.NewConcepts.Count.ShouldBe(3);
         section.Topics.Select(t => t.Text).ShouldBe(topics.Skip(3), "the topics after the cut stay");
         section.Topics.ShouldAllBe(t => t.Checked, "and stay ticked");
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         section.Status.ShouldStartWith(text.Format("concepts.topics.left", 3, 5, 2));
         section.StatusIsWarning.ShouldBeTrue();
 
@@ -589,7 +589,7 @@ public sealed class ConceptPageTests
         var page = await PageAsync(h);
         TopicsModel(page);
         var section = page.Topics;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         await section.SuggestAsync();
         section.TickAll();
         section.PerTopic = 3;
@@ -629,7 +629,7 @@ public sealed class ConceptPageTests
 
         section.CheckedCount.ShouldBe(110);
         section.CanGenerate.ShouldBeFalse();
-        section.Blocked.ShouldBe(h.Get<Localizer>().Format("concepts.topics.over", 110), "never cut silently: the button says why");
+        section.Blocked.ShouldBe(h.Get<IAppText>().Format("concepts.topics.over", 110), "never cut silently: the button says why");
         await section.GenerateAsync();
         fake.Requests.Count.ShouldBe(2, "nothing was sent");
 
@@ -674,7 +674,7 @@ public sealed class ConceptPageTests
         await PrepareAsync(h);
         var page = await PageAsync(h);
         TopicsModel(page);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         page.Settings.FineTuneSummary.ShouldNotContain(text["styles.draw"]);
         page.Ideas.Idea = "How a CPU is made";
         page.Ideas.Count = 2;
@@ -703,7 +703,7 @@ public sealed class ConceptPageTests
 
         page.NewConcepts.Count.ShouldBe(2);
         page.NewConcepts.ShouldContain(first, "the earlier concept stays");
-        page.NewHeader.ShouldBe(h.Get<Localizer>().Format("concepts.list.new", 2));
+        page.NewHeader.ShouldBe(h.Get<IAppText>().Format("concepts.list.new", 2));
     }
 
     [AvaloniaFact]
@@ -719,7 +719,7 @@ public sealed class ConceptPageTests
 
         fake.Requests.ShouldBeEmpty("an emptied count box is not silently one concept");
         page.Ideas.CanGenerate.ShouldBeFalse();
-        page.Ideas.Blocked.ShouldBe(h.Get<Localizer>()["concepts.idea.count_empty"]);
+        page.Ideas.Blocked.ShouldBe(h.Get<IAppText>()["concepts.idea.count_empty"]);
         page.Ideas.IsBlocked.ShouldBeTrue();
         page.Ideas.Count = 1;
         page.Ideas.CanGenerate.ShouldBeTrue();
@@ -767,7 +767,7 @@ public sealed class ConceptPageTests
         await PrepareAsync(h);
         var page = await PageAsync(h);
         TopicsModel(page);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         page.Ideas.Count = 1;
 
         var run = page.Ideas.GenerateAsync();
@@ -836,7 +836,7 @@ public sealed class ConceptPageTests
         second.ShouldContain("- Greek fire", Case.Sensitive);
         section.Topics.Select(t => t.Text).ShouldBe(["greek FIRE", "The Varangian Guard", "Theodora's riot"],
             "an unpicked suggestion and a concept without a video may come again; the video's title and the disliked topic (folded) are left out");
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         section.SuggestStatus.ShouldContain(text.Format("topics.repeats", 2));
         (await suggestions.ListAsync(profile.Id, 100, CancellationToken.None)).Count.ShouldBe(5, "only the kept ones are saved");
         var run = (await h.Get<IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None))
@@ -868,7 +868,7 @@ public sealed class ConceptPageTests
     public void TheWordCheckAndTheMeaningCheckAreTwoDifferentChecksAndSayIt()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         foreach (var language in new[] { "tr", "en" })
         {
             text.Use(language);
@@ -902,7 +902,7 @@ public sealed class ConceptPageTests
         page.NewConcepts.Count.ShouldBe(24);
         page.Ideas.Missing.ShouldBe(1);
         page.Ideas.HasMissing.ShouldBeTrue();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         page.Ideas.Status.ShouldContain(text.Format("concepts.duplicates_dropped", 1));
         var numbers = (await h.Get<IConceptStore>().ListAsync(profile.Id, [ConceptStatus.New], false, CancellationToken.None)).Select(c => c.Number).ToList();
         numbers.ShouldBe(Enumerable.Range(1, 24).ToList(), ignoreOrder: true);
@@ -966,7 +966,7 @@ public sealed class ConceptPageTests
         run.Error.ShouldBe("truncated");
         run.Accepted.ShouldBe(3);
         run.OutputTokens.ShouldBe(36_000);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         page.Ideas.Status.ShouldBe(text.Format("concepts.cut", 3, 17, text.Usd(run.ActualUsd), string.Empty), "it says how many were saved and how many are missing");
         page.Ideas.StatusIsWarning.ShouldBeTrue("a cut is a warning, not a red error");
         page.Ideas.StatusIsError.ShouldBeFalse();
@@ -1000,7 +1000,7 @@ public sealed class ConceptPageTests
         page.NewConcepts.Count.ShouldBe(1);
         page.Ideas.Missing.ShouldBe(4);
         var run = (await h.Get<IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None)).Single();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         page.Ideas.Status.ShouldBe(text.Format("concepts.incomplete", 1, 4, text.Usd(run.ActualUsd), string.Empty));
         page.Ideas.StatusIsError.ShouldBeFalse();
     }
@@ -1070,7 +1070,7 @@ public sealed class ConceptPageTests
         await page.Topics.SuggestAsync();
 
         page.Topics.Topics.Select(t => t.Text).ShouldBe(["The fall of Trebizond", "Greek \"fire\""], "the unfinished last topic is dropped");
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var run = (await h.Get<IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None)).Single(r => r.Kind == RunKind.Topics);
         run.Status.ShouldBe(RunStatus.Succeeded);
         run.OutputTokens.ShouldBe(16_000);
@@ -1120,7 +1120,7 @@ public sealed class ConceptPageTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         await PrepareAsync(h);
         var page = await PageAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         TopicsModel(page);
         var haiku = page.Settings.Picker.Row(PipelineSteps.Topics)!.Selected!.Model!.Name;
         var section = page.Topics;
@@ -1137,7 +1137,7 @@ public sealed class ConceptPageTests
                 working.Add(page.Working);
             }
         };
-        var work = h.Get<TMConcept.Desktop.Work.WorkStatus>();
+        var work = h.Get<TMConcept.Desktop.Work.IWorkStatus>();
         work.Changed += (_, _) => strip.Add(work.Text);
 
         await section.SuggestAsync();
@@ -1183,7 +1183,7 @@ public sealed class ConceptPageTests
         using var h = new DesktopHarness(s => s.AddSingleton<IChatClientFactory>(fake));
         await PrepareAsync(h);
         var page = await PageAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var sonnet = page.Settings.Picker.Model(PipelineSteps.Concepts)!.Name;
         page.Ideas.Count = 3;
         var progress = new List<string>();
@@ -1194,7 +1194,7 @@ public sealed class ConceptPageTests
                 progress.Add(page.Ideas.Progress);
             }
         };
-        var work = h.Get<TMConcept.Desktop.Work.WorkStatus>();
+        var work = h.Get<TMConcept.Desktop.Work.IWorkStatus>();
         var strip = new List<string>();
         work.Changed += (_, _) => strip.Add(work.Text);
 
@@ -1219,7 +1219,7 @@ public sealed class ConceptPageTests
         profile.ContentLanguage = ContentLanguages.Turkish;
         profile.TargetSeconds = ProfileLimits.ShortSecondsMax;
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         var page = await PageAsync(h);
         page.Ideas.Count = 20;
         var model = h.Get<TMConcept.Core.Models.IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!;
@@ -1373,7 +1373,7 @@ public sealed class ConceptPageTests
         (await h.Get<IConceptStore>().GetAsync(approved.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.New);
         page.Detail.Card.ShouldBe(card, "the panel stays on it");
         page.Detail.CanApprove.ShouldBeTrue("now with the actions of a new concept");
-        page.ApprovedHeader.ShouldBe(h.Get<Localizer>().Format("concepts.list.approved", 0));
+        page.ApprovedHeader.ShouldBe(h.Get<IAppText>().Format("concepts.list.approved", 0));
     }
 
     [AvaloniaFact]
@@ -1457,14 +1457,14 @@ public sealed class ConceptPageTests
 
         // A complete one is approved without a question (its write follows the screen, 0.1.80).
         await page.ApproveRowAsync(page.NewConcepts.Single(c => c.Id == good.Id));
-        await h.Get<TMConcept.Desktop.Concepts.ConceptActions>().Written;
+        await ((TMConcept.Desktop.Concepts.ConceptActions)h.Get<TMConcept.Desktop.Concepts.IConceptActions>()).Written;
         confirm.Messages.Count.ShouldBe(1);
         (await h.Get<IConceptStore>().GetAsync(good.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Approved);
 
         // Approved anyway after the question.
         confirm.Answers.Enqueue(true);
         await page.ApproveRowAsync(flatCard);
-        await h.Get<TMConcept.Desktop.Concepts.ConceptActions>().Written;
+        await ((TMConcept.Desktop.Concepts.ConceptActions)h.Get<TMConcept.Desktop.Concepts.IConceptActions>()).Written;
         (await h.Get<IConceptStore>().GetAsync(flat.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Approved);
     }
 
@@ -1486,7 +1486,7 @@ public sealed class ConceptPageTests
         // "Stay": nothing changes, the edit is kept.
         confirm.Answers.Enqueue(false);
         await page.ApproveRowAsync(card);
-        confirm.Messages.Single().ShouldBe(h.Get<Localizer>()["detail.unsaved"]);
+        confirm.Messages.Single().ShouldBe(h.Get<IAppText>()["detail.unsaved"]);
         (await h.Get<IConceptStore>().GetAsync(walls.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.New);
         page.Detail.IsEditing.ShouldBeTrue();
         page.Detail.EditText.ShouldEndWith("My own line.");
@@ -1494,7 +1494,7 @@ public sealed class ConceptPageTests
         // "Discard": the row's action goes on (the write follows the screen, 0.1.80).
         confirm.Answers.Enqueue(true);
         await page.ApproveRowAsync(card);
-        await h.Get<TMConcept.Desktop.Concepts.ConceptActions>().Written;
+        await ((TMConcept.Desktop.Concepts.ConceptActions)h.Get<TMConcept.Desktop.Concepts.IConceptActions>()).Written;
         (await h.Get<IConceptStore>().GetAsync(walls.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.Approved);
         page.Approved.ShouldContain(card);
     }
@@ -1536,7 +1536,7 @@ public sealed class ConceptPageTests
             CancellationToken.None);
         var page = await PageAsync(h);
         var (window, view) = Show(h, page);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         Named<TextBlock>(view, "EmptyLine").IsEffectivelyVisible.ShouldBeTrue("nothing chosen yet");
 
         page.SelectedNew = page.NewConcepts.Single();
@@ -1577,7 +1577,7 @@ public sealed class ConceptPageTests
         // "Stay": the panel keeps the unsaved text and the list goes back to it.
         confirm.Answers.Enqueue(false);
         (await page.ChooseAsync(ships)).ShouldBeFalse();
-        confirm.Messages.Single().ShouldBe(h.Get<Localizer>()["detail.unsaved"]);
+        confirm.Messages.Single().ShouldBe(h.Get<IAppText>()["detail.unsaved"]);
         page.Detail.Card.ShouldBe(walls);
         page.Detail.IsEditing.ShouldBeTrue();
         page.Detail.EditText.ShouldEndWith("My own line.");
@@ -1603,7 +1603,7 @@ public sealed class ConceptPageTests
     {
         using var h = new DesktopHarness();
         var profile = await PrepareAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         const string content = "[on screen: walls]\nThe walls held.\n[on screen: ships]\nThe fleet came.";
         var approved = new Concept { ProfileId = profile.Id, Title = "Walls", Summary = "s", Content = content, Language = "en", Status = ConceptStatus.Approved };
         var fresh = new Concept { ProfileId = profile.Id, Title = "Fleet", Summary = "s", Content = content, Language = "en" };
@@ -1677,7 +1677,7 @@ public sealed class ConceptPageTests
         var page = await PageAsync(h);
         var row = page.Settings.Picker.Row(PipelineSteps.Embedding)!;
         row.Selected = row.Options.First(o => o.Model?.Id == local.Id);
-        await Until(() => page.Ideas.EstimateDetail.Contains(h.Get<Localizer>().Format("concepts.estimate.backfill", 30), StringComparison.Ordinal));
+        await Until(() => page.Ideas.EstimateDetail.Contains(h.Get<IAppText>().Format("concepts.estimate.backfill", 30), StringComparison.Ordinal));
     }
 
     [AvaloniaFact]

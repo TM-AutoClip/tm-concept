@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.Catalog;
 /// <param name="Ollama">The app-Ollama models.</param>
 /// <param name="Digests">The manifest digest of each app-Ollama model by tag.</param>
 public sealed record RemoteCatalog(string Date, IReadOnlyList<CatalogModel> Models, IReadOnlyList<LocalImageModel> Images, IReadOnlyList<AppModelInfo> Ollama,
-    IReadOnlyDictionary<string, string> Digests)
+    IReadOnlyDictionary<string, string> Digests) : IRemoteCatalog
 {
     /// <summary>Entries left out because the app has them built in.</summary>
     public int Ignored { get; init; }

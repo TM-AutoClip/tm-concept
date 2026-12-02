@@ -59,7 +59,7 @@ public sealed class ChatterboxVoiceTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.Turkish, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         foreach (var (language, offered) in new[] { (ContentLanguages.Turkish, true), ("de", true), ("en", true), ("id", false), ("ru", false) })
         {

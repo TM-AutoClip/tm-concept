@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Views;
 /// A drop-down of markers next to a text box: the chosen marker is put into <see cref="Target"/> at its caret (replacing a selection), the
 /// caret goes after it and the drop-down is empty again.
 /// </summary>
-public sealed partial class MarkerPicker : UserControl
+public sealed partial class MarkerPicker : ViewBase
 {
     /// <summary>The text box the markers go into.</summary>
     public static readonly StyledProperty<TextBox?> TargetProperty = AvaloniaProperty.Register<MarkerPicker, TextBox?>(nameof(Target));

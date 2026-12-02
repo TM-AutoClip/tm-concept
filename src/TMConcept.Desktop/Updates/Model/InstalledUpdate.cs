@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Updates;
 /// <param name="Version">The new version (<c>0.1.27</c>).</param>
 /// <param name="Full">The full package of that version.</param>
 /// <param name="Deltas">The delta packages from the installed version to it, oldest first (empty: the full package is downloaded).</param>
-public sealed record InstalledUpdate(string Version, InstalledUpdateFile Full, IReadOnlyList<InstalledUpdateFile> Deltas)
+public sealed record InstalledUpdate(string Version, InstalledUpdateFile Full, IReadOnlyList<InstalledUpdateFile> Deltas) : IInstalledUpdate
 {
     /// <summary>Velopack's own answer (kept for the download and the apply; null in tests).</summary>
     public object? Handle { get; init; }

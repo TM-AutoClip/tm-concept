@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.DiskSpace;
 
 /// <inheritdoc cref="ILeftoverSweeper" />
 public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, IComponentWorkGate gate, IFolderDiscard discard, IActivityLog activity,
-    Localizer text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer channels, Core.Music.IMusicMaker music) : ILeftoverSweeper
+    IAppText text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer channels, Core.Music.IMusicMaker music) : ILeftoverSweeper
 {
     /// <inheritdoc />
     public async Task<long> SweepAsync(CancellationToken cancellationToken)

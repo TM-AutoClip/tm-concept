@@ -5,7 +5,7 @@ using TMConcept.Desktop.Views;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary><see cref="IConfirmDialog"/> as a small modal window over the active window.</summary>
-public sealed class ConfirmDialog(WindowHost host, Localizer text) : IConfirmDialog
+public sealed class ConfirmDialog(IWindowHost host, IAppText text) : IConfirmDialog
 {
     /// <inheritdoc />
     public async Task<ConfirmResult> AskAsync(string title, string message, string confirmText, bool danger, string? checkbox = null, string? cancelText = null)

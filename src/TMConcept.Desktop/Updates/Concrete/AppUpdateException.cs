@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Desktop.Updates;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TMConcept.Desktop.Updates;
 /// cannot be written), "not_installable" (the offer cannot be installed by the app, see <see cref="UpdateOffer.Problem"/>)). Nothing was
 /// replaced, except for "restart": the new version is installed but could not be started (the user starts the app again).
 /// </summary>
-public sealed class AppUpdateException : Exception
+public sealed class AppUpdateException : ConceptException
 {
     /// <summary>Creates.</summary>
     public AppUpdateException()

@@ -7,7 +7,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Components;
 
 /// <summary>The use restrictions of the Supertonic 3 voice (OpenRAIL-M; its licence is otherwise commercial), before its first use.</summary>
-public sealed class SupertonicLicenseTerms(Localizer text) : ILicenseTerms
+public sealed class SupertonicLicenseTerms(IAppText text) : ILicenseTerms
 {
     /// <inheritdoc />
     public int Order => 2;

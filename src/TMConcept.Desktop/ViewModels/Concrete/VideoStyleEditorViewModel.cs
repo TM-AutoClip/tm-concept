@@ -17,12 +17,12 @@ namespace TMConcept.Desktop.ViewModels;
 /// font, the title style and position, the progress bar and subtitles when they are on) and the closing sentence as it would be said in the
 /// interface language. Nothing is stored until <see cref="ToStyle"/> is saved by the section.
 /// </summary>
-public sealed partial class VideoStyleEditorViewModel : ObservableObject
+public sealed partial class VideoStyleEditorViewModel : ViewModelBase
 {
     private readonly IStyleResolver _styles;
     private readonly IContentLanguageProvider _languages;
     private readonly VideoStyle _source;
-    private readonly Localizer _text;
+    private readonly IAppText _text;
     private bool _filling;
 
     /// <summary>
@@ -31,7 +31,7 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
     /// longer the template's (the video page's model choice holds them per profile); 28 Nov 2026: nor are the drawing style, the motion and the
     /// finishing layer (the video page's look, per profile). Since S1 a template has no such fields at all (<see cref="VideoStyle"/>).
     /// </summary>
-    public VideoStyleEditorViewModel(VideoStyle source, bool isNew, Localizer text, IStyleResolver styles, IContentLanguageProvider languages,
+    public VideoStyleEditorViewModel(VideoStyle source, bool isNew, IAppText text, IStyleResolver styles, IContentLanguageProvider languages,
         IReadOnlyList<SavedPalette>? saved = null)
     {
         ArgumentNullException.ThrowIfNull(source);

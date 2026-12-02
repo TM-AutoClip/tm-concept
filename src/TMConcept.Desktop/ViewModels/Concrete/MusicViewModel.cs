@@ -38,14 +38,14 @@ public sealed partial class MusicViewModel : PageViewModelBase
     private readonly IActivityLog _activity;
     private readonly IConfirmDialog _confirm;
     private readonly Os.IShellLauncher _shell;
-    private readonly Localizer _text;
-    private readonly Startup.AppSession _session;
+    private readonly IAppText _text;
+    private readonly Startup.ISettingsAccess _session;
     private readonly ILogger<MusicViewModel> _logger;
     private CancellationTokenSource? _work;
 
     /// <summary>Creates the page (its model choice from <paramref name="forms"/>; <see cref="ActivateAsync"/> fills it).</summary>
     public MusicViewModel(IMusicFormFactory forms, IFilePicker files, IMusicMaker maker, IMyMusic myMusic, IModelStartGate gate, IMusicChoiceText labels,
-        IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, Localizer text, Startup.AppSession session,
+        IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, IAppText text, Startup.ISettingsAccess session,
         ILogger<MusicViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(forms);

@@ -1,7 +1,7 @@
 namespace TMConcept.Desktop.Paths;
 
 /// <summary>Plain preferences needed before unlocking or before the window exists (language, drawing). Nothing secret.</summary>
-public sealed class UiPreferences
+public sealed class UiPreferences : IUiPreferenceValues
 {
     /// <summary>Interface language (<c>en</c> / <c>tr</c>); empty until chosen.</summary>
     public string Language { get; set; } = string.Empty;
@@ -32,7 +32,7 @@ public sealed class UiPreferences
     public Core.Hardware.OcrAcceleration OcrAcceleration { get; set; }
 
     /// <summary>
-    /// The app version that last opened the main window (<c>0.1.16</c>), written after the version check (<c>VersionCheck</c>): another
+    /// The app version that last opened the main window (<c>0.1.16</c>), written after the version check (<c>IVersionCheck</c>): another
     /// version at start asks what to do with the installed components. Empty = not recorded (0.1.15 and earlier).
     /// </summary>
     public string LastVersion { get; set; } = string.Empty;

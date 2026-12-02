@@ -6,7 +6,7 @@ namespace TMConcept.Desktop.Paths;
 /// The Image acceleration setting kept in preferences.json (<see cref="UiPreferences.ImageAcceleration"/>): read from the file once, then
 /// from memory (the image build is chosen whenever a component's readiness is asked); <see cref="Change"/> writes it through.
 /// </summary>
-public sealed class PreferencesImageAcceleration(UiPreferencesFile preferences) : IImageAccelerationSetting
+public sealed class PreferencesImageAcceleration(IUiPreferences preferences) : IImageAccelerationSetting
 {
     private ImageAcceleration? _value;
 

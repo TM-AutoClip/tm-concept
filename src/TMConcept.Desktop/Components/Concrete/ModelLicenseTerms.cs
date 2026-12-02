@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.Components;
 /// A local model's licence that is not plainly commercial (non-commercial, or commercial only under conditions; 0.1.17), asked once per model
 /// before its first download, the same way on every page. Not a danger question (0.1.18): the licence limits the use, the model runs.
 /// </summary>
-public sealed class ModelLicenseTerms(Localizer text) : ILicenseTerms
+public sealed class ModelLicenseTerms(IAppText text) : ILicenseTerms
 {
     /// <inheritdoc />
     public int Order => 1;

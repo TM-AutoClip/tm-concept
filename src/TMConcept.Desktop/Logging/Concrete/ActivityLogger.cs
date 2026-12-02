@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Logging;
 /// One category of <see cref="ActivityLoggerProvider"/>: forwards warnings and errors to the activity panel, except the lines marked
 /// <see cref="LogEvents.OnScreen"/> (their failure gets its own line in the user's language).
 /// </summary>
-internal sealed class ActivityLogger(string category, ActivityLoggerProvider provider) : ILogger
+internal sealed class ActivityLogger(string category, ActivityLoggerProvider provider) : IAppLogger
 {
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull => null;

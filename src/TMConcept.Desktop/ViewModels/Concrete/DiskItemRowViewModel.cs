@@ -4,7 +4,7 @@ using TMConcept.Core.DiskSpace;
 namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>A row of Settings → Storage: a tick box, the name, its state, size and who uses it.</summary>
-public sealed partial class DiskItemRowViewModel(IDiskItem item, string state, string size, string usedBy) : ObservableObject
+public sealed partial class DiskItemRowViewModel(IDiskItem item, string state, string size, string usedBy) : ViewModelBase
 {
     /// <summary>The row.</summary>
     public IDiskItem Item { get; } = item;

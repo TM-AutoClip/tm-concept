@@ -8,7 +8,7 @@ namespace TMConcept.Desktop.Startup;
 /// <see cref="IStartupExit"/> of the running app. <paramref name="services"/> gives the services once they are built (null before: no child
 /// process was started yet and the log file is not open).
 /// </summary>
-public sealed class StartupExit(Func<IServiceProvider?> services, SingleInstance instance) : IStartupExit
+public sealed class StartupExit(Func<IServiceProvider?> services, ISingleInstance instance) : IStartupExit
 {
     /// <inheritdoc />
     public void KillChildren()

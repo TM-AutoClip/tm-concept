@@ -7,14 +7,14 @@ namespace TMConcept.Desktop.Localization;
 /// Writes the texts of the current language into the application's resources: views read a text with <c>{DynamicResource key}</c>; when the
 /// language changes the dictionary is replaced in one step and every text on screen changes without a restart.
 /// </summary>
-public sealed class LanguageResources
+public sealed class LanguageResources : ILanguageResources
 {
-    private readonly Localizer _localizer;
+    private readonly IAppText _localizer;
     private IList<IResourceProvider>? _target;
     private ResourceDictionary _current;
 
     /// <summary>Builds the dictionary of the current language and follows language changes.</summary>
-    public LanguageResources(Localizer localizer)
+    public LanguageResources(IAppText localizer)
     {
         _localizer = localizer;
         _current = Build();

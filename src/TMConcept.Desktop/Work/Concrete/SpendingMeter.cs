@@ -1,8 +1,5 @@
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
-using TMConcept.Core.Profiles;
-using TMConcept.Core.Runs;
-using TMConcept.Core.Videos;
 using TMConcept.Desktop.Localization;
 
 namespace TMConcept.Desktop.Work;
@@ -13,8 +10,7 @@ namespace TMConcept.Desktop.Work;
 /// ends it (<see cref="EndAsync"/>): its run is saved by then, so the month is read again and the live part leaves the sum, which keeps a
 /// cost from being counted twice. Used on the interface thread like <see cref="WorkStatus"/> (a call from another thread is posted there).
 /// </summary>
-public sealed class SpendingMeter(IRunStore runs, IProfileStore profiles, IVideoStore videos, TimeProvider clock, Localizer text,
-    ILogger<SpendingMeter> logger)
+public sealed class SpendingMeter(ISpendingReport report, ILogger<SpendingMeter> logger) : ISpendingMeter
 {
     private readonly List<(object Owner, decimal Usd)> _live = [];
     private int _refresh;
@@ -86,7 +82,7 @@ public sealed class SpendingMeter(IRunStore runs, IProfileStore profiles, IVideo
         Spending spending;
         try
         {
-            spending = await PriceInfo.SpendingAsync(runs, profiles, videos, clock, text, CancellationToken.None).ConfigureAwait(true);
+            spending = await report.MonthAsync(CancellationToken.None).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException
                                        or Microsoft.Data.Sqlite.SqliteException)

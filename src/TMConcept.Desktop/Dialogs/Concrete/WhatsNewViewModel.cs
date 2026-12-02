@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Updates;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Dialogs;
 
@@ -8,7 +9,7 @@ namespace TMConcept.Desktop.Dialogs;
 /// The "What's new" window (0.1.23): the notes of every version it was given, newest first, in the app's language (the Turkish part for a
 /// Turkish interface; English otherwise), with the Markdown read as plain text like the update window (<see cref="ReleaseNotesText"/>).
 /// </summary>
-public sealed partial class WhatsNewViewModel(IReadOnlyList<VersionNotes> versions, Localizer text)
+public sealed partial class WhatsNewViewModel(IReadOnlyList<VersionNotes> versions, IAppText text) : ViewModelBase
 {
     private IReadOnlyList<ReleaseNoteRow>? _rows;
 

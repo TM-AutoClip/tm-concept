@@ -222,7 +222,7 @@ public sealed class MusicFileUsageTests
         await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(before), None);
         var editor = h.Get<VideoMediaViewModel>();
         await editor.LoadAsync(profile.Id, None);
-        var session = h.Get<AppSession>();
+        var session = h.Get<IAppSession>();
 
         // A run may have taken the old choice in its settings and not yet copied the track into its work folder.
         session.WorkRunning = true;

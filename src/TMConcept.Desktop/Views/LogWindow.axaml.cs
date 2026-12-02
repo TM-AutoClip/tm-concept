@@ -6,7 +6,7 @@ using TMConcept.Desktop.ViewModels;
 namespace TMConcept.Desktop.Views;
 
 /// <summary>The detailed log page (<see cref="Dialogs.LogViewer"/>).</summary>
-public sealed partial class LogWindow : Window
+public sealed partial class LogWindow : WindowBase
 {
     /// <summary>Creates.</summary>
     public LogWindow() => InitializeComponent();

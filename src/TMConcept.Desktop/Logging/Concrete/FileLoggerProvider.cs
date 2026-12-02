@@ -8,18 +8,18 @@ namespace TMConcept.Desktop.Logging;
 /// Debug), kept 7 days and at most <see cref="LogRules.MaxTotalBytes"/> all together. Every entry goes through <see cref="LogScrubber"/> before it is written: secrets never reach the file even when a
 /// provider or a tool echoes them, the user's home folder is written as <c>~</c> and e-mail addresses are masked.
 /// </summary>
-public sealed class FileLoggerProvider : ILoggerProvider
+public sealed class FileLoggerProvider : ILoggerProvider, IFileLoggerProvider
 {
     /// <summary>The lowest level written.</summary>
     public const LogLevel MinimumLevel = LogLevel.Information;
 
     private readonly ConcurrentDictionary<string, FileLogger> _loggers = new(StringComparer.Ordinal);
-    private readonly DailyLogFile _file;
-    private readonly LogScrubber _scrubber;
+    private readonly IDailyLogFile _file;
+    private readonly ILogScrubber _scrubber;
     private readonly TimeProvider _clock;
 
     /// <summary>Writes the file of <paramref name="kind"/> (<see cref="LogRules.Kinds"/>) in <paramref name="directory"/>.</summary>
-    public FileLoggerProvider(string directory, string kind, TimeProvider clock, LogScrubber scrubber, long maxBytes = LogRules.MaxFileBytes,
+    public FileLoggerProvider(string directory, string kind, TimeProvider clock, ILogScrubber scrubber, long maxBytes = LogRules.MaxFileBytes,
         long reserveBytes = LogRules.WarningReserveBytes, long maxTotalBytes = LogRules.MaxTotalBytes)
     {
         ArgumentNullException.ThrowIfNull(clock);

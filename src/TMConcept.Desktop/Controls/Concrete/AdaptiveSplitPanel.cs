@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Controls;
 /// code-behind of every page that must stack (0.1.13: the produced videos go under the queue on a narrow window, and their list stands
 /// beside the preview when that leaves the card wide). Exactly two children: another count is a mistake in the view and throws.
 /// </summary>
-public sealed class AdaptiveSplitPanel : Panel
+public sealed class AdaptiveSplitPanel : Panel, IAdaptiveSplitPanel
 {
     /// <summary>The narrowest width at which the children stand side by side.</summary>
     public static readonly StyledProperty<double> BreakpointProperty =

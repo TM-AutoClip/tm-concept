@@ -4,7 +4,7 @@ namespace TMConcept.Desktop.Catalog;
 /// A model of a cloud provider the app already knows (its own catalog has models of that provider): the same fields as the built-in
 /// catalog's entries, restricted to what that provider's built-in models use. Prices are the fallback; the prices file still updates them.
 /// </summary>
-public sealed class RemoteProviderModel
+public sealed class RemoteProviderModel : IRemoteProviderModel
 {
     /// <summary>Provider code (<c>openai</c>, <c>anthropic</c> …).</summary>
     public string Provider { get; set; } = string.Empty;

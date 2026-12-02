@@ -75,7 +75,7 @@ public sealed class ModelChoiceTests
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Topics)!;
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         row.Selected!.Kind.ShouldBe(StepOptionKind.Unavailable);
         row.Selected.Label.ShouldBe(text.Format("models.unavailable.label", "qwen3:8b"));
         await Task.Delay(50);
@@ -113,7 +113,7 @@ public sealed class ModelChoiceTests
         await h.Get<IStepModelStore>().SaveAsync(saved, None);
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var row = picker.Row(PipelineSteps.Concepts)!;
 
         (await picker.PrepareAsync([PipelineSteps.Concepts], "install.purpose.concepts", None)).ShouldBeFalse();

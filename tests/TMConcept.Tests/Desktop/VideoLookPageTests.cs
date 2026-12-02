@@ -21,7 +21,7 @@ public sealed class VideoLookPageTests
     public void TheLookStartsOnTheAiChoiceAndEveryStyleIsDescribed()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var look = h.Get<VideoLookViewModel>();
 
         look.DrawStyles[0].Value.ShouldBe((int)DrawStyle.Auto);
@@ -47,7 +47,7 @@ public sealed class VideoLookPageTests
     public void ThePaletteSuggestionAndTheDrawerNoteFollowTheChosenTemplate()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var look = h.Get<VideoLookViewModel>();
         look.DrawStyle = look.DrawStyles.Single(c => c.Value == (int)DrawStyle.Blueprint);
         look.SuggestedPaletteText.ShouldBeEmpty("no template chosen yet");
@@ -75,7 +75,7 @@ public sealed class VideoLookPageTests
         var two = new Profile { Name = "Two", ContentLanguage = ContentLanguages.English };
         await h.Get<IProfileStore>().SaveAsync(one, None);
         await h.Get<IProfileStore>().SaveAsync(two, None);
-        await h.Get<AppSession>().SelectProfileAsync(one, None);
+        await h.Get<IAppSession>().SelectProfileAsync(one, None);
         var store = h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoLook>>();
         var page = h.Get<VideoViewModel>();
         await page.ActivateAsync();
@@ -87,13 +87,13 @@ public sealed class VideoLookPageTests
         await Until(async () => (await store.GetAsync(one.Id, None)) is { DrawStyle: DrawStyle.StickFigure, Motion: MotionIntensity.Lively, Finish: false });
         (await store.GetAsync(two.Id, None)).DrawStyle.ShouldBe(DrawStyle.Auto, "another profile has its own (default) look");
 
-        await h.Get<AppSession>().SelectProfileAsync(two, None);
+        await h.Get<IAppSession>().SelectProfileAsync(two, None);
         await page.ProfileChangedAsync();
         h.Get<VideoLookViewModel>().DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto);
         h.Get<VideoLookViewModel>().Finish.ShouldBeTrue();
         (await store.GetAsync(one.Id, None)).DrawStyle.ShouldBe(DrawStyle.StickFigure, "loading another profile saves nothing");
 
-        await h.Get<AppSession>().SelectProfileAsync(one, None);
+        await h.Get<IAppSession>().SelectProfileAsync(one, None);
         await page.ProfileChangedAsync();
         (h.Get<VideoLookViewModel>().DrawStyle!.Value, h.Get<VideoLookViewModel>().Motion!.Value, h.Get<VideoLookViewModel>().Finish).ShouldBe(((int)DrawStyle.StickFigure, (int)MotionIntensity.Lively, false));
     }

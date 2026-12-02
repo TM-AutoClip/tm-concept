@@ -32,7 +32,7 @@ public sealed class StyleSettingsTests
         var confirm = new FakeConfirm();
         using var h = new DesktopHarness(s => s.AddSingleton<IConfirmDialog>(confirm));
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var settings = h.Get<SettingsViewModel>();
         var section = (await settings.ShowAsync<VideoStylesSettingsViewModel>()).ShouldNotBeNull();
         section.Title.ShouldBe(text["settings.styles"]);
@@ -123,7 +123,7 @@ public sealed class StyleSettingsTests
         // A template saved before with a look of its own opens without it, and that is no unsaved change.
         var old = System.Text.Json.JsonSerializer.Deserialize("{\"name\":\"Old\",\"drawStyle\":5,\"motion\":2,\"finish\":true,\"chosenStyle\":\"ink\"}",
             TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
-        var reopened = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
+        var reopened = new VideoStyleEditorViewModel(old, false, h.Get<IAppText>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
         reopened.Changed.ShouldBeFalse();
         System.Text.Json.JsonSerializer.Serialize(reopened.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle).ShouldNotContain("chosenStyle");
     }
@@ -152,7 +152,7 @@ public sealed class StyleSettingsTests
         confirm.Answer = false;
         section.SelectedStyle = section.Styles.Single(s => s.Name == "Kanal B");
         await section.Switching;
-        confirm.Asked.ShouldContain(h.Get<Localizer>()["styles.discard.title"]);
+        confirm.Asked.ShouldContain(h.Get<IAppText>()["styles.discard.title"]);
         section.Editor!.Name.ShouldBe("Kanal A");
         section.Editor.Palette.Palette.Id.ShouldBe("paper");
         section.SelectedStyle.ShouldNotBeNull().Name.ShouldBe("Kanal A");
@@ -183,7 +183,7 @@ public sealed class StyleSettingsTests
             s.AddSingleton<IConfirmDialog>(confirm);
         });
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var section = (await h.Get<SettingsViewModel>().ShowAsync<VideoStylesSettingsViewModel>()).ShouldNotBeNull();
         section.SelectedStyle = section.Styles.Single();
         section.Editor!.Name = "Kanal A2";
@@ -205,7 +205,7 @@ public sealed class StyleSettingsTests
     {
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         for (var i = 0; i < VideoStyleLimits.Max; i++)
         {
             await h.Get<IVideoStyleStore>().SaveAsync(new VideoStyle { Name = "T" + i }, CancellationToken.None);
@@ -228,7 +228,7 @@ public sealed class StyleSettingsTests
         section.Add();
         var view = new TMConcept.Desktop.Views.VideoStylesSettingsView { DataContext = section };
         var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 900 };
-        h.Get<LanguageResources>().Attach(window.Resources.MergedDictionaries);
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
@@ -263,7 +263,7 @@ public sealed class StyleSettingsTests
     {
         using var h = new DesktopHarness(s => s.AddSingleton<TMConcept.Core.Subtitles.IWordRecognizer>(new TMConcept.Tests.Core.FakeWordRecognizer(true, false)));
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var section = (await h.Get<SettingsViewModel>().ShowAsync<VideoStylesSettingsViewModel>()).ShouldNotBeNull();
         section.WordTimesReady.ShouldBeFalse("0.1.48: nothing is installed by itself");
         section.WordTimesText.ShouldBe(text["styles.word_times.estimated"]);
@@ -273,7 +273,7 @@ public sealed class StyleSettingsTests
         using var ready = new DesktopHarness(s => s.AddSingleton<TMConcept.Core.Subtitles.IWordRecognizer>(new TMConcept.Tests.Core.FakeWordRecognizer(true, true)));
         await FirstRunTests.CreateAsync(ready);
         var installed = (await ready.Get<SettingsViewModel>().ShowAsync<VideoStylesSettingsViewModel>()).ShouldNotBeNull();
-        installed.WordTimesText.ShouldBe(ready.Get<Localizer>()["styles.word_times.heard"]);
+        installed.WordTimesText.ShouldBe(ready.Get<IAppText>()["styles.word_times.heard"]);
         installed.WordTimesCanInstall.ShouldBeFalse();
 
         using var none = new DesktopHarness(s => s.AddSingleton<TMConcept.Core.Subtitles.IWordRecognizer>(new TMConcept.Tests.Core.FakeWordRecognizer(false, false)));

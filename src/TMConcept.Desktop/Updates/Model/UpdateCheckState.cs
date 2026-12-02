@@ -5,7 +5,7 @@ namespace TMConcept.Desktop.Updates;
 /// (a repeated look that finds nothing new does not count against the hourly limit), the published releases found, and until when GitHub
 /// asked not to be asked again (rate limit).
 /// </summary>
-public sealed class UpdateCheckState
+public sealed class UpdateCheckState : IUpdateCheckState
 {
     /// <summary>When GitHub last answered (UTC); null = never.</summary>
     public DateTimeOffset? CheckedAtUtc { get; set; }

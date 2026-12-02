@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Catalog;
 /// <param name="Card">The memory of the card it would run on (null: none or unknown).</param>
 /// <param name="NoCard">No card it can use (the processor runs it).</param>
 /// <param name="ProcessorChosen">The user chose the processor build (a card may be there).</param>
-public sealed record ModelFitResult(ModelFitVerdict Verdict, string Note = "", long? Card = null, bool NoCard = false, bool ProcessorChosen = false)
+public sealed record ModelFitResult(ModelFitVerdict Verdict, string Note = "", long? Card = null, bool NoCard = false, bool ProcessorChosen = false) : IModelFitResult
 {
     /// <summary>Nothing to say.</summary>
     public static ModelFitResult None { get; } = new(ModelFitVerdict.None);

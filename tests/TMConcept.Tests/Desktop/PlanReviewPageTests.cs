@@ -77,7 +77,7 @@ public sealed class PlanReviewPageTests
         await FirstRunTests.CreateAsync(h);
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
-        await h.Get<AppSession>().SelectProfileAsync(profile, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(profile, CancellationToken.None);
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "k", Secret = "fake-test-key-review-0123" }, CancellationToken.None);
         var concept = new Concept { ProfileId = profile.Id, Title = "Greek fire", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         await h.Get<IConceptStore>().AddAsync([concept], CancellationToken.None);
@@ -235,7 +235,7 @@ public sealed class PlanReviewPageTests
         var engine = new FakeEngine();
         var images = new FakeImages();
         using var h = Harness(new FakeChat().Answer(_ => Prompts()).Answer(_ => Plan()), engine, images);
-        var text = h.Get<TMConcept.Desktop.Localization.Localizer>();
+        var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true, images: true);
 
         var run = page.ProduceAllAsync();
@@ -314,7 +314,7 @@ public sealed class PlanReviewPageTests
         var (page, concept) = await OpenAsync(h, _ => { });
         await page.ProduceAllAsync();
         var record = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
-        var profile = h.Get<AppSession>().Profile!;
+        var profile = h.Get<IAppSession>().Profile!;
         var source = h.Get<IVideoRemaker>().Load(record);
 
         var notes = h.Get<TimeNotesViewModel>();

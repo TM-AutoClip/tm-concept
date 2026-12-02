@@ -16,6 +16,7 @@ using TMConcept.Core.Templates;
 using TMConcept.Core.Videos;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Logging;
+using TMConcept.Desktop.Music;
 using TMConcept.Desktop.Notifications;
 using TMConcept.Desktop.Os;
 using TMConcept.Desktop.Paths;
@@ -50,14 +51,14 @@ public static class DesktopServices
         var services = new ServiceCollection();
         // Created (and disposed: the file is closed) by the container: Information and above, one file per day, kept 7 days.
         // Paths are masked with this app's folders: the library (profile and video folder names), a data or documents folder outside home.
-        services.AddSingleton(LogScrubber.For(paths));
+        services.AddSingleton<ILogScrubber>(LogScrubber.For(paths));
         services.AddSingleton<ILoggerProvider>(s => new FileLoggerProvider(paths.LogDirectory, LogRules.AppKind, s.GetRequiredService<TimeProvider>(),
-            s.GetRequiredService<LogScrubber>()));
+            s.GetRequiredService<ILogScrubber>()));
         services.AddLogging(b => b.SetMinimumLevel(FileLoggerProvider.MinimumLevel));
 
         // Package C (user-facing errors): warnings and errors of every logger also reach the activity panel. The feed is taken on the first
         // line, not here: the activity log needs a logger, so resolving it while the logger factory is built would be a cycle.
-        services.AddSingleton<ILoggerProvider>(s => new ActivityLoggerProvider(() => s.GetService<IActivityFeed>(), s.GetRequiredService<LogScrubber>()));
+        services.AddSingleton<ILoggerProvider>(s => new ActivityLoggerProvider(() => s.GetService<IActivityFeed>(), s.GetRequiredService<ILogScrubber>()));
         services.AddSingleton(TimeProvider.System);
         // The app's step timer: the start steps before the services are measured on the same one (Program).
         services.AddSingleton<Core.Diagnostics.IStepTimer>(Core.Diagnostics.StepTimer.Process);
@@ -66,13 +67,13 @@ public static class DesktopServices
         services.AddSingleton<ILogRetention>(new LogRetention());
         services.AddSingleton<Core.Diagnostics.IFailedAnswerLog, Diagnostics.FileFailedAnswerLog>();
         services.AddSingleton<Core.Chat.IJsonAnswerRetry, Core.Chat.JsonAnswerRetry>();
-        services.AddSingleton(s => new CrashLog(s.GetRequiredService<ILoggerFactory>().CreateLogger("TMConcept.Crash")));
+        services.AddSingleton<ICrashLog>(s => new CrashLog(s.GetRequiredService<ILoggerFactory>().CreateLogger("TMConcept.Crash")));
         services.AddSingleton(paths);
         services.AddSingleton<IAppPaths>(paths);
-        services.AddSingleton<UiPreferencesFile>();
-        services.AddSingleton<Localizer>();
-        services.AddSingleton<ILocalizer>(s => s.GetRequiredService<Localizer>());
-        services.AddSingleton<LanguageResources>();
+        services.AddSingleton<IUiPreferences, UiPreferencesFile>();
+        services.AddSingleton<IAppText, Localizer>();
+        services.AddSingleton<ILocalizer>(s => s.GetRequiredService<IAppText>());
+        services.AddSingleton<ILanguageResources, LanguageResources>();
         services.AddSingleton(os);
         services.AddSingleton<ITemplateSource, EmbeddedTemplateSource>();
 
@@ -414,7 +415,7 @@ public static class DesktopServices
             s.GetRequiredService<TimeProvider>(), s.GetRequiredService<ILogger<Components.InstallRecordFile>>()));
         services.AddSingleton<Core.Components.IInstallJournal, Components.InstallJournalFile>();
         services.AddSingleton<Core.Components.IComponentPlanner, Core.Components.ComponentPlanner>();
-        services.AddSingleton<Components.ComponentInstallFlow>();
+        services.AddSingleton<Components.IComponentInstallFlow, Components.ComponentInstallFlow>();
         services.AddSingleton<Components.IModelStartGate, Components.ModelStartGate>();
         // S3 (B11): every set of terms asked once, in their order, through the gate only; the answers in one set (AppSettings.AcceptedLicenses).
         services.AddSingleton<Components.ILicenseTerms, Components.RemotionLicenseTerms>();
@@ -424,7 +425,7 @@ public static class DesktopServices
         AddDocuments(services);
         AddDesktop(services);
         overrides?.Invoke(services);
-        services.AddSingleton(s =>
+        services.AddSingleton<IViewLocator>(s =>
         {
             var locator = new ViewLocator(s.GetRequiredService<Core.Diagnostics.IStepTimer>());
             foreach (var registration in s.GetServices<IViewRegistration>())
@@ -548,24 +549,28 @@ public static class DesktopServices
 
     private static void AddDesktop(IServiceCollection services)
     {
-        services.AddSingleton<AppSession>();
-        services.AddSingleton<ConceptEvents>();
+        services.AddSingleton<IAppSession, AppSession>();
+        services.AddSingleton<ICurrentProfile>(s => s.GetRequiredService<IAppSession>());
+        services.AddSingleton<ISettingsAccess>(s => s.GetRequiredService<IAppSession>());
+        services.AddSingleton<IConceptEvents, ConceptEvents>();
         services.AddSingleton<Core.Concepts.IConceptGenerator, Core.Concepts.ConceptGenerator>();
         services.AddSingleton<Core.Concepts.IFocusSource, Core.Concepts.EmbeddedFocusSource>();
         services.AddSingleton<Core.Concepts.ITopicSuggester, Core.Concepts.TopicSuggester>();
         services.AddSingleton<Core.Concepts.IConceptEditor, Core.Concepts.ConceptEditor>();
         services.AddSingleton<ShellLauncher>();
         services.AddSingleton<IShellLauncher>(s => s.GetRequiredService<ShellLauncher>());
-        services.AddSingleton<WindowHost>();
-        services.AddSingleton<FileDialogs>();
+        services.AddSingleton<IWindowHost, WindowHost>();
+        services.AddSingleton<IFileDialogs, FileDialogs>();
         services.AddSingleton<ActivityLog>();
         services.AddSingleton<IActivityLog>(s => s.GetRequiredService<ActivityLog>());
         services.AddSingleton<IActivityFeed>(s => s.GetRequiredService<ActivityLog>());
-        services.AddSingleton<Work.WorkStatus>();
-        services.AddSingleton<Work.SpendingMeter>();
+        services.AddSingleton<Work.IWorkStatus, Work.WorkStatus>();
+        services.AddSingleton<Work.ISpendingReport, Work.SpendingReport>();
+        services.AddSingleton<Work.ISpendingMeter, Work.SpendingMeter>();
+        services.AddSingleton<IPriceInfo, PriceInfo>();
         services.AddSingleton<ToastNotifier>();
         services.AddSingleton<INotifier>(s => s.GetRequiredService<ToastNotifier>());
-        services.AddSingleton<AppStartup>();
+        services.AddSingleton<IAppStartup, AppStartup>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<Diagnostics.IFrameProbe, Diagnostics.DispatcherFrameProbe>();
         services.AddTransient<FirstRunViewModel>();
@@ -601,8 +606,8 @@ public static class DesktopServices
         AddVideoChoice<VideoMediaViewModel, VideoMediaView>(services);
 
         // The concept page's parts: the page (a singleton) gets its own bar, runner, sections and detail panel; status changes: one service.
-        services.AddSingleton<Concepts.ConceptActions>();
-        services.AddTransient<Concepts.ConceptRunner>();
+        services.AddSingleton<Concepts.IConceptActions, Concepts.ConceptActions>();
+        services.AddTransient<Concepts.IConceptRunner, Concepts.ConceptRunner>();
         services.AddTransient<ConceptSettingsViewModel>();
         services.AddTransient<TopicSectionViewModel>();
         services.AddTransient<IdeaSectionViewModel>();
@@ -620,25 +625,25 @@ public static class DesktopServices
         // Package C (version change): after a new app version the installed components are updated, reinstalled or left for later.
         services.AddSingleton<Dialogs.IUpdateDialog, Dialogs.UpdateDialog>();
         services.AddSingleton(Updates.UpdateTransport.Network);
-        services.AddSingleton<Updates.ReleaseFeed>();
-        services.AddSingleton<Updates.SelfReplacer>();
+        services.AddSingleton<Updates.IReleaseFeed, Updates.ReleaseFeed>();
+        services.AddSingleton<Updates.ISelfReplacer, Updates.SelfReplacer>();
         services.AddSingleton<Updates.IAppRestarter, Updates.AppRestarter>();
-        services.AddSingleton<Updates.AppUpdater>();
+        services.AddSingleton<Updates.IAppUpdater, Updates.AppUpdater>();
 
         // Two editions (0.1.26): installed by Setup (Velopack; Program.Main registers what Velopack found) or the portable program.
         services.AddSingleton<Updates.IAppEdition>(_ => Updates.VelopackEdition.Current());
         services.AddSingleton<Updates.IInstalledUpdates, Updates.VelopackUpdates>();
         services.AddSingleton<Updates.ISetupLauncher, Updates.SetupLauncher>();
-        services.AddSingleton<Updates.InstalledCopy>();
-        services.AddSingleton<Updates.EditionInstaller>();
+        services.AddSingleton<Updates.IInstalledCopy, Updates.InstalledCopy>();
+        services.AddSingleton<Updates.IEditionInstaller, Updates.EditionInstaller>();
 
         // The repository's model catalog (0.1.26): checked, added at start from the kept copy, read again daily in the background.
-        services.AddSingleton<Catalog.RemoteCatalogReader>();
-        services.AddSingleton<Catalog.RemoteCatalogUpdater>();
+        services.AddSingleton<Catalog.IRemoteCatalogReader, Catalog.RemoteCatalogReader>();
+        services.AddSingleton<Catalog.IRemoteCatalogUpdater, Catalog.RemoteCatalogUpdater>();
         services.AddSingleton<Dialogs.IAppUpdateDialog, Dialogs.AppUpdateDialog>();
         services.AddSingleton<Dialogs.IWhatsNewDialog, Dialogs.WhatsNewDialog>();
-        services.AddSingleton<Components.ComponentReinstaller>();
-        services.AddSingleton<Components.InstallResume>();
+        services.AddSingleton<Components.IComponentReinstaller, Components.ComponentReinstaller>();
+        services.AddSingleton<Components.IInstallResume, Components.InstallResume>();
 
         // The storage manager (Settings → Storage): components, leftovers and orphans as rows, who uses them, and a permanent removal.
         services.AddSingleton<Core.DiskSpace.IComponentUsage, Core.DiskSpace.ComponentUsage>();
@@ -656,13 +661,13 @@ public static class DesktopServices
         services.AddSingleton<DiskSpace.ILeftoverSweeper, DiskSpace.LeftoverSweeper>();
         services.AddSingleton<DiskSpace.IDiskCleaner, DiskSpace.DiskCleaner>();
         services.AddSingleton<DiskSpace.IOrphanFileCheck, DiskSpace.OrphanFileCheck>();
-        services.AddSingleton<VersionCheck>();
+        services.AddSingleton<IVersionCheck, VersionCheck>();
         services.AddSingleton<IStartUpdateOffer, StartUpdateOffer>();
-        services.AddSingleton<WhatsNewCheck>();
+        services.AddSingleton<IWhatsNewCheck, WhatsNewCheck>();
 
-        services.AddSingleton<Reports.SystemReport>();
-        services.AddSingleton<Reports.ReportNames>();
-        services.AddSingleton<Reports.ProblemReport>();
+        services.AddSingleton<Reports.ISystemReport, Reports.SystemReport>();
+        services.AddSingleton<Reports.IReportNames, Reports.ReportNames>();
+        services.AddSingleton<Reports.IProblemReport, Reports.ProblemReport>();
         services.AddTransient<LogViewerViewModel>();
         services.AddSingleton<Func<LogViewerViewModel>>(s => () => s.GetRequiredService<LogViewerViewModel>());
         services.AddSingleton<Dialogs.ILogViewer, Dialogs.LogViewer>();
@@ -675,8 +680,8 @@ public static class DesktopServices
         // One player for the pages that show made videos (Concept → video, Produced): one page is on screen at a time and each closes it
         // when it is left. The made-video rows and their files are one service for both; every running video gets its own stage list.
         services.AddSingleton<PlayerViewModel>();
-        services.AddSingleton<Videos.VideoRows>();
-        services.AddSingleton<Videos.VideoFiles>();
+        services.AddSingleton<Videos.IVideoRows, Videos.VideoRows>();
+        services.AddSingleton<Videos.IVideoFiles, Videos.VideoFiles>();
         services.AddSingleton<Videos.IMusicFileCheck, Videos.MusicFileCheck>();
         // How each step of a video run is drawn in the stage list (S5 of the code layout report, B19), one descriptor per step.
         services.AddSingleton<Videos.IVideoStepView, Videos.PrepareStepView>();
@@ -721,48 +726,10 @@ public static class DesktopServices
         services.AddSingleton<Core.Channels.IChannelInspirer, Core.Channels.ChannelInspirer>();
         services.AddSingleton<Core.Channels.IChannelStyleWriter, Core.Channels.ChannelStyleWriter>();
         services.AddSingleton<Core.Channels.IChannelTemplateCreator, Core.Channels.ChannelTemplateCreator>();
-        services.AddTransient(s => new ChannelInspirationServices(s.GetRequiredService<Core.Channels.IChannelInspirer>(),
-            s.GetRequiredService<Core.Channels.IChannelStyleWriter>(), s.GetRequiredService<Core.Channels.IChannelTemplateCreator>(),
-            () => EnsureChannelToolsAsync(s), token => ChannelModelAsync(s, token), s.GetRequiredService<IActivityLog>(), s.GetRequiredService<TimeProvider>(),
-            s.GetRequiredService<Core.Frames.IFrameShapeCatalog>(), s.GetRequiredService<Core.Channels.IChannelSamplePicker>()));
+        services.AddTransient<IChannelInspirationServices, ChannelInspirationServices>();
         services.AddTransient<ChannelInspirationViewModel>();
         services.AddSingleton<Func<ChannelInspirationViewModel>>(s => () => s.GetRequiredService<ChannelInspirationViewModel>());
         services.AddSingleton<Dialogs.IChannelInspirationDialog, Dialogs.ChannelInspirationDialog>();
-    }
-
-    /// <summary>ffmpeg and yt-dlp for "Kanaldan esinlen", installed through the app's install flow after one confirmation; true when ready.</summary>
-    private static async Task<bool> EnsureChannelToolsAsync(IServiceProvider services)
-    {
-        var outcome = await services.GetRequiredService<Components.ComponentInstallFlow>().EnsureAsync(
-            [Core.Components.ComponentCodes.Ffmpeg, Core.Components.ComponentCodes.VideoDownloader], "install.purpose.channel", null, CancellationToken.None).ConfigureAwait(true);
-        return outcome.Ready;
-    }
-
-    /// <summary>The text model of "Kanaldan esinlen": the concept step's choice of the selected profile (the model is chosen per step); null when there is
-    /// no profile, the step is off or its model is not ready (then only the numbers are drafted).</summary>
-    private static async Task<ResolvedModel?> ChannelModelAsync(IServiceProvider services, CancellationToken cancellationToken)
-    {
-        if (services.GetRequiredService<AppSession>().Profile is not { } profile)
-        {
-            return null;
-        }
-
-        var resolver = services.GetRequiredService<IStepModelResolver>();
-        var choice = await resolver.ChoiceAsync(Core.Pipeline.PipelineSteps.Concepts, profile.Id, cancellationToken).ConfigureAwait(false);
-        if (StepModelResolver.IsOff(choice))
-        {
-            return null;
-        }
-
-        try
-        {
-            var model = await resolver.ResolveAsync(Core.Pipeline.PipelineSteps.Concepts, choice, cancellationToken).ConfigureAwait(false);
-            return model.Model.Capabilities.HasFlag(ModelCapability.Chat) ? model : null;
-        }
-        catch (ModelNotReadyException)
-        {
-            return null;
-        }
     }
 
     /// <summary>Registers a local music family's generator (S8): one instance, both the sound generator of its models and the family the components are

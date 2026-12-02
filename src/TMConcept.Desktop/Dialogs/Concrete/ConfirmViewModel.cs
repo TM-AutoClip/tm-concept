@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary>Content of a confirmation window.</summary>
 public sealed partial class ConfirmViewModel(string title, string message, string confirmText, string cancelText, bool danger, string? checkbox)
-    : ObservableObject
+    : ViewModelBase
 {
     /// <summary>Title.</summary>
     public string Title { get; } = title;

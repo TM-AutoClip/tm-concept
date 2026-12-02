@@ -23,7 +23,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// there) is never listed, and nothing outside the library folder is. Nothing is listed while work runs (a video writes its version folder
 /// before its record exists).
 /// </summary>
-public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore videos, IProfileStore profiles, AppSession session, Localizer text,
+public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore videos, IProfileStore profiles, ICurrentProfile session, IAppText text,
     IVersionFolders versionFolders)
     : IDiskItemSource
 {

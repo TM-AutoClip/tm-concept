@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// One scene in the narration editor of a new version: its header and on-screen line (not editable: they belong to the kept code) and its
 /// narration text, which can be changed and extended (more sentences, narration markers for pauses and speed).
 /// </summary>
-public sealed partial class SceneEditViewModel(int number, string header, string visual, string original) : ObservableObject
+public sealed partial class SceneEditViewModel(int number, string header, string visual, string original) : ViewModelBase
 {
     /// <summary>Scene number (1-based).</summary>
     public int Number { get; } = number;

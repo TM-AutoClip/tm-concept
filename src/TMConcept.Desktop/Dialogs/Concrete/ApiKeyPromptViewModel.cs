@@ -5,6 +5,7 @@ using TMConcept.Core.Keys;
 using TMConcept.Core.Providers;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
+using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Dialogs;
 
@@ -13,8 +14,8 @@ namespace TMConcept.Desktop.Dialogs;
 /// save". The key is tested first with the provider's free request and saved only when it works (fal has no free test: its key is saved
 /// with a note and checked at its first use). The key is never logged or shown again.
 /// </summary>
-public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeyStore keys, ShellLauncher shell, Localizer text, TimeProvider clock,
-    ILogger logger) : ObservableObject
+public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeyStore keys, ShellLauncher shell, IAppText text, TimeProvider clock,
+    ILogger logger) : ViewModelBase
 {
     /// <summary>Raised when the window should close (a key was saved).</summary>
     public event EventHandler? CloseRequested;

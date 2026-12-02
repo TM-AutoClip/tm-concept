@@ -31,7 +31,7 @@ public sealed class ReferenceVideoPageTests
     public async Task AMeasuredFileIsKeptForTheProfileAndAVideoTakesItsTempo()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var measurer = new FakeMeasurer { Result = Fast };
         var activity = new Lines();
         var reference = new ReferenceVideoViewModel(measurer, Styled.References, new Files("C:/videos/clip.mp4"), new Tools(_ => Task.FromResult(true)), activity, text, null);
@@ -63,7 +63,7 @@ public sealed class ReferenceVideoPageTests
     public async Task AFailureIsSaidAndACancelKeepsNothing()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var measurer = new FakeMeasurer { Error = new ReferenceMeasureException("x") { Code = "download", Detail = "HTTP Error 403" } };
         var activity = new Lines();
         var reference = new ReferenceVideoViewModel(measurer, Styled.References, new Files(null), new Tools(_ => Task.FromResult(true)), activity, text, Fast);
@@ -96,7 +96,7 @@ public sealed class ReferenceVideoPageTests
     public async Task AClosedFormCancelsItsMeasureWithoutAnError()
     {
         using var h = new DesktopHarness();
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var measurer = new FakeMeasurer { Result = Fast };
         var activity = new Lines();
         var install = new TaskCompletionSource<bool>();
@@ -126,7 +126,7 @@ public sealed class ReferenceVideoPageTests
             s.AddSingleton<IReferenceMeasurer>(measurer);
         });
         await FirstRunTests.CreateAsync(h);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
         var media = h.Get<VideoMediaViewModel>();
         await media.LoadAsync(new VideoMedia());
         var reference = media.ReferenceVideo.ShouldNotBeNull();

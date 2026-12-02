@@ -4,7 +4,7 @@ namespace TMConcept.Desktop.Catalog;
 /// What the code knows about a model besides its catalog entry, for its notes (<see cref="ModelNotes"/>). Every value is optional: an unknown
 /// fact is left out of the notes, never guessed.
 /// </summary>
-public sealed record ModelFacts
+public sealed record ModelFacts : IModelFacts
 {
     /// <summary>No extra facts.</summary>
     public static ModelFacts None { get; } = new();

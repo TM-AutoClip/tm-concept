@@ -3,40 +3,25 @@ using Shouldly;
 namespace TMConcept.Tests.Architecture;
 
 /// <summary>
-/// Every class and record of the app is bound to an interface of ours (0.1.78). The classes that are not yet are in
-/// <c>InterfaceBindingBaseline.txt</c>: the list only shrinks (a new unbound class fails, a fixed one must leave the list, and the number of
-/// lines has a ceiling, <see cref="Ceiling"/>, so a class cannot come in with its own line; 0.1.78 review), is empty by 0.1.87 (plan 0.1.85, numbers moved on by two) and the file
-/// is deleted then.
+/// Every class and record of the app is bound to an interface of ours (0.1.78; the developer's rule of 1 Dec 2026, "interface'e bağlanmayan
+/// sınıf kalmaz", no exception list). Until code layout 4 (0.1.87) the classes not bound yet were in <c>InterfaceBindingBaseline.txt</c>, a
+/// list that only shrank; it emptied with the desktop app's classes and was deleted, so the test has no list now: one unbound class fails.
 /// </summary>
 public sealed class InterfaceBindingTests
 {
-    /// <summary>
-    /// The version from which the baseline file may no longer exist. The plan's "code layout 4" (0.1.85, where the list ends) moved two
-    /// numbers on with the releases put before it (0.1.81 install loop fix, 0.1.82 slowness 2): code layout 2 is 0.1.85, so the list ends with
-    /// code layout 4 in 0.1.87.
-    /// </summary>
-    public static readonly Version BaselineGone = new(0, 1, 87);
-
-    /// <summary>The most lines the baseline may have; only ever lowered (to the count when classes leave it).</summary>
-    public const int Ceiling = 240;
-
+    /// <summary>The former list file, which may not come back (a new unbound class is fixed, never listed).</summary>
     private const string Baseline = "InterfaceBindingBaseline.txt";
 
     [Fact]
-    public void EveryClassIsBoundToAnInterfaceOrStillListed()
+    public void EveryClassIsBoundToAnInterface()
     {
-        var listed = RatchetList.Read(RatchetList.PathOf(Baseline));
-        var problems = RatchetList.Compare(InterfaceBindingRule.Unbound(ProductionTypes.All), listed, Baseline)
-            .Concat(RatchetList.Ceiling(Baseline, listed.Count, Ceiling)).ToList();
-        problems.ShouldBeEmpty(string.Join(Environment.NewLine, problems));
+        var unbound = InterfaceBindingRule.Unbound(ProductionTypes.All);
+        unbound.ShouldBeEmpty("bind each to an interface of ours (directly or through its base): " + string.Join(", ", unbound));
     }
 
     [Fact]
-    public void TheBaselineIsGoneByItsVersion()
+    public void TheListFileIsGone()
     {
-        if (ProductionTypes.AppVersion >= BaselineGone)
-        {
-            File.Exists(RatchetList.PathOf(Baseline)).ShouldBeFalse($"{Baseline} must be empty and deleted from {BaselineGone} on.");
-        }
+        File.Exists(RatchetList.PathOf(Baseline)).ShouldBeFalse($"{Baseline} was emptied and deleted in 0.1.87; an unbound class is fixed, not listed.");
     }
 }

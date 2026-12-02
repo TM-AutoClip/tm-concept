@@ -216,7 +216,7 @@ public sealed class PythonVoiceTests
         await picker.LoadAsync(profile.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.XttsV2);
-        var text = h.Get<Localizer>();
+        var text = h.Get<IAppText>();
 
         confirm.Answers.Enqueue(false);
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeFalse();
@@ -226,7 +226,7 @@ public sealed class PythonVoiceTests
 
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
         voice.Installs.ShouldBe(1);
-        h.Get<AppSession>().Settings.AcceptedLicenses.ShouldContain("local/xtts-v2");
+        h.Get<IAppSession>().Settings.AcceptedLicenses.ShouldContain("local/xtts-v2");
 
         var asked = confirm.Asked.Count;
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
@@ -250,7 +250,7 @@ public sealed class PythonVoiceTests
             var picker = h.Get<StepPickerViewModel>();
             await picker.LoadAsync(profile.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
             var speech = picker.Row(PipelineSteps.Speech)!;
-            var text = h.Get<Localizer>();
+            var text = h.Get<IAppText>();
 
             // The list itself shows the same before anything is picked (0.1.17: a card sees its own class and lower; others red).
             var entry = speech.Options.First(o => o.Model?.Id == SpeechEngines.VoxCpm2);
