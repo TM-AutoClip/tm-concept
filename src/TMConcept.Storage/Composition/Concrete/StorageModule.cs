@@ -25,6 +25,15 @@ public sealed class StorageModule : IStorageModule
             s.GetRequiredService<IDatabaseWork>(), s.GetRequiredService<ISchemaSteps>()));
         services.AddSingleton<Vault>();
         services.AddSingleton<IVault>(s => s.GetRequiredService<Vault>());
+        // 0.1.88 (big classes 3): the backup service's parts.
+        services.AddSingleton<IBackupSettings, BackupSettings>();
+        services.AddSingleton<IBackupPassword, BackupPassword>();
+        services.AddSingleton<IBackupFolder, BackupFolder>();
+        services.AddSingleton<IBackupAttachments, BackupAttachments>();
+        services.AddSingleton<IBackupSeal, BackupSeal>();
+        services.AddSingleton<IBackupVerifier, BackupVerifier>();
+        services.AddSingleton<IBackupCreator, BackupCreator>();
+        services.AddSingleton<IBackupRestorer, BackupRestorer>();
         services.AddSingleton<BackupService>();
         services.AddSingleton<IBackupService>(s => s.GetRequiredService<BackupService>());
     }

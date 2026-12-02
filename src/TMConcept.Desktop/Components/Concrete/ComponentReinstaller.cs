@@ -26,7 +26,8 @@ namespace TMConcept.Desktop.Components;
 /// </summary>
 public sealed class ComponentReinstaller(IComponentPlanner planner, IComponentInstallFlow flow, Core.DiskSpace.IFolderDiscard discard, AppPaths paths,
     Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IActivityLog activity, IAppText text, IComponentWorkGate gate,
-    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama, Dialogs.IInstallDialog window) : IComponentReinstaller
+    IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama, Dialogs.IInstallDialog window,
+    Core.DiskSpace.IDiskSizes diskSizes) : IComponentReinstaller
 {
     /// <summary>The code of the delete line in the reinstall window.</summary>
     public const string DeleteStep = "tools-delete";
@@ -120,7 +121,7 @@ public sealed class ComponentReinstaller(IComponentPlanner planner, IComponentIn
         journal.Begin(codes);
         if (Directory.Exists(tools))
         {
-            var size = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
+            var size = await Task.Run(() => diskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
             logger.LogInformation("Components reinstall: the components folder holds {Bytes} bytes before the delete", size);
             var failure = await DeleteAsync(tools, size, cancellationToken).ConfigureAwait(true);
             if (failure.Length > 0)
@@ -131,7 +132,7 @@ public sealed class ComponentReinstaller(IComponentPlanner planner, IComponentIn
                 return new InstallOutcome(false, failure);
             }
 
-            var left = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
+            var left = await Task.Run(() => diskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
             logger.LogInformation("Components reinstall: the components folder ({Bytes} bytes) was deleted permanently ({Left} bytes left); installing {Count} component(s)",
                 size, left, codes.Count);
             activity.Add(ActivityLevel.Info, text.Format("components.reinstall.deleted", Localization.ByteSizeText.Of(size, text.Culture)));
@@ -149,7 +150,7 @@ public sealed class ComponentReinstaller(IComponentPlanner planner, IComponentIn
             outcome = new InstallOutcome(false, text.Format("install.failed", ex.Message));
         }
 
-        var after = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
+        var after = await Task.Run(() => diskSizes.Of(tools), CancellationToken.None).ConfigureAwait(true);
         logger.LogInformation("Components reinstall: the components folder holds {Bytes} bytes after the install", after);
         if (outcome.Ready)
         {

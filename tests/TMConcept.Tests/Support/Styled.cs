@@ -45,6 +45,18 @@ internal static class Styled
     /// <summary>The look in effect (S7).</summary>
     public static ILookResolver Looks { get; } = new LookResolver(DrawStyleCatalog);
 
+    /// <summary>The fonts installed on this computer (0.1.88: was a static class).</summary>
+    public static ISystemFonts SystemFonts { get; } = new SystemFonts(new FontFileReader());
+
+    /// <summary>The font and emphasis choices of a template (0.1.88: out of the static VideoStyleRules).</summary>
+    public static IStyleTypography Typography { get; } = new StyleTypography(SystemFonts);
+
+    /// <summary>The font files the app ships (0.1.88: was a static class).</summary>
+    public static IVideoFontFiles FontFiles { get; } = new VideoFontFiles();
+
+    /// <summary>The word highlight of the subtitles (0.1.88: was a static class).</summary>
+    public static IWordHighlight Highlight { get; } = new WordHighlight(DrawStyleCatalog);
+
     /// <summary>The engines' dialects (S7).</summary>
     public static TMConcept.Core.Engines.IEngineDialect HyperFrames { get; } = new TMConcept.Core.Engines.HyperFramesDialect();
 
@@ -128,23 +140,24 @@ internal static class Styled
         new(scenes, pictures, subtitles, Tempos.Of(tempo), Motions.Of(motion), target);
 
     /// <summary>The resolver every video uses.</summary>
-    public static IStyleResolver Resolver { get; } = new StyleResolver(Tempos);
+    public static IStyleResolver Resolver { get; } = new StyleResolver(Tempos, Typography);
 
     /// <summary>The context of the image prompts (0.1.72).</summary>
     public static TMConcept.Core.Images.IImagePromptContext ImageContext { get; } = new TMConcept.Core.Images.ImagePromptContext(Guidance, Resolver);
 
     /// <summary>The render tokens of a video's settings.</summary>
     public static IRenderStyleBuilder Render { get; } =
-        new RenderStyleBuilder(Resolver, Motions, [new PixelLayerContributor(DrawStyleCatalog), new FinishLayerContributor(Looks)]);
+        new RenderStyleBuilder(Resolver, Motions, [new PixelLayerContributor(DrawStyleCatalog), new FinishLayerContributor(Looks)], FontFiles, Typography,
+            DrawStyleCatalog);
 
     /// <summary>The overlay the app draws.</summary>
-    public static IStyleOverlay Overlay { get; } = new StyleOverlay(Resolver);
+    public static IStyleOverlay Overlay { get; } = new StyleOverlay(Resolver, Typography, Highlight);
 
     /// <summary>The template check of a video code.</summary>
     public static IVideoStyleCheck StyleCheck { get; } = new VideoStyleCheck(Resolver);
 
     /// <summary>The template block of the code prompt.</summary>
-    public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions, Looks);
+    public static IVideoStylePrompt StylePrompt { get; } = new VideoStylePrompt(Render, Motions, Looks, DrawStyleCatalog);
 
     /// <summary>The parts of the code model's system text, as the app registers them.</summary>
     public static IReadOnlyList<IVideoCodePromptSection> CodeSections { get; } =
@@ -157,7 +170,7 @@ internal static class Styled
     /// <summary>The parts of the code model's user text, as the app registers them.</summary>
     public static IReadOnlyList<IVideoCodeUserSection> CodeUserSections { get; } =
     [
-        new CodeUserVideoSection(), new CodeUserFrameSection(), new CodeUserLanguageSection(), new CodeUserLookSection(), new CodeUserScenesSection(),
+        new CodeUserVideoSection(), new CodeUserFrameSection(), new CodeUserLanguageSection(), new CodeUserLookSection(DrawStyleCatalog), new CodeUserScenesSection(),
         new CodeUserEndSection(),
     ];
 
@@ -173,7 +186,7 @@ internal static class Styled
 
     /// <summary>The template checks, in the app's order.</summary>
     public static IChoiceProblems<VideoStyle> TemplateChecks { get; } =
-        new ChoiceProblems<VideoStyle>([new TemplateNameCheck(), new TemplatePaletteCheck(), new TemplateFontCheck(), new TemplateValuesCheck()]);
+        new ChoiceProblems<VideoStyle>([new TemplateNameCheck(), new TemplatePaletteCheck(), new TemplateFontCheck(Typography), new TemplateValuesCheck()]);
 
     /// <summary>The music sources (S2) with no music model and no library.</summary>
     public static TMConcept.Core.Music.IMusicSourceCatalog MusicSources { get; } = MusicSourcesFor.Of();
@@ -185,15 +198,16 @@ internal static class Styled
     {
         var costs = new TMConcept.Core.Costs.CostCalculator();
         var code = new VideoCodeCost(costs, CodePrompt);
-        var plans = new PlanPartsCost(costs, PlanPrompt, Lengths);
-        List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans), new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder()), new SceneImagesCostLine(),
+        var plans = new PlanPartsCost(costs, PlanPrompt, Lengths, new TMConcept.Core.Plans.PlanDrawer());
+        List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans, new TMConcept.Core.Plans.PlanDrawer()),
+            new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(DrawStyleCatalog), new TMConcept.Core.Videos.QualityRules()), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {
             lines.Add(new MusicCostLine(music));
         }
 
-        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions, Frames);
+        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions, Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules());
     }
 
     /// <summary>The music checks.</summary>

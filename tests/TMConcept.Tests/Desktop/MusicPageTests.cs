@@ -238,7 +238,8 @@ public sealed class MusicPageTests
             "{\"name\":\"Old\",\"music\":{\"source\":4,\"file\":\"C:/a.mp3\"},\"reference\":{\"source\":\"clip.mp4\"},\"drawStyle\":3}",
             TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
 
-        var editor = new VideoStyleEditorViewModel(old, false, h.Get<IAppText>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
+        var editor = new VideoStyleEditorViewModel(old, false, h.Get<IAppText>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>(),
+            Styled.Typography, Styled.SystemFonts);
 
         editor.Changed.ShouldBeFalse("opening an old template is no unsaved change");
         var saved = System.Text.Json.JsonSerializer.Serialize(editor.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle);

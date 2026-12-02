@@ -209,8 +209,8 @@ public sealed class DeletionTests
 
         var row = report.Items.Single(i => i.Key == LibraryOrphanSource.VideosKey);
         (row.Area, row.Bytes, row.Paths.Count).ShouldBe((DiskArea.Library, 16L, 2));
-        DiskSelection.Unused(report.Items).ShouldNotContain(row, "a delete before 0.1.28 kept these files on purpose");
-        DiskSelection.Full(report.Items).ShouldNotContain(row);
+        new DiskSelection().Unused(report.Items).ShouldNotContain(row, "a delete before 0.1.28 kept these files on purpose");
+        new DiskSelection().Full(report.Items).ShouldNotContain(row);
         report.Totals.ShouldContain(t => t.Area == DiskArea.Library && t.Bytes == 16);
 
         // A video finished after the page was listed: its folder has a record now and stays.
@@ -239,7 +239,7 @@ public sealed class DeletionTests
 
         report.Items.Single(i => i.Key == "work:scene-images:orphan").Paths.ShouldBe([gone]);
         report.Items.Single(i => i.Key == "work:scene-images:recent").Bytes.ShouldBe(30);
-        DiskSelection.Unused(report.Items).ShouldContain(i => i.Key == "work:scene-images:orphan");
+        new DiskSelection().Unused(report.Items).ShouldContain(i => i.Key == "work:scene-images:orphan");
     }
 
     [Theory]

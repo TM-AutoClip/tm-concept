@@ -87,25 +87,25 @@ public sealed class AppOllamaModelTests : IDisposable
 
         foreach (var tier in VramTiers.All)
         {
-            AppModelAdvisor.For(tier).Count.ShouldBeGreaterThanOrEqualTo(2, tier.ToString());
+            AppModels.Advisor.For(tier).Count.ShouldBeGreaterThanOrEqualTo(2, tier.ToString());
         }
 
-        AppModelCatalog.Recommended.Values.SelectMany(t => t).All(t => AppModelAdvisor.Find(t) is not null).ShouldBeTrue();
+        AppModelCatalog.Recommended.Values.SelectMany(t => t).All(t => AppModels.Advisor.Find(t) is not null).ShouldBeTrue();
     }
 
     [Fact]
     public void Gemma3FourBIsOfferedWithItsTermsAndFitsAFourGigabyteCard()
     {
-        var gemma = AppModelAdvisor.Find("gemma3:4b").ShouldNotBeNull();
+        var gemma = AppModels.Advisor.Find("gemma3:4b").ShouldNotBeNull();
         gemma.Family.ShouldBe("gemma3");
         gemma.Vision.ShouldBeTrue();
         gemma.CanThink.ShouldBeFalse();
         gemma.Bytes.ShouldBe(3_350_272_259, "the sum of the layers of the gemma3:4b registry manifest");
         gemma.License.ShouldBe("gemma");
         gemma.LicenseUrl.ShouldBe("https://ai.google.dev/gemma/terms");
-        AppModelAdvisor.Fit(gemma, 4 * GiB).ShouldBe(AppModelFit.Fits);
-        AppModelAdvisor.Fit(gemma, 3 * GiB).ShouldBe(AppModelFit.TooLarge);
-        var entry = AppModelRegistry.Entry(gemma);
+        AppModels.Advisor.Fit(gemma, 4 * GiB).ShouldBe(AppModelFit.Fits);
+        AppModels.Advisor.Fit(gemma, 3 * GiB).ShouldBe(AppModelFit.TooLarge);
+        var entry = AppModels.Advisor.Entry(gemma);
         entry.LicenseUse.ShouldBe(LicenseUse.Limited);
         entry.Capabilities.HasFlag(ModelCapability.Vision).ShouldBeTrue();
     }
@@ -114,16 +114,16 @@ public sealed class AppOllamaModelTests : IDisposable
     public void TheCardClassDecidesWhatFits()
     {
         // The developer's 6 GB card is offered a Gemma 4 model of the 4B class; its colour says honestly whether it fits.
-        var six = AppModelAdvisor.For(VramTier.Gb6);
+        var six = AppModels.Advisor.For(VramTier.Gb6);
         six.ShouldContain(m => m.Family == "gemma4" && m.Tag.StartsWith("gemma4:e4b", StringComparison.Ordinal));
-        six.Count(m => AppModelAdvisor.Fit(m, 6 * GiB) == AppModelFit.Fits).ShouldBeGreaterThanOrEqualTo(2);
+        six.Count(m => AppModels.Advisor.Fit(m, 6 * GiB) == AppModelFit.Fits).ShouldBeGreaterThanOrEqualTo(2);
 
-        var qwen4 = AppModelAdvisor.Find("qwen3.5:4b-q4_K_M")!;
-        AppModelAdvisor.Fit(qwen4, 4 * GiB).ShouldBe(AppModelFit.Fits);
-        AppModelAdvisor.Fit(AppModelAdvisor.Find("gpt-oss:20b")!, 8 * GiB).ShouldBe(AppModelFit.TooLarge);
-        AppModelAdvisor.Fit(AppModelAdvisor.Find("gpt-oss:20b")!, 16 * GiB).ShouldBe(AppModelFit.Fits, "a friend's 16 GB card runs gpt-oss 20B");
-        AppModelAdvisor.Fit(qwen4, null).ShouldBe(AppModelFit.Processor);
-        AppModelAdvisor.CardBytes(qwen4).ShouldBe(qwen4.Bytes + (qwen4.KvBytesPerToken * qwen4.ContextTokens) + AppOllamaDefaults.OverheadBytes);
+        var qwen4 = AppModels.Advisor.Find("qwen3.5:4b-q4_K_M")!;
+        AppModels.Advisor.Fit(qwen4, 4 * GiB).ShouldBe(AppModelFit.Fits);
+        AppModels.Advisor.Fit(AppModels.Advisor.Find("gpt-oss:20b")!, 8 * GiB).ShouldBe(AppModelFit.TooLarge);
+        AppModels.Advisor.Fit(AppModels.Advisor.Find("gpt-oss:20b")!, 16 * GiB).ShouldBe(AppModelFit.Fits, "a friend's 16 GB card runs gpt-oss 20B");
+        AppModels.Advisor.Fit(qwen4, null).ShouldBe(AppModelFit.Processor);
+        AppModels.Advisor.CardBytes(qwen4).ShouldBe(qwen4.Bytes + (qwen4.KvBytesPerToken * qwen4.ContextTokens) + AppOllamaDefaults.OverheadBytes);
     }
 
     [Fact]
@@ -136,10 +136,10 @@ public sealed class AppOllamaModelTests : IDisposable
                 continue;
             }
 
-            AppModelAdvisor.Fit(AppModelAdvisor.Find(tags[0])!, (int)tier * GiB).ShouldBe(AppModelFit.Fits, $"the first model of the {(int)tier} GB class");
+            AppModels.Advisor.Fit(AppModels.Advisor.Find(tags[0])!, (int)tier * GiB).ShouldBe(AppModelFit.Fits, $"the first model of the {(int)tier} GB class");
             foreach (var tag in tags)
             {
-                var fit = AppModelAdvisor.Fit(AppModelAdvisor.Find(tag)!, (int)tier * GiB);
+                var fit = AppModels.Advisor.Fit(AppModels.Advisor.Find(tag)!, (int)tier * GiB);
                 if (tier == VramTier.Gb6 && tag == "gemma4:e4b-it-qat")
                 {
                     // The developer's expectation for a 6 GB card: shown red (part in main memory), after the models that fit.
@@ -161,8 +161,8 @@ public sealed class AppOllamaModelTests : IDisposable
         // A tag an older version offered: it stays in the pickers, so the storage manager must list and remove it too.
         AppModelFiles.Write(Store, "qwen3:8b", "old weights", "shared");
         AppModelFiles.Write(Store, "qwen3.5:4b-q4_K_M", "weights", "shared");
-        var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
-        var source = new AppModelComponentSource(Store, registry, new FakeAppOllamaRuntime(), new Providers.FakeRunningAppServer("http://127.0.0.1:11534"), new FakeAppOllamaApi(),
+        var registry = new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance);
+        var source = new AppModelComponentSource(Store, AppModels.Set, AppModels.Advisor, registry, new FakeAppOllamaRuntime(), new Providers.FakeRunningAppServer("http://127.0.0.1:11534"), new FakeAppOllamaApi(),
             NullLoggerFactory.Instance);
         var planner = new ComponentPlanner([source], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
             new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
@@ -201,7 +201,7 @@ public sealed class AppOllamaModelTests : IDisposable
     [Fact]
     public void InstalledModelsBecomeFreeTextModelsOfEveryPicker()
     {
-        var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
+        var registry = new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance);
         registry.Catalog.ShouldBeEmpty();
         var changes = 0;
         registry.Changed += (_, _) => changes++;
@@ -231,8 +231,8 @@ public sealed class AppOllamaModelTests : IDisposable
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         AppModelFiles.Write(Store, "gemma4:e4b-it-qat", "weights");
-        var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
-        var source = new AppOllamaModelSource(registry, server, api, new FakeCardInfo(8 * GiB), NullLogger<AppOllamaModelSource>.Instance);
+        var registry = new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance);
+        var source = new AppOllamaModelSource(registry, AppModels.Advisor, server, api, new FakeCardInfo(8 * GiB), NullLogger<AppOllamaModelSource>.Instance);
         var gpu = new GpuCoordinator(TestModelDirectory.Of([source]), new FakeVramProbe(new VramReading(8 * GiB, 7 * GiB, true, "test")), TestWaiters.Fast(),
             TimeProvider.System, NullLogger<GpuCoordinator>.Instance, [new AppOllamaResidentSweep(server, api, NullLogger<AppOllamaResidentSweep>.Instance)],
             new Fakes.FakeSystemMemory(null), new Fakes.FakeMemoryNotices());
@@ -262,7 +262,7 @@ public sealed class AppOllamaModelTests : IDisposable
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         var info = AppModelCatalog.Models[0];
-        var model = new AppOllamaLocalModel(AppModelRegistry.Entry(info), info, server, api, onCard: true, NullLogger.Instance);
+        var model = new AppOllamaLocalModel(AppModels.Advisor.Entry(info), info, AppModels.Advisor, server, api, onCard: true, NullLogger.Instance);
 
         await model.LoadAsync(CancellationToken.None);
         await model.UnloadAsync(CancellationToken.None);
@@ -270,10 +270,10 @@ public sealed class AppOllamaModelTests : IDisposable
         api.Unloads.ShouldBe([info.Tag]);
         server.Running.ShouldBeFalse("the server is ended so the card is certainly free");
         model.IsLoaded.ShouldBeFalse();
-        model.Needs.ShouldHaveSingleItem().VideoMemoryBytes.ShouldBe(AppModelAdvisor.CardBytes(info));
-        model.Tier.ShouldBe(AppModelAdvisor.Tier(info));
+        model.Needs.ShouldHaveSingleItem().VideoMemoryBytes.ShouldBe(AppModels.Advisor.CardBytes(info));
+        model.Tier.ShouldBe(AppModels.Advisor.Tier(info));
 
-        var cpu = new AppOllamaLocalModel(AppModelRegistry.Entry(info), info, server, api, onCard: false, NullLogger.Instance);
+        var cpu = new AppOllamaLocalModel(AppModels.Advisor.Entry(info), info, AppModels.Advisor, server, api, onCard: false, NullLogger.Instance);
         cpu.Device.ShouldBe(ModelDevice.Cpu);
         cpu.PlanMemory(new MemorySnapshot(VramReading.None, null), null).Placement.ShouldBe(MemoryPlacement.Processor);
     }
@@ -290,12 +290,12 @@ public sealed class AppOllamaModelTests : IDisposable
                 new AppModelPullProgress("success", string.Empty, 0, 0),
             },
         };
-        var info = AppModelAdvisor.Find("qwen3.5:4b-q4_K_M")!;
+        var info = AppModels.Advisor.Find("qwen3.5:4b-q4_K_M")!;
         api.OnPull = tag => AppModelFiles.Write(Store, tag, "weights");
         var launcher = new FakeAppOllamaLauncher();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), launcher, api,
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
-        var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
+        var registry = new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance);
         var component = new AppModelComponent(info, Store, registry, new FakeAppOllamaRuntime(), server, api, NullLogger<AppModelComponent>.Instance);
         var planner = new ComponentPlanner([new ListSource(component)], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
             new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
@@ -333,11 +333,11 @@ public sealed class AppOllamaModelTests : IDisposable
         var part = Path.Combine(blobs, "sha256-" + new string('a', 64) + "-partial-0");
         File.WriteAllText(partial, "half a layer");
         File.WriteAllText(part, "a chunk");
-        var info = AppModelAdvisor.Find("qwen3.5:2b-q4_K_M")!;
+        var info = AppModels.Advisor.Find("qwen3.5:2b-q4_K_M")!;
         var api = new FakeAppOllamaApi();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
-        var component = new AppModelComponent(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(), server,
+        var component = new AppModelComponent(info, Store, new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(), server,
             api, NullLogger<AppModelComponent>.Instance);
 
         component.Folders().ShouldBeEmpty("no manifest yet");
@@ -349,16 +349,16 @@ public sealed class AppOllamaModelTests : IDisposable
     public async Task APullThatLeavesNoCompleteModelFails()
     {
         var api = new FakeAppOllamaApi();
-        var info = AppModelAdvisor.Find("qwen3.5:2b-q4_K_M")!;
+        var info = AppModels.Advisor.Find("qwen3.5:2b-q4_K_M")!;
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
-        var component = new AppModelComponent(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(), server,
+        var component = new AppModelComponent(info, Store, new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(), server,
             api, NullLogger<AppModelComponent>.Instance);
 
         var error = await Should.ThrowAsync<ToolInstallException>(() => component.InstallAsync(null, CancellationToken.None));
         error.Code.ShouldBe("pull");
 
-        var notInstalled = new AppModelComponent(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(ready: false),
+        var notInstalled = new AppModelComponent(info, Store, new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(ready: false),
             new AppOllamaServer(new FakeAppOllamaRuntime(ready: false), new FakeAppOllamaLauncher(), api, new AppOllamaLayout(_folder, _folder), TimeProvider.System,
                 new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance), api, NullLogger<AppModelComponent>.Instance);
         (await Should.ThrowAsync<ToolInstallException>(() => notInstalled.InstallAsync(null, CancellationToken.None))).Code.ShouldBe("ollama");
@@ -368,7 +368,7 @@ public sealed class AppOllamaModelTests : IDisposable
     public async Task APinnedModelChecksTheRegistrysManifestBeforePullingAndItsLayersAfter()
     {
         // A model of the repository's catalog: the digest is that of the manifest the registry sends, not of Ollama's own copy of it.
-        var info = AppModelAdvisor.Find("qwen3.5:2b-q4_K_M")!;
+        var info = AppModels.Advisor.Find("qwen3.5:2b-q4_K_M")!;
         static string Digest(string text) => "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
         var registryManifest = System.Text.Encoding.UTF8.GetBytes(
             "{\"schemaVersion\":2,\"config\":{\"digest\":\"" + Digest("config of " + info.Tag) + "\"},\"layers\":[{\"digest\":\"" + Digest("weights") + "\"}]}");
@@ -376,7 +376,7 @@ public sealed class AppOllamaModelTests : IDisposable
         var api = new FakeAppOllamaApi();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
             new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
-        AppModelComponent Component(string digest) => new(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(),
+        AppModelComponent Component(string digest) => new(info, Store, new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(),
             server, api, NullLogger<AppModelComponent>.Instance) { ManifestDigest = digest };
 
         // The tag moved on the registry: refused before a byte of the model is downloaded.

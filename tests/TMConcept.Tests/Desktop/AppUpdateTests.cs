@@ -68,13 +68,13 @@ public sealed class AppUpdateTests
             ```
             """;
 
-        ReleaseNotes.Sha256For(notes, "TMConcept-0.1.18-win-x64.exe").ShouldBe(hash);
-        ReleaseNotes.Sha256For(notes, "tm-concept-0.1.18-linux-x64.tar.gz").ShouldBe(new string('b', 64));
-        ReleaseNotes.Sha256For(notes, "tm-concept-0.1.18-linux-arm64.tar.gz").ShouldBeNull("no line names it");
-        ReleaseNotes.Sha256For(notes.Replace("SHA-256", "Checks", StringComparison.Ordinal), "TMConcept-0.1.18-win-x64.exe").ShouldBeNull("no SHA-256 block");
-        ReleaseNotes.Sha256For(notes + $"\n{new string('c', 64)}  TMConcept-0.1.18-win-x64.exe", "TMConcept-0.1.18-win-x64.exe").ShouldBeNull("two different values");
-        ReleaseNotes.Sha256For($"SHA-256: {hash}  TMConcept-0.1.18-win-x64.exe.sig", "TMConcept-0.1.18-win-x64.exe").ShouldBeNull("another file");
-        ReleaseNotes.Sha256For($"| TMConcept-0.1.18-win-x64.exe | `{hash.ToUpperInvariant()}` | (SHA-256)", "TMConcept-0.1.18-win-x64.exe").ShouldBe(hash);
+        new ReleaseNotes().Sha256For(notes, "TMConcept-0.1.18-win-x64.exe").ShouldBe(hash);
+        new ReleaseNotes().Sha256For(notes, "tm-concept-0.1.18-linux-x64.tar.gz").ShouldBe(new string('b', 64));
+        new ReleaseNotes().Sha256For(notes, "tm-concept-0.1.18-linux-arm64.tar.gz").ShouldBeNull("no line names it");
+        new ReleaseNotes().Sha256For(notes.Replace("SHA-256", "Checks", StringComparison.Ordinal), "TMConcept-0.1.18-win-x64.exe").ShouldBeNull("no SHA-256 block");
+        new ReleaseNotes().Sha256For(notes + $"\n{new string('c', 64)}  TMConcept-0.1.18-win-x64.exe", "TMConcept-0.1.18-win-x64.exe").ShouldBeNull("two different values");
+        new ReleaseNotes().Sha256For($"SHA-256: {hash}  TMConcept-0.1.18-win-x64.exe.sig", "TMConcept-0.1.18-win-x64.exe").ShouldBeNull("another file");
+        new ReleaseNotes().Sha256For($"| TMConcept-0.1.18-win-x64.exe | `{hash.ToUpperInvariant()}` | (SHA-256)", "TMConcept-0.1.18-win-x64.exe").ShouldBe(hash);
     }
 
     [Fact]
@@ -618,7 +618,7 @@ public sealed class AppUpdateTests
 
     private static IEditionInstaller Installer(DesktopHarness h) =>
         new EditionInstaller(h.Get<IReleaseFeed>(), h.Get<ToolDownloader>(), h.Get<ISelfReplacer>(), h.Get<IAppEdition>(), h.Get<ISetupLauncher>(), h.Get<IAppRestarter>(),
-            h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<IInstalledCopy>(), NullLogger<EditionInstaller>.Instance)
+            h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<IInstalledCopy>(), NullLogger<EditionInstaller>.Instance, new TMConcept.Desktop.Updates.ReleaseNotes())
         {
             Current = "0.1.17",
             Rid = "win-x64",
@@ -629,7 +629,7 @@ public sealed class AppUpdateTests
 
     private static IAppUpdater Updater(DesktopHarness h) => new AppUpdater(h.Get<IReleaseFeed>(), h.Get<ISelfReplacer>(), h.Get<ToolDownloader>(), h.Get<IUiPreferences>(),
         h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<TMConcept.Speech.Speech.SpeechWorkerClient>(), h.Get<TimeProvider>(),
-        h.Get<IAppEdition>(), h.Get<IInstalledUpdates>(), NullLogger<AppUpdater>.Instance)
+        h.Get<IAppEdition>(), h.Get<IInstalledUpdates>(), NullLogger<AppUpdater>.Instance, new TMConcept.Desktop.Updates.ReleaseNotes())
     {
         Current = "0.1.17",
         Rid = "win-x64",

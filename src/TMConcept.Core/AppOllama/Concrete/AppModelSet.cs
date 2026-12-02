@@ -6,24 +6,25 @@ namespace TMConcept.Core.AppOllama;
 /// reads the list). An added model carries the digest Ollama must report for its manifest after the pull (<see cref="ManifestDigest"/>); a
 /// tag that exists already is never replaced, so the built-in list is the floor.
 /// </summary>
-public static class AppModelSet
+/// <remarks>0.1.88: was a static class with mutable static state; now one instance of the app's container.</remarks>
+public sealed class AppModelSet : IAppModelSet
 {
-    private static readonly Lock Gate = new();
-    private static volatile IReadOnlyList<AppModelInfo> _models = AppModelCatalog.Models;
-    private static volatile IReadOnlyDictionary<string, string> _digests = new Dictionary<string, string>(StringComparer.Ordinal);
+    private readonly Lock _gate = new();
+    private volatile IReadOnlyList<AppModelInfo> _models = AppModelCatalog.Models;
+    private volatile IReadOnlyDictionary<string, string> _digests = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>The built-in models, then the added ones.</summary>
-    public static IReadOnlyList<AppModelInfo> Models => _models;
+    public IReadOnlyList<AppModelInfo> Models => _models;
 
     /// <summary>
     /// Adds the models whose tag is new, each with the SHA-256 digest of its manifest (<c>sha256:…</c>, as Ollama lists it); returns how many
     /// were added.
     /// </summary>
-    public static int Add(IEnumerable<AppModelInfo> models, IReadOnlyDictionary<string, string> digests)
+    public int Add(IEnumerable<AppModelInfo> models, IReadOnlyDictionary<string, string> digests)
     {
         ArgumentNullException.ThrowIfNull(models);
         ArgumentNullException.ThrowIfNull(digests);
-        lock (Gate)
+        lock (_gate)
         {
             var added = models.Where(m => _models.All(e => !string.Equals(e.Tag, m.Tag, StringComparison.Ordinal)) && digests.ContainsKey(m.Tag))
                 .DistinctBy(m => m.Tag).ToList();
@@ -44,5 +45,5 @@ public static class AppModelSet
     }
 
     /// <summary>The manifest digest an added model must have after its pull (<c>sha256:…</c>); null for a built-in or unknown tag.</summary>
-    public static string? ManifestDigest(string tag) => _digests.TryGetValue(tag, out var digest) ? digest : null;
+    public string? ManifestDigest(string tag) => _digests.TryGetValue(tag, out var digest) ? digest : null;
 }

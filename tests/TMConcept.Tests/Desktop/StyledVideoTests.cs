@@ -163,7 +163,7 @@ public sealed class StyledVideoTests
         var sample = media.Samples.Single(s => s.File == "silent.mp4" && s.Region != FrameRegion.Whole);
         media.Samples.Single(s => s.File == "silent.mp4" && s.Region == FrameRegion.Whole).AtMs.Count.ShouldBe(engine.Input!.Scenes.Count,
             "the frame check: one frame from the middle of each scene");
-        sample.Region.ShouldBe(TextBackdrop.SubtitleRegion(engine.Input!.Width, engine.Input.Height));
+        sample.Region.ShouldBe(new TextBackdrop().SubtitleRegion(engine.Input!.Width, engine.Input.Height));
         var ass = media.Overlays.Single().AssText.ShouldNotBeNull();
         sample.AtMs.Count.ShouldBe(ass.Split('\n').Count(l => l.StartsWith("Dialogue: 0,", StringComparison.Ordinal)), "one sample per subtitle");
         ass.ShouldContain("Style: TmBoxed,Poppins,");

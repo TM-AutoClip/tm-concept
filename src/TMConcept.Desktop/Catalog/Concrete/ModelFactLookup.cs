@@ -13,26 +13,20 @@ namespace TMConcept.Desktop.Catalog;
 /// local image models' pinned files and the app's Ollama catalog (size, trained context, thinking).
 /// A model none of them knows gets no such facts.
 /// </summary>
-public static class ModelFactLookup
+/// <remarks>0.1.88: was a static class taking the image catalog as an argument; now a service of the app's container with its catalogs.</remarks>
+public sealed class ModelFactLookup(IAppModelAdvisor appModels, ILocalImageCatalog images) : IModelFactLookup
 {
-    /// <summary>
-    /// The facts of <paramref name="model"/>; <paramref name="engine"/> is its voice engine (null for other models), <paramref name="cardBytes"/>
-    /// the memory of the card it would run on (null = unknown or none), <paramref name="noCard"/> whether there is no card it can use,
-    /// <paramref name="processorChosen"/> whether the processor is chosen under Image acceleration and <paramref name="providerName"/> the
-    /// display name of its provider (null = its code). <paramref name="images"/> is the app's local image catalog (0.1.84: a service; the app
-    /// passes it, so models the repository's catalog added are found; null reads the built-in models only).
-    /// </summary>
-    public static ModelFacts For(CatalogModel model, ISpeechEngine? engine, long? cardBytes, bool noCard, bool processorChosen = false,
-        string? providerName = null, ILocalImageCatalog? images = null)
+    /// <inheritdoc />
+    public ModelFacts For(CatalogModel model, ISpeechEngine? engine, long? cardBytes, bool noCard, bool processorChosen = false, string? providerName = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var app = model.Origin == ModelOrigin.AppOllama ? AppModelAdvisor.Find(model.Id) : null;
+        var app = model.Origin == ModelOrigin.AppOllama ? appModels.Find(model.Id) : null;
         var voice = model.Origin == ModelOrigin.Local ? PythonVoices.All.FirstOrDefault(v => v.Code == model.Id) : null;
         return new ModelFacts
         {
             Languages = engine is null ? null : ContentLanguages.All.Where(engine.Supports).ToList(),
             CopiesVoice = voice?.CopiesVoice ?? (engine is { SpeaksOnlyWithSamples: true } ? true : null),
-            DownloadBytes = DownloadBytes(model, voice, images?.All ?? LocalImageModels.All) ?? app?.Bytes,
+            DownloadBytes = DownloadBytes(model, voice, images.All) ?? app?.Bytes,
             CardBytes = cardBytes,
             NoCard = noCard,
             ProcessorChosen = processorChosen,

@@ -25,7 +25,7 @@ public sealed class VideoLookPageTests
         var look = h.Get<VideoLookViewModel>();
 
         look.DrawStyles[0].Value.ShouldBe((int)DrawStyle.Auto);
-        look.DrawStyles.Select(c => c.Value).ShouldBe(DrawStyles.All.Select(d => (int)d.Style), "the catalog's order, the AI choice first");
+        look.DrawStyles.Select(c => c.Value).ShouldBe(Styled.DrawStyleCatalog.All.Select(d => (int)d.Style), "the catalog's order, the AI choice first");
         look.DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto);
         (look.Motion!.Value, look.Finish).ShouldBe(((int)MotionIntensity.Normal, true));
         look.DrawStyleNote.ShouldBe(text["style.draw.auto.desc"]);

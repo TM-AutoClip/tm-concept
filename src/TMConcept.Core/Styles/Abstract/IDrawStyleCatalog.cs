@@ -17,4 +17,7 @@ public interface IDrawStyleCatalog
 
     /// <summary>The definition with the render key <paramref name="key"/> ("pencil-sketch"); null when there is none (and for "auto").</summary>
     DrawStyleDefinition? FindKey(string? key);
+
+    /// <summary>The scene guidance of the style with the render token <paramref name="key"/> ("stick-figure"); empty when there is none.</summary>
+    string SceneGuidanceOfKey(string? key);
 }

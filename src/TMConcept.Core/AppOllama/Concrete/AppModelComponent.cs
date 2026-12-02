@@ -24,8 +24,9 @@ public sealed class AppModelComponent(AppModelInfo model, IAppModelStore store, 
 
     /// <summary>
     /// The manifest digest the repository's model catalog pins for this model (<c>sha256:…</c>); null for a built-in model (tests give one).
+    /// The component source sets it from <see cref="IAppModelSet.ManifestDigest"/> (0.1.88: the set is a service, no longer read here).
     /// </summary>
-    public string? ManifestDigest { get; init; } = AppModelSet.ManifestDigest(model.Tag);
+    public string? ManifestDigest { get; init; }
 
     /// <inheritdoc />
     public string Code { get; } = ComponentCodes.AppOllamaModelPrefix + model.Tag;

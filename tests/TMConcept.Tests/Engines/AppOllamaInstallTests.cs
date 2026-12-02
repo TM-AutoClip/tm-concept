@@ -27,7 +27,7 @@ public sealed class AppOllamaInstallTests
     private static readonly AppOllamaBackends Backends = new();
 
     private static readonly AppOllamaComponent Unpacker = new(null!, null!, null!, null!, null!, NullLogger<AppOllamaComponent>.Instance, Backends,
-        new ZstdTarExtractor());
+        new ZstdTarExtractor(), new TMConcept.Core.Components.ComponentFolders());
 
     private static readonly GpuReport Amd = new([new GpuAdapter(GpuVendor.Amd, "Radeon RX 6600", 8L << 30)], false, true);
 
@@ -63,7 +63,7 @@ public sealed class AppOllamaInstallTests
         var archive = AppOllamaRelease.Archives.First(a => a.Rid == "win-x64") with { Sha256 = sha256 ?? Convert.ToHexStringLower(SHA256.HashData(body)) };
         var component = new AppOllamaComponent(paths, new Platform("win-x64"), new ToolDownloader(new DownloadTransport(() => network), NullLogger<ToolDownloader>.Instance),
             gpu, new AppOllamaLayout(Path.Combine(paths.ToolsDirectory, "ollama-models"), Path.Combine(paths.ToolsDirectory, "ollama-home")),
-            NullLogger<AppOllamaComponent>.Instance, Backends, new ZstdTarExtractor())
+            NullLogger<AppOllamaComponent>.Instance, Backends, new ZstdTarExtractor(), new TMConcept.Core.Components.ComponentFolders())
         {
             Archives = [archive],
         };
@@ -272,8 +272,8 @@ public sealed class AppOllamaInstallTests
     [Fact]
     public void TheModelsOfTheAppsOllamaAreComponentsThatNeedIt()
     {
-        var models = new AppModelComponentSource(new AppModelStore(new AppOllamaLayout("m", "h")),
-            new AppModelRegistry(new AppModelStore(new AppOllamaLayout("m", "h")), NullLogger<AppModelRegistry>.Instance), new Core.FakeAppOllamaRuntime(),
+        var models = new AppModelComponentSource(new AppModelStore(new AppOllamaLayout("m", "h")), AppModels.Set, AppModels.Advisor,
+            new AppModelRegistry(new AppModelStore(new AppOllamaLayout("m", "h")), AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance), new Core.FakeAppOllamaRuntime(),
             new Providers.FakeRunningAppServer("http://127.0.0.1:11534"), new Core.FakeAppOllamaApi(), NullLoggerFactory.Instance);
 
         models.Components.Count.ShouldBe(AppModelCatalog.Models.Count);

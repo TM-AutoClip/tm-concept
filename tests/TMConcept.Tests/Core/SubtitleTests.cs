@@ -72,7 +72,7 @@ public sealed class SubtitleTests
     [Fact]
     public void TheNarrationFileListsEveryScene()
     {
-        var text = NarrationScript.Text("Greek fire", "tr", Scenes);
+        var text = new NarrationScript().Text("Greek fire", "tr", Scenes);
 
         text.ShouldContain("Sahne 1 (≈ 6.0 sn)");
         text.ShouldContain("Sahne 2 (≈ 3.0 sn)");
@@ -102,7 +102,7 @@ public sealed class SubtitleTests
         }
 
         stream.Position = 0;
-        WaveFile.DurationMs(stream).ShouldBe(1000);
+        new WaveFile().DurationMs(stream).ShouldBe(1000);
     }
 
     [Fact]

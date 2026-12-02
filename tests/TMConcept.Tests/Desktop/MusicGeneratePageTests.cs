@@ -160,7 +160,7 @@ public sealed class MusicGeneratePageTests
 
         labels.ModelLabel(processor, ready: false, noNvidiaOnLinux).ShouldBe("CPU music · " + text["models.not_installed"]);
         labels.CardWarning(processor, noNvidiaOnLinux).ShouldBeEmpty();
-        LocalMusicSupport.NeedsCard(processor).ShouldBeFalse();
+        processor.NeedsCard.ShouldBeFalse();
         await Task.CompletedTask;
     }
 

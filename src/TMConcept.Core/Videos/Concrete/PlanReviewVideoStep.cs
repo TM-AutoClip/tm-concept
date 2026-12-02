@@ -12,7 +12,8 @@ namespace TMConcept.Core.Videos;
 /// drawn and shown, and the video waits once more; then the other images are made and the images row ends. Night mode switched on before a
 /// wait skips it (nobody is there). It reports under the images and the code rows (no row of its own).
 /// </summary>
-public sealed class PlanReviewVideoStep(IVideoAssembler assembler, ISceneImageMaker maker, ILogger<PlanReviewVideoStep> logger) : IVideoStep
+public sealed class PlanReviewVideoStep(IVideoAssembler assembler, ISceneImageMaker maker, ILogger<PlanReviewVideoStep> logger,
+    Plans.IPlanDrawer drawer) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 500;
@@ -82,7 +83,7 @@ public sealed class PlanReviewVideoStep(IVideoAssembler assembler, ISceneImageMa
             return;
         }
 
-        if (PlanReviewRules.FirstScene(engine.Dialect, options.Settings, review))
+        if (PlanReviewRules.FirstScene(drawer.Draws(engine.Dialect, options.Settings), options.Settings, review))
         {
             await maker.GuardAsync(() => maker.DrawAsync(run, set, 1, cancellationToken)).ConfigureAwait(false);
             await FirstSceneAsync(run, input, cancellationToken).ConfigureAwait(false);
@@ -96,7 +97,7 @@ public sealed class PlanReviewVideoStep(IVideoAssembler assembler, ISceneImageMa
     {
         var job = run.Job;
         var review = job.Review!;
-        if (!PlanReviewRules.FirstScene(run.Engine.Dialect, job.Options.Settings, review))
+        if (!PlanReviewRules.FirstScene(drawer.Draws(run.Engine.Dialect, job.Options.Settings), job.Options.Settings, review))
         {
             return;
         }

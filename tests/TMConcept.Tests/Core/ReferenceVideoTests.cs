@@ -80,7 +80,7 @@ public sealed class ReferenceVideoTests
         pan.Change.Skip(1).Average().ShouldBeGreaterThan(0.05, "the pixels change");
         ReferenceCuts.Find(pan).ShouldBeEmpty();
 
-        var profile = ReferenceProfileBuilder.Build(new ReferenceMeasureInput(series, null, null, 0), "a.mp4", false, DateTimeOffset.UnixEpoch);
+        var profile = new ReferenceProfileBuilder(new ReferenceCameraMeasure(), new LoudnessCurve(), new TensionCurve()).Build(new ReferenceMeasureInput(series, null, null, 0), "a.mp4", false, DateTimeOffset.UnixEpoch);
         profile.Seconds.ShouldBe(12);
         profile.Cuts.ShouldBe(5);
         profile.CutsPer10Seconds.ShouldBe(4.17, 0.01);
@@ -100,7 +100,7 @@ public sealed class ReferenceVideoTests
         series.Moved.Skip(1).Count(m => m).ShouldBeGreaterThan(25, "every frame after the first moved with the camera");
         series.ShiftX[5].ShouldBe(-dx, 0.35);
         series.ShiftY[5].ShouldBe(-dy, 0.35);
-        var camera = ReferenceCameraMeasure.Measure(series, ReferenceCuts.Find(series));
+        var camera = new ReferenceCameraMeasure().Measure(series, ReferenceCuts.Find(series));
         camera.Direction.ShouldBe(expected);
         camera.Share.ShouldBe(1);
     }
@@ -110,14 +110,14 @@ public sealed class ReferenceVideoTests
     {
         var still = Read(Enumerable.Repeat(Texture(0, 0), 30));
         still.Moved.ShouldAllBe(m => !m);
-        ReferenceCameraMeasure.Measure(still, []).ShouldBe(new ReferenceCamera(0, CameraDirection.None, EaseShape.InOut));
+        new ReferenceCameraMeasure().Measure(still, []).ShouldBe(new ReferenceCamera(0, CameraDirection.None, EaseShape.InOut));
 
         // Two shots of 3 s: the first still, the second panning, cut between them (another, darker picture).
         var frames = Enumerable.Repeat(Texture(0, 0, 200, 3), 30).Concat(Enumerable.Range(0, 30).Select(k => Texture(4.0 * k, 0, 60, 4)));
         var series = Read(frames);
         var cuts = ReferenceCuts.Find(series);
         cuts.ShouldBe([30]);
-        var camera = ReferenceCameraMeasure.Measure(series, cuts);
+        var camera = new ReferenceCameraMeasure().Measure(series, cuts);
         camera.Share.ShouldBe(0.5);
         camera.Direction.ShouldBe(CameraDirection.Left);
     }
@@ -133,11 +133,11 @@ public sealed class ReferenceVideoTests
         }
 
         var series = Read(offsets.Select(o => Texture(o, 0)));
-        ReferenceCameraMeasure.Measure(series, []).Ease.ShouldBe(EaseShape.Out);
+        new ReferenceCameraMeasure().Measure(series, []).Ease.ShouldBe(EaseShape.Out);
 
         offsets.Reverse();
         var growing = Read(offsets.Select(o => Texture(-o, 0)));
-        ReferenceCameraMeasure.Measure(growing, []).Ease.ShouldBe(EaseShape.In);
+        new ReferenceCameraMeasure().Measure(growing, []).Ease.ShouldBe(EaseShape.In);
     }
 
     [Fact]
@@ -199,16 +199,16 @@ public sealed class ReferenceVideoTests
         }
 
         var frames = Read(Enumerable.Repeat(Texture(0, 0), (int)(seconds * Fps)));
-        var profile = ReferenceProfileBuilder.Build(new ReferenceMeasureInput(frames, null, samples, rate), "clicks.wav", false, DateTimeOffset.UnixEpoch);
+        var profile = new ReferenceProfileBuilder(new ReferenceCameraMeasure(), new LoudnessCurve(), new TensionCurve()).Build(new ReferenceMeasureInput(frames, null, samples, rate), "clicks.wav", false, DateTimeOffset.UnixEpoch);
         profile.HasSound.ShouldBeTrue();
         profile.Bpm.ShouldBe(120, 1.5);
 
-        var silent = ReferenceProfileBuilder.Build(new ReferenceMeasureInput(frames, null, new float[seconds * rate], rate), "quiet.mp4", false,
+        var silent = new ReferenceProfileBuilder(new ReferenceCameraMeasure(), new LoudnessCurve(), new TensionCurve()).Build(new ReferenceMeasureInput(frames, null, new float[seconds * rate], rate), "quiet.mp4", false,
             DateTimeOffset.UnixEpoch);
         silent.HasSound.ShouldBeFalse();
         silent.Bpm.ShouldBe(0);
 
-        LoudnessCurve.Rms([1f, 1f, 0f, 0f], 4, 0.5).ShouldBe([0, -120], 0.01);
+        new LoudnessCurve().Rms([1f, 1f, 0f, 0f], 4, 0.5).ShouldBe([0, -120], 0.01);
     }
 
     [Fact]
@@ -230,11 +230,11 @@ public sealed class ReferenceVideoTests
         Bump(25, 0.8);
         Bump(35, 0.7);
 
-        var peaks = TensionCurve.Peaks(t, Fps);
+        var peaks = new TensionCurve().Peaks(t, Fps);
 
         peaks.ShouldBe([6.5, 25, 35], 0.15);
-        TensionCurve.Peaks(new double[400], Fps).ShouldBeEmpty("a flat film has no peak");
-        TensionCurve.Robust01([0, 0.001, 0.002], 1).Max().ShouldBeLessThan(0.01, "a change below what a viewer notices is not stretched");
+        new TensionCurve().Peaks(new double[400], Fps).ShouldBeEmpty("a flat film has no peak");
+        new TensionCurve().Robust01([0, 0.001, 0.002], 1).Max().ShouldBeLessThan(0.01, "a change below what a viewer notices is not stretched");
     }
 
     [Fact]
@@ -242,10 +242,10 @@ public sealed class ReferenceVideoTests
     {
         var count = 300;
         var loud = Enumerable.Range(0, count).Select(i => i is >= 150 and < 170 ? -6.0 : -30.0).ToArray();
-        var tension = TensionCurve.Compute(count, Fps, loud, new double[count], new double[count], [155, 158, 161, 164]);
+        var tension = new TensionCurve().Compute(count, Fps, loud, new double[count], new double[count], [155, 158, 161, 164]);
 
         Array.IndexOf(tension, tension.Max()).ShouldBeInRange(150, 170);
-        TensionCurve.Peaks(tension, Fps).Single().ShouldBeInRange(14, 16.5);
+        new TensionCurve().Peaks(tension, Fps).Single().ShouldBeInRange(14, 16.5);
     }
 
     [Theory]
@@ -347,7 +347,7 @@ public sealed class ReferenceVideoTests
         using var paths = new TempPaths();
         var downloader = new FakeDownloader();
         var reader = new FakeReader(Read(AlternatingShots(4, 30)));
-        var measurer = new ReferenceMeasurer(paths, reader, new FakeAudio(), downloader, TimeProvider.System, NullLogger<ReferenceMeasurer>.Instance);
+        var measurer = new ReferenceMeasurer(paths, reader, new FakeAudio(), downloader, TimeProvider.System, NullLogger<ReferenceMeasurer>.Instance, new TMConcept.Core.References.ReferenceProfileBuilder(new TMConcept.Core.References.ReferenceCameraMeasure(), new TMConcept.Core.References.LoudnessCurve(), new TMConcept.Core.References.TensionCurve()));
         var root = Path.Combine(paths.WorkDirectory, ReferenceLimits.Folder);
         var ct = TestContext.Current.CancellationToken;
 

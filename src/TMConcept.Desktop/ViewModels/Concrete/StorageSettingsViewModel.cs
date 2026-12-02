@@ -21,7 +21,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// (0.1.28: no recycle bin), and is refused while work runs.
 /// </summary>
 public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, IAppText text, IConfirmDialog confirm, IActivityLog activity,
-    ILogger<StorageSettingsViewModel> logger) : SettingsSectionBase
+    ILogger<StorageSettingsViewModel> logger, DiskSpace.IDiskSelection selection) : SettingsSectionBase
 {
     /// <inheritdoc />
     public override string TitleKey => "settings.storage";
@@ -73,18 +73,18 @@ public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, IAppT
     /// <summary>Removes the ticked rows after a confirmation (never an older version's re-make material: "Yalnız videoyu tut" takes those).</summary>
     [RelayCommand]
     public Task RemoveSelectedAsync() =>
-        RemoveAsync(DiskSelection.Ticked(Items.Select(r => (r.Item, r.IsSelected && r.CanSelect))), "storage.remove.title", "storage.remove.message");
+        RemoveAsync(selection.Ticked(Items.Select(r => (r.Item, r.IsSelected && r.CanSelect))), "storage.remove.title", "storage.remove.message");
 
     /// <summary>Removes the unused components and the leftovers that come back by themselves (never a used one) after a confirmation.</summary>
     [RelayCommand]
-    public Task CleanUnusedAsync() => RemoveAsync(DiskSelection.Unused(Items.Select(r => r.Item)), "storage.clean.title", "storage.clean.message");
+    public Task CleanUnusedAsync() => RemoveAsync(selection.Unused(Items.Select(r => r.Item)), "storage.clean.title", "storage.clean.message");
 
     /// <summary>
     /// "Kullanılmayan model dosyalarını temizle" (0.1.54): the files no component owns (old versions, unfinished downloads, old components
     /// folders, Ollama files no model uses), listed with their sizes, deleted for good after a confirmation.
     /// </summary>
     [RelayCommand]
-    public Task CleanOrphansAsync() => RemoveAsync(DiskSelection.Orphans(Items.Select(r => r.Item)), "storage.orphans.title", "storage.orphans.message");
+    public Task CleanOrphansAsync() => RemoveAsync(selection.Orphans(Items.Select(r => r.Item)), "storage.orphans.title", "storage.orphans.message");
 
     /// <summary>
     /// "Yalnız videoyu tut" (0.1.76, plan L4): the ticked older versions lose their project, scene images, clips and music copy for good after
@@ -94,7 +94,7 @@ public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, IAppT
     [RelayCommand]
     public Task KeepVideoOnlyAsync()
     {
-        var chosen = DiskSelection.VideoOnly(Items.Select(r => (r.Item, r.IsSelected && r.CanSelect)));
+        var chosen = selection.VideoOnly(Items.Select(r => (r.Item, r.IsSelected && r.CanSelect)));
         if (chosen.Count == 0)
         {
             Status = text["storage.video_only.none"];
@@ -106,7 +106,7 @@ public sealed partial class StorageSettingsViewModel(IDiskCleaner cleaner, IAppT
 
     /// <summary>Removes every component and cache after a confirmation that says what stays.</summary>
     [RelayCommand]
-    public Task FullDeleteAsync() => RemoveAsync(DiskSelection.Full(Items.Select(r => r.Item)), "storage.full.title", "storage.full.message");
+    public Task FullDeleteAsync() => RemoveAsync(selection.Full(Items.Select(r => r.Item)), "storage.full.title", "storage.full.message");
 
     /// <summary>"Used by: Ottoman history / Narration, the app itself".</summary>
     internal string UsedBy(IReadOnlyList<DiskUse> uses)

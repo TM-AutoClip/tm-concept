@@ -4,7 +4,7 @@ using TMConcept.Core.Videos;
 namespace TMConcept.Core.Pipeline;
 
 /// <inheritdoc cref="IVideoStepSet" />
-public sealed class VideoStepSet : IVideoStepSet
+public sealed class VideoStepSet(Videos.IQualityRules qualityRules) : IVideoStepSet
 {
     private static readonly IReadOnlyList<string> Optional = [PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.Speech];
 
@@ -23,7 +23,7 @@ public sealed class VideoStepSet : IVideoStepSet
         ArgumentNullException.ThrowIfNull(chosen);
         var needed = new List<string> { PipelineSteps.VideoCode };
         needed.AddRange(Optional.Where(chosen));
-        if (QualityRules.Reviews(production) && chosen(PipelineSteps.QualityCheck))
+        if (qualityRules.Reviews(production) && chosen(PipelineSteps.QualityCheck))
         {
             needed.Add(PipelineSteps.QualityCheck);
         }

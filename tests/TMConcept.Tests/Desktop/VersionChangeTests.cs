@@ -405,7 +405,7 @@ public sealed class VersionChangeTests
             await h.Get<IVersionCheck>().RunAsync("0.1.16", CancellationToken.None);
 
             dialog.Asked.ShouldBeEmpty();
-            ComponentFolders.HasContent(used.Folder!).ShouldBeFalse();
+            new ComponentFolders().HasContent(used.Folder!).ShouldBeFalse();
         }
     }
 

@@ -1225,7 +1225,7 @@ public sealed class ConceptPageTests
         var model = h.Get<TMConcept.Core.Models.IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!;
         var size = await h.Get<IConceptGenerator>().BatchSizeAsync(profile, model, string.Empty, CancellationToken.None);
         size.ShouldBeLessThan(20, "20 long Turkish scripts at the automatic (high) effort do not fit 64 000 tokens");
-        var batches = ConceptGenerator.Batches(20, size).ToList();
+        var batches = ConceptRunPlanner.Batches(20, size).ToList();
         foreach (var batch in batches)
         {
             fake.Concepts(FakeChat.Distinct(batch));
@@ -1236,8 +1236,8 @@ public sealed class ConceptPageTests
         // Only what is produced is paid for (the call streams): the roof is the model's limit, capped at 64 000, for every batch.
         fake.Requests.Count.ShouldBe(batches.Count);
         fake.Requests.ShouldAllBe(r => r.MaxOutputTokens == ConceptOutputBudget.Ceiling);
-        new ConceptOutputBudget().MaxOutputTokens(new TMConcept.Core.Models.CatalogModel { MaxOutputTokens = 8_192 }).ShouldBe(8_192);
-        new ConceptOutputBudget().MaxOutputTokens(new TMConcept.Core.Models.CatalogModel()).ShouldBe(ConceptOutputBudget.Ceiling, "unknown limit: 64 000");
+        new ConceptOutputBudget(new ConceptPromptBuilder()).MaxOutputTokens(new TMConcept.Core.Models.CatalogModel { MaxOutputTokens = 8_192 }).ShouldBe(8_192);
+        new ConceptOutputBudget(new ConceptPromptBuilder()).MaxOutputTokens(new TMConcept.Core.Models.CatalogModel()).ShouldBe(ConceptOutputBudget.Ceiling, "unknown limit: 64 000");
     }
 
     [AvaloniaFact]
@@ -1250,17 +1250,17 @@ public sealed class ConceptPageTests
         static IdeaBrief Of(int count) => new(string.Empty, count);
 
         var first = await generator.EstimateAsync(profile, Of(5), string.Empty, model, "high", CancellationToken.None);
-        var guess = new ConceptOutputBudget().TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds) * 5;
-        var share = new ConceptOutputBudget().ThinkingShare(model, "high");
+        var guess = new ConceptOutputBudget(new ConceptPromptBuilder()).TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds) * 5;
+        var share = new ConceptOutputBudget(new ConceptPromptBuilder()).ThinkingShare(model, "high");
         first.OutputTokensMax.ShouldBeInRange((long)(guess * share.High) - 1, (long)(guess * share.High) + 1);
         share.High.ShouldBeGreaterThanOrEqualTo(6, "Sonnet 5.5 at effort high spent 4–6× the visible text (8 Nov 2026)");
         var low = await generator.EstimateAsync(profile, Of(5), string.Empty, model, "low", CancellationToken.None);
         low.MaxUsd.ShouldBeLessThan(first.MaxUsd, "a lower effort thinks less");
         var many = await generator.EstimateAsync(profile, Of(20), string.Empty, model, "max", CancellationToken.None);
         var size = await generator.BatchSizeAsync(profile, model, "max", CancellationToken.None);
-        (size * guess / 5.0 * new ConceptOutputBudget().ThinkingShare(model, "max").High).ShouldBeLessThanOrEqualTo(ConceptOutputBudget.Ceiling,
+        (size * guess / 5.0 * new ConceptOutputBudget(new ConceptPromptBuilder()).ThinkingShare(model, "max").High).ShouldBeLessThanOrEqualTo(ConceptOutputBudget.Ceiling,
             "a batch is sized so its high end fits its max_tokens");
-        many.OutputTokensMax.ShouldBeLessThanOrEqualTo(ConceptOutputBudget.Ceiling * (long)ConceptGenerator.Batches(20, size).Count());
+        many.OutputTokensMax.ShouldBeLessThanOrEqualTo(ConceptOutputBudget.Ceiling * (long)ConceptRunPlanner.Batches(20, size).Count());
 
         await h.Get<IRunStore>().AddAsync(new Run
         {
@@ -1272,8 +1272,8 @@ public sealed class ConceptPageTests
             StartedAtUtc = DateTimeOffset.UtcNow,
         }, CancellationToken.None);
         var measured = await generator.EstimateAsync(profile, Of(20), string.Empty, model, string.Empty, CancellationToken.None);
-        measured.OutputTokensMin.ShouldBeInRange((long)(20 * 2_000 * ConceptGenerator.MeasuredBand.Low) - 1, (long)(20 * 2_000 * ConceptGenerator.MeasuredBand.Low) + 1);
-        measured.OutputTokensMax.ShouldBeInRange((long)(20 * 2_000 * ConceptGenerator.MeasuredBand.High) - 1, (long)(20 * 2_000 * ConceptGenerator.MeasuredBand.High) + 1);
+        measured.OutputTokensMin.ShouldBeInRange((long)(20 * 2_000 * ConceptRunPlanner.MeasuredBand.Low) - 1, (long)(20 * 2_000 * ConceptRunPlanner.MeasuredBand.Low) + 1);
+        measured.OutputTokensMax.ShouldBeInRange((long)(20 * 2_000 * ConceptRunPlanner.MeasuredBand.High) - 1, (long)(20 * 2_000 * ConceptRunPlanner.MeasuredBand.High) + 1);
     }
 
     [AvaloniaFact]
@@ -1668,8 +1668,8 @@ public sealed class ConceptPageTests
 
         // 10 new + 30 earlier concepts without a vector, 80 tokens each (English).
         paid.Backfill.ShouldBe(30);
-        paid.Estimate.InputTokens.ShouldBe(40 * ConceptGenerator.EmbeddingTokensPerConcept);
-        paid.Estimate.MaxUsd.ShouldBe(40 * ConceptGenerator.EmbeddingTokensPerConcept * online.InputUsd / 1_000_000m);
+        paid.Estimate.InputTokens.ShouldBe(40 * ConceptRunPlanner.EmbeddingTokensPerConcept);
+        paid.Estimate.MaxUsd.ShouldBe(40 * ConceptRunPlanner.EmbeddingTokensPerConcept * online.InputUsd / 1_000_000m);
         free.Backfill.ShouldBe(30);
         free.Estimate.MaxUsd.ShouldBe(0);
 

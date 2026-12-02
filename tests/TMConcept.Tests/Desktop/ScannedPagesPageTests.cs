@@ -60,9 +60,9 @@ public sealed class ScannedPagesPageTests
 
         await picker.LoadAsync(null, ContentLanguages.Turkish, [PipelineSteps.DocumentText, PipelineSteps.Concepts]);
 
-        var ocr = picker.Row(PipelineSteps.DocumentText)!.Options.Single(o => PageTextEngines.IsLocalOcr(o.Model));
+        var ocr = picker.Row(PipelineSteps.DocumentText)!.Options.Single(o => o.Model is { IsLocalOcr: true });
         ocr.Model!.Name.ShouldContain("PaddleOCR");
-        picker.Row(PipelineSteps.Concepts)!.Options.ShouldNotContain(o => PageTextEngines.IsLocalOcr(o.Model), "it only reads the text of pages");
+        picker.Row(PipelineSteps.Concepts)!.Options.ShouldNotContain(o => o.Model != null && o.Model.IsLocalOcr, "it only reads the text of pages");
         picker.Row(PipelineSteps.DocumentText)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == "claude-haiku-5-5");
     }
 
@@ -310,7 +310,7 @@ public sealed class ScannedPagesPageTests
         row.Bytes.ShouldBeGreaterThan(new FileInfo(h.Get<IDocumentLibrary>().FileOf(document)).Length,
             "its kept page texts count too");
         var orphan = report.Items.Single(i => i.Key == DocumentPagesDiskItem.KeyOf(profile, "abc"));
-        DiskSelection.Unused(report.Items).ShouldContain(orphan);
+        new DiskSelection().Unused(report.Items).ShouldContain(orphan);
         (await h.Get<IDiskCleaner>().RemoveAsync([orphan], None)).Removed.Count.ShouldBe(1);
         (await h.Get<IDocumentPageStore>().MarksAsync(profile, None)).ShouldAllBe(m => m.FileSha256 == document.FileSha256);
     }

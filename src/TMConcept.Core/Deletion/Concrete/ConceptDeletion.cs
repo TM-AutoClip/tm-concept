@@ -12,8 +12,8 @@ namespace TMConcept.Core.Deletion;
 /// all be removed stays in the trash and is reported, the others go. A concept that is not in the trash is never touched.
 /// </summary>
 public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, IConceptStore concepts,
-    Videos.IVideoWorkLayout layout, ILogger<ConceptDeletion> logger)
-    : OwnerDeletionBase<IReadOnlyCollection<Guid>>(paths, discard, videos, pruner, logger), IConceptDeletion
+    Videos.IVideoWorkLayout layout, ILogger<ConceptDeletion> logger, IDiskSizes diskSizes)
+    : OwnerDeletionBase<IReadOnlyCollection<Guid>>(paths, discard, videos, pruner, logger, diskSizes), IConceptDeletion
 {
     /// <summary>How many of <paramref name="ids"/> are in the trash, their videos and the bytes on disk.</summary>
     public override async Task<DeletionPlan> PlanAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)

@@ -31,11 +31,11 @@ public sealed class WordTimingTests
         SubtitleBuilder.LineLength(1080, 1920, WordHighlight.Grow).ShouldBe(23, "the width is divided by 1.12");
         SubtitleBuilder.LineLength(1920, 1080, WordHighlight.Grow).ShouldBe(SubtitleBuilder.LineMax, "a wide picture still fits the most characters");
 
-        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Cartoon)).ShouldBe(112);
-        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Neon)).ShouldBe(100, "neon glows, it does not grow");
-        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = false } }, draw: DrawStyle.Cartoon)).ShouldBe(100);
-        WordHighlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true, Subtitles = false } }, draw: DrawStyle.Cartoon)).ShouldBe(100);
-        WordHighlight.GrowPercent(null).ShouldBe(100);
+        Styled.Highlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Cartoon)).ShouldBe(112);
+        Styled.Highlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true } }, draw: DrawStyle.Neon)).ShouldBe(100, "neon glows, it does not grow");
+        Styled.Highlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = false } }, draw: DrawStyle.Cartoon)).ShouldBe(100);
+        Styled.Highlight.GrowPercent(Styled.Of(new VideoStyle { Identity = { WordHighlight = true, Subtitles = false } }, draw: DrawStyle.Cartoon)).ShouldBe(100);
+        Styled.Highlight.GrowPercent(null).ShouldBe(100);
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class WordTimingTests
     public void TheHighlightUsesHeardTimesWhenTheCueHasThem()
     {
         var cue = new SubtitleCue(900, 3000, ["a longword b"]) { Words = [W("a", 1000, 1100), W("longword", 1100, 1300), W("b", 2500, 2700)] };
-        var steps = WordHighlight.Steps(cue, "<", ">");
+        var steps = Styled.Highlight.Steps(cue, "<", ">");
         steps.Select(s => (s.StartMs, s.EndMs)).ShouldBe([(900L, 1100L), (1100L, 2500L), (2500L, 3000L)]);
     }
 
@@ -240,7 +240,7 @@ public sealed class WordTimingTests
             {
                 var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
                 var result = await step.BuildAsync(input, clips, "en", 26, shown: true, CancellationToken.None);
-                Shape(result.Cues).ShouldBe(Shape(SubtitleBuilder.Build(VideoAssembler.SubtitleSources(input, clips), 26)));
+                Shape(result.Cues).ShouldBe(Shape(SubtitleBuilder.Build(SubtitleBuilder.Sources(input, clips), 26)));
                 result.Cues.ShouldAllBe(c => c.Words.Count == 0);
                 result.Warnings.ShouldBeEmpty();
                 result.Heard.ShouldBeFalse();
@@ -263,7 +263,7 @@ public sealed class WordTimingTests
             var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
             var result = await step.BuildAsync(input, clips, "en", 26, shown: false, CancellationToken.None);
             recognizer.Heard.ShouldBeEmpty("no whisper.cpp run for the SRT file alone");
-            Shape(result.Cues).ShouldBe(Shape(SubtitleBuilder.Build(VideoAssembler.SubtitleSources(input, clips), 26)));
+            Shape(result.Cues).ShouldBe(Shape(SubtitleBuilder.Build(SubtitleBuilder.Sources(input, clips), 26)));
             result.Warnings.ShouldBeEmpty();
         }
         finally
@@ -311,7 +311,7 @@ public sealed class WordTimingTests
             var result = await step.BuildAsync(input, clips, "en", 26, shown: true, CancellationToken.None);
             result.Warnings.ShouldContain(VideoWarnings.SubtitleEstimated);
             result.Warnings.ShouldContain(VideoWarnings.SubtitleListen, "the second sentence of scene 1 was not heard");
-            var estimated = SubtitleBuilder.Build(VideoAssembler.SceneSources(input.Scenes[1], clips[1]), 26);
+            var estimated = SubtitleBuilder.Build(SubtitleBuilder.SceneSources(input.Scenes[1], clips[1]), 26);
             Shape(result.Cues.Where(c => c.StartMs >= 3000)).ShouldBe(Shape(estimated));
         }
         finally

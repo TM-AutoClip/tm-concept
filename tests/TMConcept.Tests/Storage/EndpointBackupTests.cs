@@ -21,7 +21,7 @@ public sealed class EndpointBackupTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static BackupService Service(StorageHarness h) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
+        BackupServices.Of(h);
 
     [Fact]
     public async Task EndpointsGoWithTheSettingsAndTheirTokensOnlyWithTheKeys()

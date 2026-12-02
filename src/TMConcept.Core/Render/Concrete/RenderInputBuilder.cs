@@ -148,4 +148,14 @@ public static class RenderInputBuilder
 
     /// <summary>The source-generated contract of <see cref="RenderInput"/> under <paramref name="options"/> (no reflection).</summary>
     private static JsonTypeInfo<RenderInput> Info(JsonSerializerOptions options) => (JsonTypeInfo<RenderInput>)options.GetTypeInfo(typeof(RenderInput));
+
+    /// <summary>
+    /// The starts of the scenes that begin with a soft transition (ffmpeg fades through black there at the mux). 0.1.88: moved here from the
+    /// video assembler (the mux and the motion check read it).
+    /// </summary>
+    public static IReadOnlyList<long> Fades(RenderInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return input.Scenes.Where(s => s.Number > 1 && s.Transition == Scenes.SceneTransitions.Fade).Select(s => (long)Math.Round(s.StartSeconds * 1000)).ToList();
+    }
 }

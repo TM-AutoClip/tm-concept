@@ -18,8 +18,8 @@ public sealed class StyleFinishTests
     [Fact]
     public void EveryStyleHasTwoToFourPitfallsAndAFinishingLayer()
     {
-        DrawStyles.Choosable.Count().ShouldBe(14, "0.1.51: pixel art is the 14th look");
-        foreach (var definition in DrawStyles.Choosable)
+        Styled.DrawStyleCatalog.Choosable.Count().ShouldBe(14, "0.1.51: pixel art is the 14th look");
+        foreach (var definition in Styled.DrawStyleCatalog.Choosable)
         {
             definition.Pitfalls.Count.ShouldBeInRange(2, 4, definition.Key);
             definition.Pitfalls.ShouldAllBe(p => p.Trim().Length > 10 && p.Length <= 200);
@@ -28,13 +28,13 @@ public sealed class StyleFinishTests
                 definition.Finish.Boil }.ShouldAllBe(v => v >= 0 && v <= 1);
         }
 
-        var auto = DrawStyles.Of(DrawStyle.Auto);
+        var auto = Styled.DrawStyleCatalog.Of(DrawStyle.Auto);
         auto.Pitfalls.ShouldBeEmpty("the AI choice has no look of its own");
         auto.Finish.IsEmpty.ShouldBeTrue();
-        DrawStyles.Of(DrawStyle.PaperCut).Finish.Effects.ShouldContain("shadow");
-        DrawStyles.Of(DrawStyle.PaperCut).Finish.Effects.ShouldContain("boil");
-        DrawStyles.Of(DrawStyle.Neon).Finish.Effects.ShouldContain("bloom");
-        DrawStyles.Of(DrawStyle.PencilSketch).Finish.Effects.ShouldContain("tooth");
+        Styled.DrawStyleCatalog.Of(DrawStyle.PaperCut).Finish.Effects.ShouldContain("shadow");
+        Styled.DrawStyleCatalog.Of(DrawStyle.PaperCut).Finish.Effects.ShouldContain("boil");
+        Styled.DrawStyleCatalog.Of(DrawStyle.Neon).Finish.Effects.ShouldContain("bloom");
+        Styled.DrawStyleCatalog.Of(DrawStyle.PencilSketch).Finish.Effects.ShouldContain("tooth");
     }
 
     [Fact]
@@ -42,12 +42,12 @@ public sealed class StyleFinishTests
     {
         var terminal = Styled.PlanPrompt.User("Silk Road", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.Terminal), Scenes);
         terminal.ShouldContain("Known pitfalls of this look");
-        foreach (var pitfall in DrawStyles.Of(DrawStyle.Terminal).Pitfalls)
+        foreach (var pitfall in Styled.DrawStyleCatalog.Of(DrawStyle.Terminal).Pitfalls)
         {
             terminal.ShouldContain(pitfall);
         }
 
-        foreach (var pitfall in DrawStyles.Of(DrawStyle.Neon).Pitfalls)
+        foreach (var pitfall in Styled.DrawStyleCatalog.Of(DrawStyle.Neon).Pitfalls)
         {
             terminal.ShouldNotContain(pitfall);
         }
@@ -80,7 +80,7 @@ public sealed class StyleFinishTests
 
         // The drawer makes its one finishing canvas inside finishLayer, which runs only when the input carries style.finish; the only other
         // canvas is pixel art's ground (0.1.51), made only when the input carries style.pixel.
-        var code = PlanDrawer.Code;
+        var code = new PlanDrawer().Code;
         code.ShouldContain("var finish = style.finish || null;");
         code.ShouldContain("if (finish) finishLayer();");
         var canvas = code.IndexOf("el(\"canvas\"", StringComparison.Ordinal);
@@ -92,13 +92,13 @@ public sealed class StyleFinishTests
         code.ShouldNotContain("camera.style.translate", Case.Sensitive, "GSAP folds a CSS translate on an element it tweens into its own transform");
         code.ShouldContain("p.svg.style.translate = shift;");
         code.ShouldContain("p.overlay.style.translate = shift;");
-        PlanDrawer.IsDrawer(code).ShouldBeTrue("the drawer's first line stays the same, so kept videos are drawn again by it");
+        new PlanDrawer().IsDrawer(code).ShouldBeTrue("the drawer's first line stays the same, so kept videos are drawn again by it");
     }
 
     [Fact]
     public void TheSameSeedGivesTheSameLayer()
     {
-        var finish = DrawStyles.Of(DrawStyle.PaperCut).Finish;
+        var finish = Styled.DrawStyleCatalog.Of(DrawStyle.PaperCut).Finish;
         var a = RenderFinishBuilder.Build(finish, "paper-cut|Silk Road").ShouldNotBeNull();
         var b = RenderFinishBuilder.Build(finish, "paper-cut|Silk Road").ShouldNotBeNull();
         var c = RenderFinishBuilder.Build(finish, "paper-cut|Byzantium").ShouldNotBeNull();

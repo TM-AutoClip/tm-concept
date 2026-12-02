@@ -5,7 +5,7 @@ using TMConcept.Speech.Chatterbox;
 namespace TMConcept.Speech.Speech;
 
 /// <summary>Chatterbox in the speech worker: it speaks only in the voice of the request's 24 kHz sample.</summary>
-internal sealed class ChatterboxWorkerSession(IChatterboxSynthesizer chatterbox) : WorkerSessionBase
+internal sealed class ChatterboxWorkerSession(IChatterboxSynthesizer chatterbox, Core.Speech.IWaveFile waves) : WorkerSessionBase(waves)
 {
     /// <inheritdoc />
     public override SpeechWorkerReply Speak(SpeechWorkerRequest request, ILogger logger)
@@ -17,7 +17,7 @@ internal sealed class ChatterboxWorkerSession(IChatterboxSynthesizer chatterbox)
             return Failed("Chatterbox needs a voice sample.");
         }
 
-        var (reference, rate) = WaveFile.ReadMonoPcm16(wav);
+        var (reference, rate) = Waves.ReadMonoPcm16(wav);
         if (rate != ChatterboxModel.SampleRate || reference.Length == 0)
         {
             return Failed("The voice sample is not a 24 kHz recording.");

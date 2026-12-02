@@ -11,7 +11,7 @@ namespace TMConcept.Core.Videos;
 
 /// <summary>
 /// The subtitles of a video (0.1.48, F5 + F6, S3). Without whisper.cpp (not installed, or no build for this computer) they are exactly what
-/// they were: <see cref="SubtitleBuilder.Build"/> over <see cref="VideoAssembler.SubtitleSources"/>, the words' times estimated by length.
+/// they were: <see cref="SubtitleBuilder.Build"/> over <see cref="SubtitleBuilder.Sources"/>, the words' times estimated by length.
 /// With it, each scene's narration clip is heard once (a voice engine that gives its words' times is not heard again), the script's words are
 /// placed on the heard times part by part (<see cref="WordAligner"/>; the text stays the script's) and cut by the breath of the speech
 /// (<see cref="PauseGrouper"/>). A scene that cannot be heard or aligned keeps the estimated subtitles and the video gets
@@ -38,7 +38,7 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, IWordAligner 
         var hears = shown && Hears;
         if (!hears && !clips.Any(c => c is { Words.Count: > 0 }))
         {
-            return new SubtitleTimingResult(SubtitleBuilder.Build(VideoAssembler.SubtitleSources(input, clips), lineLength), [], []);
+            return new SubtitleTimingResult(SubtitleBuilder.Build(SubtitleBuilder.Sources(input, clips), lineLength), [], []);
         }
 
         var cues = new List<SubtitleCue>();
@@ -48,7 +48,7 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, IWordAligner 
         {
             var sceneStart = (long)Math.Round(scene.StartSeconds * 1000);
             var clip = clips.ElementAtOrDefault(scene.Number - 1);
-            var sources = VideoAssembler.SceneSources(scene, clip);
+            var sources = SubtitleBuilder.SceneSources(scene, clip);
             var heard = await HeardAsync(clip, scene.Number, string.Join(" ", sources.Select(s => s.Text.Trim()).Where(t => t.Length > 0)), language, hears,
                 cancellationToken).ConfigureAwait(false);
             if (heard is null)

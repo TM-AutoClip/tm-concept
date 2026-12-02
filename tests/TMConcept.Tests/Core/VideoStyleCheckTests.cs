@@ -1,6 +1,7 @@
 using Shouldly;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Styles;
+using TMConcept.Core.Engines;
 
 namespace TMConcept.Tests.Core;
 
@@ -161,7 +162,7 @@ public sealed class VideoStyleCheckTests
     {
         var result = Styled.StyleCheck.Check(Ok + "box.style.color = \"#123456\";\n", Style().Identity, ContentLanguages.English);
 
-        TMConcept.Core.Engines.EngineCodeCheck.Check(Styled.HyperFrames, result.Code).ShouldBeEmpty();
+        new EngineCodeCheck().Check(Styled.HyperFrames, result.Code).ShouldBeEmpty();
         result.Code.ShouldNotContain("#123456");
     }
 

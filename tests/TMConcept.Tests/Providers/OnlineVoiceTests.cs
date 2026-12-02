@@ -35,7 +35,7 @@ public sealed class OnlineVoiceTests : IDisposable
         var path = Path.GetTempFileName();
         try
         {
-            WaveFile.WritePcm16(path, new float[samples], 24000);
+            new WaveFile().WritePcm16(path, new float[samples], 24000);
             return File.ReadAllBytes(path);
         }
         finally
@@ -54,7 +54,7 @@ public sealed class OnlineVoiceTests : IDisposable
             }) } }) }.ToJsonString());
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var provider = new GoogleProvider(http, NullLogger<GoogleProvider>.Instance);
-        var engine = new GeminiSpeechEngine(provider, http, new SpeechAudioWriter());
+        var engine = new GeminiSpeechEngine(provider, http, new SpeechAudioWriter(new TMConcept.Core.Speech.WaveFile()), new TMConcept.Core.Speech.WaveFile());
         var out1 = Path.Combine(_folder, "g.wav");
 
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Merhaba dünya.", "tr", "Charon", 1, out1, Model("google", "gemini-3.8-flash-tts", 17m),
@@ -82,7 +82,7 @@ public sealed class OnlineVoiceTests : IDisposable
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var engine = new ElevenLabsSpeechEngine(new ElevenLabsProvider(http, NullLogger<ElevenLabsProvider>.Instance), http,
             new AccountVoiceLibrary(new Fakes.FakeAccountVoiceCache(), [], new Fakes.FakeApiKeyStore(), TimeProvider.System, NullLogger<AccountVoiceLibrary>.Instance),
-            new SpeechAudioWriter());
+            new SpeechAudioWriter(new TMConcept.Core.Speech.WaveFile()), new TMConcept.Core.Speech.WaveFile());
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Selam.", "tr", "pNInz6obpgDQGcFmaJgB", 1, Path.Combine(_folder, "e.wav"),
             Model("elevenlabs", "eleven_v4", 80m), SpeechDeliveries.Whisper), CancellationToken.None);
 
@@ -111,7 +111,7 @@ public sealed class OnlineVoiceTests : IDisposable
         var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http,
             new TMConcept.Providers.GoogleAuth.GoogleCloudSignIn(new Fakes.FakeSignInStore(), new TMConcept.Providers.GoogleAuth.GoogleTokenClient(http, TimeProvider.System),
                 TimeProvider.System, NullLogger<TMConcept.Providers.GoogleAuth.GoogleCloudSignIn>.Instance),
-            new SpeechAudioWriter());
+            new SpeechAudioWriter(new TMConcept.Core.Speech.WaveFile()), new TMConcept.Core.Speech.WaveFile());
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Bir.", "tr", "Achernar", 1.2, Path.Combine(_folder, "c.wav"),
             Model("google-cloud", "chirp3-hd", 30m)), CancellationToken.None);
 
@@ -133,8 +133,8 @@ public sealed class OnlineVoiceTests : IDisposable
         parts.Select(p => (p.Text, p.Delivery)).ShouldBe([("Düz başlar.", ""), ("Kazandık! Gerçekten.", SpeechDeliveries.Excited), ("Ha.", SpeechDeliveries.Laugh)]);
         MarkerText.Spoken("[fısıltı] Sessiz [sigh] ol.").ShouldBe("Sessiz ol.", "a delivery marker is never spoken or shown");
         MarkerCatalog.All.Where(m => m.Delivery.Length > 0).Select(m => m.Delivery).ShouldBe(SpeechDeliveries.All);
-        SpeechDeliveries.IsSound(SpeechDeliveries.Sigh).ShouldBeTrue();
-        SpeechDeliveries.IsSound(SpeechDeliveries.Sad).ShouldBeFalse();
+        SpeechDeliveries.Sounds.ShouldContain(SpeechDeliveries.Sigh);
+        SpeechDeliveries.Sounds.ShouldNotContain(SpeechDeliveries.Sad);
     }
 
     [Fact]

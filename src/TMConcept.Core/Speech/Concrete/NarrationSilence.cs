@@ -8,7 +8,7 @@ namespace TMConcept.Core.Speech;
 /// goes, its edges stay, so no word is touched). Every cut fades out and in over <see cref="NarrationGaps.FadeMs"/> (0.1.62). Loudness is the RMS of <see cref="NarrationGaps.WindowMs"/> windows over every channel.
 /// Reads 16-bit PCM and 32-bit float WAV files (what the voices write); another format is left as it is (<see cref="Trim"/> says so).
 /// </summary>
-public sealed class NarrationSilence : INarrationSilence
+public sealed class NarrationSilence(IWaveFile waves) : INarrationSilence
 {
     /// <summary>
     /// Trims <paramref name="path"/> in place. Returns the new length in milliseconds, or <c>null</c> when the format is not one this reads (the
@@ -18,7 +18,7 @@ public sealed class NarrationSilence : INarrationSilence
     public long? Trim(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        var (format, data) = WaveFile.Read(path);
+        var (format, data) = waves.Read(path);
         if (Layout(format) is not { } layout)
         {
             return null;
@@ -37,8 +37,8 @@ public sealed class NarrationSilence : INarrationSilence
             at += length;
         }
 
-        WaveFile.Write(path, format, output);
-        return WaveFile.DurationMs(path);
+        waves.Write(path, format, output);
+        return waves.DurationMs(path);
     }
 
     /// <summary>The longest silence anywhere in the clip, in milliseconds (0 for an unknown format): what a listener hears as a gap.</summary>
@@ -51,7 +51,7 @@ public sealed class NarrationSilence : INarrationSilence
     public IReadOnlyList<long> Gaps(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        var (format, data) = WaveFile.Read(path);
+        var (format, data) = waves.Read(path);
         if (Layout(format) is not { } layout)
         {
             return [];
@@ -90,7 +90,7 @@ public sealed class NarrationSilence : INarrationSilence
     public IReadOnlyList<Media.NarrationSpan>? Spoken(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        var (format, data) = WaveFile.Read(path);
+        var (format, data) = waves.Read(path);
         if (Layout(format) is not { } layout)
         {
             return null;

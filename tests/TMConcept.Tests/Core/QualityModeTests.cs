@@ -191,14 +191,14 @@ public sealed class QualityModeTests : IDisposable
         File.WriteAllBytes(output, new byte[16]);
         var engine = new VideoPageTests.FakeEngine();
         var options = new VideoOptions { Settings = Styled.Of(new VideoStyle { Production = { Drawer = drawer, Quality = mode } }) };
-        var render = new RenderOutcome(new EngineRenderRequest(project, PlanDrawer.Code, input, output, 1), false, input);
+        var render = new RenderOutcome(new EngineRenderRequest(project, new PlanDrawer().Code, input, output, 1), false, input);
         var report = new QualityReport { Mode = mode };
         var steps = new VideoStepProgress([(VideoStepKind.Render, 1), (VideoStepKind.Quality, 1), (VideoStepKind.Mux, 1)], null);
         return (new RenderQualityJob(reviewer ?? Model(), Model("anthropic", "claude-sonnet-5-5"), engine, options, render, work, [null, null], ["a map", string.Empty],
             steps, Guid.NewGuid(), report), engine);
     }
 
-    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(), NullLogger<QualityStep>.Instance);
+    private static QualityStep Step(FakeReviewer reviewer, FakeSheet? sheet = null) => new(reviewer, sheet ?? new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(new TMConcept.Core.Videos.QualityRules()), NullLogger<QualityStep>.Instance, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules());
 
     [Fact]
     public async Task FastModeCallsNothingAndChangesNothing()
@@ -214,10 +214,10 @@ public sealed class QualityModeTests : IDisposable
         sheet.Videos.ShouldBeEmpty("no sheet is made in Fast mode");
         engine.Renders.ShouldBe(0);
         job.Report.Frames.ShouldBeEmpty();
-        QualityRules.Warnings(job.Report).ShouldBeEmpty();
+        new QualityRules().Warnings(job.Report).ShouldBeEmpty();
         job.Steps.Spent.ShouldBeEmpty();
         new VideoStyle().Production.Quality.ShouldBe(QualityMode.Fast, "a new template and one saved before read as Fast");
-        QualityRules.Mode(null).ShouldBe(QualityMode.Fast);
+        new QualityRules().Mode(null).ShouldBe(QualityMode.Fast);
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class QualityModeTests : IDisposable
         job.Report.FrameStop.ShouldBe(QualityStops.ReportOnly);
         job.Report.Critic.Count.ShouldBe(2);
         job.Report.Files.ShouldHaveSingleItem().ShouldEndWith("sheet-1.png");
-        QualityRules.Warnings(job.Report).ShouldBe([VideoWarnings.QualityBlocker, VideoWarnings.QualityFails]);
+        new QualityRules().Warnings(job.Report).ShouldBe([VideoWarnings.QualityBlocker, VideoWarnings.QualityFails]);
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public sealed class QualityModeTests : IDisposable
         job.Render.Input.Scenes[0].Plan!.Base.ShouldBe(PlanBases.Image, "a scene without a finding keeps its plan");
         job.Report.FrameStop.ShouldBe(QualityStops.Clean);
         job.Report.Frames.Select(r => r.Repaired.Count).ShouldBe([1, 0]);
-        QualityRules.Warnings(job.Report).ShouldBe([VideoWarnings.QualityFails], "nothing is left; the critic's 3 still does not pass");
+        new QualityRules().Warnings(job.Report).ShouldBe([VideoWarnings.QualityFails], "nothing is left; the critic's 3 still does not pass");
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public sealed class QualityModeTests : IDisposable
         engine.Renders.ShouldBe(0);
         job.Report.NotRepaired.ShouldBeTrue();
         job.Report.FrameStop.ShouldBe(QualityStops.NoRepair);
-        QualityRules.Warnings(job.Report).ShouldContain(VideoWarnings.QualityNotRepaired);
+        new QualityRules().Warnings(job.Report).ShouldContain(VideoWarnings.QualityNotRepaired);
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class QualityModeTests : IDisposable
     {
         var reviews = 0;
         var repairs = 0;
-        var (rounds, stop) = await new QualityLoop().RunAsync((round, _) =>
+        var (rounds, stop) = await new QualityLoop(new TMConcept.Core.Videos.QualityRules()).RunAsync((round, _) =>
         {
             reviews++;
             // Shrinks every round, never empty.
@@ -294,7 +294,7 @@ public sealed class QualityModeTests : IDisposable
         }, (counted, _, _) =>
         {
             repairs++;
-            return Task.FromResult(QualityRules.Scenes(counted));
+            return Task.FromResult(new QualityRules().Scenes(counted));
         }, CancellationToken.None);
 
         reviews.ShouldBe(QualityLimits.MaxRounds);
@@ -307,29 +307,29 @@ public sealed class QualityModeTests : IDisposable
     [Fact]
     public async Task AfterTheSecondRoundPolishDoesNotCount()
     {
-        var (rounds, stop) = await new QualityLoop().RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(round switch
+        var (rounds, stop) = await new QualityLoop(new TMConcept.Core.Videos.QualityRules()).RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(round switch
         {
             1 => [Blocker(1), Blocker(2), Polish(3)],
             2 => [Blocker(1), Polish(2)],
             _ => [Polish(1), Polish(2), Polish(3)],
-        }), (counted, _, _) => Task.FromResult(QualityRules.Scenes(counted)), CancellationToken.None);
+        }), (counted, _, _) => Task.FromResult(new QualityRules().Scenes(counted)), CancellationToken.None);
 
         stop.ShouldBe(QualityStops.Clean, "round 3 has only polish: nothing counts");
         rounds.Count.ShouldBe(3);
         rounds[2].Findings.ShouldBeEmpty();
         rounds[1].Findings.Count.ShouldBe(2, "round 2 still counts polish");
-        QualityRules.Counted([Polish(1), Blocker(2)], QualityLimits.PolishRounds + 1).ShouldBe([Blocker(2)]);
+        new QualityRules().Counted([Polish(1), Blocker(2)], QualityLimits.PolishRounds + 1).ShouldBe([Blocker(2)]);
     }
 
     [Fact]
     public async Task AListThatDoesNotShrinkStopsTheRounds()
     {
         var repairs = 0;
-        var (rounds, stop) = await new QualityLoop().RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1), Blocker(2, "again " + round)]),
+        var (rounds, stop) = await new QualityLoop(new TMConcept.Core.Videos.QualityRules()).RunAsync((round, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1), Blocker(2, "again " + round)]),
             (counted, _, _) =>
             {
                 repairs++;
-                return Task.FromResult(QualityRules.Scenes(counted));
+                return Task.FromResult(new QualityRules().Scenes(counted));
             }, CancellationToken.None);
 
         stop.ShouldBe(QualityStops.Stuck);
@@ -340,11 +340,11 @@ public sealed class QualityModeTests : IDisposable
     [Fact]
     public async Task AReviewThatCannotRunOrARepairThatChangesNothingEndsTheRounds()
     {
-        (await new QualityLoop().RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(null), null, CancellationToken.None)).Stop
+        (await new QualityLoop(new TMConcept.Core.Videos.QualityRules()).RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>(null), null, CancellationToken.None)).Stop
             .ShouldBe(QualityStops.Skipped);
-        (await new QualityLoop().RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]),
+        (await new QualityLoop(new TMConcept.Core.Videos.QualityRules()).RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]),
             (_, _, _) => Task.FromResult<IReadOnlyList<int>>([]), CancellationToken.None)).Stop.ShouldBe(QualityStops.NoRepair);
-        (await new QualityLoop().RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]), null, CancellationToken.None)).Stop
+        (await new QualityLoop(new TMConcept.Core.Videos.QualityRules()).RunAsync((_, _) => Task.FromResult<IReadOnlyList<QualityFinding>?>([Blocker(1)]), null, CancellationToken.None)).Stop
             .ShouldBe(QualityStops.ReportOnly);
     }
 
@@ -379,7 +379,7 @@ public sealed class QualityModeTests : IDisposable
     {
         var (job, engine) = Job(QualityMode.Careful, SceneDrawer.App);
         var reviewer = new FailingReviewer();
-        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(), NullLogger<QualityStep>.Instance).AfterRenderAsync(job, CancellationToken.None);
+        var outcome = await new QualityStep(reviewer, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(new TMConcept.Core.Videos.QualityRules()), NullLogger<QualityStep>.Instance, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules()).AfterRenderAsync(job, CancellationToken.None);
 
         outcome.ShouldBeSameAs(job.Render, "the rendered video is kept");
         reviewer.Calls.ShouldBe(2, "one frame review and the critic, both failed");
@@ -391,7 +391,7 @@ public sealed class QualityModeTests : IDisposable
         var repairs = new FakeReviewer().Frames([Blocker(2)]);
         var (second, secondEngine) = Job(QualityMode.Careful, SceneDrawer.App);
         var failingRepair = new RepairFailingReviewer(repairs);
-        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(), NullLogger<QualityStep>.Instance).AfterRenderAsync(second, CancellationToken.None))
+        (await new QualityStep(failingRepair, new FakeSheet(), Styled.Resolver, new ScenePlanUpdater(Styled.PlanReader), new VideoWorkLayout(new TMConcept.Tests.Fakes.FakeAppPaths(Path.GetTempPath())), new QualityLoop(new TMConcept.Core.Videos.QualityRules()), NullLogger<QualityStep>.Instance, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules()).AfterRenderAsync(second, CancellationToken.None))
             .ShouldBeSameAs(second.Render);
         secondEngine.Renders.ShouldBe(0);
         second.Report.FrameStop.ShouldBe(QualityStops.NoRepair);
@@ -462,7 +462,7 @@ public sealed class QualityModeTests : IDisposable
         var steps = new VideoStepProgress([(VideoStepKind.Quality, 1)], null);
         var call = new QualityCall(Model(), steps, Guid.NewGuid());
         var input = Input();
-        var frames = QualityRules.Moments(input);
+        var frames = new QualityRules().Moments(input);
 
         (await reviewer.FramesAsync(call, sheet, input, frames, true, CancellationToken.None)).ShouldNotBeNull().Count.ShouldBe(4);
         (await reviewer.CriticAsync(call, sheet, input, frames, true, CancellationToken.None)).Count.ShouldBe(4);
@@ -479,7 +479,7 @@ public sealed class QualityModeTests : IDisposable
     public void TheSheetHasEveryScenesStartMiddleEndAndItsBeats()
     {
         var input = Input();
-        var frames = QualityRules.Moments(input);
+        var frames = new QualityRules().Moments(input);
         foreach (var scene in input.Scenes)
         {
             frames.Where(f => f.Scene == scene.Number).Select(f => f.Moment).ShouldContain(QualityRules.Start);
@@ -490,7 +490,7 @@ public sealed class QualityModeTests : IDisposable
         frames.ShouldContain(f => f.Moment == QualityRules.Beat && f.Scene == 2);
         frames.Select(f => f.Seconds).ShouldBeInOrder();
         frames.ShouldAllBe(f => f.Seconds >= 0 && f.Seconds <= input.DurationSeconds);
-        var few = QualityRules.Moments(input, 4);
+        var few = new QualityRules().Moments(input, 4);
         few.Count.ShouldBeLessThanOrEqualTo(4);
         few.Select(f => f.Scene).Distinct().Count().ShouldBe(2, "thinned evenly, both scenes keep a frame");
     }
@@ -513,8 +513,8 @@ public sealed class QualityModeTests : IDisposable
             },
             (findings, _) =>
             {
-                redrawn.Add(QualityRules.Scenes(findings));
-                return Task.FromResult(QualityRules.Scenes(findings));
+                redrawn.Add(new QualityRules().Scenes(findings));
+                return Task.FromResult(new QualityRules().Scenes(findings));
             }, steps, Guid.NewGuid(), report);
 
         await Step(reviewer).PicturesAsync(job, CancellationToken.None);
@@ -625,7 +625,7 @@ public sealed class QualityModeTests : IDisposable
     public void TheCharacterIsAddedToEveryPromptOnce()
     {
         IReadOnlyList<string> prompts = ["a map of the city", "a narrator points at ships ", "burning water"];
-        var once = new ImagePromptBuilder().WithCharacter(prompts, "A stick figure in a red coat, round head, black lines.");
+        var once = new ImagePromptBuilder(Styled.DrawStyleCatalog).WithCharacter(prompts, "A stick figure in a red coat, round head, black lines.");
         once.Count.ShouldBe(3);
         foreach (var prompt in once)
         {
@@ -633,21 +633,21 @@ public sealed class QualityModeTests : IDisposable
             prompt.ShouldEndWith("A stick figure in a red coat, round head, black lines.");
         }
 
-        new ImagePromptBuilder().WithCharacter(once, "A stick figure in a red coat, round head, black lines").ShouldBe(once, "a kept prompt is not given it twice");
-        new ImagePromptBuilder().WithCharacter(prompts, "  ").ShouldBe(prompts, "no character, the prompts as they were");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).WithCharacter(once, "A stick figure in a red coat, round head, black lines").ShouldBe(once, "a kept prompt is not given it twice");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).WithCharacter(prompts, "  ").ShouldBe(prompts, "no character, the prompts as they were");
     }
 
     [Fact]
     public void TheCharacterIsAskedOnlyWhenTheModeReviews()
     {
-        new ImagePromptBuilder().User("C", ["a"], DrawStyle.Auto).ShouldBe(new ImagePromptBuilder().User("C", ["a"], DrawStyle.Auto, character: false));
-        new ImagePromptBuilder().User("C", ["a"]).ShouldNotContain("\"character\"");
-        new ImagePromptBuilder().User("C", ["a"], null, character: true).ShouldContain("\"character\"");
-        new ImagePromptBuilder().Schema().ToJsonString().ShouldNotContain("character");
-        new ImagePromptBuilder().Schema(false, true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"character\"]");
-        new ImagePromptBuilder().Schema(true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"style\"]", "the style schema is as before");
-        new ImagePromptBuilder().ReadCharacter("{\"prompts\":[],\"character\":\"  a red\\ncoat  \"}").ShouldBe("a red coat");
-        new ImagePromptBuilder().ReadCharacter("{\"prompts\":[]}").ShouldBeEmpty();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"], DrawStyle.Auto).ShouldBe(new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"], DrawStyle.Auto, character: false));
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"]).ShouldNotContain("\"character\"");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"], null, character: true).ShouldContain("\"character\"");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema().ToJsonString().ShouldNotContain("character");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(false, true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"character\"]");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"style\"]", "the style schema is as before");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadCharacter("{\"prompts\":[],\"character\":\"  a red\\ncoat  \"}").ShouldBe("a red coat");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadCharacter("{\"prompts\":[]}").ShouldBeEmpty();
     }
 
     [Fact]

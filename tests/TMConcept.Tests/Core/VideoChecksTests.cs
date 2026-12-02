@@ -60,7 +60,7 @@ public sealed class VideoChecksTests
         {
             new ImageUseCheck().Finding(Styled.Dialect(kind), sample, Input(images: true)).ShouldBeNull(kind.ToString());
             new ImageUseCheck().Finding(Styled.Dialect(kind), fallback, Input(images: true)).ShouldBeNull(kind.ToString());
-            EngineCodeCheck.Check(Styled.Dialect(kind), sample).ShouldBeEmpty(kind.ToString());
+            new EngineCodeCheck().Check(Styled.Dialect(kind), sample).ShouldBeEmpty(kind.ToString());
         }
     }
 
@@ -81,20 +81,20 @@ public sealed class VideoChecksTests
     {
         // The 19 Nov 2026 video: a dark red background with a thin bar (8 px of 1920 averaged into one of 48 rows).
         var empty = Pixels(96, 48, (x, y) => (byte)(y == 4 && x > 10 && x < 86 ? 46 : 40));
-        var score = FrameCheck.Score(1, empty, null);
+        var score = new FrameCheck().Score(1, empty, null);
         score.Failed.ShouldBeTrue($"deviation {score.Deviation}");
         score.Finding.ShouldStartWith("scene 1 shows an empty frame");
 
         // A plain background with a short title in the middle: a design, not an empty frame.
         var title = Pixels(96, 48, (x, y) => (byte)(y is >= 22 and <= 25 && x is >= 36 and <= 60 ? 240 : 30));
-        FrameCheck.Score(1, title, null).Failed.ShouldBeFalse();
+        new FrameCheck().Score(1, title, null).Failed.ShouldBeFalse();
     }
 
     [Fact]
     public void AFrameMustResembleItsSceneImageThroughZoomTintAndABox()
     {
         var image = Picture();
-        FrameCheck.Score(1, image, image).Resemblance!.Value.ShouldBe(1, 1e-9);
+        new FrameCheck().Score(1, image, image).Resemblance!.Value.ShouldBe(1, 1e-9);
 
         // Zoomed in by about 10 %: the centre of the image fills the frame.
         var zoomed = Pixels(96, 48, (x, y) =>
@@ -104,11 +104,11 @@ public sealed class VideoChecksTests
             var sy = (int)(24 + ((y - 24) / 1.1));
             return source[((sy * 96) + sx) * 3];
         });
-        FrameCheck.Score(1, zoomed, image).Failed.ShouldBeFalse();
+        new FrameCheck().Score(1, zoomed, image).Failed.ShouldBeFalse();
 
         // Darkened and tinted under a few shapes: still the image.
         var darker = Pixels(96, 48, (x, y) => (byte)(image.Rgb.Span[((y * 96) + x) * 3] * 0.6 + (x < 8 ? 120 : 0)));
-        FrameCheck.Score(1, darker, image).Failed.ShouldBeFalse();
+        new FrameCheck().Score(1, darker, image).Failed.ShouldBeFalse();
 
         // Shown in a box of 60 % in the middle of a plain frame.
         var boxed = Pixels(96, 48, (x, y) =>
@@ -116,11 +116,11 @@ public sealed class VideoChecksTests
             var inside = x >= 19 && x < 77 && y >= 10 && y < 38;
             return inside ? image.Rgb.Span[((((y - 10) * 48 / 28 * 96) + ((x - 19) * 96 / 58)) * 3)] : (byte)20;
         });
-        FrameCheck.Score(1, boxed, image).Failed.ShouldBeFalse();
+        new FrameCheck().Score(1, boxed, image).Failed.ShouldBeFalse();
 
         // Something else entirely: a text card with stripes.
         var other = Pixels(96, 48, (x, y) => (byte)(y % 12 < 6 ? 200 : 60));
-        var score = FrameCheck.Score(2, other, image);
+        var score = new FrameCheck().Score(2, other, image);
         score.Failed.ShouldBeTrue($"resemblance {score.Resemblance}");
         score.Finding.ShouldStartWith("scene 2 does not show its image");
     }
@@ -133,21 +133,21 @@ public sealed class VideoChecksTests
 
         // The middle half of the image covering the top half of the frame, a text card with lines below it.
         var top = Pixels(96, 48, (x, y) => y < 24 ? At(x, 12 + y) : (byte)(y % 6 < 2 && x is > 10 and < 86 ? 220 : 25));
-        FrameCheck.Score(1, top, image).Failed.ShouldBeFalse($"resemblance {FrameCheck.Resemblance(top, image)}");
+        new FrameCheck().Score(1, top, image).Failed.ShouldBeFalse($"resemblance {new FrameCheck().Resemblance(top, image)}");
 
         // A left/right split: the image's middle half on the right, a plain panel on the left.
         var split = Pixels(96, 48, (x, y) => x >= 48 ? At(24 + (x - 48), y) : (byte)40);
-        FrameCheck.Score(1, split, image).Failed.ShouldBeFalse($"resemblance {FrameCheck.Resemblance(split, image)}");
+        new FrameCheck().Score(1, split, image).Failed.ShouldBeFalse($"resemblance {new FrameCheck().Resemblance(split, image)}");
 
         // Mid-pan: zoomed in by a quarter and moved to the left edge (a translate, not a centred zoom).
         var pan = Pixels(96, 48, (x, y) => At((int)(x * 0.8), (int)(y * 0.8)));
-        FrameCheck.Score(1, pan, image).Failed.ShouldBeFalse($"resemblance {FrameCheck.Resemblance(pan, image)}");
+        new FrameCheck().Score(1, pan, image).Failed.ShouldBeFalse($"resemblance {new FrameCheck().Resemblance(pan, image)}");
     }
 
     [Fact]
     public void APlainSceneImageCannotBeToldFromAnEmptyFrameSoItPasses()
     {
         var night = Pixels(96, 48, (_, _) => 12);
-        FrameCheck.Score(1, night, night).Failed.ShouldBeFalse();
+        new FrameCheck().Score(1, night, night).Failed.ShouldBeFalse();
     }
 }

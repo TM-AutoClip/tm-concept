@@ -22,7 +22,7 @@ public interface IEngineRenderRequest
 
     /// <summary>
     /// How the code was written (1 Dec 2026 review): the check refuses a file of the strict mode that is not only the template call
-    /// (<see cref="EngineCodeCheck.Check(IEngineDialect, string?, EngineCodeMode)"/>). Free code unless the video's options say otherwise.
+    /// (<see cref="IEngineCodeCheck.Check(IEngineDialect, string?, EngineCodeMode)"/>). Free code unless the video's options say otherwise.
     /// </summary>
     EngineCodeMode Mode { get; }
 }

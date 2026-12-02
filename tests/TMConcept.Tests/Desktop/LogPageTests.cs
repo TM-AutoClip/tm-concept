@@ -170,8 +170,8 @@ public sealed class LogPageTests : IDisposable
             LogLine.Format(_now, LogLevel.Information, category, default, "Activity: <title> approved", null),
             LogLine.Format(_now.AddMinutes(-20), LogLevel.Warning, category, default, "Activity: <title>: canceled", null),
             LogLine.Format(_now, LogLevel.Warning, category, default, "Activity: \"<name>\" saved", null));
-        var page = new LogViewerViewModel(new AppPaths(_folder, DesktopServices.CurrentOs), h.Get<IShellLauncher>(), text, TimeProvider.System,
-            NullLogger<LogViewerViewModel>.Instance, activity);
+        var page = new LogViewerViewModel(new AppPaths(_folder, new TMConcept.Desktop.Os.OsModules().Current), h.Get<IShellLauncher>(), text, TimeProvider.System,
+            NullLogger<LogViewerViewModel>.Instance, activity, new ActivityNames());
 
         page.Load();
 
@@ -184,8 +184,8 @@ public sealed class LogPageTests : IDisposable
         File.ReadAllText(Directory.GetFiles(Path.Combine(_folder, "logs")).Single()).ShouldNotContain("Greek fire", Case.Sensitive, "the file never gets the title");
     }
 
-    private LogViewerViewModel Page(DesktopHarness h) => new(new AppPaths(_folder, DesktopServices.CurrentOs), h.Get<IShellLauncher>(), h.Get<IAppText>(),
-        TimeProvider.System, NullLogger<LogViewerViewModel>.Instance, new Fakes.FakeActivityFeed());
+    private LogViewerViewModel Page(DesktopHarness h) => new(new AppPaths(_folder, new TMConcept.Desktop.Os.OsModules().Current), h.Get<IShellLauncher>(), h.Get<IAppText>(),
+        TimeProvider.System, NullLogger<LogViewerViewModel>.Instance, new Fakes.FakeActivityFeed(), new ActivityNames());
 
     private static string Line(DateTimeOffset at, LogLevel level, string message) =>
         LogLine.Format(at, level, "TMConcept.Core.Test", default, message, null);

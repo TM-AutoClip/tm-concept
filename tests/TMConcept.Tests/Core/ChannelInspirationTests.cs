@@ -222,7 +222,7 @@ public sealed class ChannelInspirationTests
         using var paths = new TempPaths();
         var downloader = new FakeDownloader();
         var reader = new FakeReader();
-        var measurer = new ReferenceMeasurer(paths, reader, new FakeAudio(), downloader, TimeProvider.System, NullLogger<ReferenceMeasurer>.Instance);
+        var measurer = new ReferenceMeasurer(paths, reader, new FakeAudio(), downloader, TimeProvider.System, NullLogger<ReferenceMeasurer>.Instance, new TMConcept.Core.References.ReferenceProfileBuilder(new TMConcept.Core.References.ReferenceCameraMeasure(), new TMConcept.Core.References.LoudnessCurve(), new TMConcept.Core.References.TensionCurve()));
         var lister = new FakeLister();
         var inspirer = new ChannelInspirer(paths, lister, measurer, new FakePhotos(), TimeProvider.System, Styled.Frames, new ChannelSamplePicker(),
             new TempoProfileMerger(), new ChannelDraftBuilder(new ChannelLanguageGuess(), new TempoProfileMerger()), NullLogger<ChannelInspirer>.Instance);

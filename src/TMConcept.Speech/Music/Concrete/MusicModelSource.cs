@@ -8,14 +8,14 @@ namespace TMConcept.Speech.Music;
 /// <see cref="LocalMusicFamilies"/> too, MusicGen to YuE): its catalog entry names a card class (<see cref="Core.Music.LocalMusicSupport.NeedsCard"/>). "Program composes" runs on the
 /// processor and needs no place on the card.
 /// </summary>
-public sealed class MusicModelSource(IGpuInfo gpu) : ILocalModelSource
+public sealed class MusicModelSource(IGpuInfo gpu, Core.Music.ILocalMusicSupport musicSupport) : ILocalModelSource
 {
     /// <inheritdoc />
     public ILocalModel? Create(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Capabilities.HasFlag(ModelCapability.Music) && Core.Music.LocalMusicSupport.NeedsCard(model)
-            ? new MusicLocalModel(model, Core.Music.LocalMusicSupport.Of(gpu.Detect(), OperatingSystem.IsLinux()).Nvidia)
+        return model.Capabilities.HasFlag(ModelCapability.Music) && model.NeedsCard
+            ? new MusicLocalModel(model, musicSupport.Of(gpu.Detect(), OperatingSystem.IsLinux()).Nvidia)
             : null;
     }
 }

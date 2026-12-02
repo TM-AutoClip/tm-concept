@@ -5,7 +5,7 @@ using TMConcept.Speech.AhenkCep;
 namespace TMConcept.Speech.Speech;
 
 /// <summary>Ahenk Cep (a small Turkish voice, ONNX Runtime) with its text side from the worker's container.</summary>
-internal sealed class AhenkCepWorkerModel(IAhenkCepText text) : IWorkerModel
+internal sealed class AhenkCepWorkerModel(IAhenkCepText text, Core.Speech.IWaveFile waves) : IWorkerModel
 {
     /// <inheritdoc />
     public int Order => 2;
@@ -20,6 +20,6 @@ internal sealed class AhenkCepWorkerModel(IAhenkCepText text) : IWorkerModel
         var loading = Stopwatch.StartNew();
         var ahenk = new AhenkCepSynthesizer(libraryFolder, threads, text);
         logger.LogInformation("Ahenk Cep loaded in {Ms} ms (ONNX Runtime {Version})", loading.ElapsedMilliseconds, ahenk.RuntimeVersion);
-        return new AhenkCepWorkerSession(ahenk);
+        return new AhenkCepWorkerSession(ahenk, waves);
     }
 }

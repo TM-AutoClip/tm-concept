@@ -8,12 +8,12 @@ namespace TMConcept.Core.References;
 /// The reference measure (S1, 0.1.52): every measure gets its own empty folder under <c>work/reference/</c>; an address is downloaded there by
 /// yt-dlp (<see cref="IReferenceDownloader"/>), then ffmpeg reads the grey frames, the colour frames and the sound of the first
 /// <see cref="ReferenceLimits.MaxSeconds"/> (<see cref="IReferenceVideoReader"/>, <see cref="IMusicAudio"/>) and
-/// <see cref="ReferenceProfileBuilder"/> turns them into numbers. The folder (the download with it) is deleted in a <c>finally</c>: after a
+/// <see cref="IReferenceProfileBuilder"/> turns them into numbers. The folder (the download with it) is deleted in a <c>finally</c>: after a
 /// success, a failure or a cancel; one that cannot be removed at once is removed at the next start (<see cref="Videos.VideoPipeline.CleanWork"/>).
 /// A sound that cannot be read only leaves the sound out; a picture that cannot be read is an error.
 /// </summary>
 public sealed class ReferenceMeasurer(IAppPaths paths, IReferenceVideoReader reader, IMusicAudio audio, IReferenceDownloader downloader, TimeProvider clock,
-    ILogger<ReferenceMeasurer> logger) : IReferenceMeasurer
+    ILogger<ReferenceMeasurer> logger, IReferenceProfileBuilder profiles) : IReferenceMeasurer
 {
     /// <inheritdoc />
     public bool DownloaderReady => downloader.Ready;
@@ -98,7 +98,7 @@ public sealed class ReferenceMeasurer(IAppPaths paths, IReferenceVideoReader rea
         }
 
         progress?.Report(new ReferenceProgress(ReferenceStages.Done, 1));
-        var profile = await Task.Run(() => ReferenceProfileBuilder.Build(new ReferenceMeasureInput(frames, colors, samples, ReferenceLimits.SampleRate), source,
+        var profile = await Task.Run(() => profiles.Build(new ReferenceMeasureInput(frames, colors, samples, ReferenceLimits.SampleRate), source,
             fromUrl, clock.GetUtcNow()), cancellationToken).ConfigureAwait(false);
         logger.LogInformation(
             "Reference measured: {Seconds:0} s, {Cuts} cuts ({Per10:0.##} in 10 s), camera {Camera:0.##} {Direction}, {Bpm:0.#} bpm, {Peaks} peaks",

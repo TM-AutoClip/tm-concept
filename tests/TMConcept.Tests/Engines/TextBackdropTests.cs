@@ -46,16 +46,16 @@ public sealed class TextBackdropTests
         });
     }
 
-    private static TextBackdropNeed NeedOf(FramePixels pixels, string text) => TextBackdrop.Need(TextBackdrop.Measure(pixels, text));
+    private static TextBackdropNeed NeedOf(FramePixels pixels, string text) => new TextBackdrop().Need(new TextBackdrop().Measure(pixels, text));
 
     [Fact]
     public void WhiteTextOverACalmDarkPictureNeedsNothingMore()
     {
-        var measure = TextBackdrop.Measure(Flat(10, 20, 40), White);
+        var measure = new TextBackdrop().Measure(Flat(10, 20, 40), White);
 
         measure.Contrast.ShouldBeGreaterThan(15);
         (measure.LowContrastShare, measure.Busyness).ShouldBe((0, 0));
-        TextBackdrop.Need(measure).ShouldBe(TextBackdropNeed.Plain);
+        new TextBackdrop().Need(measure).ShouldBe(TextBackdropNeed.Plain);
         NeedOf(Flat(255, 255, 255), "#1F1F1F").ShouldBe(TextBackdropNeed.Plain, "dark text over white is fine too");
     }
 
@@ -66,10 +66,10 @@ public sealed class TextBackdropTests
         NeedOf(Flat(245, 248, 255), White).ShouldBe(TextBackdropNeed.Backdrop);
 
         // Mid grey: no pixel is close to white (4.48 : 1) but the mean is under WCAG's 4.5.
-        var grey = TextBackdrop.Measure(Flat(0x77, 0x77, 0x77), White);
+        var grey = new TextBackdrop().Measure(Flat(0x77, 0x77, 0x77), White);
         grey.LowContrastShare.ShouldBe(0);
         grey.Contrast.ShouldBeLessThan(4.5);
-        TextBackdrop.Need(grey).ShouldBe(TextBackdropNeed.Stronger);
+        new TextBackdrop().Need(grey).ShouldBe(TextBackdropNeed.Stronger);
 
         // Half sky, half sea: half the picture is close to white.
         NeedOf(Picture(96, 48, (x, _) => x < 48 ? ((byte)250, (byte)250, (byte)250) : ((byte)5, (byte)20, (byte)60)), White)
@@ -80,32 +80,32 @@ public sealed class TextBackdropTests
             .ShouldBe(TextBackdropNeed.Stronger);
 
         // Noise is busy whatever its mean.
-        var noise = TextBackdrop.Measure(Noise(7), White);
+        var noise = new TextBackdrop().Measure(Noise(7), White);
         noise.Busyness.ShouldBeGreaterThan(0.14);
-        TextBackdrop.Need(noise).ShouldBe(TextBackdropNeed.Backdrop);
+        new TextBackdrop().Need(noise).ShouldBe(TextBackdropNeed.Backdrop);
     }
 
     [Fact]
     public void TheMeasureRefusesPixelsThatDoNotMatchTheirSize() =>
-        Should.Throw<ArgumentException>(() => TextBackdrop.Measure(new FramePixels(10, 10, new byte[30]), White));
+        Should.Throw<ArgumentException>(() => new TextBackdrop().Measure(new FramePixels(10, 10, new byte[30]), White));
 
     [Fact]
     public void ManySubtitlesAreSampledEvenlyAndTheOthersTakeTheNearestNeed()
     {
-        TextBackdrop.SampleIndexes(5).ShouldBe([0, 1, 2, 3, 4]);
-        var many = TextBackdrop.SampleIndexes(100);
+        new TextBackdrop().SampleIndexes(5).ShouldBe([0, 1, 2, 3, 4]);
+        var many = new TextBackdrop().SampleIndexes(100);
         many.Count.ShouldBe(TextBackdrop.MaxSamples);
         (many[0], many[^1]).ShouldBe((0, 99));
 
-        TextBackdrop.Spread(5, new Dictionary<int, TextBackdropNeed> { [0] = TextBackdropNeed.Plain, [4] = TextBackdropNeed.Backdrop })
+        new TextBackdrop().Spread(5, new Dictionary<int, TextBackdropNeed> { [0] = TextBackdropNeed.Plain, [4] = TextBackdropNeed.Backdrop })
             .ShouldBe([TextBackdropNeed.Plain, TextBackdropNeed.Plain, TextBackdropNeed.Plain, TextBackdropNeed.Backdrop, TextBackdropNeed.Backdrop]);
-        TextBackdrop.Spread(2, new Dictionary<int, TextBackdropNeed>()).ShouldBe([TextBackdropNeed.Plain, TextBackdropNeed.Plain], "nothing could be read");
+        new TextBackdrop().Spread(2, new Dictionary<int, TextBackdropNeed>()).ShouldBe([TextBackdropNeed.Plain, TextBackdropNeed.Plain], "nothing could be read");
     }
 
     [Fact]
     public void TheSubtitleRegionIsTheBottomBandBetweenTheSideMargins()
     {
-        var region = TextBackdrop.SubtitleRegion(1080, 1920);
+        var region = new TextBackdrop().SubtitleRegion(1080, 1920);
 
         region.X.ShouldBe(0.05, 0.001);
         region.Width.ShouldBe(0.9, 0.001);

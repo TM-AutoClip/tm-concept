@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Composition;
 /// hands its work to since 0.1.88 (big classes 1): the card and its entries, the saved choice, the note, the voices, the checks before a
 /// process, the bar's line, the in-place update of a load (B6c) and the voice sample. The parts keep no state of a page: one each for the app.
 /// </summary>
-public sealed class ModelPickerModule : IModelPickerModule
+public sealed class ModelPickerModule : IServiceModule
 {
     /// <inheritdoc />
     public void Register(IServiceCollection services)

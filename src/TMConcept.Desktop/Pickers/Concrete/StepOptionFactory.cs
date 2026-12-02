@@ -16,7 +16,7 @@ public sealed class StepOptionFactory(IModelOptionFactory looks, IModelNotes not
     public override bool Usable(PipelineStep step, CatalogModel model, string language)
     {
         ArgumentNullException.ThrowIfNull(step);
-        return (step.Code == PipelineSteps.DocumentText || !Core.Documents.PageTextEngines.IsLocalOcr(model))
+        return (step.Code == PipelineSteps.DocumentText || !model.IsLocalOcr)
             && (step.Capability != ModelCapability.Speech || speech.EngineOf(model) is { } engine && engine.Supports(language));
     }
 

@@ -10,7 +10,8 @@ namespace TMConcept.Core.Videos;
 /// permanent delete through <see cref="IFolderDiscard"/> (only inside the library). Which parts a trim takes is the subclass's
 /// (<see cref="TrimmedParts"/>).
 /// </summary>
-public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore videos, IAppPaths paths, IVersionFolders folders, ILogger logger) : IVersionTrimmer
+public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore videos, IAppPaths paths, IVersionFolders folders, ILogger logger,
+    IDiskSizes diskSizes) : IVersionTrimmer
 {
     private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
@@ -93,7 +94,7 @@ public abstract class VersionTrimmerBase(IFolderDiscard discard, IVideoStore vid
         long freed = 0;
         foreach (var part in Removable(versionFolder, records))
         {
-            var bytes = DiskSizes.Of(part);
+            var bytes = diskSizes.Of(part);
             await discard.DiscardAsync(part, cancellationToken).ConfigureAwait(false);
             freed += bytes;
         }

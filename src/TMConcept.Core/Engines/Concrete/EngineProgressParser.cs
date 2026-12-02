@@ -9,13 +9,14 @@ namespace TMConcept.Core.Engines;
 /// <c>@hf-progress {"code","pct",…}</c>. Other lines (the engines' own logs) are ignored. The text is untrusted: only numbers and a short
 /// message are taken.
 /// </summary>
-public static class EngineProgressParser
+/// <remarks>0.1.88: was a static class (it decides what a line means); now a service of the app's container.</remarks>
+public sealed class EngineProgressParser : IEngineProgressParser
 {
     /// <summary>Prefix of HyperFrames progress lines.</summary>
     public const string HyperFramesPrefix = "@hf-progress ";
 
     /// <summary>The event of a line; <c>null</c> when the line is not an event.</summary>
-    public static EngineEvent? Parse(string? line)
+    public EngineEvent? Parse(string? line)
     {
         if (string.IsNullOrWhiteSpace(line))
         {

@@ -132,7 +132,7 @@ public sealed class QualityPageTests
         video.Warnings.Split(',').ShouldContain(VideoWarnings.QualityBlocker);
         video.Warnings.Split(',').ShouldContain(VideoWarnings.QualityFails);
         var folder = Path.Combine(h.Get<IAppPaths>().LibraryDirectory, video.Folder);
-        var report = (await VideoAssembler.ReadQualityAsync(folder, NullLogger.Instance, CancellationToken.None)).ShouldNotBeNull();
+        var report = (await h.Get<IQualityReportFile>().ReadAsync(folder, CancellationToken.None)).ShouldNotBeNull();
         report.Mode.ShouldBe(QualityMode.Standard);
         report.Frames.ShouldHaveSingleItem().Findings.ShouldHaveSingleItem().Scene.ShouldBe(2);
         report.Critic.ShouldHaveSingleItem().Fails.ShouldBeTrue();

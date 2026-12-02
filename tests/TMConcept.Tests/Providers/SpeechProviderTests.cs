@@ -47,7 +47,7 @@ public sealed class SpeechProviderTests
         var fake = new FakeHttp();
         fake.Answer(HttpStatusCode.OK, string.Empty, "audio/wav", r => r.Content = new ByteArrayContent(Wav(1500)));
         var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
-        var engine = new OpenAISpeechEngine(new OpenAIProvider(http, NullLogger<OpenAIProvider>.Instance), http);
+        var engine = new OpenAISpeechEngine(new OpenAIProvider(http, NullLogger<OpenAIProvider>.Instance), http, new TMConcept.Core.Speech.WaveFile());
         var model = new EmbeddedModelCatalog().Find("openai", "gpt-4o-mini-tts")!;
         using var paths = new TempPaths();
         var output = Path.Combine(paths.WorkDirectory, "a.wav");
@@ -100,7 +100,7 @@ public sealed class SpeechProviderTests
             var text = language == "tr" ? "Bin yıl ayakta kalan bir şehrin hikâyesi." : "The story of a city that stood for a thousand years.";
             var clip = await engine.SynthesizeAsync(new SpeechRequest(text, language, "3", 1.0, output), TestContext.Current.CancellationToken);
             clip.DurationMs.ShouldBeGreaterThan(1000);
-            Math.Abs(WaveFile.DurationMs(output) - clip.DurationMs).ShouldBeLessThan(50);
+            Math.Abs(new WaveFile().DurationMs(output) - clip.DurationMs).ShouldBeLessThan(50);
         }
 
         worker.Running.ShouldBeTrue();

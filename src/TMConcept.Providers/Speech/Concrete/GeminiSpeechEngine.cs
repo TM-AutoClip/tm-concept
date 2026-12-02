@@ -16,7 +16,7 @@ namespace TMConcept.Providers.Speech;
 /// of its own (the app stretches the clip). The cost is the catalog's estimate per character. 0.1.72: the channel's tone
 /// (<see cref="SpeechRequest.Instructions"/>) is the turn's style too, after a marker's mood when there is one.
 /// </summary>
-public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp http, ISpeechAudioWriter audio) : ISpeechEngine
+public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp http, ISpeechAudioWriter audio, IWaveFile waves) : ISpeechEngine
 {
     /// <summary>The prebuilt voices (the speech generation docs).</summary>
     public static readonly IReadOnlyList<string> VoiceIds =
@@ -59,13 +59,26 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
     /// <inheritdoc />
     public Task InstallAsync(bool agreed, IProgress<ToolProgress>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    /// <summary>Gemini's style text and inline tag of each delivery (an unknown one or none: neither; 0.1.88: was SpeechDeliveries.Gemini).</summary>
+    private static readonly Dictionary<string, (string Style, string Tag)> Deliveries = new(StringComparer.Ordinal)
+    {
+        [SpeechDeliveries.Excited] = ("excited and energetic", string.Empty),
+        [SpeechDeliveries.Calm] = ("calm and soothing", string.Empty),
+        [SpeechDeliveries.Sad] = ("sad and quiet", string.Empty),
+        [SpeechDeliveries.Serious] = ("serious and grave", string.Empty),
+        [SpeechDeliveries.Curious] = ("curious and intrigued", string.Empty),
+        [SpeechDeliveries.Whisper] = (string.Empty, "<whispers>"),
+        [SpeechDeliveries.Laugh] = (string.Empty, "<laugh>"),
+        [SpeechDeliveries.Sigh] = (string.Empty, "<sigh>"),
+    };
+
     /// <summary>
     /// The request body: the text (with an inline tag for a sound), the style of a mood and the channel's tone (<paramref name="tone"/>, 0.1.72;
     /// the mood first: it is this sentence's), the voice.
     /// </summary>
     public static string Body(string text, string voice, string emotion, string tone = "")
     {
-        var (mood, tag) = SpeechDeliveries.Gemini(emotion);
+        var (mood, tag) = emotion is not null && Deliveries.TryGetValue(emotion, out var delivery) ? delivery : (string.Empty, string.Empty);
         var style = string.Join("; ", new[] { mood, tone ?? string.Empty }.Where(s => s.Length > 0));
         style = style.Length <= StyleMax ? style : style[..StyleMax];
         var part = new JsonObject { ["text"] = tag.Length > 0 ? tag + " " + text : text };
@@ -109,7 +122,7 @@ public sealed class GeminiSpeechEngine(GoogleProvider provider, ProviderHttp htt
 
         await audio.WriteAsync(request.OutputWav, Convert.FromBase64String(data), PcmRate, cancellationToken).ConfigureAwait(false);
         var cost = request.Text.Length * online.Model.SpeechUsdPerMillionCharacters / 1_000_000m;
-        return new SpeechClip(request.OutputWav, WaveFile.DurationMs(request.OutputWav), request.Text.Length,
+        return new SpeechClip(request.OutputWav, waves.DurationMs(request.OutputWav), request.Text.Length,
             decimal.Round(cost, 6, MidpointRounding.AwayFromZero), Code + "/" + online.Model.Id.ToString(CultureInfo.InvariantCulture));
     }
 }

@@ -15,7 +15,7 @@ namespace TMConcept.Core.Videos;
 /// the concept's kept scene images removed (<see cref="VideoAssembler.SaveAsync"/>, shared with the later versions).
 /// </summary>
 public sealed class SaveVideoStep(IVideoAssembler assembler, IConceptBoard concepts, IRunStore runs, IAppPaths paths, TimeProvider clock,
-    IVideoWorkLayout layout, ILogger<SaveVideoStep> logger) : IVideoStep
+    IVideoWorkLayout layout, ILogger<SaveVideoStep> logger, Plans.IPlanDrawer drawer) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 800;
@@ -39,7 +39,7 @@ public sealed class SaveVideoStep(IVideoAssembler assembler, IConceptBoard conce
             options, engine.RecordName(options.CodeMode), job.CodeModel.Model.Provider + "/" + job.CodeModel.Model.Id,
             voice is not null ? voice.Model.Provider + "/" + voice.Model.Id + ":" + voice.Voice : string.Empty,
             imageModel is not null ? imageModel.Model.Provider + "/" + imageModel.Model.Id : run.Choices.ImagesOn ? options.Images : string.Empty,
-            Plans.PlanDrawer.Draws(engine.Dialect, options.Settings) ? "plan-" + Plans.PlanPrompt.Version : rendered.PromptVersion, run.Warnings,
+            drawer.Draws(engine.Dialect, options.Settings) ? "plan-" + Plans.PlanPrompt.Version : rendered.PromptVersion, run.Warnings,
             run.Steps.Spent, await ConceptShareAsync(job.Concept, run.Id).ConfigureAwait(false), run.Watch)
         {
             // Each scene's text with its placeholders and the transition into it: a new version is edited from this.

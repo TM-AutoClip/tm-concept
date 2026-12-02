@@ -18,6 +18,26 @@ namespace TMConcept.Core.Duplicates;
 /// </summary>
 public sealed partial class DuplicateCheck : IDuplicateCheck
 {
+    // 0.1.88: was the static class DuplicateThresholds, used only here. Thresholds of the local duplicate check (not measured on real lists yet;
+    // tuned later). Text similarity = average of the word-set Jaccard and the letter-trigram Dice of the titles, mixed with the summary words.
+    /// <summary>At or above: the same concept (dropped).</summary>
+    private const double Duplicate = 0.82;
+
+    /// <summary>At or above: similar (badge).</summary>
+    private const double Similar = 0.60;
+
+    /// <summary>Two series names this close (trigram Dice) are the same series.</summary>
+    private const double SameSeries = 0.80;
+
+    /// <summary>Weight of the summary words when both summaries are long enough.</summary>
+    private const double SummaryWeight = 0.3;
+
+    /// <summary>Semantic check (embeddings): cosine at or above = duplicate.</summary>
+    private const double SemanticDuplicate = 0.90;
+
+    /// <summary>Semantic check (embeddings): cosine at or above = similar.</summary>
+    private const double SemanticSimilar = 0.82;
+
     // Filler words per output language (its own and the English ones), folded once.
     private static readonly Dictionary<string, HashSet<string>> Fillers = ContentLanguages.Definitions.ToDictionary(d => d.Code,
         d => d.StopWords.Concat(ContentLanguages.EnglishStopWords).Select(TurkishFold.Fold).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
@@ -52,11 +72,11 @@ public sealed partial class DuplicateCheck : IDuplicateCheck
         var summary = candidate.SummaryWords.Count >= 3 && earlier.SummaryWords.Count >= 3 ? Jaccard(candidate.SummaryWords, earlier.SummaryWords) : -1;
         var similarity = summary < 0 || candidate.BaseTitle == earlier.BaseTitle
             ? title
-            : (title * (1 - DuplicateThresholds.SummaryWeight)) + (summary * DuplicateThresholds.SummaryWeight);
+            : (title * (1 - SummaryWeight)) + (summary * SummaryWeight);
         var other = earlier.Subject;
 
         var sameSeries = candidate.BaseTitle.Length > 0 && (candidate.BaseTitle == earlier.BaseTitle
-            || Dice(candidate.Trigrams, earlier.Trigrams) >= DuplicateThresholds.SameSeries);
+            || Dice(candidate.Trigrams, earlier.Trigrams) >= SameSeries);
         if (sameSeries && candidate.Part > 0 && earlier.Part > 0)
         {
             return candidate.Part == earlier.Part
@@ -64,7 +84,7 @@ public sealed partial class DuplicateCheck : IDuplicateCheck
                 : new DuplicateResult(DuplicateKind.Continuation, similarity, other.Id, other.Number, other.Title);
         }
 
-        if (similarity >= DuplicateThresholds.Duplicate)
+        if (similarity >= Duplicate)
         {
             // A part number on one side only ("X" and "X — Part 2") is a continuation.
             return candidate.Part != earlier.Part && (candidate.Part > 1 || earlier.Part > 1)
@@ -72,7 +92,7 @@ public sealed partial class DuplicateCheck : IDuplicateCheck
                 : new DuplicateResult(DuplicateKind.Duplicate, similarity, other.Id, other.Number, other.Title);
         }
 
-        return similarity >= DuplicateThresholds.Similar
+        return similarity >= Similar
             ? new DuplicateResult(DuplicateKind.Similar, similarity, other.Id, other.Number, other.Title)
             : DuplicateResult.None with { Similarity = similarity };
     }

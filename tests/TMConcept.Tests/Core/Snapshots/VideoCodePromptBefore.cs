@@ -194,7 +194,7 @@ internal sealed class VideoCodePromptBefore(IVideoStylePrompt stylePrompt, TMCon
         text.Append(c, $"Video language: {language.English} ({language.Code}). Any word you write into the code yourself is in {language.English}.\n");
 
         // 28 Nov 2026: the concept is written for no style; a storytelling look (the stick-figure narrator) adapts the scenes here.
-        if (TMConcept.Core.Styles.DrawStyles.SceneGuidanceOfKey(input.Style?.DrawStyle) is { Length: > 0 } guidance)
+        if (Styled.DrawStyleCatalog.SceneGuidanceOfKey(input.Style?.DrawStyle) is { Length: > 0 } guidance)
         {
             text.Append("Adapt the scenes to this look: ").Append(guidance).Append('\n');
         }

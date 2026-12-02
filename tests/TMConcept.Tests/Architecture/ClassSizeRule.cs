@@ -5,15 +5,12 @@ namespace TMConcept.Tests.Architecture;
 /// <summary>
 /// The size rule (0.1.78): a source file of more than <see cref="LinesMax"/> lines is split. The files that are still longer are listed with
 /// their line count as a ceiling (<c>path | lines</c>): a listed file may not grow, and when it shrinks its ceiling comes down with it, so the
-/// list only shrinks. Tool-made files (an <c>&lt;auto-generated</c> header: EF Core's migration designers and model snapshot) are not counted.
+/// list only shrinks (0.1.88: the app's own list is empty and deleted, ClassSizeTests checks with none). Tool-made files (an <c>&lt;auto-generated</c> header: EF Core's migration designers and model snapshot) are not counted.
 /// </summary>
 internal static class ClassSizeRule
 {
     /// <summary>The most lines a source file may have.</summary>
     public const int LinesMax = 600;
-
-    /// <summary>The version from which the baseline file may no longer exist.</summary>
-    public static readonly Version BaselineGone = new(0, 1, 88);
 
     /// <summary>The line count of every hand-written source file under <c>src/</c>, by repository-relative path.</summary>
     public static IReadOnlyDictionary<string, int> SourceSizes() =>

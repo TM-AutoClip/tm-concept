@@ -32,6 +32,7 @@ public sealed partial class LogViewerViewModel : ViewModelBase
     private readonly TimeProvider _clock;
     private readonly ILogger<LogViewerViewModel> _logger;
     private readonly IActivityFeed _feed;
+    private readonly IActivityNames _names;
     private readonly List<LogEntry> _all = [];
     private readonly Dictionary<string, long> _read = new(StringComparer.Ordinal);
     private readonly DateTimeOffset _sessionStart;
@@ -40,7 +41,7 @@ public sealed partial class LogViewerViewModel : ViewModelBase
 
     /// <summary>Creates.</summary>
     public LogViewerViewModel(AppPaths paths, IShellLauncher shell, IAppText text, TimeProvider clock, ILogger<LogViewerViewModel> logger,
-        IActivityFeed feed)
+        IActivityFeed feed, IActivityNames names)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(text);
@@ -50,6 +51,7 @@ public sealed partial class LogViewerViewModel : ViewModelBase
         _clock = clock;
         _logger = logger;
         _feed = feed;
+        _names = names;
         _reader = new LogFileReader(paths.LogDirectory);
         using var process = Process.GetCurrentProcess();
         _sessionStart = new DateTimeOffset(process.StartTime).AddSeconds(-1);
@@ -253,7 +255,7 @@ public sealed partial class LogViewerViewModel : ViewModelBase
         var recent = _feed.Recent();
         var title = _text["logs.hidden.title"];
         var name = _text["logs.hidden.name"];
-        return entries.Select(e => ActivityNames.Fill(e, recent, title, name)).ToList();
+        return entries.Select(e => _names.Fill(e, recent, title, name)).ToList();
     }
 
     private void ShowSummary() => Summary = _shown > MaxShown

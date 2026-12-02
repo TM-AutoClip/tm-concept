@@ -12,7 +12,8 @@ namespace TMConcept.Core.Styles;
 /// the word a little (<see cref="Grow"/>; the line length leaves room for it, <see cref="GrowPercent"/>), the drawn and paper looks only
 /// change its colour.
 /// </summary>
-public static class WordHighlight
+/// <remarks>0.1.88: was a static class reading the static style catalog; now a service of the app's container over <see cref="IDrawStyleCatalog"/>.</remarks>
+public sealed class WordHighlight(IDrawStyleCatalog drawStyles) : IWordHighlight
 {
     /// <summary>How much a highlighted word grows in the bold looks (per cent).</summary>
     public const int Grow = 112;
@@ -22,20 +23,20 @@ public static class WordHighlight
     /// highlight is on and the drawing style grows the word, else 100. The subtitles' line length is divided by it
     /// (<see cref="SubtitleBuilder.LineLength"/>), so the grown word never runs off the picture.
     /// </summary>
-    public static int GrowPercent(IVideoSettings? style) =>
+    public int GrowPercent(IVideoSettings? style) =>
         style is { Subtitles: true, WordHighlight: true } && Grows(style.DrawStyle) ? Grow : 100;
 
     /// <summary>
     /// Whether the highlight of <paramref name="drawStyle"/> grows the word (the bold cartoon looks; S7: the style's own
     /// <see cref="DrawStyleDefinition.HighlightGrows"/>).
     /// </summary>
-    public static bool Grows(DrawStyle drawStyle) => DrawStyles.Of(drawStyle).HighlightGrows;
+    public bool Grows(DrawStyle drawStyle) => drawStyles.Of(drawStyle).HighlightGrows;
 
     /// <summary>
     /// The steps of <paramref name="cue"/>: each word's time range and the cue's text with that word highlighted (<paramref name="on"/> before
     /// it, <paramref name="off"/> after it). A cue without words is one step with its plain text.
     /// </summary>
-    public static IReadOnlyList<(long StartMs, long EndMs, string Text)> Steps(SubtitleCue cue, string on, string off)
+    public IReadOnlyList<(long StartMs, long EndMs, string Text)> Steps(SubtitleCue cue, string on, string off)
     {
         ArgumentNullException.ThrowIfNull(cue);
         var lines = cue.Lines.Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
@@ -76,7 +77,7 @@ public static class WordHighlight
     }
 
     /// <summary>The override tags that turn the highlight on and off for <paramref name="style"/> (<paramref name="palette"/>'s accent and text).</summary>
-    public static (string On, string Off) Tags(ILookSettings style, VideoPalette palette, SubtitleEdge edge)
+    public (string On, string Off) Tags(ILookSettings style, VideoPalette palette, SubtitleEdge edge)
     {
         ArgumentNullException.ThrowIfNull(style);
         ArgumentNullException.ThrowIfNull(palette);
@@ -85,7 +86,7 @@ public static class WordHighlight
         var accent = StyleOverlay.Tag(palette.Accent);
         var text = StyleOverlay.Tag(palette.Text);
         var outline = "&H" + edge.Outline[4..] + "&";
-        var look = DrawStyles.Of(style.DrawStyle);
+        var look = drawStyles.Of(style.DrawStyle);
         if (look.HighlightGlows)
         {
             return ($@"{{\1c{accent}\3c{accent}\blur3}}", $@"{{\1c{text}\3c{outline}\blur0}}");

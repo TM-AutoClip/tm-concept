@@ -6,7 +6,7 @@ namespace TMConcept.Core.Styles;
 /// <see cref="IStyleResolver"/>: the rules the static <see cref="VideoStyleRules"/> held until S1 (28 Nov 2026), unchanged, now one service.
 /// The narration's silences come from the tempo in effect (<see cref="Speech.ITempoCatalog"/>, S6).
 /// </summary>
-public sealed class StyleResolver(Speech.ITempoCatalog tempos) : IStyleResolver
+public sealed class StyleResolver(Speech.ITempoCatalog tempos, IStyleTypography typography) : IStyleResolver
 {
     /// <inheritdoc />
     public VideoPalette Palette(IIdentitySettings? style) =>
@@ -17,13 +17,13 @@ public sealed class StyleResolver(Speech.ITempoCatalog tempos) : IStyleResolver
     /// <inheritdoc />
     public VideoFont Font(IIdentitySettings? style, string language)
     {
-        var font = VideoStyleRules.FindFont(style?.FontId) ?? VideoStyleRules.FindFont(VideoFonts.DefaultId)!;
-        return !font.Cyrillic && language == ContentLanguages.Russian ? VideoStyleRules.FindFont(VideoFonts.CyrillicFallbackId)! : font;
+        var font = typography.FindFont(style?.FontId) ?? typography.FindFont(VideoFonts.DefaultId)!;
+        return !font.Cyrillic && language == ContentLanguages.Russian ? typography.FindFont(VideoFonts.CyrillicFallbackId)! : font;
     }
 
     /// <inheritdoc />
     public bool FontMissing(IIdentitySettings? style) =>
-        style?.FontId is { } id && id.StartsWith(SystemFonts.IdPrefix, StringComparison.Ordinal) && SystemFonts.Find(id) is null;
+        style?.FontId is { } id && id.StartsWith(SystemFonts.IdPrefix, StringComparison.Ordinal) && typography.FindFont(id) is null;
 
     /// <inheritdoc />
     public ClosingText? Closing(IIdentitySettings? style, string language)
@@ -34,7 +34,7 @@ public sealed class StyleResolver(Speech.ITempoCatalog tempos) : IStyleResolver
         }
 
         var line = table.Lines.FirstOrDefault(l => l.Phrase == style.ClosingPhrase) ?? table.Lines[0];
-        var follow = VideoStyleRules.Wording(style.ClosingPlatform) == ClosingWording.Follow;
+        var follow = typography.Wording(style.ClosingPlatform) == ClosingWording.Follow;
         return new ClosingText(follow ? line.Follow : line.Subscribe, follow ? table.FollowLabel : table.SubscribeLabel,
             Voice: style.Closing is ClosingPlacement.Voice or ClosingPlacement.Both,
             Screen: style.Closing is ClosingPlacement.Screen or ClosingPlacement.Both);

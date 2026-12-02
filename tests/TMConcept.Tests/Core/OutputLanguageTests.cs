@@ -24,7 +24,7 @@ public sealed class OutputLanguageTests
     [Fact]
     public void AGermanVideoGetsTheEnglishPromptThatNamesGermanAndAllowsTurkishNotes()
     {
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.German, "Bizans tarihi, sakin bir anlatım."),
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(ContentLanguages.German, "Bizans tarihi, sakin bir anlatım."),
             PastMemory.Build([new Concept { Number = 1, Title = "Der Nika-Aufstand" }], [], ContentLanguages.German), "Vikingler hakkında olsun", 5));
 
         prompt.System.ShouldStartWith("You write factually grounded video concepts for a video channel");
@@ -41,7 +41,7 @@ public sealed class OutputLanguageTests
     [Fact]
     public void ATurkishVideoKeepsTheTurkishPromptAndSaysTheNotesMayBeInAnotherLanguage()
     {
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.Turkish, "Calm Byzantine history."), PromptMemory.Empty, string.Empty, 5));
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(ContentLanguages.Turkish, "Calm Byzantine history."), PromptMemory.Empty, string.Empty, 5));
 
         prompt.System.ShouldStartWith("Bir video kanalı için doğru bilgiye dayanan");
         prompt.System.ShouldContain("her \"ekranda\" metnini Türkçe yaz");
@@ -68,11 +68,11 @@ public sealed class OutputLanguageTests
     [Fact]
     public void RatesFollowTheLanguageAndAnUnknownCodeGetsEnglishRates()
     {
-        ConceptPromptBuilder.Words(ContentLanguages.Turkish, 60).ShouldBe(108, "1.8 words per second with the pauses (0.1.31)");
-        ConceptPromptBuilder.Words(ContentLanguages.English, 60).ShouldBe(156, "kept from before");
-        ConceptPromptBuilder.Words(ContentLanguages.Spanish, 60).ShouldBe(156);
-        ConceptPromptBuilder.Words(ContentLanguages.Russian, 60).ShouldBe(126);
-        ConceptPromptBuilder.Words("xx", 60).ShouldBe(156);
+        new ConceptPromptBuilder().Words(ContentLanguages.Turkish, 60).ShouldBe(108, "1.8 words per second with the pauses (0.1.31)");
+        new ConceptPromptBuilder().Words(ContentLanguages.English, 60).ShouldBe(156, "kept from before");
+        new ConceptPromptBuilder().Words(ContentLanguages.Spanish, 60).ShouldBe(156);
+        new ConceptPromptBuilder().Words(ContentLanguages.Russian, 60).ShouldBe(126);
+        new ConceptPromptBuilder().Words("xx", 60).ShouldBe(156);
         OutputLanguages.Of("xx").PromptLanguage.ShouldBe(ContentLanguages.English);
         OutputLanguages.Of(null).Code.ShouldBe(ContentLanguages.English);
         OutputLanguages.IsKnown("xx").ShouldBeFalse();
@@ -81,7 +81,7 @@ public sealed class OutputLanguageTests
         var text = new string('a', 260);
         costs.Tokens(text, ContentLanguages.Turkish).ShouldBe(100);
         costs.Tokens(text, ContentLanguages.Polish).ShouldBeGreaterThan(costs.Tokens(text, ContentLanguages.English));
-        new ConceptOutputBudget().TokensPerConcept(ContentLanguages.German, 60).ShouldBeGreaterThan(new ConceptOutputBudget().TokensPerConcept(ContentLanguages.English, 60));
+        new ConceptOutputBudget(new ConceptPromptBuilder()).TokensPerConcept(ContentLanguages.German, 60).ShouldBeGreaterThan(new ConceptOutputBudget(new ConceptPromptBuilder()).TokensPerConcept(ContentLanguages.English, 60));
         VideoCostEstimator.Milliseconds("eins zwei drei vier fünf sechs sieben acht neun zehn elf", ContentLanguages.German).ShouldBe(5000);
     }
 

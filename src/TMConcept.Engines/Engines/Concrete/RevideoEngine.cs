@@ -15,8 +15,8 @@ namespace TMConcept.Engines.Engines;
 /// Work folder: src/project.ts + src/input.ts (the app's), src/scene.tsx (the model's), input.json.
 /// </summary>
 public sealed class RevideoEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RevideoEngine> logger,
-    ITemplateHelpers helpers)
-    : VideoEngineBase(new EnginePackage("revideo", paths, tools, runner, logger), chrome, tools, runner, logger)
+    ITemplateHelpers helpers, IEngineCodeCheck codeCheck, IEngineProgressParser progressParser)
+    : VideoEngineBase(new EnginePackage("revideo", paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)
 {
     private static readonly string Renderer = Path.Combine("node_modules", "@revideo", "renderer", "package.json");
 

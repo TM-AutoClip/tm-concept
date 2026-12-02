@@ -8,7 +8,7 @@ namespace TMConcept.Speech.Speech;
 /// knows (the count of the others is logged, never the words); Pocket TTS needs a voice sample. A voice that copies a voice reads its sample
 /// here: only the numbers reach the native library, never the path.
 /// </summary>
-internal sealed class SherpaWorkerSession(ISherpaSynthesizer synthesizer) : WorkerSessionBase
+internal sealed class SherpaWorkerSession(ISherpaSynthesizer synthesizer, Core.Speech.IWaveFile waves) : WorkerSessionBase(waves)
 {
     private IKokoroLexicon? _lexicon;
 
@@ -25,7 +25,7 @@ internal sealed class SherpaWorkerSession(ISherpaSynthesizer synthesizer) : Work
 
         IReadOnlyList<string> skipped = [];
         var text = _lexicon is null ? request.Text : _lexicon.Prepare(request.Text, out skipped);
-        var (reference, referenceRate) = request.ReferenceWav is { Length: > 0 } wav ? WaveFile.ReadMonoPcm16(wav) : (null, 0);
+        var (reference, referenceRate) = request.ReferenceWav is { Length: > 0 } wav ? Waves.ReadMonoPcm16(wav) : (null, 0);
         if (synthesizer.IsPocket && reference is not { Length: > 0 })
         {
             return Failed("Pocket TTS needs a voice sample.");

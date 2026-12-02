@@ -11,7 +11,8 @@ namespace TMConcept.Core.Videos;
 /// half of a vertical video with a text card in the other, or a left/right split; until then a good online design could fail). A grey grid
 /// is cheap and blind to colour changes, so a tinted or darkened image still passes. Pure functions; the caller samples and decides.
 /// </summary>
-public static class FrameCheck
+/// <remarks>0.1.88: was a static class; now a service of the app's container (a part of the video assembly, <see cref="IFrameFindings"/>).</remarks>
+public sealed class FrameCheck : IFrameCheck
 {
     /// <summary>
     /// The framings tried: the part of the frame and the part of the image that are compared (left, top, width, height as shares). The samples
@@ -39,7 +40,7 @@ public static class FrameCheck
     /// The score of one scene: <paramref name="frame"/> from its middle and, when it has one, its <paramref name="image"/> (null = no image, or
     /// the image could not be read).
     /// </summary>
-    public static SceneFrameScore Score(int scene, FramePixels frame, FramePixels? image)
+    public SceneFrameScore Score(int scene, FramePixels frame, FramePixels? image)
     {
         ArgumentNullException.ThrowIfNull(frame);
         var deviation = Deviation(frame);
@@ -56,7 +57,7 @@ public static class FrameCheck
     }
 
     /// <summary>The standard deviation of the brightness (0–255) of every pixel.</summary>
-    public static double Deviation(FramePixels pixels)
+    public double Deviation(FramePixels pixels)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         var rgb = pixels.Rgb.Span;
@@ -79,7 +80,7 @@ public static class FrameCheck
     }
 
     /// <summary>The best correlation (−1…1) of the frame's and the image's grey grids over the framings.</summary>
-    public static double Resemblance(FramePixels frame, FramePixels image)
+    public double Resemblance(FramePixels frame, FramePixels image)
     {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(image);

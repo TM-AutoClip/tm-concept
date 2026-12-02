@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.DiskSpace;
 
 /// <inheritdoc cref="IOrphanFileCheck" />
 public sealed class OrphanFileCheck(IDiskCleaner cleaner, IConfirmDialog confirm, IUiPreferences preferences, IComponentWorkGate gate, ICurrentProfile session,
-    IActivityLog activity, IAppText text, TimeProvider clock, ILogger<OrphanFileCheck> logger) : IOrphanFileCheck
+    IActivityLog activity, IAppText text, TimeProvider clock, ILogger<OrphanFileCheck> logger, IDiskSelection selection) : IOrphanFileCheck
 {
     /// <summary>The least the unused files must take before the start asks (<see cref="OrphanFileRules.DefaultAskFromBytes"/>; a test sets less).</summary>
     public long AskFromBytes { get; init; } = OrphanFileRules.DefaultAskFromBytes;
@@ -31,7 +31,7 @@ public sealed class OrphanFileCheck(IDiskCleaner cleaner, IConfirmDialog confirm
         }
 
         var report = await Task.Run(() => cleaner.ReportAsync(cancellationToken), cancellationToken).ConfigureAwait(true);
-        var orphans = DiskSelection.Orphans(report.Items);
+        var orphans = selection.Orphans(report.Items);
         var total = orphans.Sum(o => o.Bytes);
         logger.LogInformation("Unused model files: {Count} row(s), {Bytes} bytes", orphans.Count, total);
         if (total < AskFromBytes)

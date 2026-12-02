@@ -52,9 +52,12 @@ public static class MarkerCatalog
     /// <summary>The markers of one kind.</summary>
     public static IReadOnlyList<Marker> Of(MarkerKind kind) => All.Where(m => m.Kind == kind).ToList();
 
-    /// <summary>The transition placeholder of a scene's <c>transition</c> value (<see cref="Marker.Transition"/>); null for none.</summary>
+    /// <summary>
+    /// The transition placeholder of a scene's <c>transition</c> value (<see cref="Marker.Transition"/>); null for none. Only a transition
+    /// placeholder carries a transition (0.1.88 re-check: the kind comparison next to the value one was the same test twice).
+    /// </summary>
     public static Marker? OfTransition(string? transition) =>
-        string.IsNullOrEmpty(transition) ? null : All.FirstOrDefault(m => m.Kind == MarkerKind.Transition && m.Transition == transition);
+        string.IsNullOrEmpty(transition) ? null : All.FirstOrDefault(m => m.Transition == transition);
 
     private static LocalizedText T(string tr, string en) => new() { Tr = tr, En = en };
 

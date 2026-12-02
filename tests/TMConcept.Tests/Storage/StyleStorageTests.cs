@@ -198,5 +198,5 @@ public sealed class StyleStorageTests
     }
 
     private static BackupService Service(StorageHarness h) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
+        BackupServices.Of(h);
 }

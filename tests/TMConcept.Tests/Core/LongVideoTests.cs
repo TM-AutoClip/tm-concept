@@ -73,7 +73,7 @@ public sealed partial class LongVideoTests
     public void OnlyALongVideosConceptPromptTellsTheChapters()
     {
         var wide = Profile(600);
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(wide, PromptMemory.Empty, string.Empty, 2,
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(wide, PromptMemory.Empty, string.Empty, 2,
             Guide: Styled.Guidance.For(wide, null, PromptPart.Concept, ContentLanguages.English)));
 
         prompt.System.ShouldContain("LENGTH: a long-form YouTube video, not a short: tell it in 4–7 chapters");
@@ -82,13 +82,13 @@ public sealed partial class LongVideoTests
         Placeholder().IsMatch(prompt.System + prompt.User).ShouldBeFalse();
 
         var shortWide = Profile(150);
-        var plain = ConceptPromptBuilder.Build(new ConceptPromptInput(shortWide, PromptMemory.Empty, string.Empty, 2,
+        var plain = new ConceptPromptBuilder().Build(new ConceptPromptInput(shortWide, PromptMemory.Empty, string.Empty, 2,
             Guide: Styled.Guidance.For(shortWide, null, PromptPart.Concept, ContentLanguages.English)));
         plain.System.ShouldNotContain("LENGTH:");
         plain.System.ShouldContain("about one scene every 13.5 s");
 
         var turkish = Profile(900, language: ContentLanguages.Turkish);
-        var small = ConceptPromptBuilder.Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 1,
+        var small = new ConceptPromptBuilder().Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 1,
             Guide: Styled.Guidance.For(turkish, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.Turkish)));
         small.System.ShouldContain("UZUNLUK: uzun YouTube videosu: 4–7 bölüm");
         Placeholder().IsMatch(small.System + small.User).ShouldBeFalse();
@@ -98,11 +98,11 @@ public sealed partial class LongVideoTests
     public void ALongVideosTopicsAreDeepEnoughForChapters()
     {
         var wide = Profile(720);
-        var topics = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(wide, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
+        var topics = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(wide, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
             Styled.Guidance.For(wide, null, PromptPart.Topics, ContentLanguages.English)));
 
         topics.System.ShouldContain("LENGTH: a long video told in chapters: suggest topics deep enough for 4–7 chapters");
-        ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(60, VideoFormat.Vertical), ContentLanguages.English, string.Empty, PromptMemory.Empty,
+        new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(60, VideoFormat.Vertical), ContentLanguages.English, string.Empty, PromptMemory.Empty,
             [], 10, Styled.Guidance.For(Profile(60, VideoFormat.Vertical), null, PromptPart.Topics, ContentLanguages.English))).System.ShouldNotContain("LENGTH:");
     }
 
@@ -207,7 +207,7 @@ public sealed partial class LongVideoTests
         var code = new TMConcept.Providers.Catalog.EmbeddedModelCatalog().Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
         var costs = new CostCalculator();
         var codeCost = new VideoCodeCost(costs, Styled.CodePrompt);
-        var plans = new PlanPartsCost(costs, Styled.PlanPrompt, Styled.Lengths);
+        var plans = new PlanPartsCost(costs, Styled.PlanPrompt, Styled.Lengths, new TMConcept.Core.Plans.PlanDrawer());
         var engine = new TMConcept.Tests.Desktop.VideoPageTests.FakeEngine();
         var drawn = Styled.Of(new TMConcept.Core.Styles.VideoStyle { Production = { Drawer = TMConcept.Core.Styles.SceneDrawer.App, PlanReview = true } });
         var wide = Profile(480);
@@ -216,7 +216,7 @@ public sealed partial class LongVideoTests
         Price(new CodeCallCostLine(codeCost, plans), 30).ShouldBe(CostEstimate.Zero, "30 scenes are three plan parts: the parts line counts them");
         var parts = Price(new PlanPartsCostLine(plans), 30);
         parts.OutputTokensMax.ShouldBe(3L * PlanLimits.OutputTokens, "three parts at the plan budget, not a 64 000-token code call on top");
-        var notes = Price(new PlanNotesCostLine(codeCost, plans), 30);
+        var notes = Price(new PlanNotesCostLine(codeCost, plans, new TMConcept.Core.Plans.PlanDrawer()), 30);
         notes.MinUsd.ShouldBe(0m);
         notes.MaxUsd.ShouldBeGreaterThan(0m);
         notes.MaxUsd.ShouldBeLessThan(parts.MaxUsd, "every part again without the repairs");
@@ -232,17 +232,17 @@ public sealed partial class LongVideoTests
         var code = new TMConcept.Providers.Catalog.EmbeddedModelCatalog().Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
         var image = new CatalogModel { Provider = "fal", Id = "test-image", Name = "test-image", ImageUsd = 0.01m };
         var wide = Profile(900);
-        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder());
+        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog), new TMConcept.Core.Videos.QualityRules());
 
         var estimate = Only(line).Estimate([Concept(50, wide)], wide, null, code, image, null, true);
-        estimate.OutputTokensMax.ShouldBe(new TMConcept.Core.Images.ImagePromptBuilder().OutputTokens(50));
+        estimate.OutputTokensMax.ShouldBe(new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog).OutputTokens(50));
         estimate.OutputTokensMax.ShouldBe(12500);
         estimate.OutputTokensMin.ShouldBe(VideoCostEstimator.PromptTokensPerScene * 50 / 2);
     }
 
     private static VideoCostEstimator Only(IVideoCostLine line) =>
         new(new CostCalculator(), Styled.Resolver, new VideoCodeCost(new CostCalculator(), Styled.CodePrompt), [line], Styled.SceneFormat, Styled.PlanPrompt,
-            Styled.Tempos, Styled.Motions, Styled.Frames);
+            Styled.Tempos, Styled.Motions, Styled.Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules());
 
     private static Concept Concept(int scenes, Profile profile)
     {
@@ -254,12 +254,12 @@ public sealed partial class LongVideoTests
         };
     }
 
-    private static int ImagePromptBuilderTokens(int scenes) => new TMConcept.Core.Images.ImagePromptBuilder().OutputTokens(scenes);
+    private static int ImagePromptBuilderTokens(int scenes) => new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog).OutputTokens(scenes);
 
     private static void SceneLimitsHoldTheScenes(int target)
     {
         TMConcept.Core.Scenes.SceneLimits.MaxScenes.ShouldBeGreaterThan(target);
-        var words = ConceptPromptBuilder.Words(ContentLanguages.English, ProfileLimits.SecondsMax);
+        var words = new ConceptPromptBuilder().Words(ContentLanguages.English, ProfileLimits.SecondsMax);
         ((int)(words * NarrationRate.EnglishCharactersPerWord * (1 + NarrationRate.SceneLineShare))).ShouldBeLessThan(ConceptLimits.ContentMax,
             "a 15-minute English script with its scene lines fits a concept");
     }

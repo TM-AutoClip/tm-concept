@@ -11,7 +11,8 @@ namespace TMConcept.Core.Render;
 /// S6 (code layout report, B20): the motion's token is the motion's own (<see cref="IMotionCatalog"/>) and the layers after the tokens
 /// (finishing, pixel grid) are contributors from DI (<see cref="IRenderStyleContributor"/>).
 /// </summary>
-public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog motions, IEnumerable<IRenderStyleContributor> contributors) : IRenderStyleBuilder
+public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog motions, IEnumerable<IRenderStyleContributor> contributors,
+    IVideoFontFiles fonts, IStyleTypography typography, IDrawStyleCatalog drawStyles) : IRenderStyleBuilder
 {
     private readonly IReadOnlyList<IRenderStyleContributor> _contributors = contributors.OrderBy(c => c.Order).ToList();
 
@@ -59,14 +60,14 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog m
             FontRegular = FilePath(font.RegularFile),
             FontBold = font.BoldFile is { } bold ? FilePath(bold) : string.Empty,
             Faces = Faces(font),
-            TextWeight = VideoStyleRules.TextWeight(style),
-            TitleWeight = VideoStyleRules.TitleWeight(style),
-            TextStyle = VideoStyleRules.Italic(style) ? "italic" : "normal",
+            TextWeight = typography.TextWeight(style),
+            TitleWeight = typography.TitleWeight(style),
+            TextStyle = typography.Italic(style) ? "italic" : "normal",
             TitleStyle = Name(style.TitleStyle),
             TitleX = anchor.X,
             TitleY = anchor.Y,
             DrawStyle = Name(style.DrawStyle),
-            Texture = Texture(DrawStyles.Of(style.DrawStyle).Texture),
+            Texture = Texture(drawStyles.Of(style.DrawStyle).Texture),
             Motion = motions.Of(style.Motion).Token,
             Subtitles = style.Subtitles,
             ProgressBar = style.ProgressBar,
@@ -80,7 +81,7 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog m
     /// The faces of a font for the page: regular and bold (a single-weight font claims every weight, so no fake bold is drawn), italic and
     /// bold italic when the font has them (without them the browser slants the upright face).
     /// </summary>
-    public static List<RenderFontFace> Faces(VideoFont font)
+    public List<RenderFontFace> Faces(VideoFont font)
     {
         ArgumentNullException.ThrowIfNull(font);
         var single = font.BoldFile is null;
@@ -125,11 +126,11 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog m
         return faces;
     }
 
-    private static RenderFontFace Face(string file, string weight, string style) =>
-        new() { File = FilePath(file), Weight = weight, Style = style, Format = VideoFontFiles.Format(file) };
+    private RenderFontFace Face(string file, string weight, string style) =>
+        new() { File = FilePath(file), Weight = weight, Style = style, Format = fonts.Format(file) };
 
     /// <summary>A font file's path inside the project (an installed font's full path loses its folder).</summary>
-    private static string FilePath(string file) => VideoFontFiles.Folder + "/" + VideoFontFiles.Name(file);
+    private string FilePath(string file) => VideoFontFiles.Folder + "/" + fonts.Name(file);
 
     /// <summary>The token name of a title style (an unknown value reads as plain).</summary>
     public static string Name(TitleStyle value) => value switch
@@ -142,7 +143,7 @@ public sealed class RenderStyleBuilder(IStyleResolver resolver, IMotionCatalog m
     };
 
     /// <summary>The token name of a drawing style (<see cref="DrawStyleDefinition.Key"/>; an unknown value reads as flat).</summary>
-    public static string Name(DrawStyle value) => DrawStyles.Of(value).Key;
+    public string Name(DrawStyle value) => drawStyles.Of(value).Key;
 
     /// <summary>The token of a texture ("paper", "grain", "scanlines", "halftone", "grid"; empty for none).</summary>
     public static string Texture(StyleTexture value) => value switch

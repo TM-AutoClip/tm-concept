@@ -19,7 +19,7 @@ public sealed class BackupTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static BackupService Service(StorageHarness h, TimeProvider? clock = null) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, clock ?? TimeProvider.System, NullLogger<BackupService>.Instance);
+        BackupServices.Of(h, clock);
 
     private static async Task<(StorageHarness H, string File)> BackupAsync()
     {
@@ -406,5 +406,16 @@ public sealed class BackupTests
     {
         using var h = await StorageHarness.CreatedAsync();
         await Should.ThrowAsync<ArgumentException>(() => Service(h).SetPasswordAsync("short", None));
+    }
+
+    /// <summary>
+    /// The backup key row is read and written by name only inside Storage (behind <see cref="IBackupPassword"/>'s password check): the
+    /// public settings contract has no member that takes a setting name (0.1.88 review).
+    /// </summary>
+    [Fact]
+    public void TheSettingsContractNamesNoRowToOutsiders()
+    {
+        typeof(IBackupSettings).GetMethods().Where(m => m.IsPublic && m.GetParameters().Any(p => p.Name == "name")).ShouldBeEmpty();
+        typeof(IBackupSettings).GetMethod("ReadAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.IsAssembly.ShouldBeTrue();
     }
 }

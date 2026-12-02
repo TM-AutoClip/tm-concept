@@ -205,7 +205,7 @@ public sealed class ProgramScoreTests
             TMConcept.Core.Components.ComponentCodes.MusicSoundFont]);
         entry.MinVideoMemoryGb.ShouldBe(0);
         entry.LicenseUse.ShouldBe(LicenseUse.Commercial);
-        LocalMusicSupport.NeedsCard(entry).ShouldBeFalse("no graphics card lock, no \"NVIDIA only\" label");
+        entry.NeedsCard.ShouldBeFalse("no graphics card lock, no \"NVIDIA only\" label");
         new ScoreMusicGenerator(null!, null!, new MidiWriter(), NullLogger<ScoreMusicGenerator>.Instance).Estimate(entry, 60).Usd.ShouldBe(0);
         TMConcept.Core.DiskSpace.ComponentUsage.FixedNeeds.ShouldContain(TMConcept.Core.Components.ComponentCodes.MusicSynth);
         TMConcept.Core.DiskSpace.ComponentUsage.FixedNeeds.ShouldContain(TMConcept.Core.Components.ComponentCodes.MusicSoundFont);

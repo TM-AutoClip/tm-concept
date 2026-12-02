@@ -19,7 +19,8 @@ namespace TMConcept.Desktop.DiskSpace;
 /// </summary>
 public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponentUsage usage, IComponentPlanner planner, ICurrentProfile session,
     Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IGpuCoordinator gpu, IFolderDiscard discard, AppPaths paths, IAppText text, Engines.Engines.SampleRender sample, Core.AppOllama.IAppOllamaServer appOllama,
-    Core.Documents.IDocumentLibrary documents, Core.Deletion.ILibraryPruner pruner, ILogger<DiskCleaner> logger) : IDiskCleaner
+    Core.Documents.IDocumentLibrary documents, Core.Deletion.ILibraryPruner pruner, ILogger<DiskCleaner> logger,
+    Core.DiskSpace.IDiskSizes diskSizes) : IDiskCleaner
 {
     /// <inheritdoc />
     public async Task<DiskReport> ReportAsync(CancellationToken cancellationToken)
@@ -101,15 +102,15 @@ public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponent
     {
         var models = items.Where(i => i.Area == DiskArea.Models).Sum(i => i.Bytes);
         var aside = items.Where(i => i.Key.StartsWith("tools:aside:", StringComparison.Ordinal)).Sum(i => i.Bytes);
-        var tools = Math.Max(0, DiskSizes.Of(paths.ToolsDirectory) - models) + aside;
+        var tools = Math.Max(0, diskSizes.Of(paths.ToolsDirectory) - models) + aside;
         var documents = items.Where(i => i.Area == DiskArea.Documents).Sum(i => i.Bytes);
         List<DiskAreaTotal> totals =
         [
             new(DiskArea.Tools, tools),
             new(DiskArea.Models, models),
-            new(DiskArea.Work, DiskSizes.Of(paths.WorkDirectory)),
-            new(DiskArea.Backups, DiskSizes.Of(paths.BackupDirectory)),
-            new(DiskArea.Logs, DiskSizes.Of(paths.LogDirectory) + DiskSizes.Of(paths.ReportDirectory)),
+            new(DiskArea.Work, diskSizes.Of(paths.WorkDirectory)),
+            new(DiskArea.Backups, diskSizes.Of(paths.BackupDirectory)),
+            new(DiskArea.Logs, diskSizes.Of(paths.LogDirectory) + diskSizes.Of(paths.ReportDirectory)),
         ];
         if (documents > 0)
         {

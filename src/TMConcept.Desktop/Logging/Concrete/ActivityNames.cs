@@ -10,7 +10,8 @@ namespace TMConcept.Desktop.Logging;
 /// (same level, a moment apart, the same text around the names) and shown with its names; an older line, whose names are gone for good,
 /// says in words that the name is not kept in the log. The file itself never gets the names.
 /// </summary>
-public static class ActivityNames
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class ActivityNames : IActivityNames
 {
     /// <summary>The start of an activity line's message in the log file (<c>ActivityLog</c> writes "Activity: {Text}").</summary>
     public const string Prefix = "Activity: ";
@@ -25,7 +26,7 @@ public static class ActivityNames
     /// <paramref name="recent"/>, or the words <paramref name="hiddenTitle"/> / <paramref name="hiddenName"/> in their place. Every other
     /// entry is returned as it is.
     /// </summary>
-    public static LogEntry Fill(LogEntry entry, IReadOnlyList<ActivityEntry> recent, string hiddenTitle, string hiddenName)
+    public LogEntry Fill(LogEntry entry, IReadOnlyList<ActivityEntry> recent, string hiddenTitle, string hiddenName)
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(recent);

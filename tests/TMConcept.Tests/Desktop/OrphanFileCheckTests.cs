@@ -35,7 +35,7 @@ public sealed class OrphanFileCheckTests
     }
 
     private static OrphanFileCheck Check(DesktopHarness h, long from) => new(h.Get<IDiskCleaner>(), h.Get<IConfirmDialog>(), h.Get<IUiPreferences>(),
-        h.Get<IComponentWorkGate>(), h.Get<IAppSession>(), h.Get<IActivityLog>(), h.Get<IAppText>(), TimeProvider.System, NullLogger<OrphanFileCheck>.Instance)
+        h.Get<IComponentWorkGate>(), h.Get<IAppSession>(), h.Get<IActivityLog>(), h.Get<IAppText>(), TimeProvider.System, NullLogger<OrphanFileCheck>.Instance, new TMConcept.Desktop.DiskSpace.DiskSelection())
     {
         AskFromBytes = from,
     };
@@ -93,7 +93,7 @@ public sealed class OrphanFileCheckTests
         await FirstRunTests.CreateAsync(h);
         var report = await h.Get<IDiskCleaner>().ReportAsync(CancellationToken.None);
 
-        var orphans = DiskSelection.Orphans(report.Items);
+        var orphans = new DiskSelection().Orphans(report.Items);
 
         orphans.ShouldNotBeEmpty();
         orphans.ShouldAllBe(o => o.State == TMConcept.Core.DiskSpace.DiskItemState.Leftover);

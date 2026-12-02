@@ -10,6 +10,54 @@ namespace TMConcept.Core.Music;
 /// </summary>
 public sealed class ProgramScoreWriter : IScoreWriter
 {
+    // 0.1.88: was the static class ScoreMix, used only here. The mix of composed music (0.1.55, "Program composes"): each part's MIDI channel,
+    // channel volume, place between the speakers and how much softer than the mood's velocity it plays. The tune stays soft, the music lies under a
+    // narration.
+    /// <summary>The held chords' channel.</summary>
+    private const int PadChannel = 0;
+
+    /// <summary>The bass's channel.</summary>
+    private const int BassChannel = 1;
+
+    /// <summary>The broken chords' channel.</summary>
+    private const int ArpeggioChannel = 2;
+
+    /// <summary>The tune's channel.</summary>
+    private const int LeadChannel = 3;
+
+    /// <summary>The held chords' volume.</summary>
+    private const int PadVolume = 80;
+
+    /// <summary>The bass's volume.</summary>
+    private const int BassVolume = 96;
+
+    /// <summary>The broken chords' volume.</summary>
+    private const int ArpeggioVolume = 70;
+
+    /// <summary>The tune's volume.</summary>
+    private const int LeadVolume = 84;
+
+    /// <summary>The drums' volume.</summary>
+    private const int DrumVolume = 90;
+
+    /// <summary>The broken chords a little to the left.</summary>
+    private const int ArpeggioPan = 44;
+
+    /// <summary>The tune a little to the right.</summary>
+    private const int LeadPan = 84;
+
+    /// <summary>How much softer the held chords play.</summary>
+    private const int PadSofter = 10;
+
+    /// <summary>How much softer the broken chords play.</summary>
+    private const int ArpeggioSofter = 15;
+
+    /// <summary>How much softer the tune plays.</summary>
+    private const int LeadSofter = 8;
+
+    /// <summary>How much louder the first beat of a bar is.</summary>
+    private const int Accent = 8;
+
     private const int EighthTicks = ScoreRules.TicksPerQuarter / 2;
     private const int BarTicks = ScoreRules.TicksPerQuarter * ScoreRules.BeatsPerBar;
     private const int FirstLeadStep = 2;
@@ -31,19 +79,19 @@ public sealed class ProgramScoreWriter : IScoreWriter
 
         var tracks = new List<ScoreTrack>
         {
-            new("Pad", ScoreMix.PadChannel, instruments.Pad, ScoreMix.PadVolume, ScoreRules.Center, Pad(plan)),
-            new("Bass", ScoreMix.BassChannel, instruments.Bass, ScoreMix.BassVolume, ScoreRules.Center, Bass(plan)),
-            new("Arpeggio", ScoreMix.ArpeggioChannel, instruments.Arpeggio, ScoreMix.ArpeggioVolume, ScoreMix.ArpeggioPan, Arpeggio(plan)),
+            new("Pad", PadChannel, instruments.Pad, PadVolume, ScoreRules.Center, Pad(plan)),
+            new("Bass", BassChannel, instruments.Bass, BassVolume, ScoreRules.Center, Bass(plan)),
+            new("Arpeggio", ArpeggioChannel, instruments.Arpeggio, ArpeggioVolume, ArpeggioPan, Arpeggio(plan)),
         };
         if (instruments.Lead >= 0)
         {
-            tracks.Add(new("Lead", ScoreMix.LeadChannel, instruments.Lead, ScoreMix.LeadVolume, ScoreMix.LeadPan, Lead(plan, random)));
+            tracks.Add(new("Lead", LeadChannel, instruments.Lead, LeadVolume, LeadPan, Lead(plan, random)));
         }
 
         var drums = instruments.Drums != ScoreDrums.None ? instruments.Drums : shape.Energy >= ScoreRules.DrumEnergy ? ScoreDrums.Cinematic : ScoreDrums.None;
         if (drums != ScoreDrums.None)
         {
-            tracks.Add(new("Drums", ScoreRules.DrumChannel, 0, ScoreMix.DrumVolume, ScoreRules.Center, Drums(plan, drums)));
+            tracks.Add(new("Drums", ScoreRules.DrumChannel, 0, DrumVolume, ScoreRules.Center, Drums(plan, drums)));
         }
 
         return new MusicScore(traits.Bpm, ScoreRules.TicksPerQuarter, ScoreRules.BeatsPerBar, bars, tracks);
@@ -58,7 +106,7 @@ public sealed class ProgramScoreWriter : IScoreWriter
             var root = ScoreHarmony.Above(chord[0], ScoreRules.PadLow);
             var third = ScoreHarmony.Above(chord[1], root + 1);
             var fifth = ScoreHarmony.Above(chord[2], third + 1);
-            var velocity = Velocity(plan.Velocity - ScoreMix.PadSofter);
+            var velocity = Velocity(plan.Velocity - PadSofter);
             notes.AddRange([new(bar * BarTicks, BarTicks, root, velocity), new(bar * BarTicks, BarTicks, third, velocity), new(bar * BarTicks, BarTicks, fifth, velocity)]);
         }
 
@@ -76,18 +124,18 @@ public sealed class ProgramScoreWriter : IScoreWriter
             var start = bar * BarTicks;
             if (plan.Last(bar) || plan.Energy < ScoreRules.QuietEnergy || plan.Intro(bar))
             {
-                notes.Add(new(start, BarTicks, root, Velocity(plan.Velocity + ScoreMix.Accent)));
+                notes.Add(new(start, BarTicks, root, Velocity(plan.Velocity + Accent)));
             }
             else if (plan.Energy < ScoreRules.BusyEnergy)
             {
-                notes.Add(new(start, BarTicks / 2, root, Velocity(plan.Velocity + ScoreMix.Accent)));
+                notes.Add(new(start, BarTicks / 2, root, Velocity(plan.Velocity + Accent)));
                 notes.Add(new(start + (BarTicks / 2), BarTicks / 2, fifth, Velocity(plan.Velocity)));
             }
             else
             {
                 for (var eighth = 0; eighth < ScoreRhythms.EighthsPerBar; eighth++)
                 {
-                    notes.Add(new(start + (eighth * EighthTicks), EighthTicks, root, Velocity(plan.Velocity + (eighth == 0 ? ScoreMix.Accent : 0))));
+                    notes.Add(new(start + (eighth * EighthTicks), EighthTicks, root, Velocity(plan.Velocity + (eighth == 0 ? Accent : 0))));
                 }
             }
         }
@@ -108,7 +156,7 @@ public sealed class ProgramScoreWriter : IScoreWriter
             var chord = plan.Chord(bar);
             var root = ScoreHarmony.Above(chord[0], ScoreRules.ArpeggioLow);
             int[] tones = [root, ScoreHarmony.Above(chord[1], root + 1), ScoreHarmony.Above(chord[2], root + 1), root + ScoreRules.Octave];
-            var velocity = Velocity(plan.Velocity - ScoreMix.ArpeggioSofter);
+            var velocity = Velocity(plan.Velocity - ArpeggioSofter);
             if (plan.Last(bar))
             {
                 notes.Add(new(bar * BarTicks, BarTicks, root, velocity));
@@ -161,7 +209,7 @@ public sealed class ProgramScoreWriter : IScoreWriter
                 step = Fit(plan.Scale, leadRoot, step);
                 if (i == 0 || closing || !figure.Rests[i % figure.Rests.Count])
                 {
-                    notes.Add(new(tick, length, ScoreHarmony.Step(plan.Scale, leadRoot, step), Velocity(plan.Velocity - ScoreMix.LeadSofter + (i == 0 ? ScoreMix.Accent : 0))));
+                    notes.Add(new(tick, length, ScoreHarmony.Step(plan.Scale, leadRoot, step), Velocity(plan.Velocity - LeadSofter + (i == 0 ? Accent : 0))));
                 }
 
                 tick += length;
@@ -191,7 +239,7 @@ public sealed class ProgramScoreWriter : IScoreWriter
 
             if (plan.Last(bar))
             {
-                notes.Add(new(start, ScoreRules.TicksPerQuarter, ScoreDrumNotes.Kick, Velocity(plan.Velocity + ScoreMix.Accent)));
+                notes.Add(new(start, ScoreRules.TicksPerQuarter, ScoreDrumNotes.Kick, Velocity(plan.Velocity + Accent)));
                 continue;
             }
 
@@ -199,7 +247,7 @@ public sealed class ProgramScoreWriter : IScoreWriter
             {
                 foreach (var eighth in hit.Eighths)
                 {
-                    notes.Add(new(start + (eighth * EighthTicks), EighthTicks, hit.Note, Velocity(plan.Velocity - hit.Softer + (eighth == 0 ? ScoreMix.Accent : 0))));
+                    notes.Add(new(start + (eighth * EighthTicks), EighthTicks, hit.Note, Velocity(plan.Velocity - hit.Softer + (eighth == 0 ? Accent : 0))));
                 }
             }
         }

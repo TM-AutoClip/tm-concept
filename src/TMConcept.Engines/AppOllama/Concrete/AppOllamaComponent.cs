@@ -22,7 +22,7 @@ namespace TMConcept.Engines.AppOllama;
 /// of their own. It never touches an Ollama the user installed.
 /// </summary>
 public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, IArchiveDownloader downloader, IGpuInfo gpu, AppOllamaLayout layout,
-    ILogger<AppOllamaComponent> logger, IAppOllamaBackends backends, IZstdTarExtractor tar) : IComponent, IAppOllamaRuntime
+    ILogger<AppOllamaComponent> logger, IAppOllamaBackends backends, IZstdTarExtractor tar, IComponentFolders folders) : IComponent, IAppOllamaRuntime
 {
     private const string Marker = ".installed";
     private const string RemovedKey = "removed";
@@ -60,7 +60,7 @@ public sealed class AppOllamaComponent(IAppPaths paths, IToolPlatform platform, 
     public string Root => Path.Combine(paths.ToolsDirectory, "ollama");
 
     /// <inheritdoc />
-    public bool WasInstalled => ComponentFolders.HasContent(Root);
+    public bool WasInstalled => folders.HasContent(Root);
 
     private ToolArchive? Archive => Archives.FirstOrDefault(a => a.Rid == platform.Rid);
 

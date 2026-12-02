@@ -5,7 +5,7 @@ namespace TMConcept.Core.Speech;
 /// previous one best, added at a fixed step of the output). For the voices that have no speed of their own (<see cref="ISpeechEngine.HandlesSpeed"/>):
 /// before 0.1.24 the speed chosen for them was silently dropped. Mono samples in [-1, 1]; a speed of 1 returns the samples unchanged.
 /// </summary>
-public sealed class WaveTempo : IWaveTempo
+public sealed class WaveTempo(IWaveFile waves) : IWaveTempo
 {
     /// <summary>A speed closer to 1 than this is left as it is.</summary>
     public const double Tolerance = 0.005;
@@ -16,14 +16,14 @@ public sealed class WaveTempo : IWaveTempo
     /// </summary>
     public long Apply(string wav, double speed)
     {
-        var (samples, rate) = WaveFile.ReadMonoPcm16(wav);
+        var (samples, rate) = waves.ReadMonoPcm16(wav);
         if (Math.Abs(speed - 1) < Tolerance || samples.Length == 0)
         {
-            return WaveFile.DurationMs(wav);
+            return waves.DurationMs(wav);
         }
 
         var stretched = Stretch(samples, rate, speed);
-        WaveFile.WritePcm16(wav, stretched, rate);
+        waves.WritePcm16(wav, stretched, rate);
         return (long)Math.Round(stretched.Length * 1000.0 / rate);
     }
 

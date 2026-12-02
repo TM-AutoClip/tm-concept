@@ -13,7 +13,7 @@ namespace TMConcept.Core.Videos;
 /// only says what the code must do and which ready helpers save it from writing layout code. A DI service (S1, 28 Nov 2026: the tokens
 /// come from <see cref="IRenderStyleBuilder"/>); the word lists are pure helpers and stay static.
 /// </summary>
-public sealed class VideoStylePrompt(IRenderStyleBuilder render, IMotionCatalog motions, ILookResolver looks) : IVideoStylePrompt
+public sealed class VideoStylePrompt(IRenderStyleBuilder render, IMotionCatalog motions, ILookResolver looks, IDrawStyleCatalog drawStyles) : IVideoStylePrompt
 {
     /// <inheritdoc />
     public string Block(IEngineDialect engine, IVideoSettings style, string language)
@@ -71,7 +71,7 @@ public sealed class VideoStylePrompt(IRenderStyleBuilder render, IMotionCatalog 
     /// none: the image prompt step chooses one (<see cref="Images.ImagePromptBuilder"/>); a style it chose in its own words is
     /// <see cref="ILookSettings.ChosenStyle"/>.
     /// </summary>
-    public static string ImageStyle(DrawStyle style) => DrawStyles.Of(style).ImagePrompt;
+    public string ImageStyle(DrawStyle style) => drawStyles.Of(style).ImagePrompt;
 
     /// <summary>
     /// The look lines of the template block (0.1.32; since 28 Nov 2026 the look is the profile's choice on the video page): how scenes are

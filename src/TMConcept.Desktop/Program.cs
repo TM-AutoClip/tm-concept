@@ -44,11 +44,12 @@ internal static class Program
 
         timer.Begin("startup.options_and_lock");
         var options = StartOptions.Parse(args);
-        var dataDirectory = options.DataDirectory ?? DesktopServices.CurrentOs.DefaultDataDirectory();
+        var systems = new Os.OsModules();
+        var dataDirectory = options.DataDirectory ?? systems.Current.DefaultDataDirectory();
         if (edition.Kind == Updates.AppEditionKind.Installed && Updates.EditionGuard.Overlaps(dataDirectory, edition.InstallRoot))
         {
             // An uninstall empties the install folder: the data must never live there (Setup started with --installto at the data folder).
-            Os.StartupMessage.Show("TM Concept",
+            new Os.StartupMessage().Show("TM Concept",
                 "TM Concept was installed into its data folder (" + dataDirectory + "). Uninstalling it would delete your data, so it does not start. "
                 + "Uninstall it from Windows' Apps list (your data stays) and run Setup again without choosing a folder.");
             return 3;
@@ -60,7 +61,7 @@ internal static class Program
             WaitForExit(previous);
         }
 
-        var paths = new AppPaths(options.DataDirectory, DesktopServices.CurrentOs);
+        var paths = new AppPaths(options.DataDirectory, systems.Current);
         using var instance = AcquireInstance(paths);
         if (!instance.IsFirst)
         {
@@ -76,7 +77,7 @@ internal static class Program
             preferences = new UiPreferencesFile(paths, NullLogger<UiPreferencesFile>.Instance).Read();
         }
 
-        var boot = new Startup.AppBoot(paths, options, edition, instance, preferences);
+        var boot = new Startup.AppBoot(paths, options, edition, instance, preferences, new AppContainer(systems));
         instance.ShowRequested += (_, _) =>
         {
             boot.Services?.GetService<ILogger<SingleInstance>>()?.LogInformation("A second start asked for the window; showing it");

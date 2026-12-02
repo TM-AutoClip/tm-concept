@@ -97,13 +97,13 @@ public sealed class AhenkCepTests
         {
             var a = Path.Combine(folder, "a.wav");
             var b = Path.Combine(folder, "b.wav");
-            WaveFile.WritePcm16(a, new float[AhenkCepModel.SampleRate / 2], AhenkCepModel.SampleRate);
-            WaveFile.WritePcm16(b, new float[AhenkCepModel.SampleRate], AhenkCepModel.SampleRate);
+            new WaveFile().WritePcm16(a, new float[AhenkCepModel.SampleRate / 2], AhenkCepModel.SampleRate);
+            new WaveFile().WritePcm16(b, new float[AhenkCepModel.SampleRate], AhenkCepModel.SampleRate);
 
-            var length = WaveFile.Join([(a, 250), (b, 0)], Path.Combine(folder, "joined.wav"));
+            var length = new WaveFile().Join([(a, 250), (b, 0)], Path.Combine(folder, "joined.wav"));
 
             length.ShouldBe(1750);
-            WaveFile.ReadMonoPcm16(Path.Combine(folder, "joined.wav")).SampleRate.ShouldBe(AhenkCepModel.SampleRate);
+            new WaveFile().ReadMonoPcm16(Path.Combine(folder, "joined.wav")).SampleRate.ShouldBe(AhenkCepModel.SampleRate);
         }
         finally
         {

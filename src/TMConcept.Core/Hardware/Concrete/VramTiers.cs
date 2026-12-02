@@ -48,8 +48,12 @@ public static class VramTiers
         return All.FirstOrDefault(t => (int)t >= gigabytes - 0.001, VramTier.Gb32);
     }
 
-    /// <summary>Whether a card of class <paramref name="card"/> can run a model of class <paramref name="model"/>: its own class and every lower one.</summary>
-    public static bool Sees(VramTier card, VramTier model) => model == VramTier.None || (card != VramTier.None && (int)model <= (int)card);
+    /// <summary>
+    /// Whether a card of class <paramref name="card"/> can run a model of class <paramref name="model"/>: its own class and every lower one.
+    /// A class is its size in GB and "none" is 0 (0.1.88 re-check: the two special cases of "none" were this same comparison, so the rule is
+    /// one size comparison and no branch on a class): a model that needs no card fits every card and none, and no card runs a model that needs one.
+    /// </summary>
+    public static bool Sees(VramTier card, VramTier model) => Gigabytes(model) <= Gigabytes(card);
 
     /// <summary>The classes a card of class <paramref name="card"/> sees (lowest first; empty for no card).</summary>
     public static IReadOnlyList<VramTier> Visible(VramTier card) => All.Where(t => Sees(card, t)).ToList();

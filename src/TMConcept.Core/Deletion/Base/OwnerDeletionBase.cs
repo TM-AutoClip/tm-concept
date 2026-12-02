@@ -13,7 +13,7 @@ namespace TMConcept.Core.Deletion;
 /// what is deleted (code layout 3: the contract <see cref="IOwnerDeletion{TOwner}"/>).
 /// </summary>
 public abstract class OwnerDeletionBase<TOwner>(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner,
-    ILogger logger) : IOwnerDeletion<TOwner>
+    ILogger logger, IDiskSizes diskSizes) : IOwnerDeletion<TOwner>
 {
     /// <inheritdoc />
     public abstract Task<DeletionPlan> PlanAsync(TOwner owner, CancellationToken cancellationToken);
@@ -86,7 +86,7 @@ public abstract class OwnerDeletionBase<TOwner>(IAppPaths paths, IFolderDiscard 
         var complete = true;
         foreach (var path in targets.Where(p => Directory.Exists(p) || File.Exists(p)))
         {
-            var bytes = DiskSizes.Of(path);
+            var bytes = diskSizes.Of(path);
             try
             {
                 await Discard.DiscardAsync(path, cancellationToken).ConfigureAwait(false);
@@ -105,7 +105,7 @@ public abstract class OwnerDeletionBase<TOwner>(IAppPaths paths, IFolderDiscard 
     }
 
     /// <summary>The bytes of the existing paths.</summary>
-    protected static long Size(IEnumerable<string> targets) => DiskSizes.Of(targets.Distinct(StringComparer.Ordinal));
+    protected long Size(IEnumerable<string> targets) => diskSizes.Of(targets.Distinct(StringComparer.Ordinal));
 
     /// <summary>The full path of a library-relative path; <c>null</c> when it is empty or would leave the library.</summary>
     protected string? Resolve(string? relative)

@@ -12,7 +12,8 @@ namespace TMConcept.Desktop.Os;
 /// (with the relaunch command, display name and icon a pinned button needs) makes the taskbar remake the button with the app icon.
 /// The property store is called through its vtable: the published app is trimmed, which turns built-in COM interop off.
 /// </summary>
-public static unsafe partial class TaskbarIcon
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed unsafe partial class TaskbarIcon : ITaskbarIcon
 {
     /// <summary>The id: company.product, the same for every version so a pinned button keeps working after an update.</summary>
     public const string AppId = "TMAutoClip.TMConcept";
@@ -26,7 +27,7 @@ public static unsafe partial class TaskbarIcon
     private static readonly Guid AppUserModel = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
 
     /// <summary>Once the window is open and the UI thread is free, gives it the app's taskbar identity (logged).</summary>
-    public static void ApplyWhenOpen(Window window, ILogger logger)
+    public void ApplyWhenOpen(Window window, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(logger);
@@ -46,7 +47,7 @@ public static unsafe partial class TaskbarIcon
     }
 
     /// <summary>Gives the window the id and its relaunch properties. 0 = done (also elsewhere than Windows, where there is nothing to do).</summary>
-    public static int Apply(IntPtr window)
+    public int Apply(IntPtr window)
     {
         if (!OperatingSystem.IsWindows() || window == IntPtr.Zero)
         {

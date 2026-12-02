@@ -10,14 +10,15 @@ using TMConcept.Desktop.ViewModels;
 namespace TMConcept.Desktop.Documents;
 
 /// <inheritdoc cref="IDocumentRemoval" />
-public sealed class DocumentRemoval(IDocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm, IAppText text, ILogger<DocumentRemoval> logger)
+public sealed class DocumentRemoval(IDocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm, IAppText text, ILogger<DocumentRemoval> logger,
+    Core.DiskSpace.IDiskSizes diskSizes)
     : DocumentRemovalBase
 {
     /// <inheritdoc />
     protected override async Task<IDiskItem> ItemAsync(DocumentRowViewModel row, string profileName)
     {
         var file = row.Document.StoredFile.Length > 0 ? library.FileOf(row.Document) : string.Empty;
-        var bytes = file.Length > 0 ? await Task.Run(() => DiskSizes.Of(file)).ConfigureAwait(true) : 0;
+        var bytes = file.Length > 0 ? await Task.Run(() => diskSizes.Of(file)).ConfigureAwait(true) : 0;
         return new DocumentDiskItem(row.Document, profileName, library, bytes, file);
     }
 

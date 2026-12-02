@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.Composition;
 /// The parts of the large pages (big classes 2). A part that keeps a page's own state (what it asked once, the newest of its estimates, the
 /// lists it shows) is transient, so each page gets its own; a part without state is one for the app.
 /// </summary>
-public sealed class PagePartsModule : IPagePartsModule
+public sealed class PagePartsModule : IServiceModule
 {
     /// <inheritdoc />
     public void Register(IServiceCollection services)

@@ -15,7 +15,7 @@ namespace TMConcept.Speech.Python;
 /// free memory itself and uses the processor when it is short. A voice that copies a voice gets the user's sample as a work file per request.
 /// </summary>
 public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, PythonInstaller installer, PythonModelStore models, PythonWorkerClient worker,
-    IVoiceSampleLibrary samples, IGpuInfo gpu, ILogger<PythonSpeechEngine> logger) : ISpeechEngine
+    IVoiceSampleLibrary samples, IGpuInfo gpu, ILogger<PythonSpeechEngine> logger, Core.Speech.IWaveFile waves) : ISpeechEngine
 {
     /// <summary>The voice.</summary>
     public PythonVoice Voice { get; } = voice;
@@ -126,7 +126,7 @@ public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, P
             throw new SpeechException($"{Name} failed: {(reply.Error.Length > 0 ? reply.Error : "no sound file was written")}") { Code = "engine" };
         }
 
-        return new SpeechClip(request.OutputWav, WaveFile.DurationMs(request.OutputWav), request.Text.Length, 0, Code);
+        return new SpeechClip(request.OutputWav, waves.DurationMs(request.OutputWav), request.Text.Length, 0, Code);
     }
 
     /// <summary>Ends its worker (when it runs for this voice); never throws.</summary>

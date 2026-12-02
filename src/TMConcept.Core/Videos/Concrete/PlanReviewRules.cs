@@ -12,13 +12,16 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public static class PlanReviewRules
 {
-    /// <summary>Whether the video waits for its plan to be approved.</summary>
-    public static bool Waits(IEngineDialect engine, IProductionSettings? style, IPlanReview? review) =>
-        PlanDrawer.Draws(engine, style) && style!.PlanReview && review is { NightMode: false };
+    /// <summary>
+    /// Whether the video waits for its plan to be approved; <paramref name="drawn"/> = the app draws it (<see cref="IPlanDrawer.Draws"/>, asked
+    /// by the caller since 0.1.88: the drawer became a service).
+    /// </summary>
+    public static bool Waits(bool drawn, IProductionSettings? style, IPlanReview? review) =>
+        drawn && style!.PlanReview && review is { NightMode: false };
 
     /// <summary>Whether the video also waits after its first scene ("one scene first"; only with <see cref="Waits"/>).</summary>
-    public static bool FirstScene(IEngineDialect engine, IProductionSettings? style, IPlanReview? review) =>
-        Waits(engine, style, review) && style!.FirstSceneReview;
+    public static bool FirstScene(bool drawn, IProductionSettings? style, IPlanReview? review) =>
+        Waits(drawn, style, review) && style!.FirstSceneReview;
 
     /// <summary>
     /// The key moments of the planned <paramref name="input"/> (seconds): one per beat, <see cref="PlanPreviewLimits.BeatShare"/> into it (at

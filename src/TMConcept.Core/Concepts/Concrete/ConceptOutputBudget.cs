@@ -10,7 +10,7 @@ namespace TMConcept.Core.Concepts;
 /// 180 s Turkish script is about 2.5× a 75 s one; release 4: a 15-minute one about 5× a 180 s one, so its batches get smaller by themselves)
 /// and <see cref="ThinkingShare"/> feed the estimate.
 /// </summary>
-public sealed class ConceptOutputBudget : IConceptOutputBudget
+public sealed class ConceptOutputBudget(IConceptPrompts prompts) : IConceptOutputBudget
 {
     /// <summary>Largest max_tokens asked for one batch (thinking included; the developer's decision: always 64 000, lowered to the model's limit).</summary>
     public const int Ceiling = 64_000;
@@ -19,7 +19,7 @@ public sealed class ConceptOutputBudget : IConceptOutputBudget
     public long TokensPerConcept(string language, int seconds)
     {
         var rates = OutputLanguages.Of(language);
-        var words = ConceptPromptBuilder.Words(language, Math.Clamp(seconds, ProfileLimits.SecondsMin, ProfileLimits.SecondsMax));
+        var words = prompts.Words(language, Math.Clamp(seconds, ProfileLimits.SecondsMin, ProfileLimits.SecondsMax));
         var characters = (words * rates.CharactersPerWord * (1 + NarrationRate.SceneLineShare)) + NarrationRate.ConceptOverheadCharacters;
         return (long)Math.Ceiling(characters / rates.CharactersPerToken);
     }

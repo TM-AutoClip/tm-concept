@@ -25,7 +25,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class LocalAiSettingsViewModel(IComponentInstallFlow install, IAppOllamaRuntime runtime, IAppOllamaServer server, IAppModelStore store,
     IAppModelRegistry registry, IGpuInfo gpu, IAppText text, IActivityLog activity, ICurrentProfile session, IComponentPlanner planner, IGpuCoordinator card,
-    ILogger<LocalAiSettingsViewModel> logger) : SettingsSectionBase
+    IAppModelAdvisor advisor, ILogger<LocalAiSettingsViewModel> logger) : SettingsSectionBase
 {
     private const double Gibibyte = 1024.0 * 1024 * 1024;
 
@@ -184,7 +184,7 @@ public sealed partial class LocalAiSettingsViewModel(IComponentInstallFlow insta
         tiers.AddRange(VramTiers.All.Where(t => t != tier));
         foreach (var each in tiers)
         {
-            var rows = AppModelAdvisor.For(each).Select(m => Row(m, onCard ? cardBytes : null)).ToList();
+            var rows = advisor.For(each).Select(m => Row(m, onCard ? cardBytes : null)).ToList();
             if (rows.Count == 0)
             {
                 continue;
@@ -197,8 +197,8 @@ public sealed partial class LocalAiSettingsViewModel(IComponentInstallFlow insta
 
     private AppModelRowViewModel Row(AppModelInfo model, long? cardBytes)
     {
-        var fit = AppModelAdvisor.Fit(model, cardBytes);
-        var need = Gigabytes(AppModelAdvisor.CardBytes(model));
+        var fit = advisor.Fit(model, cardBytes);
+        var need = Gigabytes(advisor.CardBytes(model));
         var fitText = fit switch
         {
             AppModelFit.Fits => text.Format("localai.fit.fits", need),

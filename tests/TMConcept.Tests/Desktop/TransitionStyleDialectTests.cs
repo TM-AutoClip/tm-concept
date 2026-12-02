@@ -82,12 +82,12 @@ public sealed class TransitionStyleDialectTests
     [Fact]
     public void WhatDiffersBetweenStylesIsTheirOwnData()
     {
-        DrawStyles.All.Where(d => d.ChosenPerVideo).Select(d => d.Style).ShouldBe([DrawStyle.Auto]);
-        DrawStyles.All.Where(d => d.HighlightGrows).Select(d => d.Style).Order().ToArray()
+        Styled.DrawStyleCatalog.All.Where(d => d.ChosenPerVideo).Select(d => d.Style).ShouldBe([DrawStyle.Auto]);
+        Styled.DrawStyleCatalog.All.Where(d => d.HighlightGrows).Select(d => d.Style).Order().ToArray()
             .ShouldBe(new[] { DrawStyle.Auto, DrawStyle.Flat, DrawStyle.Cartoon, DrawStyle.StickFigure, DrawStyle.Infographic }.Order().ToArray(), "the bold looks grow the word");
-        DrawStyles.All.Where(d => d.HighlightGlows).Select(d => d.Style).Order().ToArray()
+        Styled.DrawStyleCatalog.All.Where(d => d.HighlightGlows).Select(d => d.Style).Order().ToArray()
             .ShouldBe(new[] { DrawStyle.Neon, DrawStyle.Hologram, DrawStyle.Terminal }.Order().ToArray(), "the glowing looks");
-        DrawStyles.All.Where(d => d.PixelGrid).Select(d => d.Style).ShouldBe([DrawStyle.PixelArt]);
+        Styled.DrawStyleCatalog.All.Where(d => d.PixelGrid).Select(d => d.Style).ShouldBe([DrawStyle.PixelArt]);
         Styled.DrawStyleCatalog.Choosable.ShouldNotContain(d => d.ChosenPerVideo);
         Styled.DrawStyleCatalog.FindKey("auto").ShouldBeNull();
 

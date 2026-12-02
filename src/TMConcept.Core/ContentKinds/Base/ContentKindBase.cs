@@ -6,11 +6,28 @@ namespace TMConcept.Core.ContentKinds;
 /// <summary>
 /// The common part of the content kinds: the words are the kind's fragment files (embedded <c>ContentKinds/Files/&lt;lang&gt;/&lt;file&gt;.txt</c>,
 /// one <c>@key=text</c> line per key, a key may repeat to add a line), so the prompts' words stay in resource files and a kind class holds
-/// only its id and place. Which keys go into which prompt is <see cref="ContentKindKeys.Parts"/>. A language without a file reads the
+/// only its id and place. Which keys go into which prompt is <see cref="Parts"/>. A language without a file reads the
 /// English one; the plan, image and voice parts are always English.
 /// </summary>
 public abstract class ContentKindBase : IContentKind
 {
+    // 0.1.88: was the static class ContentKindKeys, used only here. Which lines of a kind's fragment file go into which prompt (the file's
+    // <c>@key=</c> lines, in this order). One table, so the part a prompt gets is data, not a branch: a new prompt part is a new row, a new kind only
+    // new files.
+    /// <summary>The fragment keys of every part.</summary>
+    private static readonly IReadOnlyDictionary<PromptPart, IReadOnlyList<string>> Parts = new Dictionary<PromptPart, IReadOnlyList<string>>
+    {
+        [PromptPart.Topics] = ["examples", "hooks"],
+        [PromptPart.Concept] = ["accuracy", "drawable", "hooks"],
+        [PromptPart.Plan] = ["plan"],
+        [PromptPart.Image] = ["image"],
+        [PromptPart.Voice] = ["voice"],
+        [PromptPart.Look] = ["look"],
+    };
+
+    /// <summary>The parts written only in English (the plan, image, look and voice prompts are English whatever the video's language).</summary>
+    private static readonly IReadOnlyList<PromptPart> EnglishOnly = [PromptPart.Plan, PromptPart.Image, PromptPart.Voice, PromptPart.Look];
+
     private readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> _files = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
@@ -28,9 +45,9 @@ public abstract class ContentKindBase : IContentKind
     /// <inheritdoc />
     public string Fragment(PromptPart part, string language)
     {
-        var code = ContentKindKeys.EnglishOnly.Contains(part) ? Profiles.ContentLanguages.English : Profiles.OutputLanguages.Of(language).PromptLanguage;
+        var code = EnglishOnly.Contains(part) ? Profiles.ContentLanguages.English : Profiles.OutputLanguages.Of(language).PromptLanguage;
         var words = Words(code);
-        var lines = ContentKindKeys.Parts.TryGetValue(part, out var keys)
+        var lines = Parts.TryGetValue(part, out var keys)
             ? keys.Select(k => words.GetValueOrDefault(k, string.Empty)).Where(l => l.Length > 0)
             : [];
         return string.Join('\n', lines);

@@ -11,7 +11,7 @@ namespace TMConcept.Providers.AppOllama;
 /// (<see cref="AppOllamaChatClient"/>). Every chat still goes through the graphics card lease of the chat client factory, so the model
 /// takes the card like any local model.
 /// </summary>
-public sealed class AppOllamaChatTransport(AppOllamaApi api, IAppOllamaServer server, IAppModelRegistry registry, ILoggerFactory loggers) : IChatTransport
+public sealed class AppOllamaChatTransport(AppOllamaApi api, IAppOllamaServer server, IAppModelRegistry registry, IAppModelAdvisor advisor, ILoggerFactory loggers) : IChatTransport
 {
     private readonly ILogger _logger = loggers.CreateLogger<AppOllamaChatTransport>();
 
@@ -25,6 +25,6 @@ public sealed class AppOllamaChatTransport(AppOllamaApi api, IAppOllamaServer se
     public IChatClient CreateChat(CatalogModel model, string apiKey)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return new AppOllamaChatClient(model, registry.Info(model.Id) ?? AppModelAdvisor.Find(model.Id), server, api, _logger);
+        return new AppOllamaChatClient(model, registry.Info(model.Id) ?? advisor.Find(model.Id), server, api, _logger);
     }
 }

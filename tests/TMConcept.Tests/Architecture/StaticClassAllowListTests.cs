@@ -18,7 +18,7 @@ public sealed class StaticClassAllowListTests
         ["const-data"] = 133,
         ["entry-point"] = 2,
         ["extension"] = 0,
-        ["pending"] = 39,
+        ["pending"] = 0,
         ["pure-helper"] = 100,
     };
 

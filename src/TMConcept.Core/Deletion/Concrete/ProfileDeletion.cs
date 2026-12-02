@@ -16,8 +16,8 @@ namespace TMConcept.Core.Deletion;
 /// the profile row STAYS with its document copies and the failures are reported; a second try finishes it.
 /// </summary>
 public sealed class ProfileDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, IProfileStore profiles,
-    IConceptStore concepts, IDocumentLibrary documents, Videos.IVideoWorkLayout layout, ILogger<ProfileDeletion> logger)
-    : OwnerDeletionBase<Guid>(paths, discard, videos, pruner, logger), IProfileDeletion
+    IConceptStore concepts, IDocumentLibrary documents, Videos.IVideoWorkLayout layout, ILogger<ProfileDeletion> logger, IDiskSizes diskSizes)
+    : OwnerDeletionBase<Guid>(paths, discard, videos, pruner, logger, diskSizes), IProfileDeletion
 {
     /// <summary>What deleting the profile <paramref name="profileId"/> takes: concepts, videos, documents and the bytes on disk.</summary>
     public override async Task<DeletionPlan> PlanAsync(Guid profileId, CancellationToken cancellationToken)

@@ -7,7 +7,7 @@ namespace TMConcept.Core.Videos;
 /// counted the same way, so dropping polish is not mistaken for progress), at the limit (no repair is made that would not be reviewed), or when
 /// a repair changed nothing. A review that cannot run stops it too. No model is called here: the review and the repair are given.
 /// </summary>
-public sealed class QualityLoop : IQualityLoop
+public sealed class QualityLoop(IQualityRules qualityRules) : IQualityLoop
 {
     /// <summary>
     /// Runs the rounds. <paramref name="review"/> gets the round's number and returns every finding (null: the review could not run);
@@ -29,7 +29,7 @@ public sealed class QualityLoop : IQualityLoop
                 return (rounds, QualityStops.Skipped);
             }
 
-            var counted = QualityRules.Counted(found, round);
+            var counted = qualityRules.Counted(found, round);
             var row = new QualityRound { Round = round, Findings = [.. counted] };
             rounds.Add(row);
             if (counted.Count == 0)
@@ -42,7 +42,7 @@ public sealed class QualityLoop : IQualityLoop
                 return (rounds, QualityStops.ReportOnly);
             }
 
-            if (previous is not null && counted.Count >= QualityRules.Counted(previous, round).Count)
+            if (previous is not null && counted.Count >= qualityRules.Counted(previous, round).Count)
             {
                 return (rounds, QualityStops.Stuck);
             }

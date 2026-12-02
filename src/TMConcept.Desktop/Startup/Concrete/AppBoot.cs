@@ -28,6 +28,7 @@ public sealed class AppBoot : IAppBoot
     private readonly StartOptions _options;
     private readonly Updates.IAppEdition _edition;
     private readonly ISingleInstance _instance;
+    private readonly Composition.IAppContainer _container;
     private readonly IStepTimer _timer = StepTimer.Process;
     private readonly Task<IAppText> _texts;
     private readonly bool _graphicsCard;
@@ -38,9 +39,11 @@ public sealed class AppBoot : IAppBoot
     /// Begins loading the splash window's texts in the preferred language (none chosen yet = the system's) on a pool thread, while Avalonia
     /// starts.
     /// </summary>
-    public AppBoot(AppPaths paths, StartOptions options, Updates.IAppEdition edition, ISingleInstance instance, UiPreferences preferences)
+    public AppBoot(AppPaths paths, StartOptions options, Updates.IAppEdition edition, ISingleInstance instance, UiPreferences preferences,
+        Composition.IAppContainer container)
     {
         ArgumentNullException.ThrowIfNull(preferences);
+        _container = container;
         var language = preferences.Language;
         _graphicsCard = preferences.UseGraphicsCard;
         _paths = paths;
@@ -95,7 +98,7 @@ public sealed class AppBoot : IAppBoot
             sequence = new StartupSequence(new StartupExit(() => Services, _instance));
             model = new SplashViewModel(texts, sequence);
             splash = new SplashWindow { DataContext = model };
-            Os.TaskbarIcon.ApplyWhenOpen(splash, NullLogger.Instance);
+            new Os.TaskbarIcon().ApplyWhenOpen(splash, NullLogger.Instance);
             _splash = splash;
             desktop.MainWindow = splash;
             splash.Show();
@@ -147,7 +150,7 @@ public sealed class AppBoot : IAppBoot
         ServiceProvider services;
         using (_timer.Step("startup.services"))
         {
-            services = DesktopServices.Build(_paths, s => s.AddSingleton(_edition));
+            services = _container.Build(_paths, s => s.AddSingleton(_edition));
         }
 
         Services = services;

@@ -6,7 +6,7 @@ namespace TMConcept.Providers.Speech;
 /// The online voices' answers: a WAV answer is written as it is, raw 16-bit little-endian mono PCM (Gemini's older models, ElevenLabs'
 /// pcm_24000) becomes a WAV at the given rate; an answer that starts like text (JSON, HTML) is no audio.
 /// </summary>
-public sealed class SpeechAudioWriter : SpeechAudioWriterBase
+public sealed class SpeechAudioWriter(IWaveFile waves) : SpeechAudioWriterBase(waves)
 {
     /// <summary>Whether <paramref name="audio"/> starts like a WAV file (RIFF … WAVE).</summary>
     public static bool IsWave(ReadOnlySpan<byte> audio) =>
@@ -27,7 +27,7 @@ public sealed class SpeechAudioWriter : SpeechAudioWriterBase
                 samples[i] = BitConverter.ToInt16(audio, i * 2) / 32768f;
             }
 
-            WaveFile.WritePcm16(path, samples, pcmRate);
+            Waves.WritePcm16(path, samples, pcmRate);
         }
         else
         {

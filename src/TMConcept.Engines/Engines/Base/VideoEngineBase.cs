@@ -12,7 +12,8 @@ namespace TMConcept.Engines.Engines;
 /// Shared engine work: code check, safe writes (only inside the work folder), install (packages + browser), and the Node process with
 /// progress lines. The process environment is cleaned of secrets by the process runner; temp files stay in the work folder.
 /// </summary>
-public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrome, IToolLocator tools, IProcessRunner runner, ILogger logger) : IVideoEngine
+public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrome, IToolLocator tools, IProcessRunner runner, ILogger logger,
+    IEngineCodeCheck codeCheck, IEngineProgressParser progressParser) : IVideoEngine
 {
     /// <summary>The input file name in the work folder.</summary>
     public const string InputFile = RenderInputBuilder.FileName;
@@ -127,7 +128,7 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
     public void WriteProject(EngineRenderRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var findings = EngineCodeCheck.Check(Dialect, request.Code, request.Mode);
+        var findings = codeCheck.Check(Dialect, request.Code, request.Mode);
         if (findings.Count > 0)
         {
             throw new EngineException($"{Name} code did not pass the safety check: " + string.Join(" · ", findings.Take(6))) { Code = "check", Findings = findings };
@@ -167,7 +168,7 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
     }
 
     /// <summary>
-    /// Runs Node: lines become progress (<see cref="EngineProgressParser"/>); an "error" event or a non-zero exit is an <see cref="EngineException"/>.
+    /// Runs Node: lines become progress (<see cref="IEngineProgressParser"/>); an "error" event or a non-zero exit is an <see cref="EngineException"/>.
     /// ffmpeg's folder goes first on PATH so engines that call "ffmpeg" use the app's copy.
     /// </summary>
     protected async Task RunNodeAsync(IReadOnlyList<string> arguments, string workingDirectory, string workFolder, IReadOnlyDictionary<string, string>? extra,
@@ -189,7 +190,7 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
 
         void Line(string line)
         {
-            if (EngineProgressParser.Parse(line) is not { } item)
+            if (progressParser.Parse(line) is not { } item)
             {
                 Logger.LogDebug("{Engine}: {Line}", Name, EnginePackage.Short(line));
                 return;

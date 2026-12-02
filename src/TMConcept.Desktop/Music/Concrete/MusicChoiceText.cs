@@ -30,7 +30,7 @@ public sealed class MusicChoiceText(IAppText text, IModelOptionFactory options) 
     public string CardWarning(CatalogModel? model, LocalMusicCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (model is null || !LocalMusicSupport.NeedsCard(model))
+        if (model is null || !model.NeedsCard)
         {
             return string.Empty;
         }

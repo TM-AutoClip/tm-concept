@@ -43,7 +43,7 @@ public sealed partial class FrameShapeTests
         var helpers = Helpers();
         helpers.ShouldContain("bottom");
         helpers.ShouldContain("margin");
-        var drawer = Member().Matches(PlanDrawer.Code).Select(m => m.Groups[1].Value).Distinct().ToList();
+        var drawer = Member().Matches(new PlanDrawer().Code).Select(m => m.Groups[1].Value).Distinct().ToList();
         drawer.ShouldNotBeEmpty();
         drawer.Where(m => !helpers.Contains(m)).ShouldBeEmpty("plan.js reads only what tm.js gives (a missing one is undefined and the layout NaN)");
         var told = Member().Matches(new HyperFramesDialect().HelperPrompt).Select(m => m.Groups[1].Value).Distinct().ToList();
@@ -120,10 +120,10 @@ public sealed partial class FrameShapeTests
     public void TheTopicAndConceptPromptsNameTheFormatOfTheGuide(string language, VideoFormat format, string words)
     {
         var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSeconds = 60, ConceptText = "Byzantium." };
-        var topics = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
+        var topics = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
             Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Topics, language)));
         (topics.System + topics.User).ShouldContain(words);
-        var concept = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
+        var concept = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
             Guide: Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language)));
         (concept.System + concept.User).ShouldContain(words);
     }
@@ -167,12 +167,12 @@ public sealed partial class FrameShapeTests
     [Fact]
     public void TheImagePromptComposesForTheFrame()
     {
-        var wide = new ImagePromptBuilder().User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1920, 1080).ImageLine);
-        var tall = new ImagePromptBuilder().User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1080, 1920).ImageLine);
+        var wide = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1920, 1080).ImageLine);
+        var tall = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1080, 1920).ImageLine);
         wide.ShouldContain("Every image is a wide 16:9 landscape: compose a wide or establishing shot");
         tall.ShouldContain("Every image is a tall 9:16 portrait: compose one main subject, centred");
-        new ImagePromptBuilder().Repair("Byzantium", ["a siege"], null, ["x"], frame: Styled.Frames.Of(1920, 1080).ImageLine).ShouldContain("wide 16:9 landscape");
-        new ImagePromptBuilder().User("Byzantium", ["a siege"]).ShouldNotContain("Every image is", customMessage: "no frame, no line");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Repair("Byzantium", ["a siege"], null, ["x"], frame: Styled.Frames.Of(1920, 1080).ImageLine).ShouldContain("wide 16:9 landscape");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a siege"]).ShouldNotContain("Every image is", customMessage: "no frame, no line");
     }
 
     [Fact]
@@ -199,10 +199,10 @@ public sealed partial class FrameShapeTests
 
         // The frame comes from the guidance (1 Dec 2026, §36: PromptGuide.Frame), as in every prompt the app builds.
         var guide = Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language);
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
         prompt.System.ShouldContain(line, customMessage: "the screen line is in the cached fixed part");
         prompt.System.ShouldNotContain("{screen}");
-        var edit = ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
+        var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
         (edit.System + edit.User).ShouldContain(line[..10]);
         (edit.System + edit.User).ShouldNotContain("{screen}");
     }

@@ -10,13 +10,14 @@ namespace TMConcept.Core.References;
 /// by <see cref="ReferenceLimits.EaseRatio"/> = out, slower = in, otherwise in-out (ReelMimic <c>curves.py</c> fits camera moves to ease
 /// families, MIT; this is the coarse version). Pure.
 /// </summary>
-public static class ReferenceCameraMeasure
+/// <remarks>0.1.88: was a static class (it decides the camera move); now a service of the app's container.</remarks>
+public sealed class ReferenceCameraMeasure : IReferenceCameraMeasure
 {
     private const double Agreement = 0.25;
     private const double MoveSeconds = 0.6;
 
     /// <summary>The camera of <paramref name="frames"/> with the cuts <paramref name="cuts"/>.</summary>
-    public static ReferenceCamera Measure(ReferenceFrameSeries frames, IReadOnlyList<int> cuts)
+    public ReferenceCamera Measure(ReferenceFrameSeries frames, IReadOnlyList<int> cuts)
     {
         ArgumentNullException.ThrowIfNull(frames);
         ArgumentNullException.ThrowIfNull(cuts);
@@ -108,7 +109,7 @@ public static class ReferenceCameraMeasure
     }
 
     /// <summary>The camera speed of every frame (frame widths a second; 0 where it did not move or at a cut).</summary>
-    public static double[] Speeds(ReferenceFrameSeries frames, IReadOnlyList<int> cuts)
+    public double[] Speeds(ReferenceFrameSeries frames, IReadOnlyList<int> cuts)
     {
         ArgumentNullException.ThrowIfNull(frames);
         ArgumentNullException.ThrowIfNull(cuts);

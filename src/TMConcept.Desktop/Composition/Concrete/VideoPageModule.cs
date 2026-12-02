@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Composition;
 /// page's picker, its estimate and last line, its checklist, the queue's run with the item being made) is transient: the page, a singleton,
 /// gets its own. The parts without state (the preparation, one video's making, the outcome lines, the failure words) are one each.
 /// </summary>
-public sealed class VideoPageModule : IVideoPageModule
+public sealed class VideoPageModule : IServiceModule
 {
     /// <inheritdoc />
     public void Register(IServiceCollection services)

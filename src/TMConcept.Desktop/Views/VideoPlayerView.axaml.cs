@@ -123,7 +123,7 @@ public sealed partial class VideoPlayerView : ViewBase
 
         _fullscreen = new PlayerWindow { DataContext = _player };
         // Its own taskbar button: the same id as the main window, or Windows shows its generic icon on it.
-        Os.TaskbarIcon.ApplyWhenOpen(_fullscreen, App.Services?.GetService<ILogger<PlayerWindow>>() ?? NullLogger<PlayerWindow>.Instance);
+        (App.Services?.GetService<Os.ITaskbarIcon>() ?? new Os.TaskbarIcon()).ApplyWhenOpen(_fullscreen, App.Services?.GetService<ILogger<PlayerWindow>>() ?? NullLogger<PlayerWindow>.Instance);
         _fullscreen.Closed += (_, _) => _fullscreen = null;
         _fullscreen.Show();
     }

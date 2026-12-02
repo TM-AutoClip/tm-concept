@@ -8,7 +8,7 @@ namespace TMConcept.Core.AppOllama;
 /// The local models of the app's own Ollama copy (provider <see cref="ModelProviders.AppOllama"/>): on the graphics card when this computer
 /// has a card of a known maker with a runtime Ollama can use (the CUDA driver or a Vulkan loader), otherwise on the processor.
 /// </summary>
-public sealed class AppOllamaModelSource(IAppModelRegistry registry, IAppOllamaServer server, IAppOllamaApi api, IGpuInfo gpu, ILogger<AppOllamaModelSource> logger)
+public sealed class AppOllamaModelSource(IAppModelRegistry registry, IAppModelAdvisor advisor, IAppOllamaServer server, IAppOllamaApi api, IGpuInfo gpu, ILogger<AppOllamaModelSource> logger)
     : ILocalModelSource
 {
     /// <inheritdoc />
@@ -20,8 +20,8 @@ public sealed class AppOllamaModelSource(IAppModelRegistry registry, IAppOllamaS
             return null;
         }
 
-        var info = registry.Info(model.Id) ?? AppModelAdvisor.Find(model.Id) ?? AppModelAdvisor.Unknown(model.Id, 0);
-        return new AppOllamaLocalModel(model, info, server, api, OnCard(gpu.Detect()), logger);
+        var info = registry.Info(model.Id) ?? advisor.Find(model.Id) ?? advisor.Unknown(model.Id, 0);
+        return new AppOllamaLocalModel(model, info, advisor, server, api, OnCard(gpu.Detect()), logger);
     }
 
     /// <summary>Whether Ollama can use a graphics card here: one of a known maker, with the CUDA driver (NVIDIA) or a Vulkan loader.</summary>

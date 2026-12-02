@@ -11,13 +11,14 @@ namespace TMConcept.Desktop.Updates;
 /// same data folder. The portable file stays where it is. Windows only: Linux keeps the portable archive.
 /// </summary>
 public sealed class EditionInstaller(IReleaseFeed feed, Engines.Tools.ToolDownloader downloader, ISelfReplacer replacer, IAppEdition edition,
-    ISetupLauncher launcher, IAppRestarter restarter, ICurrentProfile session, IInstalledCopy installed, ILogger<EditionInstaller> logger) : IEditionInstaller
+    ISetupLauncher launcher, IAppRestarter restarter, ICurrentProfile session, IInstalledCopy installed, ILogger<EditionInstaller> logger,
+    IReleaseNotes releaseNotes) : IEditionInstaller
 {
     /// <summary>The running version (whose release's Setup is installed).</summary>
     public string Current { get; init; } = AppIdentity.ShortVersion;
 
     /// <summary>This computer's runtime id.</summary>
-    public string Rid { get; init; } = ReleaseNotes.CurrentRid();
+    public string Rid { get; init; } = releaseNotes.CurrentRid();
 
     /// <summary>Whether this copy can install the installed edition: the published portable program on Windows.</summary>
     public bool Available => edition.Kind == AppEditionKind.Portable && Rid.StartsWith("win-", StringComparison.Ordinal) && replacer.IsPackaged;
@@ -54,13 +55,13 @@ public sealed class EditionInstaller(IReleaseFeed feed, Engines.Tools.ToolDownlo
         var releases = await feed.ReleasesAsync(cancellationToken).ConfigureAwait(false);
         var release = releases.FirstOrDefault(r => AppVersion.TryParse(r.Tag, out var v) && AppVersion.TryParse(Current, out var c) && v == c)
             ?? throw new AppUpdateException("The release of " + Current + " was not found.") { Code = "no_release" };
-        var setup = ReleaseNotes.SetupFor(release, Rid);
+        var setup = releaseNotes.SetupFor(release, Rid);
         if (setup is null || !setup.DownloadUrl.StartsWith(AppUpdater.DownloadPrefix, StringComparison.Ordinal))
         {
             throw new AppUpdateException("The release of " + Current + " has no installer on the project's release page.") { Code = "no_asset" };
         }
 
-        var hash = ReleaseNotes.Sha256For(release.Body, setup.Name);
+        var hash = releaseNotes.Sha256For(release.Body, setup.Name);
         if (hash is null || (setup.Digest is { } digest && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(digest["sha256:".Length..], hash, StringComparison.OrdinalIgnoreCase)))
         {

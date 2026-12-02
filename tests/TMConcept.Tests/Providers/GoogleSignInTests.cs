@@ -257,7 +257,7 @@ public sealed class GoogleSignInTests : IDisposable
         var store = new MemorySignIns();
         await store.SaveAsync(Record("refresh-1"), CancellationToken.None);
         var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
-        var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http, signIn, new SpeechAudioWriter());
+        var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http, signIn, new SpeechAudioWriter(new TMConcept.Core.Speech.WaveFile()), new TMConcept.Core.Speech.WaveFile());
         var model = new ResolvedModel(new CatalogModel { Provider = "google-cloud", Id = "chirp3-hd", Name = "c", Capabilities = ModelCapability.Speech },
             new ApiKey { Provider = "google-cloud", Label = "Google", Secret = "fake-api-key-not-used-0123" }, string.Empty);
 
@@ -284,7 +284,7 @@ public sealed class GoogleSignInTests : IDisposable
     private byte[] Wave(int samples)
     {
         var path = Path.Combine(_folder, "answer.wav");
-        WaveFile.WritePcm16(path, new float[samples], 24000);
+        new WaveFile().WritePcm16(path, new float[samples], 24000);
         return File.ReadAllBytes(path);
     }
 

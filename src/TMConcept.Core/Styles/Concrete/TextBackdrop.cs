@@ -10,7 +10,8 @@ namespace TMConcept.Core.Styles;
 /// own place, one sample per subtitle (at most <see cref="MaxSamples"/>); the on-screen text, whose place only the video code knows, on the
 /// scene images as a whole. A region that could not be read keeps the normal readable outline.
 /// </summary>
-public static class TextBackdrop
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class TextBackdrop : ITextBackdrop
 {
     /// <summary>At most this many subtitles are sampled (one ffmpeg call each); the others take the need of the nearest sampled one.</summary>
     public const int MaxSamples = 24;
@@ -34,7 +35,7 @@ public static class TextBackdrop
     /// Measures <paramref name="pixels"/> against the text colour <paramref name="textHex"/>: mean luminance, contrast of the text with it,
     /// the share of pixels close to the text's brightness and how busy the region is.
     /// </summary>
-    public static BackdropMeasure Measure(FramePixels pixels, string textHex)
+    public BackdropMeasure Measure(FramePixels pixels, string textHex)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         var text = PaletteColors.TryParse(textHex, out var colour) ? colour : throw new ArgumentException($"'{textHex}' is not a colour.", nameof(textHex));
@@ -94,7 +95,7 @@ public static class TextBackdrop
     /// The help text needs over <paramref name="measure"/>: a backdrop when much of it is close to the text's brightness (40 % or more) or it
     /// is very busy; a stronger outline when some of it is (10 %), the mean contrast is below WCAG's 4.5 or it is busy; else the normal one.
     /// </summary>
-    public static TextBackdropNeed Need(BackdropMeasure measure)
+    public TextBackdropNeed Need(BackdropMeasure measure)
     {
         ArgumentNullException.ThrowIfNull(measure);
         if (measure.LowContrastShare >= 0.4 || measure.Busyness >= 0.14)
@@ -106,7 +107,7 @@ public static class TextBackdrop
     }
 
     /// <summary>The on-screen outline and shadow boost of a need (1, <see cref="StrongerBoost"/>, <see cref="BackdropBoost"/>).</summary>
-    public static double Boost(TextBackdropNeed need) => need switch
+    public double Boost(TextBackdropNeed need) => need switch
     {
         TextBackdropNeed.Backdrop => BackdropBoost,
         TextBackdropNeed.Stronger => StrongerBoost,
@@ -117,7 +118,7 @@ public static class TextBackdrop
     /// Where the subtitles are in a <paramref name="width"/> × <paramref name="height"/> video: between the side margins, two lines above the
     /// bottom margin (the place of <see cref="StyleOverlay"/>'s subtitles, bottom centre).
     /// </summary>
-    public static FrameRegion SubtitleRegion(int width, int height)
+    public FrameRegion SubtitleRegion(int width, int height)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 2);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 2);
@@ -132,7 +133,7 @@ public static class TextBackdrop
     /// The subtitles sampled out of <paramref name="count"/>: every one up to <see cref="MaxSamples"/>, else that many spread evenly (first
     /// and last included).
     /// </summary>
-    public static IReadOnlyList<int> SampleIndexes(int count)
+    public IReadOnlyList<int> SampleIndexes(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         if (count <= MaxSamples)
@@ -147,7 +148,7 @@ public static class TextBackdrop
     /// The need of every one of <paramref name="count"/> subtitles from the needs of the sampled ones (<paramref name="sampled"/>, by subtitle
     /// index): a subtitle that was not sampled takes the need of the nearest one that was; with none sampled, all are plain.
     /// </summary>
-    public static IReadOnlyList<TextBackdropNeed> Spread(int count, IReadOnlyDictionary<int, TextBackdropNeed> sampled)
+    public IReadOnlyList<TextBackdropNeed> Spread(int count, IReadOnlyDictionary<int, TextBackdropNeed> sampled)
     {
         ArgumentNullException.ThrowIfNull(sampled);
         var known = sampled.Keys.Order().ToList();

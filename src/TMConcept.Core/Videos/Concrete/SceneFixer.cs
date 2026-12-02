@@ -24,7 +24,8 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, ISceneNarrator narrator, IVideoAssembler assembler,
     IEnumerable<IImageEngine> images, IGpuCoordinator gpu, Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings,
-    IScenePlanUpdater planUpdater, Plans.IPlanReader reader, IVersionFolders folders, IVideoWorkLayout layout, ILogger<SceneFixer> logger)
+    IScenePlanUpdater planUpdater, Plans.IPlanReader reader, IVersionFolders folders, IVideoWorkLayout layout, ILogger<SceneFixer> logger,
+    IRunFolders runFolders, Plans.IPlanDrawer drawer, Speech.IWaveFile waves)
     : ISceneFixer
 {
     private static readonly (VideoStepKind Step, double Weight)[] Weights =
@@ -47,7 +48,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(code);
-        var plans = PlanDrawer.IsDrawer(source.Code);
+        var plans = drawer.IsDrawer(source.Code);
         var noted = Noted(source.Input, notes);
         var prompt = costs.Tokens(SceneFixPrompt.System(plans) + SceneFixPrompt.User(source.Input, source.Texts, noted, plans), source.Input.Language);
         var call = costs.EstimateChat(code, prompt, 0, TokensPerScene * noted.Count, (TokensPerScene + (plans ? PlanTokensPerScene : 0)) * noted.Count);
@@ -81,14 +82,14 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
         var work = assembler.WorkFolder(id);
         var target = new VersionTarget();
         var steps = new VideoStepProgress(Weights, progress);
-        var plans = PlanDrawer.IsDrawer(source.Code);
+        var plans = drawer.IsDrawer(source.Code);
         logger.LogInformation("Fixed version {Id} started: {Count} noted scenes ({Scenes}), {Engine}, model {Provider}/{Model}", id, notes.Count,
             string.Join(", ", notes.Select(n => n.Scene)), source.Engine.Name, job.CodeModel.Model.Provider, job.CodeModel.Model.Id);
         return await assembler.GuardAsync(job.Profile.Id, job.CodeModel, work, target, steps, watch, async () =>
         {
             steps.Report(VideoStepKind.Prepare, 0);
             var project = layout.Project(work);
-            VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), project);
+            runFolders.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), project);
             var options = settings.ForVersion(source.Record);
             var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
             steps.Finish(VideoStepKind.Prepare);
@@ -261,7 +262,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             }
 
             var kept = folders.Clip(job.Source.Folder, scene.Number);
-            clips.Add(File.Exists(kept) ? new SpeechClip(kept, WaveFile.DurationMs(kept), 0, 0, "kept") : null);
+            clips.Add(File.Exists(kept) ? new SpeechClip(kept, waves.DurationMs(kept), 0, 0, "kept") : null);
         }
 
         steps.Finish(VideoStepKind.Speech);

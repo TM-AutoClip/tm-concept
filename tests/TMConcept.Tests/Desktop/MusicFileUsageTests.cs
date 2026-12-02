@@ -144,7 +144,7 @@ public sealed class MusicFileUsageTests
         var row = report.Items.Single(i => i.Key == UnusedMusicItem.RowKey);
         row.Paths.Order(StringComparer.Ordinal).ShouldBe(new[] { later, unused }.Order(StringComparer.Ordinal));
         row.InCleanup.ShouldBeTrue();
-        DiskSelection.Kept(row).ShouldBeFalse();
+        new DiskSelection().Kept(row).ShouldBeFalse();
 
         await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(later), None);
         var removal = await h.Get<IDiskCleaner>().RemoveAsync([row], None);

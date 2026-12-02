@@ -8,13 +8,14 @@ namespace TMConcept.Core.References;
 /// are its local tops with a prominence of at least 0.12, at least 4 s apart (the higher wins), the three strongest by prominence × height,
 /// each at the start of its plateau (97 %), in time order. Pure.
 /// </summary>
-public static class TensionCurve
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class TensionCurve : ITensionCurve
 {
     /// <summary>
     /// The tension of <paramref name="count"/> frames at <paramref name="fps"/> from the loudness (dB per frame, or null), the camera speed, the
     /// frame difference and the cut frames.
     /// </summary>
-    public static double[] Compute(int count, double fps, IReadOnlyList<double>? loudness, IReadOnlyList<double> camera, IReadOnlyList<double> change,
+    public double[] Compute(int count, double fps, IReadOnlyList<double>? loudness, IReadOnlyList<double> camera, IReadOnlyList<double> change,
         IReadOnlyList<int> cuts)
     {
         ArgumentNullException.ThrowIfNull(camera);
@@ -54,7 +55,7 @@ public static class TensionCurve
     }
 
     /// <summary>The peaks of <paramref name="tension"/> (seconds, in order; at most <see cref="ReferenceLimits.Peaks"/>).</summary>
-    public static IReadOnlyList<double> Peaks(IReadOnlyList<double> tension, double fps)
+    public IReadOnlyList<double> Peaks(IReadOnlyList<double> tension, double fps)
     {
         ArgumentNullException.ThrowIfNull(tension);
         var n = tension.Count;
@@ -103,7 +104,7 @@ public static class TensionCurve
     }
 
     /// <summary>The 5th–95th percentile of <paramref name="values"/> mapped to 0–1, never stretching a range smaller than <paramref name="jnd"/>.</summary>
-    public static double[] Robust01(IReadOnlyList<double> values, double jnd)
+    public double[] Robust01(IReadOnlyList<double> values, double jnd)
     {
         ArgumentNullException.ThrowIfNull(values);
         if (values.Count == 0)
@@ -119,7 +120,7 @@ public static class TensionCurve
     }
 
     /// <summary>A Gaussian smoothing with <paramref name="sigma"/> samples (the ends repeat their last value).</summary>
-    public static double[] Smooth(IReadOnlyList<double> values, double sigma)
+    public double[] Smooth(IReadOnlyList<double> values, double sigma)
     {
         ArgumentNullException.ThrowIfNull(values);
         if (sigma <= 0 || values.Count == 0)

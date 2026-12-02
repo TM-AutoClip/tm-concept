@@ -20,7 +20,7 @@ namespace TMConcept.Desktop.Components;
 /// </summary>
 public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, IAppText text,
     Work.IWorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware,
-    IEnumerable<IInstallCleanup> cleanups) : IComponentInstallFlow
+    IEnumerable<IInstallCleanup> cleanups, Core.DiskSpace.IDiskSizes diskSizes) : IComponentInstallFlow
 {
     private readonly IReadOnlyList<IInstallCleanup> _cleanups = [.. cleanups];
 
@@ -65,7 +65,7 @@ public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDial
         using var hold = gate.Install();
 
         // 2 Dec 2026: the components folder is measured before and after every install run (in the log), so growth is seen at once.
-        var before = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(paths.ToolsDirectory), CancellationToken.None).ConfigureAwait(true);
+        var before = await Task.Run(() => diskSizes.Of(paths.ToolsDirectory), CancellationToken.None).ConfigureAwait(true);
         var cancelled = false;
         string error;
         try
@@ -167,7 +167,7 @@ public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDial
             }
         }
 
-        var after = await Task.Run(() => Core.DiskSpace.DiskSizes.Of(paths.ToolsDirectory), CancellationToken.None).ConfigureAwait(true);
+        var after = await Task.Run(() => diskSizes.Of(paths.ToolsDirectory), CancellationToken.None).ConfigureAwait(true);
         logger.LogInformation("Components folder: {Before} bytes before the install, {After} bytes after it ({Cleaned} clean-up(s) ran)", before, after, cleaned);
     }
 

@@ -104,8 +104,8 @@ public sealed class StylePromptTests
     [Fact]
     public void TheDrawingStyleSteersTheImagePrompts()
     {
-        var plain = new ImagePromptBuilder().User("Byzantium", ["a map"]);
-        var styled = new ImagePromptBuilder().User("Byzantium", ["a map"], DrawStyle.PaperCut);
+        var plain = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"]);
+        var styled = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"], DrawStyle.PaperCut);
 
         plain.ShouldBe("Channel: «Byzantium»\nScenes:\n1. «a map»\nReturn 1 prompts, one for each scene 1 to 1.", "without a template the text is as before");
         styled.ShouldContain("Illustration style of every image: layered paper cut-out illustration");
@@ -117,10 +117,10 @@ public sealed class StylePromptTests
         using var paths = new TMConcept.Tests.Storage.TempPaths();
         foreach (var font in VideoFonts.All)
         {
-            foreach (var file in VideoFontFiles.Files(font))
+            foreach (var file in new VideoFontFiles().Files(font))
             {
-                VideoFontFiles.Exists(file).ShouldBeTrue(file);
-                using var stream = VideoFontFiles.Open(file);
+                new VideoFontFiles().Exists(file).ShouldBeTrue(file);
+                using var stream = new VideoFontFiles().Open(file);
                 using var typeface = SkiaSharp.SKTypeface.FromStream(stream);
                 typeface.ShouldNotBeNull(file);
                 typeface.FamilyName.ShouldBe(font.Family, file);
@@ -128,11 +128,11 @@ public sealed class StylePromptTests
             }
 
             var folder = Path.Combine(paths.WorkDirectory, font.Id);
-            VideoFontFiles.CopyTo(font, folder);
-            Directory.GetFiles(folder).Select(Path.GetFileName).ShouldBe(VideoFontFiles.Files(font), ignoreOrder: true);
+            new VideoFontFiles().CopyTo(font, folder);
+            Directory.GetFiles(folder).Select(Path.GetFileName).ShouldBe(new VideoFontFiles().Files(font), ignoreOrder: true);
         }
 
-        VideoFontFiles.Embedded().Count().ShouldBe(VideoFonts.All.Sum(f => VideoFontFiles.Files(f).Count), "no font file ships unused");
-        Should.Throw<InvalidOperationException>(() => VideoFontFiles.Open("Missing.ttf"));
+        new VideoFontFiles().Embedded().Count().ShouldBe(VideoFonts.All.Sum(f => new VideoFontFiles().Files(f).Count), "no font file ships unused");
+        Should.Throw<InvalidOperationException>(() => new VideoFontFiles().Open("Missing.ttf"));
     }
 }

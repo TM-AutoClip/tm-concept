@@ -20,6 +20,14 @@ public sealed class CatalogModel : ICatalogModel
     [JsonIgnore]
     public bool RunsHere => new ProviderCode(Provider).RunsHere;
 
+    /// <inheritdoc />
+    [JsonIgnore]
+    public bool IsLocalOcr => Origin == ModelOrigin.Local && Id == Documents.PageTextEngines.LocalOcrId;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    public bool NeedsCard => Origin == ModelOrigin.Local && MinVideoMemoryGb > 0;
+
     /// <summary>Provider code.</summary>
     public string Provider { get; set; } = string.Empty;
 

@@ -17,7 +17,7 @@ public sealed class InstallJournalFileTests : IDisposable
     public InstallJournalFileTests()
     {
         Directory.CreateDirectory(_folder);
-        Paths = new AppPaths(_folder, DesktopServices.CurrentOs);
+        Paths = new AppPaths(_folder, new TMConcept.Desktop.Os.OsModules().Current);
         Journal = new InstallJournalFile(Paths, NullLogger<InstallJournalFile>.Instance);
     }
 

@@ -10,8 +10,9 @@ namespace TMConcept.Core.Deletion;
 /// that was its last version. The other versions stay. A folder that cannot be removed (the player or another program holds a file) keeps
 /// the record and is reported.
 /// </summary>
-public sealed class VideoDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, ILogger<VideoDeletion> logger)
-    : OwnerDeletionBase<IReadOnlyCollection<Guid>>(paths, discard, videos, pruner, logger), IVideoDeletion
+public sealed class VideoDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, ILogger<VideoDeletion> logger,
+    IDiskSizes diskSizes)
+    : OwnerDeletionBase<IReadOnlyCollection<Guid>>(paths, discard, videos, pruner, logger, diskSizes), IVideoDeletion
 {
     /// <summary>The count and the bytes on disk of <paramref name="ids"/>.</summary>
     public override async Task<DeletionPlan> PlanAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)

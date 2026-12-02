@@ -43,15 +43,15 @@ public sealed class VideoFontChoiceTests : IDisposable
     [Fact]
     public void TinosShipsWithAllFourFacesAndCyrillic()
     {
-        var tinos = VideoStyleRules.FindFont("tinos").ShouldNotBeNull();
+        var tinos = Styled.Typography.FindFont("tinos").ShouldNotBeNull();
 
         tinos.Family.ShouldBe("Tinos");
-        VideoFontFiles.Files(tinos).ShouldBe(["Tinos-Regular.ttf", "Tinos-Bold.ttf", "Tinos-Italic.ttf", "Tinos-BoldItalic.ttf"]);
+        new VideoFontFiles().Files(tinos).ShouldBe(["Tinos-Regular.ttf", "Tinos-Bold.ttf", "Tinos-Italic.ttf", "Tinos-BoldItalic.ttf"]);
         Styled.Resolver.Font(new VideoStyle { Identity = { FontId = "tinos" } }.Identity, ContentLanguages.Russian).Id.ShouldBe("tinos", "Tinos draws Cyrillic itself");
-        foreach (var file in VideoFontFiles.Files(tinos))
+        foreach (var file in new VideoFontFiles().Files(tinos))
         {
-            using var stream = VideoFontFiles.Open(file);
-            var info = FontFileReader.Read(stream, file).ShouldNotBeNull(file);
+            using var stream = new VideoFontFiles().Open(file);
+            var info = new FontFileReader().Read(stream, file).ShouldNotBeNull(file);
             info.Family.ShouldBe("Tinos");
             info.Italic.ShouldBe(file.Contains("Italic", StringComparison.Ordinal), file);
             (info.Weight >= 600).ShouldBe(file.Contains("Bold", StringComparison.Ordinal), file);
@@ -62,10 +62,10 @@ public sealed class VideoFontChoiceTests : IDisposable
     [Fact]
     public void TheReaderAgreesWithSkiaOnTheShippedFonts()
     {
-        foreach (var file in VideoFonts.All.SelectMany(VideoFontFiles.Files))
+        foreach (var file in VideoFonts.All.SelectMany(new VideoFontFiles().Files))
         {
-            using var stream = VideoFontFiles.Open(file);
-            var info = FontFileReader.Read(stream, file).ShouldNotBeNull(file);
+            using var stream = new VideoFontFiles().Open(file);
+            var info = new FontFileReader().Read(stream, file).ShouldNotBeNull(file);
             stream.Position = 0;
             using var typeface = SkiaSharp.SKTypeface.FromStream(stream);
             info.Family.ShouldBe(typeface.FamilyName, file);
@@ -79,8 +79,8 @@ public sealed class VideoFontChoiceTests : IDisposable
         var file = Path.Combine(_folder, "not-a-font.ttf");
         File.WriteAllText(file, "hello");
 
-        FontFileReader.Read(file).ShouldBeNull();
-        FontFileReader.Read(Path.Combine(_folder, "missing.ttf")).ShouldBeNull();
+        new FontFileReader().Read(file).ShouldBeNull();
+        new FontFileReader().Read(Path.Combine(_folder, "missing.ttf")).ShouldBeNull();
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class VideoFontChoiceTests : IDisposable
             File.Copy(RepositoryFile("src", "TMConcept.Desktop", "Assets", "Fonts", name), Path.Combine(fonts, name));
         }
 
-        using (var tinos = VideoFontFiles.Open("Tinos-Regular.ttf"))
+        using (var tinos = new VideoFontFiles().Open("Tinos-Regular.ttf"))
         using (var copy = File.Create(Path.Combine(fonts, "Tinos-Regular.ttf")))
         {
             tinos.CopyTo(copy);
@@ -102,7 +102,7 @@ public sealed class VideoFontChoiceTests : IDisposable
 
         File.WriteAllText(Path.Combine(fonts, "broken.ttf"), "x");
 
-        var found = SystemFonts.Scan([Path.Combine(_folder, "fonts"), Path.Combine(_folder, "missing")]);
+        var found = Styled.SystemFonts.Scan([Path.Combine(_folder, "fonts"), Path.Combine(_folder, "missing")]);
 
         var manrope = found.ShouldHaveSingleItem();
         manrope.Family.ShouldBe("Manrope");
@@ -115,9 +115,9 @@ public sealed class VideoFontChoiceTests : IDisposable
 
         // Copied into a project by file name; the page names it by its folder-free path.
         var project = Path.Combine(_folder, "project");
-        VideoFontFiles.CopyTo(manrope, project);
+        new VideoFontFiles().CopyTo(manrope, project);
         Directory.GetFiles(project).Select(Path.GetFileName).ShouldBe(["manrope-regular.ttf", "manrope-bold.ttf"], ignoreOrder: true);
-        RenderStyleBuilder.Faces(manrope).Select(f => f.File).ShouldBe(["fonts/manrope-regular.ttf", "fonts/manrope-bold.ttf"]);
+        Styled.Render.Faces(manrope).Select(f => f.File).ShouldBe(["fonts/manrope-regular.ttf", "fonts/manrope-bold.ttf"]);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class VideoFontChoiceTests : IDisposable
             return;
         }
 
-        var font = SystemFonts.Find(SystemFonts.Id("Times New Roman")).ShouldNotBeNull();
+        var font = Styled.SystemFonts.Find(Styled.SystemFonts.Id("Times New Roman")).ShouldNotBeNull();
         (font.BoldFile, font.ItalicFile, font.BoldItalicFile).ShouldNotBe((null, null, null));
         font.ItalicFile.ShouldNotBeNull();
         font.BoldItalicFile.ShouldNotBeNull();
@@ -187,7 +187,7 @@ public sealed class VideoFontChoiceTests : IDisposable
     [Fact]
     public void ASingleWeightFontClaimsEveryWeightAndAStyleFromBeforeKeepsItsFaces()
     {
-        RenderStyleBuilder.Faces(VideoStyleRules.FindFont("anton")!).ShouldHaveSingleItem().Weight.ShouldBe("100 900");
+        Styled.Render.Faces(Styled.Typography.FindFont("anton")!).ShouldHaveSingleItem().Weight.ShouldBe("100 900");
 
         var old = new RenderStyle { FontRegular = "fonts/Anton-Regular.ttf" };
         RenderStyleBuilder.FacesOf(old).ShouldHaveSingleItem().Weight.ShouldBe("100 900");

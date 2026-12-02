@@ -52,7 +52,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
             throw new VideoException($"The music source {music.Source} is not available in this version.") { Code = "music" };
         }
 
-        if ((keptVersion is null ? null : VideoAssembler.KeptMusic(keptVersion)) is { } kept)
+        if ((keptVersion is null ? null : KeptMusic(keptVersion)) is { } kept)
         {
             var keptEntry = (await ledger.ReadAsync(keptVersion!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
             return await copier.CopyAsync(kept, keptEntry ?? assetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
@@ -289,5 +289,12 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
             logger.LogWarning(ex, "The music could not be read for its beats");
             return null;
         }
+    }
+
+    /// <summary>The music kept in a version folder (the first file of its <see cref="VideoFolders.Music"/> folder); null when it has none.</summary>
+    private static string? KeptMusic(string versionFolder)
+    {
+        var folder = Path.Combine(versionFolder, VideoFolders.Music);
+        return Directory.Exists(folder) ? Directory.EnumerateFiles(folder).Order(StringComparer.Ordinal).FirstOrDefault() : null;
     }
 }

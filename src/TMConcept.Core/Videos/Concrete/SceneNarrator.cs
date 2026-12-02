@@ -17,7 +17,7 @@ namespace TMConcept.Core.Videos;
 /// silence (<see cref="NarrationPacing"/>), so the picture changes after a breath. Each sentence is a span of the clip, so the subtitles
 /// follow it exactly. A user's pause placeholder is added as written, on top of the sentence silence.
 /// </summary>
-public sealed class SceneNarrator(ISpeechService speech, ILogger<SceneNarrator> logger) : ISceneNarrator
+public sealed class SceneNarrator(ISpeechService speech, ILogger<SceneNarrator> logger, Speech.IWaveFile waves) : ISceneNarrator
 {
     /// <summary>
     /// The clip of scene <paramref name="number"/> (null when the script says nothing and has no pause). Each part's cost goes to
@@ -81,7 +81,7 @@ public sealed class SceneNarrator(ISpeechService speech, ILogger<SceneNarrator> 
                 at += clip.DurationMs + part.PauseAfterMs;
             }
 
-            var length = WaveFile.Join(pieces, joined);
+            var length = waves.Join(pieces, joined);
             return new SpeechClip(joined, length, characters, cost, voice.Engine.Code)
             {
                 SkippedWords = skipped.Order(StringComparer.Ordinal).ToList(),
@@ -123,7 +123,7 @@ public sealed class SceneNarrator(ISpeechService speech, ILogger<SceneNarrator> 
                 var pause = !last ? pacing.SentenceGapMs
                     : part.PauseAfterMs + (p < parts.Count - 1 && EndsSentence(sentences[i]) ? pacing.SentenceGapMs : 0);
                 // A mood carries over the part's sentences; a sound (a laugh, a sigh) comes once, before the first.
-                var delivery = i == 0 || !Speech.SpeechDeliveries.IsSound(part.Delivery) ? part.Delivery : string.Empty;
+                var delivery = i == 0 || !Speech.SpeechDeliveries.Sounds.Contains(part.Delivery) ? part.Delivery : string.Empty;
                 result.Add(new NarrationPart(sentences[i], part.Speed, pause, delivery));
             }
         }

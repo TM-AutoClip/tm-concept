@@ -6,22 +6,23 @@ namespace TMConcept.Core.References;
 /// the beat grid's tempo (K11, <see cref="Music.BeatTracker"/>) and, with the camera speed, the frame difference and the cut density, the
 /// tension whose peaks (<see cref="TensionCurve"/>) become the emphasis moments as a share of the length. Only numbers come out. Pure.
 /// </summary>
-public static class ReferenceProfileBuilder
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class ReferenceProfileBuilder(IReferenceCameraMeasure cameras, ILoudnessCurve loudnessCurve, ITensionCurve tensions) : IReferenceProfileBuilder
 {
     /// <summary>The profile of <paramref name="input"/>; <paramref name="source"/> is the file's name or the web address.</summary>
-    public static ReferenceTempoProfile Build(ReferenceMeasureInput input, string source, bool fromUrl, DateTimeOffset now)
+    public ReferenceTempoProfile Build(ReferenceMeasureInput input, string source, bool fromUrl, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(input);
         var frames = input.Frames;
         var seconds = frames.Seconds;
         var cuts = ReferenceCuts.Find(frames);
-        var camera = ReferenceCameraMeasure.Measure(frames, cuts);
+        var camera = cameras.Measure(frames, cuts);
         double[]? loudness = null;
         var hasSound = false;
         var bpm = 0.0;
         if (input.Samples is { Length: > 0 } samples && input.SampleRate > 0)
         {
-            var curve = LoudnessCurve.Rms(samples, input.SampleRate, 1 / frames.Fps);
+            var curve = loudnessCurve.Rms(samples, input.SampleRate, 1 / frames.Fps);
             hasSound = curve.Any(v => v > ReferenceLimits.SilenceDb);
             if (hasSound)
             {
@@ -30,8 +31,8 @@ public static class ReferenceProfileBuilder
             }
         }
 
-        var tension = TensionCurve.Compute(frames.Count, frames.Fps, loudness, ReferenceCameraMeasure.Speeds(frames, cuts), frames.Change, cuts);
-        var peaks = seconds > 0 ? TensionCurve.Peaks(tension, frames.Fps).Select(t => Math.Round(Math.Clamp(t / seconds, 0, 1), 3)).ToList() : [];
+        var tension = tensions.Compute(frames.Count, frames.Fps, loudness, cameras.Speeds(frames, cuts), frames.Change, cuts);
+        var peaks = seconds > 0 ? tensions.Peaks(tension, frames.Fps).Select(t => Math.Round(Math.Clamp(t / seconds, 0, 1), 3)).ToList() : [];
         var colors = input.Colors;
         return new ReferenceTempoProfile
         {

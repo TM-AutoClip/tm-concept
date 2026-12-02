@@ -24,7 +24,7 @@ namespace TMConcept.Core.Videos;
 public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IGpuCoordinator gpu,
     IQualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, IImagePromptContext imageContext,
     IJsonAnswerRetry retry, IVideoWorkLayout layout, IPlaceholderImage placeholder, Images.IImagePromptBuilder imagePrompts,
-    ILogger<SceneImageMaker> logger) : ISceneImageMaker
+    ILogger<SceneImageMaker> logger, Plans.IPlanDrawer drawer, IQualityRules qualityRules) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -72,10 +72,10 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         // Prompts and images of this concept are kept until its video is made: a retry after a later failure reuses them.
         var drawStyle = job.Options.Settings?.DrawStyle;
         var choose = Chooses(drawStyle);
-        var character = QualityRules.Reviews(job.Options.Settings);
+        var character = qualityRules.Reviews(job.Options.Settings);
 
         // 0.1.72: the music of a video the app does not plan is chosen by this call (the scene plan writes it otherwise).
-        var music = run.Music is { Automatic: true } && !Plans.PlanDrawer.Draws(run.Engine.Dialect, job.Options.Settings);
+        var music = run.Music is { Automatic: true } && !drawer.Draws(run.Engine.Dialect, job.Options.Settings);
         var extras = imageContext.For(job.Profile, scenes, job.Options.Settings, music);
         var cache = Path.Combine(SceneImageRoot(job.Concept.Id), CacheKey(job.Profile.Name, imageModel.Model, width, height, visuals, drawStyle, character, extras));
         Directory.CreateDirectory(cache);
@@ -263,7 +263,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         async Task<IReadOnlyList<int>> RedrawAsync(IReadOnlyList<QualityFinding> findings, CancellationToken token)
         {
             // The faulty pictures are made again from their prompt and what was wrong with them; the others stay in the cache.
-            var scenes = QualityRules.Scenes(findings).Where(s => s >= 1 && s <= set.Prompts.Count).ToList();
+            var scenes = qualityRules.Scenes(findings).Where(s => s >= 1 && s <= set.Prompts.Count).ToList();
             var prompts = set.Prompts.ToList();
             foreach (var scene in scenes)
             {
@@ -455,14 +455,14 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
     /// The key of a concept's kept image prompts: another channel, model, size, scene text, the video's drawing style or prompt format
     /// (<see cref="ImagePromptBuilder.Version"/>) makes new ones. A scene's picture is also kept by its prompt (<see cref="PictureKey"/>).
     /// </summary>
-    private static string CacheKey(string channel, CatalogModel model, int width, int height, IReadOnlyList<string> visuals, Styles.DrawStyle? drawStyle,
+    private string CacheKey(string channel, CatalogModel model, int width, int height, IReadOnlyList<string> visuals, Styles.DrawStyle? drawStyle,
         bool character, ImagePromptExtras extras)
     {
         var parts = new[] { "prompts:" + ImagePromptBuilder.Version, channel, model.Provider, model.Id, width.ToString(CultureInfo.InvariantCulture),
             height.ToString(CultureInfo.InvariantCulture) }.Concat(visuals);
         if (drawStyle is { } style)
         {
-            parts = parts.Append("style:" + RenderStyleBuilder.Name(style));
+            parts = parts.Append("style:" + styles.Of(style).Key);
         }
 
         if (character)

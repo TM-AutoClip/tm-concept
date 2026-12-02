@@ -11,6 +11,7 @@ using TMConcept.Core.Tools;
 using TMConcept.Core.Videos;
 using TMConcept.Engines.Tools;
 using TMConcept.Tests.Storage;
+using TMConcept.Core.Paths;
 
 namespace TMConcept.Tests.Engines;
 
@@ -181,9 +182,9 @@ public sealed class MusicLibraryStoreTests : IDisposable
     private static VideoMusicStep Step(MusicLibraryStore store, IMusicAudio? audio = null)
     {
         var models = new NoMusicModels();
-        return new(store, audio ?? new SilentAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(),
+        return new(store, audio ?? new SilentAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(new TMConcept.Core.Speech.WaveFile()),
             NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
-            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos,
+            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance, new FileCopier()), Styled.Tempos,
             new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
     }
 

@@ -9,7 +9,6 @@ namespace TMConcept.Core.Paths;
 public static class LibraryPaths
 {
     /// <summary>The buffer of a file copy.</summary>
-    private const int CopyBufferBytes = 81920;
 
     private const int NameMax = 60;
 
@@ -67,13 +66,5 @@ public static class LibraryPaths
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         return full.Length > root.Length && full.StartsWith(root, comparison);
-    }
-
-    /// <summary>Copies <paramref name="source"/> to <paramref name="target"/> asynchronously (<paramref name="mode"/>: create anew or overwrite).</summary>
-    public static async Task CopyAsync(string source, string target, FileMode mode, CancellationToken cancellationToken)
-    {
-        await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, CopyBufferBytes, useAsync: true);
-        await using var output = new FileStream(target, mode, FileAccess.Write, FileShare.None, CopyBufferBytes, useAsync: true);
-        await input.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
     }
 }

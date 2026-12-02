@@ -4,7 +4,7 @@ using TMConcept.Core.Models;
 namespace TMConcept.Core.Music;
 
 /// <summary>
-/// How the local music models fit this computer (0.1.46, C5; <see cref="LocalMusicSupport.Of"/>): the card models are made for NVIDIA cards only
+/// How the local music models fit this computer (0.1.46, C5; <see cref="ILocalMusicSupport.Of"/>): the card models are made for NVIDIA cards only
 /// (rakkase and ACE-Step were measured on CUDA), and on Linux they were never tried. Never a block (rule 19): the option is labelled, coloured
 /// and a note is shown; the order of the lists is <see cref="IModelListOrder"/>'s with <see cref="CannotRun"/> as the red verdict.
 /// </summary>
@@ -25,10 +25,10 @@ public sealed record LocalMusicCard(bool Nvidia, bool Linux, VramTier Tier = Vra
     /// says that) and for a model that needs no card.
     /// </summary>
     public bool TooBig(CatalogModel model) =>
-        LocalMusicSupport.NeedsCard(model) && Nvidia && Tier != VramTier.None && !VramTiers.Sees(Tier, VramTiers.ForModel(model.MinVideoMemoryGb));
+        model.NeedsCard && Nvidia && Tier != VramTier.None && !VramTiers.Sees(Tier, VramTiers.ForModel(model.MinVideoMemoryGb));
 
     /// <summary>Whether <paramref name="model"/> needs an NVIDIA card and this computer has none.</summary>
-    public bool NoNvidia(CatalogModel model) => LocalMusicSupport.NeedsCard(model) && !Nvidia;
+    public bool NoNvidia(CatalogModel model) => model.NeedsCard && !Nvidia;
 
     /// <summary>
     /// Red, listed last (0.1.60, the plan's step 2): the card's class is too low (<see cref="TooBig"/>) or the model needs an NVIDIA card that
@@ -41,5 +41,5 @@ public sealed record LocalMusicCard(bool Nvidia, bool Linux, VramTier Tier = Vra
     /// browser keep part of the card (the 6 GB card of 28 Nov 2026 had about 5 GB free), so other programs should be closed first.
     /// </summary>
     public bool Tight(CatalogModel model) =>
-        LocalMusicSupport.NeedsCard(model) && Nvidia && Tier != VramTier.None && VramTiers.ForModel(model.MinVideoMemoryGb) == Tier;
+        model.NeedsCard && Nvidia && Tier != VramTier.None && VramTiers.ForModel(model.MinVideoMemoryGb) == Tier;
 }

@@ -23,7 +23,7 @@ public sealed class WhatsNewTests
 
     [Fact]
     public void ComingFrom0117TheNotesOf0118To0123AreShownNewestFirst() =>
-        Shown(WhatsNewRange.Versions("0.1.17", "0.1.23", Available)).ShouldBe(["0.1.23", "0.1.22", "0.1.21", "0.1.20", "0.1.19", "0.1.18"]);
+        Shown(new WhatsNewRange().Versions("0.1.17", "0.1.23", Available)).ShouldBe(["0.1.23", "0.1.22", "0.1.21", "0.1.20", "0.1.19", "0.1.18"]);
 
     [Theory]
     [InlineData("0.1.23", "0.1.23")]
@@ -33,7 +33,7 @@ public sealed class WhatsNewTests
     [InlineData("0.1.24", "0.1.23")]
     [InlineData("0.1.22", "not a version")]
     public void NothingIsShownForTheSameVersionANewInstallOrNotesAlreadySeen(string? seen, string current) =>
-        WhatsNewRange.Versions(seen, current, Available).ShouldBeEmpty();
+        new WhatsNewRange().Versions(seen, current, Available).ShouldBeEmpty();
 
     [AvaloniaFact]
     public async Task GoingBackToAnOlderVersionAndForwardAgainShowsTheNotesOnce()
@@ -41,8 +41,8 @@ public sealed class WhatsNewTests
         var dialog = new FakeWhatsNewDialog();
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
         var check = h.Get<IWhatsNewCheck>();
-        var newer = BundledReleaseNotes.All[0].Version.ToString();
-        var older = BundledReleaseNotes.All[1].Version.ToString();
+        var newer = new BundledReleaseNotes().All[0].Version.ToString();
+        var older = new BundledReleaseNotes().All[1].Version.ToString();
 
         await check.RunAsync(older);
         await check.RunAsync(newer);
@@ -61,9 +61,9 @@ public sealed class WhatsNewTests
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
         var check = h.Get<IWhatsNewCheck>();
 
-        var newer = BundledReleaseNotes.All[0].Version.ToString();
+        var newer = new BundledReleaseNotes().All[0].Version.ToString();
 
-        await check.RunAsync(BundledReleaseNotes.All[1].Version.ToString());
+        await check.RunAsync(new BundledReleaseNotes().All[1].Version.ToString());
         await check.RunAsync(newer);
 
         Shown(dialog.Shown.Single()).ShouldBe([newer]);
@@ -71,7 +71,7 @@ public sealed class WhatsNewTests
 
     [Fact]
     public void NotesSeenAlreadyMoveTheStartForward() =>
-        Shown(WhatsNewRange.Versions("0.1.21", "0.1.23", Available)).ShouldBe(["0.1.23", "0.1.22"]);
+        Shown(new WhatsNewRange().Versions("0.1.21", "0.1.23", Available)).ShouldBe(["0.1.23", "0.1.22"]);
 
     [Fact]
     public void EveryReleaseNotesFileIsBuiltInAndReadInBothLanguages()
@@ -80,9 +80,9 @@ public sealed class WhatsNewTests
         BundledReleaseNotes.ResourceNames.Count.ShouldBe(files.Count, "every docs/release-notes/v*.md is embedded");
         files.Count.ShouldBeGreaterThan(20);
         var versions = files.Where(f => !f!.EndsWith(".tr.md", StringComparison.Ordinal)).Select(f => Version(f![1..^3])).ToList();
-        BundledReleaseNotes.All.Select(n => n.Version).ShouldBe(versions.OrderByDescending(v => v), "every version once, newest first");
+        new BundledReleaseNotes().All.Select(n => n.Version).ShouldBe(versions.OrderByDescending(v => v), "every version once, newest first");
 
-        foreach (var notes in BundledReleaseNotes.All)
+        foreach (var notes in new BundledReleaseNotes().All)
         {
             var english = ReleaseNotesText.For(notes.Body, "en");
             var turkish = ReleaseNotesText.For(notes.Body, "tr");
@@ -92,8 +92,8 @@ public sealed class WhatsNewTests
             english.ShouldNotContain("## ");
         }
 
-        BundledReleaseNotes.Of(Version(AppIdentity.ShortVersion)).ShouldNotBeNull("the running version's notes are built in (write docs/release-notes/v<version>.md)");
-        ReleaseNotesText.For(BundledReleaseNotes.Of(Version("0.1.0"))!.Body, "tr").ShouldContain("Yenilikler", Case.Sensitive,
+        new BundledReleaseNotes().Of(Version(AppIdentity.ShortVersion)).ShouldNotBeNull("the running version's notes are built in (write docs/release-notes/v<version>.md)");
+        ReleaseNotesText.For(new BundledReleaseNotes().Of(Version("0.1.0"))!.Body, "tr").ShouldContain("Yenilikler", Case.Sensitive,
             "0.1.0 has a Turkish file of its own");
     }
 
@@ -103,13 +103,13 @@ public sealed class WhatsNewTests
         var dialog = new FakeWhatsNewDialog();
         using var h = new DesktopHarness(s => s.AddSingleton<IWhatsNewDialog>(dialog));
         var check = h.Get<IWhatsNewCheck>();
-        var current = BundledReleaseNotes.All[0].Version.ToString();
-        var previous = BundledReleaseNotes.All[2].Version.ToString();
+        var current = new BundledReleaseNotes().All[0].Version.ToString();
+        var previous = new BundledReleaseNotes().All[2].Version.ToString();
 
         await check.RunAsync(previous);
         await check.RunAsync(current);
 
-        Shown(dialog.Shown.Single()).ShouldBe([current, BundledReleaseNotes.All[1].Version.ToString()]);
+        Shown(dialog.Shown.Single()).ShouldBe([current, new BundledReleaseNotes().All[1].Version.ToString()]);
         h.Get<IUiPreferences>().Read().WhatsNewSeenVersion.ShouldBe(current);
 
         await check.RunAsync(current);
@@ -119,8 +119,8 @@ public sealed class WhatsNewTests
         text.Use("tr");
         var model = new WhatsNewViewModel(dialog.Shown[0], text);
         model.Title.ShouldBe("Yenilikler");
-        model.Versions.Select(v => v.Header).ShouldBe([current, BundledReleaseNotes.All[1].Version.ToString()]);
-        model.Versions[0].Notes.ShouldBe(ReleaseNotesText.For(BundledReleaseNotes.All[0].Body, "tr"));
+        model.Versions.Select(v => v.Header).ShouldBe([current, new BundledReleaseNotes().All[1].Version.ToString()]);
+        model.Versions[0].Notes.ShouldBe(ReleaseNotesText.For(new BundledReleaseNotes().All[0].Body, "tr"));
     }
 
     [AvaloniaFact]
@@ -144,7 +144,7 @@ public sealed class WhatsNewTests
         await h.Get<GeneralSettingsViewModel>().WhatsNewCommand.ExecuteAsync(null);
 
         var shown = dialog.Shown.Single();
-        shown.Count.ShouldBe(BundledReleaseNotes.All.Count(n => n.Version <= Version(AppIdentity.ShortVersion)));
+        shown.Count.ShouldBe(new BundledReleaseNotes().All.Count(n => n.Version <= Version(AppIdentity.ShortVersion)));
         shown[0].Version.ShouldBe(Version(AppIdentity.ShortVersion));
     }
 

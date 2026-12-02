@@ -128,7 +128,7 @@ public sealed class PronunciationSettingsTests
         public Task<SpeechClip> SynthesizeAsync(SpeechRequest request, CancellationToken cancellationToken)
         {
             Spoken.Add(request.Text);
-            WaveFile.WritePcm16(request.OutputWav, new float[480], 48_000);
+            new WaveFile().WritePcm16(request.OutputWav, new float[480], 48_000);
             return Task.FromResult(new SpeechClip(request.OutputWav, 10, request.Text.Length, 0, Code));
         }
     }

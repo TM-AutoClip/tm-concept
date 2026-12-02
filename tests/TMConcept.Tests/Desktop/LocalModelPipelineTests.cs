@@ -54,7 +54,7 @@ public sealed class LocalModelPipelineTests
         s.AddSingleton<IImageEngine>(images);
     });
 
-    private static ResolvedModel Local() => new(TMConcept.Core.AppOllama.AppModelRegistry.Entry(TMConcept.Core.AppOllama.AppModelAdvisor.Find("qwen3.5:4b-q8_0")!),
+    private static ResolvedModel Local() => new(AppModels.Advisor.Entry(AppModels.Advisor.Find("qwen3.5:4b-q8_0")!),
         new ApiKey { Provider = ModelProviders.AppOllama, Label = string.Empty, Secret = string.Empty }, string.Empty);
 
     private static async Task<Profile> PrepareAsync(DesktopHarness h)

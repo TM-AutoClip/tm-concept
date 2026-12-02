@@ -5,7 +5,7 @@ namespace TMConcept.Core.Videos;
 /// video and the template shows the plan first. Review of release 4: a long video planned in parts plans again every part that has a note, so
 /// the high end is every part's call at <see cref="Plans.PlanLimits.OutputTokens"/> (<see cref="IPlanPartsCost"/>).
 /// </summary>
-public sealed class PlanNotesCostLine(IVideoCodeCost code, IPlanPartsCost plans) : IVideoCostLine
+public sealed class PlanNotesCostLine(IVideoCodeCost code, IPlanPartsCost plans, Plans.IPlanDrawer drawer) : IVideoCostLine
 {
     /// <inheritdoc />
     public int Order => 200;
@@ -14,7 +14,7 @@ public sealed class PlanNotesCostLine(IVideoCodeCost code, IPlanPartsCost plans)
     public Costs.CostEstimate Estimate(VideoCostInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.Code is null || input.Engine is null || !Plans.PlanDrawer.Draws(input.Engine.Dialect, input.Style) || input.Style is not { PlanReview: true })
+        if (input.Code is null || input.Engine is null || !drawer.Draws(input.Engine.Dialect, input.Style) || input.Style is not { PlanReview: true })
         {
             return Costs.CostEstimate.Zero;
         }

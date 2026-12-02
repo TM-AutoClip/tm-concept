@@ -33,7 +33,7 @@ public static class SubtitleBuilder
     /// <summary>
     /// Characters per line that fit between the side margins at <see cref="FontSize"/> (1080×1920: 26; 1920×1080: 42), between
     /// <see cref="LineMin"/> and <see cref="LineMax"/>. <paramref name="growPercent"/> (0.1.48, F6's overflow margin): how much the widest
-    /// word of a line may grow on screen (<see cref="Styles.WordHighlight.GrowPercent"/>, 112 for a growing highlight); the width is divided
+    /// word of a line may grow on screen (<see cref="Styles.IWordHighlight.GrowPercent"/>, 112 for a growing highlight); the width is divided
     /// by it, so a line whose highlighted word grows still fits (1080×1920 at 112 %: 23).
     /// </summary>
     public static int LineLength(int width, int height, int growPercent = 100)
@@ -206,5 +206,27 @@ public static class SubtitleBuilder
         var value = hex.TrimStart('#');
         var alpha = transparency.ToString("X2", CultureInfo.InvariantCulture);
         return value.Length == 6 ? "&H" + alpha + value[4..6] + value[2..4] + value[..2] : "&H" + alpha + "FFFFFF";
+    }
+
+    /// <summary>
+    /// What the subtitles show and when: a scene whose clip was joined from parts with pauses gets one source per spoken part at that part's
+    /// time (a pause at the start or in the middle shows no subtitle, and the text does not run ahead of the voice); any other scene one
+    /// source over its clip (or its planned length when silent). 0.1.88: moved here from the video assembler (a pure function of the input).
+    /// </summary>
+    public static IReadOnlyList<SubtitleSource> Sources(RenderInput input, IReadOnlyList<Speech.SpeechClip?> clips)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clips);
+        return input.Scenes.SelectMany(scene => SceneSources(scene, clips.ElementAtOrDefault(scene.Number - 1))).ToList();
+    }
+
+    /// <summary>What the subtitles of one scene show and when (<see cref="Sources"/>; <paramref name="clip"/> is the scene's own).</summary>
+    public static IReadOnlyList<SubtitleSource> SceneSources(RenderScene scene, Speech.SpeechClip? clip)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        var start = (long)Math.Round(scene.StartSeconds * 1000);
+        return clip is { Spans.Count: > 0 }
+            ? clip.Spans.Select(s => new SubtitleSource(start + s.StartMs, s.DurationMs, s.Text)).ToList()
+            : [new SubtitleSource(start, clip?.DurationMs ?? (long)Math.Round(scene.DurationSeconds * 1000), scene.Caption)];
     }
 }

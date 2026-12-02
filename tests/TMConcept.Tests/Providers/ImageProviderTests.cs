@@ -135,21 +135,21 @@ public sealed class ImageProviderTests
     {
         string[] visuals = ["a map of the city", "the dome from inside", "the walls"];
 
-        var items = new ImagePromptBuilder().Read("""{"prompts":[{"scene":2,"prompt":"The dome, warm light"},{"scene":1,"prompt":"Illustrated map"},{"scene":3,"prompt":"Walls"}]}""");
-        new ImagePromptBuilder().Check(items, 3).ShouldBeEmpty();
-        new ImagePromptBuilder().Prompts(items, 3).ShouldBe(["Illustrated map", "The dome, warm light", "Walls"], "in scene order, by number");
+        var items = new ImagePromptBuilder(Styled.DrawStyleCatalog).Read("""{"prompts":[{"scene":2,"prompt":"The dome, warm light"},{"scene":1,"prompt":"Illustrated map"},{"scene":3,"prompt":"Walls"}]}""");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Check(items, 3).ShouldBeEmpty();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Prompts(items, 3).ShouldBe(["Illustrated map", "The dome, warm light", "Walls"], "in scene order, by number");
 
-        var wrong = new ImagePromptBuilder().Read("""{"prompts":[{"scene":1,"prompt":"Map"},{"scene":1,"prompt":"Map again"},{"scene":7,"prompt":"?"},{"scene":3,"prompt":" "}]}""");
-        new ImagePromptBuilder().Check(wrong, 3).ShouldBe(["4 prompts for 3 scenes", "scene number 7 does not exist", "scene 1 has 2 prompts", "scene 2 has no prompt",
+        var wrong = new ImagePromptBuilder(Styled.DrawStyleCatalog).Read("""{"prompts":[{"scene":1,"prompt":"Map"},{"scene":1,"prompt":"Map again"},{"scene":7,"prompt":"?"},{"scene":3,"prompt":" "}]}""");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Check(wrong, 3).ShouldBe(["4 prompts for 3 scenes", "scene number 7 does not exist", "scene 1 has 2 prompts", "scene 2 has no prompt",
             "the prompt of scene 3 is empty"]);
-        new ImagePromptBuilder().Check(new ImagePromptBuilder().Read("not json"), 3).ShouldBe(["0 prompts for 3 scenes", "scene 1 has no prompt", "scene 2 has no prompt",
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Check(new ImagePromptBuilder(Styled.DrawStyleCatalog).Read("not json"), 3).ShouldBe(["0 prompts for 3 scenes", "scene 1 has no prompt", "scene 2 has no prompt",
             "scene 3 has no prompt"]);
-        new ImagePromptBuilder().Read("""{"prompts":["Map","Dome"]}""").ShouldBe([new ImagePromptItem(1, "Map"), new ImagePromptItem(2, "Dome")],
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Read("""{"prompts":["Map","Dome"]}""").ShouldBe([new ImagePromptItem(1, "Map"), new ImagePromptItem(2, "Dome")],
             "plain strings count as the scene of their place");
 
-        var repair = new ImagePromptBuilder().Repair("Byzantium «x»", visuals, null, ["scene 2 has no prompt"]);
+        var repair = new ImagePromptBuilder(Styled.DrawStyleCatalog).Repair("Byzantium «x»", visuals, null, ["scene 2 has no prompt"]);
         repair.ShouldContain("Channel: «Byzantium \"x\"»");
         repair.ShouldContain("Your previous answer did not fit the scenes: scene 2 has no prompt. Write it again: exactly one item per scene, \"scene\" numbered 1 to 3");
-        new ImagePromptBuilder().Schema().ToJsonString().ShouldContain("\"required\":[\"scene\",\"prompt\"]");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema().ToJsonString().ShouldContain("\"required\":[\"scene\",\"prompt\"]");
     }
 }

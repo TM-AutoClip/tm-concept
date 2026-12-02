@@ -8,19 +8,20 @@ namespace TMConcept.Desktop.Updates;
 /// works offline. A version's notes hold a <c>## English</c> and a <c>## Türkçe</c> section (<see cref="ReleaseNotesText"/> picks one); the
 /// oldest version has two files instead (<c>v0.1.0.md</c> and <c>v0.1.0.tr.md</c>), which are joined into those two sections here.
 /// </summary>
-public static partial class BundledReleaseNotes
+/// <remarks>0.1.88: was a static class (it reads the embedded notes); now a service of the app's container.</remarks>
+public sealed partial class BundledReleaseNotes : IBundledReleaseNotes
 {
     private const string Prefix = "TMConcept.ReleaseNotes.";
 
     /// <summary>Every embedded version with its notes, newest first.</summary>
-    public static IReadOnlyList<VersionNotes> All { get; } = Load();
+    public IReadOnlyList<VersionNotes> All { get; } = Load();
 
     /// <summary>The embedded resource names (tests).</summary>
     internal static IReadOnlyList<string> ResourceNames => typeof(BundledReleaseNotes).Assembly.GetManifestResourceNames()
         .Where(n => n.StartsWith(Prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
 
     /// <summary>The notes of <paramref name="version"/>; null when none is embedded.</summary>
-    public static VersionNotes? Of(AppVersion version) => All.FirstOrDefault(n => n.Version.CompareTo(version) == 0);
+    public VersionNotes? Of(AppVersion version) => All.FirstOrDefault(n => n.Version.CompareTo(version) == 0);
 
     private static List<VersionNotes> Load()
     {

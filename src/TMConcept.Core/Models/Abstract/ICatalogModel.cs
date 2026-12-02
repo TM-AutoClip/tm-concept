@@ -8,6 +8,18 @@ public interface ICatalogModel
     /// <summary>Where the model runs, read from <see cref="Provider"/>: decisions use this, never the provider text.</summary>
     ModelOrigin Origin { get; }
 
+    /// <summary>
+    /// Whether this is the app's local OCR engine (a catalog model of the <c>local</c> provider that reads text only: never offered to
+    /// describe an image; 0.1.88: was PageTextEngines.IsLocalOcr, the model's own fact like <see cref="Origin"/>).
+    /// </summary>
+    bool IsLocalOcr { get; }
+
+    /// <summary>
+    /// Whether this is a local model made for an (NVIDIA) graphics card: its catalog entry names a card class (0.1.88: was
+    /// LocalMusicSupport.NeedsCard, the model's own fact).
+    /// </summary>
+    bool NeedsCard { get; }
+
     /// <summary>The model runs on this computer or a server of the user (free, no key).</summary>
     bool RunsHere { get; }
 

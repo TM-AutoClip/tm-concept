@@ -22,6 +22,16 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, IAppText text, StepPickerViewModel picker,
     IContentLanguageProvider languages) : ViewModelBase
 {
+    // 0.1.88: was the static class FocusText, used only here. The chosen focus drop-downs as the prompt's FOCUS line, in the prompt's language
+    // (Turkish for a Turkish video, English for every other; "Tone: mysterious; Audience: enthusiasts").
+    /// <summary>The line's text; empty when nothing is chosen.</summary>
+    private static string FocusLine(string language, IEnumerable<(FocusDimension Dimension, FocusOption Option)> chosen)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var turkish = OutputLanguages.Of(language).PromptLanguage == ContentLanguages.Turkish;
+        return string.Join("; ", chosen.Select(c => (turkish ? c.Dimension.Name.Tr : c.Dimension.Name.En) + ": " + (turkish ? c.Option.Name.Tr : c.Option.Name.En)));
+    }
+
     private FocusRowViewModel? _typeRow;
     private bool _loading;
     private bool _pickerFollowed;
@@ -111,7 +121,7 @@ public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConcep
 
     /// <summary>The chosen focus as the prompt's line in <paramref name="language"/> (empty when nothing is chosen).</summary>
     public string Focus(string language) =>
-        FocusText.Build(language, FocusRows.Where(r => !ReferenceEquals(r, _typeRow) && r.Chosen is not null).Select(r => (r.Dimension, r.Chosen!)));
+        FocusLine(language, FocusRows.Where(r => !ReferenceEquals(r, _typeRow) && r.Chosen is not null).Select(r => (r.Dimension, r.Chosen!)));
 
     /// <summary>The concept type chosen in the fine-tuning (<see cref="ConceptTypeIds"/>; empty = the model picks per concept).</summary>
     public string ConceptType() => _typeRow?.Chosen?.Id ?? ConceptTypeIds.Auto;

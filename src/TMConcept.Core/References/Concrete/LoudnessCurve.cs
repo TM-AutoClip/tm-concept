@@ -1,12 +1,13 @@
 namespace TMConcept.Core.References;
 
 /// <summary>The loudness of a sound: the RMS in dBFS of every window of <c>step</c> seconds (ReelMimic <c>tension.py</c> uses 20·log10(RMS)). Pure.</summary>
-public static class LoudnessCurve
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class LoudnessCurve : ILoudnessCurve
 {
     private const double Floor = 1e-6;
 
     /// <summary>One value per <paramref name="stepSeconds"/> of <paramref name="samples"/> at <paramref name="sampleRate"/> (a last partial window counts).</summary>
-    public static double[] Rms(ReadOnlySpan<float> samples, int sampleRate, double stepSeconds)
+    public double[] Rms(ReadOnlySpan<float> samples, int sampleRate, double stepSeconds)
     {
         if (sampleRate <= 0 || stepSeconds <= 0)
         {

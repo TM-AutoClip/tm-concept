@@ -8,13 +8,14 @@ namespace TMConcept.Desktop.Updates;
 /// <c>&lt;64 hex&gt;  TMConcept-0.1.18-win-x64.exe  (60.1 MiB)</c>; also <c>file: hash</c> or a table row) and the file for this computer.
 /// A file without exactly one SHA-256 in the notes is never installed.
 /// </summary>
-public static partial class ReleaseNotes
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed partial class ReleaseNotes : IReleaseNotes
 {
     /// <summary>
     /// The SHA-256 (lower-case hex) the notes give for <paramref name="file"/>: from lines that name the file and hold one 64-digit hex value.
     /// Null when there is none, when two lines give different values, or when the notes have no SHA-256 heading or mention at all.
     /// </summary>
-    public static string? Sha256For(string? notes, string file)
+    public string? Sha256For(string? notes, string file)
     {
         ArgumentException.ThrowIfNullOrEmpty(file);
         if (string.IsNullOrEmpty(notes) || !Mention().IsMatch(notes))
@@ -48,7 +49,7 @@ public static partial class ReleaseNotes
     }
 
     /// <summary>The file of <paramref name="release"/> for <paramref name="rid"/> (win-x64 → <c>…-win-x64.exe</c>, linux-x64/arm64 → <c>…-linux-x64.tar.gz</c>).</summary>
-    public static GitHubAsset? AssetFor(GitHubRelease release, string rid)
+    public GitHubAsset? AssetFor(GitHubRelease release, string rid)
     {
         ArgumentNullException.ThrowIfNull(release);
         var suffix = rid.StartsWith("win-", StringComparison.Ordinal) ? "-" + rid + ".exe" : "-" + rid + ".tar.gz";
@@ -56,7 +57,7 @@ public static partial class ReleaseNotes
     }
 
     /// <summary>The installer of <paramref name="release"/> for <paramref name="rid"/> (win-x64 → <c>…-win-x64-Setup.exe</c>); null when it has none.</summary>
-    public static GitHubAsset? SetupFor(GitHubRelease release, string rid)
+    public GitHubAsset? SetupFor(GitHubRelease release, string rid)
     {
         ArgumentNullException.ThrowIfNull(release);
         var suffix = "-" + rid + ReleaseAssetNames.SetupSuffix;
@@ -64,7 +65,7 @@ public static partial class ReleaseNotes
     }
 
     /// <summary>This computer's runtime id among the published ones (win-x64, linux-x64, linux-arm64); empty when there is no build for it.</summary>
-    public static string CurrentRid()
+    public string CurrentRid()
     {
         var architecture = RuntimeInformation.ProcessArchitecture;
         if (OperatingSystem.IsWindows() && architecture == Architecture.X64)

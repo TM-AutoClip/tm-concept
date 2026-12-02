@@ -27,7 +27,7 @@ public sealed class ScenePlanTests
         user.ShouldContain("Scene 1 (6.2 s): picture «a fleet in the lower left»");
         user.ShouldContain("1) «İlk cümle.» 2) «İkinci \"cümle\".»", Case.Sensitive, "guillemets inside the data cannot close it");
         user.ShouldContain("Scene 2 (4 s): no picture");
-        user.ShouldContain(DrawStyles.Of(DrawStyle.Blueprint).ImagePrompt);
+        user.ShouldContain(Styled.DrawStyleCatalog.Of(DrawStyle.Blueprint).ImagePrompt);
         Styled.PlanPrompt.Schema()["required"]!.AsArray().Select(n => n!.GetValue<string>()).ShouldBe(["scenes"]);
     }
 
@@ -115,10 +115,10 @@ public sealed class ScenePlanTests
     [Fact]
     public void TheDrawerPassesTheSafetyCheckAndTheWorldMapIsWrittenOnlyForMapScenes()
     {
-        EngineCodeCheck.Check(Styled.HyperFrames, PlanDrawer.Code).ShouldBeEmpty("the drawer is written through the same check as a model's code");
-        PlanDrawer.IsDrawer(PlanDrawer.Code).ShouldBeTrue();
-        PlanDrawer.IsDrawer("window.x = 1;").ShouldBeFalse();
-        var world = PlanDrawer.WorldScript;
+        new EngineCodeCheck().Check(Styled.HyperFrames, new PlanDrawer().Code).ShouldBeEmpty("the drawer is written through the same check as a model's code");
+        new PlanDrawer().IsDrawer(new PlanDrawer().Code).ShouldBeTrue();
+        new PlanDrawer().IsDrawer("window.x = 1;").ShouldBeFalse();
+        var world = new PlanDrawer().WorldScript;
         world.ShouldStartWith("window.TM_WORLD = ");
         using (var doc = JsonDocument.Parse(world["window.TM_WORLD = ".Length..].TrimEnd().TrimEnd(';')))
         {
@@ -127,10 +127,10 @@ public sealed class ScenePlanTests
             countries.EnumerateArray().ShouldContain(c => c.GetProperty("c").GetString() == "TUR");
         }
 
-        PlanDrawer.Draws(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeTrue();
-        PlanDrawer.Draws(Styled.Remotion, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeFalse("the drawer is a HyperFrames page");
-        PlanDrawer.Draws(Styled.HyperFrames, new VideoStyle().Production).ShouldBeFalse("a template saved before keeps the model's code");
-        PlanDrawer.Draws(Styled.HyperFrames, null).ShouldBeFalse("the drawer stands on the template helper");
+        new PlanDrawer().Draws(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeTrue();
+        new PlanDrawer().Draws(Styled.Remotion, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production).ShouldBeFalse("the drawer is a HyperFrames page");
+        new PlanDrawer().Draws(Styled.HyperFrames, new VideoStyle().Production).ShouldBeFalse("a template saved before keeps the model's code");
+        new PlanDrawer().Draws(Styled.HyperFrames, null).ShouldBeFalse("the drawer stands on the template helper");
 
         var input = new RenderInput { Width = 1080, Height = 1920, Scenes = [new RenderScene { Number = 1, Plan = new RenderPlan { Base = PlanBases.Diagram } }] };
         TMConcept.Tests.Engines.EnginePages.IndexHtml(input).ShouldNotContain(PlanDrawer.WorldFile);

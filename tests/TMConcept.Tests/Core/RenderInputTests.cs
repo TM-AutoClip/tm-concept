@@ -44,7 +44,7 @@ public sealed class RenderInputTests
         };
         var plain = new TMConcept.Core.Speech.SpeechClip("2.wav", 1000, 6, 0, "x");
 
-        var sources = TMConcept.Core.Videos.VideoAssembler.SubtitleSources(input, [paused, plain]);
+        var sources = TMConcept.Core.Subtitles.SubtitleBuilder.Sources(input, [paused, plain]);
 
         sources.Count.ShouldBe(3);
         sources[0].ShouldBe(new TMConcept.Core.Subtitles.SubtitleSource(2000, 1500, "Bizans düştü."), "no subtitle during the opening pause");

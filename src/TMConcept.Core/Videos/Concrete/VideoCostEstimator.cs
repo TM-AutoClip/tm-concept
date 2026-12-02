@@ -24,7 +24,8 @@ namespace TMConcept.Core.Videos;
 /// by their order for every concept; a new paid step is a new line.
 /// </summary>
 public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResolver styles, IVideoCodeCost codeCost, IEnumerable<IVideoCostLine> lines,
-    ISceneFormat format, Plans.IPlanPrompt plans, Speech.ITempoCatalog tempos, Styles.IMotionCatalog motions, Frames.IFrameShapeCatalog shapes)
+    ISceneFormat format, Plans.IPlanPrompt plans, Speech.ITempoCatalog tempos, Styles.IMotionCatalog motions, Frames.IFrameShapeCatalog shapes,
+    Plans.IPlanDrawer drawer, IQualityRules qualityRules)
     : IVideoCostEstimator
 {
     private readonly IReadOnlyList<IVideoCostLine> _lines = lines.OrderBy(l => l.Order).ToList();
@@ -54,7 +55,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
     {
         ArgumentNullException.ThrowIfNull(concepts);
         ArgumentNullException.ThrowIfNull(profile);
-        if (!QualityRules.Reviews(style) || reviewer is null)
+        if (!qualityRules.Reviews(style) || reviewer is null)
         {
             return [];
         }
@@ -89,20 +90,20 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
         CatalogModel? reviewer, bool subtitles, Styles.IVideoSettings? style)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!QualityRules.Reviews(style) || reviewer is null)
+        if (!qualityRules.Reviews(style) || reviewer is null)
         {
             return [];
         }
 
         subtitles = style?.Subtitles ?? subtitles;
-        var frames = QualityRules.Moments(input);
+        var frames = qualityRules.Moments(input);
         var text = costs.Tokens(QualityPrompt.FramesUser(input, frames, subtitles), language);
         var review = costs.EstimateChat(reviewer, costs.Tokens(QualityPrompt.FramesSystem, ContentLanguages.English) + text + QualityLimits.ImageTokens, 0,
             ReviewOutputMin, QualityLimits.ReviewOutputTokens);
         var critic = costs.EstimateChat(reviewer, costs.Tokens(QualityPrompt.CriticSystem, ContentLanguages.English) + text + QualityLimits.ImageTokens, 0,
             ReviewOutputMin, QualityLimits.CriticOutputTokens);
         var lines = new List<QualityCostLine>();
-        if (!QualityRules.Repairs(style))
+        if (!qualityRules.Repairs(style))
         {
             lines.Add(new QualityCostLine(PipelineSteps.QualityCheck, review));
             lines.Add(new QualityCostLine(PipelineSteps.QualityCriticCost, critic));
@@ -122,7 +123,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
         }
 
         lines.Add(new QualityCostLine(PipelineSteps.QualityCheck, check));
-        if (code is not null && engine is not null && Plans.PlanDrawer.Draws(engine.Dialect, style))
+        if (code is not null && engine is not null && drawer.Draws(engine.Dialect, style))
         {
             // The repair's system text as the estimate always counted it: the motion and the tempo in effect, no style family, no music hint.
             var system = costs.Tokens(plans.System(new Plans.PlanPromptContext(motions.Of(style), tempos.Of(style), [], null)), ContentLanguages.English);

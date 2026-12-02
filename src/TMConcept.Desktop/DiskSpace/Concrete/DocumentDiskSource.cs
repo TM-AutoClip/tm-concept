@@ -14,7 +14,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// (<see cref="DocumentPagesDiskItem"/>), never while the library works (an add keeps pages before its document is saved).
 /// </summary>
 public sealed class DocumentDiskSource(IDocumentStore store, IProfileStore profiles, IDocumentLibrary library, TimeProvider clock, IAppText text,
-    IDocumentPageStore pages) : IDiskItemSource
+    IDocumentPageStore pages, Core.DiskSpace.IDiskSizes diskSizes) : IDiskItemSource
 {
     /// <summary>The key of the leftover copies' row.</summary>
     public const string LeftoverKey = "documents:leftover";
@@ -52,7 +52,7 @@ public sealed class DocumentDiskSource(IDocumentStore store, IProfileStore profi
                 var path = document.StoredFile.Length > 0 ? library.FileOf(document) : Path.Combine(library.Folder, document.Id.ToString("N"));
                 known.Add(Path.GetFullPath(path));
                 var pageBytes = document.FileSha256.Length > 0 && kept.Remove((document.ProfileId, document.FileSha256), out var bytes) ? bytes : 0;
-                rows.Add(new DocumentDiskItem(document, names.GetValueOrDefault(document.ProfileId, string.Empty), library, DiskSizes.Of(path) + pageBytes, path));
+                rows.Add(new DocumentDiskItem(document, names.GetValueOrDefault(document.ProfileId, string.Empty), library, diskSizes.Of(path) + pageBytes, path));
             }
 
             if (!library.Busy && Directory.Exists(library.Folder))
@@ -65,7 +65,7 @@ public sealed class DocumentDiskSource(IDocumentStore store, IProfileStore profi
                     .ToList();
                 if (leftovers.Count > 0)
                 {
-                    rows.Add(new FolderDiskItem(LeftoverKey, text["storage.item.document_leftovers"], DiskArea.Documents, DiskSizes.Of(leftovers), leftovers, inCleanup: true, inFullDelete: true));
+                    rows.Add(new FolderDiskItem(LeftoverKey, text["storage.item.document_leftovers"], DiskArea.Documents, diskSizes.Of(leftovers), leftovers, inCleanup: true, inFullDelete: true));
                 }
             }
 

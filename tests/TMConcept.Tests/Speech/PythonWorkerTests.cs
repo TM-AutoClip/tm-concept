@@ -62,7 +62,7 @@ public sealed class PythonWorkerTests
         var first = await client.SpeakAsync(start, setup.Synth("Bir. İki.", "offline"), TestContext.Current.CancellationToken);
         first.Ok.ShouldBeTrue(first.Error);
         first.SampleRate.ShouldBe(16000);
-        WaveFile.DurationMs(setup.Output).ShouldBe(500, "two sentences of a quarter second");
+        new WaveFile().DurationMs(setup.Output).ShouldBe(500, "two sentences of a quarter second");
         client.RunningKey.ShouldBe("fake-voice|cpu");
         var loaded = client.Loaded;
         loaded.ShouldNotBeNull().Device.ShouldBe("cpu");
@@ -186,7 +186,7 @@ public sealed class PythonWorkerTests
         var layout = new PythonLayout(paths);
         return new PythonSpeechEngine(voice, layout, new PythonInstaller(layout, null!, null!, gpu, NullLogger<PythonInstaller>.Instance, new PythonFiles()),
             new PythonModelStore(layout, null!, NullLogger<PythonModelStore>.Instance), client,
-            new VoiceSampleLibrary(null!, null!, paths, NullLogger<VoiceSampleLibrary>.Instance), gpu, NullLogger<PythonSpeechEngine>.Instance);
+            new VoiceSampleLibrary(null!, null!, paths, NullLogger<VoiceSampleLibrary>.Instance, new TMConcept.Core.Speech.WaveFile()), gpu, NullLogger<PythonSpeechEngine>.Instance, new TMConcept.Core.Speech.WaveFile());
     }
 
     /// <summary>A real Python from the PATH (not the Windows Store stub), the shipped scripts plus the fake adapter in a temp tools folder.</summary>

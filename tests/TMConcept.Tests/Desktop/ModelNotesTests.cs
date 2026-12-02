@@ -20,6 +20,11 @@ namespace TMConcept.Tests.Desktop;
 /// </summary>
 public sealed class ModelNotesTests
 {
+    /// <summary>The facts the app reads (0.1.88: the lookup is a service over the app's own models and the built-in image models).</summary>
+    private static readonly IModelFactLookup Facts =
+        new ModelFactLookup(AppModels.Advisor,
+            new TMConcept.Engines.Images.LocalImageCatalog(new TMConcept.Engines.Images.LocalImageModels()));
+
     private static readonly string[] Judgements = ["best", "better", "recommended", "quality", "great", "en iyi", "daha iyi", "önerilen", "kalite", "harika"];
 
     [Fact]
@@ -31,8 +36,8 @@ public sealed class ModelNotesTests
         engines.Where(e => e.SpeaksOnlyWithSamples).Select(e => e.Code).ShouldBe([SpeechEngines.Pocket, SpeechEngines.Chatterbox], ignoreOrder: true);
         var chatterbox = engines.Single(e => e.Code == SpeechEngines.Chatterbox);
         var model = new CatalogModel { Provider = ModelProviders.Local, Id = SpeechEngines.Chatterbox, Name = "Chatterbox", Capabilities = ModelCapability.Speech };
-        ModelFactLookup.For(model, chatterbox, null, noCard: false).CopiesVoice.ShouldBe(true);
-        ModelFactLookup.For(model, new LanguageVoice([ContentLanguages.English]), null, noCard: false).CopiesVoice.ShouldBeNull();
+        Facts.For(model, chatterbox, null, noCard: false).CopiesVoice.ShouldBe(true);
+        Facts.For(model, new LanguageVoice([ContentLanguages.English]), null, noCard: false).CopiesVoice.ShouldBeNull();
     }
 
     [Fact]
@@ -45,7 +50,7 @@ public sealed class ModelNotesTests
             Provider = ModelProviders.Local, Id = PythonVoices.XttsV2.Code, Name = "XTTS-v2", Capabilities = ModelCapability.Speech, MinVideoMemoryGb = 4,
             License = "cpml", LicenseUse = LicenseUse.NonCommercial,
         };
-        var facts = ModelFactLookup.For(xtts, new LanguageVoice([ContentLanguages.Turkish, ContentLanguages.English]), 8L << 30, noCard: false);
+        var facts = Facts.For(xtts, new LanguageVoice([ContentLanguages.Turkish, ContentLanguages.English]), 8L << 30, noCard: false);
 
         var lines = notes.Lines(xtts, facts);
 
@@ -68,7 +73,7 @@ public sealed class ModelNotesTests
             Provider = ModelProviders.Local, Id = "some-voice", Name = "Some voice", Capabilities = ModelCapability.Speech, MinVideoMemoryGb = 12,
             License = "apache-2.0",
         };
-        var lines = new ModelNotes(text).Lines(model, ModelFactLookup.For(model, new LanguageVoice([ContentLanguages.English]), 6L << 30, noCard: false));
+        var lines = new ModelNotes(text).Lines(model, Facts.For(model, new LanguageVoice([ContentLanguages.English]), 6L << 30, noCard: false));
 
         lines.ShouldContain(text["notes.turkish.no"]);
         lines.ShouldContain(text.Format("notes.license.commercial", text["license.apache-2.0"]));
@@ -104,7 +109,7 @@ public sealed class ModelNotesTests
             foreach (var model in models)
             {
                 var engine = h.Get<ISpeechService>().EngineOf(model);
-                var lines = notes.Lines(model, ModelFactLookup.For(model, model.Capabilities.HasFlag(ModelCapability.Speech) ? engine : null, 8L << 30, false));
+                var lines = notes.Lines(model, Facts.For(model, model.Capabilities.HasFlag(ModelCapability.Speech) ? engine : null, 8L << 30, false));
                 lines.ShouldNotBeEmpty();
                 foreach (var line in lines)
                 {
@@ -127,7 +132,7 @@ public sealed class ModelNotesTests
         var copies = Model(PythonVoices.XttsV2.Code, "cpml", LicenseUse.NonCommercial, 4);
         var open = Model(PythonVoices.Trendyol.Code, "mit", LicenseUse.Commercial, 8);
         var big = Model("big", "apache-2.0", LicenseUse.Commercial, 24);
-        var entries = new[] { copies, open, big }.Select(m => (m, ModelFactLookup.For(m, voice, 8L << 30, false))).ToList();
+        var entries = new[] { copies, open, big }.Select(m => (m, Facts.For(m, voice, 8L << 30, false))).ToList();
 
         var tip = new ModelNotes(text).ListTip(entries, ContentLanguages.Turkish).Split('\n');
 
@@ -144,7 +149,7 @@ public sealed class ModelNotesTests
         var text = Turkish();
         var speech = h.Get<ISpeechService>();
         var voices = h.Get<IModelCatalog>().All.Where(m => m.Provider == ModelProviders.Local && m.Capabilities.HasFlag(ModelCapability.Speech)).ToList();
-        var entries = voices.Select(m => (m, ModelFactLookup.For(m, speech.EngineOf(m), 6L << 30, false))).ToList();
+        var entries = voices.Select(m => (m, Facts.For(m, speech.EngineOf(m), 6L << 30, false))).ToList();
         var chatterbox = voices.Single(m => m.Id == SpeechEngines.Chatterbox);
         var cep = voices.Single(m => m.Id == SpeechEngines.AhenkCep);
 
@@ -172,7 +177,7 @@ public sealed class ModelNotesTests
         notes.Lines(server, ModelFacts.None)[0].ShouldBe(text["notes.where.endpoint"]);
         notes.ListTip([(server, ModelFacts.None), (local, ModelFacts.None)], ContentLanguages.English).Split('\n')
             .ShouldContain(text.Format("notes.tip.free", local.Name), "only local models are free; a server has no recorded price");
-        notes.Lines(online, ModelFactLookup.For(online, null, null, false, providerName: "Z.ai"))[0].ShouldBe(text.Format("notes.where.online", "Z.ai"));
+        notes.Lines(online, Facts.For(online, null, null, false, providerName: "Z.ai"))[0].ShouldBe(text.Format("notes.where.online", "Z.ai"));
     }
 
     [Fact]
@@ -194,8 +199,8 @@ public sealed class ModelNotesTests
         var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
         var model = new CatalogModel { Provider = ModelProviders.Local, Id = "img", Name = "Img", Capabilities = ModelCapability.Image, MinVideoMemoryGb = 6 };
 
-        var chosen = new ModelNotes(text).Lines(model, ModelFactLookup.For(model, null, null, noCard: false, processorChosen: true));
-        var none = new ModelNotes(text).Lines(model, ModelFactLookup.For(model, null, null, noCard: true));
+        var chosen = new ModelNotes(text).Lines(model, Facts.For(model, null, null, noCard: false, processorChosen: true));
+        var none = new ModelNotes(text).Lines(model, Facts.For(model, null, null, noCard: true));
 
         chosen.ShouldContain(text["notes.card.processor_chosen"]);
         chosen.ShouldNotContain(text["notes.card.processor"]);

@@ -17,7 +17,8 @@ namespace TMConcept.Core.Videos;
 /// the background music copied and read, the template's spoken closing added to the last scene.
 /// </summary>
 public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver resolver, IEnumerable<IImageEngine> images, IVideoAssembler assembler,
-    Styles.IStyleResolver styles, Scenes.ISceneFormat format, Frames.IFrameShapeCatalog frames, ILogger<PrepareVideoStep> logger) : IVideoStep
+    Styles.IStyleResolver styles, Scenes.ISceneFormat format, Frames.IFrameShapeCatalog frames, ILogger<PrepareVideoStep> logger,
+    Plans.IPlanDrawer drawer, IQualityRules qualityRules) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 100;
@@ -35,7 +36,7 @@ public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver r
         run.Reviewer = await ReviewerAsync(options, run.Choices.Reviewer, run.Warnings, cancellationToken).ConfigureAwait(false);
         run.Report = new QualityReport
         {
-            Mode = QualityRules.Mode(options.Settings),
+            Mode = qualityRules.Mode(options.Settings),
             Reviewer = run.Reviewer is null ? string.Empty : run.Reviewer.Model.Provider + "/" + run.Reviewer.Model.Id,
         };
 
@@ -107,7 +108,7 @@ public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver r
         // The size and whether the plan is shown first (F10, 0.1.49) are fixed now: nothing after this changes the profile's format, the
         // engine, the template's plan review or the review answerer.
         (run.Width, run.Height) = frames.Of(profile.Format).Size();
-        run.Reviewing = PlanReviewRules.Waits(run.Engine.Dialect, options.Settings, job.Review);
+        run.Reviewing = PlanReviewRules.Waits(drawer.Draws(run.Engine.Dialect, options.Settings), options.Settings, job.Review);
         run.Steps.Finish(VideoStepKind.Prepare);
     }
 
@@ -117,7 +118,7 @@ public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver r
     /// </summary>
     private async Task<ResolvedModel?> ReviewerAsync(VideoOptions options, StepModelChoice? choice, List<string> warnings, CancellationToken cancellationToken)
     {
-        if (!QualityRules.Reviews(options.Settings))
+        if (!qualityRules.Reviews(options.Settings))
         {
             return null;
         }

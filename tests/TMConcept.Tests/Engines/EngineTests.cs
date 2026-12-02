@@ -20,10 +20,10 @@ public sealed class EngineTests
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         return
         [
-            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
-            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
-            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
-            new ThreeJsEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<ThreeJsEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
+            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser(), new TMConcept.Core.Plans.PlanDrawer()),
+            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser()),
+            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser()),
+            new ThreeJsEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<ThreeJsEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser(), new TMConcept.Core.Plans.PlanDrawer()),
         ];
     }
 
@@ -33,7 +33,7 @@ public sealed class EngineTests
         using var paths = new TempPaths();
         foreach (var engine in All(paths))
         {
-            EngineCodeCheck.Check(engine.Dialect, engine.SampleCode).ShouldBeEmpty(engine.Name);
+            new EngineCodeCheck().Check(engine.Dialect, engine.SampleCode).ShouldBeEmpty(engine.Name);
             var folder = Path.Combine(paths.WorkDirectory, engine.Name);
             engine.WriteProject(new EngineRenderRequest(folder, engine.SampleCode, SampleRender.Input(), Path.Combine(folder, "out.mp4"), 1));
             File.Exists(Path.Combine(folder, engine.CodeFile)).ShouldBeTrue();

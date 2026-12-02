@@ -20,8 +20,9 @@ namespace TMConcept.Core.Engines;
 /// This is not the only defense: the HyperFrames page has a content security policy without network, the Remotion bundler resolves only
 /// inside the work folder and the engine packages, Revideo's browser gets a dead proxy, and engine processes start without secrets in their
 /// environment. What differs between engines (imports, the required structure) is the engine's own <see cref="IEngineDialect"/> (S7).
+/// <para>0.1.88: was a static class (it decides what code may run); now a service of the app's container.</para>
 /// </summary>
-public static partial class EngineCodeCheck
+public sealed partial class EngineCodeCheck : IEngineCodeCheck
 {
     /// <summary>Longest accepted code.</summary>
     public const int MaxCharacters = 150_000;
@@ -79,7 +80,7 @@ public static partial class EngineCodeCheck
     ];
 
     /// <summary>The findings of free code (<see cref="Check(IEngineDialect, string?, EngineCodeMode)"/> with <see cref="EngineCodeMode.Free"/>).</summary>
-    public static IReadOnlyList<string> Check(IEngineDialect engine, string? code) => Check(engine, code, EngineCodeMode.Free);
+    public IReadOnlyList<string> Check(IEngineDialect engine, string? code) => Check(engine, code, EngineCodeMode.Free);
 
     /// <summary>
     /// Findings (empty = passed). Each finding: line number, reason and the start of the line. The imports are allow-listed by
@@ -87,7 +88,7 @@ public static partial class EngineCodeCheck
     /// file the model cannot change), the required structure is its <see cref="IEngineDialect.RequiredExport"/>, and a file of the strict
     /// <paramref name="mode"/> must be only the template call (<see cref="IEngineDialect.FollowsMode"/>, 1 Dec 2026 review).
     /// </summary>
-    public static IReadOnlyList<string> Check(IEngineDialect engine, string? code, EngineCodeMode mode)
+    public IReadOnlyList<string> Check(IEngineDialect engine, string? code, EngineCodeMode mode)
     {
         ArgumentNullException.ThrowIfNull(engine);
         if (string.IsNullOrWhiteSpace(code))
@@ -157,7 +158,7 @@ public static partial class EngineCodeCheck
     }
 
     /// <summary>The code from a model answer: the first code fence (```tsx / ```js …) when there is one, otherwise the whole text.</summary>
-    public static string ExtractCode(string? answer)
+    public string ExtractCode(string? answer)
     {
         if (string.IsNullOrWhiteSpace(answer))
         {

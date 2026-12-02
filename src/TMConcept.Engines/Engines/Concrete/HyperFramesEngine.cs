@@ -18,8 +18,9 @@ namespace TMConcept.Engines.Engines;
 /// component) the prompt starts with its short guide and a file that uses <c>THREE</c> gets it on the page (copied for the render only).
 /// </summary>
 public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
-    ILogger<HyperFramesEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures)
-    : VideoEngineBase(new EnginePackage(PackageName, paths, tools, runner, logger), chrome, tools, runner, logger)
+    ILogger<HyperFramesEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures,
+    IEngineCodeCheck codeCheck, IEngineProgressParser progressParser, Core.Plans.IPlanDrawer drawer)
+    : VideoEngineBase(new EnginePackage(PackageName, paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)
 {
     /// <summary>The package folder's name (also the Three.js engine's renderer).</summary>
     public const string PackageName = "hyperframes";
@@ -169,16 +170,17 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
     /// (<c>--tm-&lt;name&gt;</c>, <c>--tm-font</c>), the title classes of <see cref="ITemplateHelpers.HyperFramesScript"/> and that helper file
     /// before scene.js. A video without a template gets exactly the page it had.
     /// </summary>
-    public static string IndexHtml(RenderInput input, IStyleTextureCss textures) =>
-        IndexHtml(input, textures, "<script src=\"scene.js\"></script>\n");
+    public static string IndexHtml(RenderInput input, IStyleTextureCss textures, Core.Plans.IPlanDrawer drawer) =>
+        IndexHtml(input, textures, drawer, "<script src=\"scene.js\"></script>\n");
 
     /// <summary>
-    /// <see cref="IndexHtml(RenderInput, IStyleTextureCss)"/> with <paramref name="scripts"/> as the last lines of the body (1 Dec 2026: the three.js modules,
+    /// <see cref="IndexHtml(RenderInput, IStyleTextureCss, Core.Plans.IPlanDrawer)"/> with <paramref name="scripts"/> as the last lines of the body (1 Dec 2026: the three.js modules,
     /// the app's <c>tm3.js</c> and the model's file as a module, <see cref="IThreeLibrary.PageScripts"/>).
     /// </summary>
-    public static string IndexHtml(RenderInput input, IStyleTextureCss textures, string scripts)
+    public static string IndexHtml(RenderInput input, IStyleTextureCss textures, Core.Plans.IPlanDrawer drawer, string scripts)
     {
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(drawer);
         ArgumentNullException.ThrowIfNull(textures);
         ArgumentNullException.ThrowIfNull(scripts);
         var c = CultureInfo.InvariantCulture;
@@ -190,7 +192,7 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
         var helper = style is null ? string.Empty : "<script src=\"" + HelperFile + "\"></script>\n";
 
         // 0.1.33: a video drawn by the app with a map scene gets the world map before its scene file.
-        if (Core.Plans.PlanDrawer.NeedsWorld(input))
+        if (drawer.NeedsWorld(input))
         {
             helper += "<script src=\"" + Core.Plans.PlanDrawer.WorldFile + "\"></script>\n";
         }
@@ -291,7 +293,7 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
             throw new EngineException("HyperFrames code did not pass the check: " + Finding) { Code = "check", Findings = [Finding] };
         }
 
-        var files = new Dictionary<string, string> { ["index.html"] = layer ? IndexHtml(request.Input, textures, three.PageScripts(CodeFile)) : IndexHtml(request.Input, textures) };
+        var files = new Dictionary<string, string> { ["index.html"] = layer ? IndexHtml(request.Input, textures, drawer, three.PageScripts(CodeFile)) : IndexHtml(request.Input, textures, drawer) };
         if (layer)
         {
             files[three.HelperFile] = three.HelperScript;
@@ -302,9 +304,9 @@ public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, Chrom
             files[HelperFile] = helpers.HyperFramesScript;
         }
 
-        if (Core.Plans.PlanDrawer.NeedsWorld(request.Input))
+        if (drawer.NeedsWorld(request.Input))
         {
-            files[Core.Plans.PlanDrawer.WorldFile] = Core.Plans.PlanDrawer.WorldScript;
+            files[Core.Plans.PlanDrawer.WorldFile] = drawer.WorldScript;
         }
 
         return files;

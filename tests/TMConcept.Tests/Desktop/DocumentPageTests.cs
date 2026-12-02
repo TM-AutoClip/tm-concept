@@ -259,11 +259,11 @@ public sealed class DocumentPageTests
         var report = await h.Get<IDiskCleaner>().ReportAsync(None);
         var documents = report.Items.Where(i => i.Area == DiskArea.Documents).ToList();
         documents.Count.ShouldBe(3, "two documents and the leftover copies");
-        DiskSelection.Unused(report.Items).Where(i => i.Key.StartsWith("document:", StringComparison.Ordinal)).ShouldBeEmpty("clean-up never takes a document");
-        DiskSelection.Unused(report.Items).ShouldContain(i => i.Key == DocumentDiskSource.LeftoverKey);
+        new DiskSelection().Unused(report.Items).Where(i => i.Key.StartsWith("document:", StringComparison.Ordinal)).ShouldBeEmpty("clean-up never takes a document");
+        new DiskSelection().Unused(report.Items).ShouldContain(i => i.Key == DocumentDiskSource.LeftoverKey);
         report.Items.Single(i => i.Key == DocumentDiskSource.LeftoverKey).Paths.ShouldHaveSingleItem().ShouldEndWith("orphan.part", Case.Sensitive,
             "a fresh part may be an add writing its copy");
-        DiskSelection.Full(report.Items).Where(i => i.Key.StartsWith("document:", StringComparison.Ordinal)).ShouldBeEmpty(
+        new DiskSelection().Full(report.Items).Where(i => i.Key.StartsWith("document:", StringComparison.Ordinal)).ShouldBeEmpty(
             "0.1.28: the user's documents go only when their row is ticked");
         report.Totals.ShouldContain(t => t.Area == DiskArea.Documents);
 

@@ -29,7 +29,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// The database, keys, settings, backups and logs are never rows here; library files no record points at are <see cref="LibraryOrphanSource"/>'s.
 /// </summary>
 public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, IComponentPlanner planner, IAppModelStore appModels, IAppText text, TimeProvider clock,
-    Core.Concepts.IConceptStore concepts, Core.Music.IMusicFileUsage music) : IDiskItemSource
+    Core.Concepts.IConceptStore concepts, Core.Music.IMusicFileUsage music, Core.DiskSpace.IDiskSizes diskSizes) : IDiskItemSource
 {
     /// <summary>The names an old components folder starts with (next to <c>tools</c>).</summary>
     public static readonly IReadOnlyList<string> AsidePrefixes =
@@ -54,7 +54,7 @@ public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, ICom
 
         var unusedMusic = await music.UnusedAsync(cancellationToken).ConfigureAwait(false);
         return await Task.Run<IReadOnlyList<IDiskItem>>(() => List(gone)
-            .Append(new UnusedMusicItem(text["storage.item.unused_music"], DiskSizes.Of(unusedMusic), unusedMusic, music))
+            .Append(new UnusedMusicItem(text["storage.item.unused_music"], diskSizes.Of(unusedMusic), unusedMusic, music))
             .Where(i => i.Bytes > 0).ToList(), cancellationToken).ConfigureAwait(false);
     }
 
@@ -90,7 +90,7 @@ public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, ICom
                 if (AsidePrefixes.Any(p => suffix.StartsWith(p, StringComparison.Ordinal)))
                 {
                     yield return new FolderDiskItem("tools:aside:" + Path.GetFileName(aside), text.Format("storage.item.aside", Path.GetFileName(aside)),
-                        DiskArea.Tools, DiskSizes.Of(aside), [aside], true, true);
+                        DiskArea.Tools, diskSizes.Of(aside), [aside], true, true);
                 }
             }
         }
@@ -174,7 +174,7 @@ public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, ICom
     }
 
     private FolderDiskItem Folder(string key, string nameKey, DiskArea area, IReadOnlyList<string> folders, bool cleanup) =>
-        new(key, text[nameKey], area, DiskSizes.Of(folders), folders, cleanup, true);
+        new(key, text[nameKey], area, diskSizes.Of(folders), folders, cleanup, true);
 
     private static string Full(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 

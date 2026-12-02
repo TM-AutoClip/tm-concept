@@ -5,13 +5,14 @@ namespace TMConcept.Desktop.Updates;
 /// of <c>preferences.json</c>, written at every start that runs a newer version; exclusive) up to the running one (inclusive), newest first,
 /// so the notes show once. Nothing when no version was recorded (a new install), when nothing changed, or when a version is not a version.
 /// </summary>
-public static class WhatsNewRange
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class WhatsNewRange : IWhatsNewRange
 {
     /// <summary>
     /// The versions of <paramref name="available"/> after <paramref name="seen"/> (the newest version a start recorded) up to
     /// <paramref name="current"/>, newest first.
     /// </summary>
-    public static IReadOnlyList<VersionNotes> Versions(string? seen, string current, IEnumerable<VersionNotes> available)
+    public IReadOnlyList<VersionNotes> Versions(string? seen, string current, IEnumerable<VersionNotes> available)
     {
         ArgumentNullException.ThrowIfNull(available);
         if (!AppVersion.TryParse(current, out var to) || !AppVersion.TryParse(seen, out var from))
@@ -23,7 +24,7 @@ public static class WhatsNewRange
     }
 
     /// <summary>Every version of <paramref name="available"/> up to <paramref name="current"/>, newest first (the window opened by hand).</summary>
-    public static IReadOnlyList<VersionNotes> UpTo(string current, IEnumerable<VersionNotes> available)
+    public IReadOnlyList<VersionNotes> UpTo(string current, IEnumerable<VersionNotes> available)
     {
         ArgumentNullException.ThrowIfNull(available);
         return AppVersion.TryParse(current, out var to)

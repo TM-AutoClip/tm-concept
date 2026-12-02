@@ -6,7 +6,7 @@ using TMConcept.Core.Videos;
 namespace TMConcept.Core.Music;
 
 /// <inheritdoc cref="IMusicFileCopier" />
-public sealed class MusicFileCopier(IMediaTools media, ILogger<MusicFileCopier> logger) : IMusicFileCopier
+public sealed class MusicFileCopier(IMediaTools media, ILogger<MusicFileCopier> logger, IFileCopier files) : IMusicFileCopier
 {
     /// <inheritdoc />
     public async Task<PreparedMusic> CopyAsync(string? from, AssetEntry entry, string origin, string work, CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ public sealed class MusicFileCopier(IMediaTools media, ILogger<MusicFileCopier> 
         var copy = Path.Combine(folder, name);
         try
         {
-            await LibraryPaths.CopyAsync(from, copy, FileMode.Create, cancellationToken).ConfigureAwait(false);
+            await files.CopyAsync(from, copy, FileMode.Create, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

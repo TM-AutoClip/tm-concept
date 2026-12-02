@@ -66,7 +66,7 @@ public abstract class ToolComponentBase(IToolInstaller installer, string code, s
     /// image runtime chooses its build at call time (its constructor list is empty), and a 0.1.15 CUDA install in <c>tools/sd-cpp</c> must
     /// still make the update plan the build chosen now (Vulkan on an AMD card).
     /// </remarks>
-    public bool WasInstalled => FolderTools.Any(t => ComponentFolders.HasContent(Installer.ToolRoot(t)));
+    public bool WasInstalled => FolderTools.Any(t => new ComponentFolders().HasContent(Installer.ToolRoot(t)));
 
     /// <inheritdoc />
     public virtual Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;

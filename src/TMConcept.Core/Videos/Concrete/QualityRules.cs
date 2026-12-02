@@ -8,7 +8,8 @@ namespace TMConcept.Core.Videos;
 /// of every scene and its beats), which findings count in a round (after <see cref="QualityLimits.PolishRounds"/> rounds only blockers) and the
 /// warnings a report gives.
 /// </summary>
-public static class QualityRules
+/// <remarks>0.1.88: was a static class (it decides on the quality mode); now a service of the app's container.</remarks>
+public sealed class QualityRules : IQualityRules
 {
     /// <summary>Moment name on the sheet: the start of a scene.</summary>
     public const string Start = "start";
@@ -23,20 +24,20 @@ public static class QualityRules
     public const string Beat = "beat";
 
     /// <summary>The template's quality mode (none = <see cref="QualityMode.Fast"/>, the video as it was made before).</summary>
-    public static QualityMode Mode(IProductionSettings? style) => style?.Quality ?? QualityMode.Fast;
+    public QualityMode Mode(IProductionSettings? style) => style?.Quality ?? QualityMode.Fast;
 
     /// <summary>Whether the mode reviews at all.</summary>
-    public static bool Reviews(IProductionSettings? style) => Mode(style) != QualityMode.Fast;
+    public bool Reviews(IProductionSettings? style) => Mode(style) != QualityMode.Fast;
 
     /// <summary>Whether the mode repairs (careful).</summary>
-    public static bool Repairs(IProductionSettings? style) => Mode(style) == QualityMode.Careful;
+    public bool Repairs(IProductionSettings? style) => Mode(style) == QualityMode.Careful;
 
     /// <summary>
     /// The frames of the review sheet, in time order: every scene's start and end (<see cref="QualityLimits.EdgeSeconds"/> inside it) and middle,
     /// and the key moment of each of its beats (as the plan preview takes them). More than <paramref name="max"/>: the beats are thinned first,
     /// then all frames evenly, so every scene keeps a frame as long as there is room.
     /// </summary>
-    public static IReadOnlyList<QualityFrame> Moments(RenderInput input, int max = QualityLimits.MaxFrames)
+    public IReadOnlyList<QualityFrame> Moments(RenderInput input, int max = QualityLimits.MaxFrames)
     {
         ArgumentNullException.ThrowIfNull(input);
         var last = Math.Max(0, input.DurationSeconds - 0.05);
@@ -70,21 +71,21 @@ public static class QualityRules
     }
 
     /// <summary>The findings that count in <paramref name="round"/>: all of them first, only the blockers after <see cref="QualityLimits.PolishRounds"/> rounds.</summary>
-    public static IReadOnlyList<QualityFinding> Counted(IReadOnlyList<QualityFinding> findings, int round)
+    public IReadOnlyList<QualityFinding> Counted(IReadOnlyList<QualityFinding> findings, int round)
     {
         ArgumentNullException.ThrowIfNull(findings);
         return round > QualityLimits.PolishRounds ? findings.Where(f => f.Severity == QualitySeverity.Blocker).ToList() : findings;
     }
 
     /// <summary>The scenes of <paramref name="findings"/>, each once, in order.</summary>
-    public static IReadOnlyList<int> Scenes(IEnumerable<QualityFinding> findings) => findings.Select(f => f.Scene).Distinct().Order().ToList();
+    public IReadOnlyList<int> Scenes(IEnumerable<QualityFinding> findings) => findings.Select(f => f.Scene).Distinct().Order().ToList();
 
     /// <summary>
     /// The warnings of a report (yellow on the video): a blocker left in the last frame or picture round (or a picture that does not match the
     /// character), only polish left, a critic's heading below <see cref="QualityLimits.CriticPass"/>, careful-mode faults the free code could not be
     /// repaired for.
     /// </summary>
-    public static IReadOnlyList<string> Warnings(QualityReport? report)
+    public IReadOnlyList<string> Warnings(QualityReport? report)
     {
         if (report is null)
         {

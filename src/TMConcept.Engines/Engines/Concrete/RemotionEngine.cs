@@ -17,8 +17,8 @@ namespace TMConcept.Engines.Engines;
 /// (x64 and arm64).
 /// </summary>
 public sealed class RemotionEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RemotionEngine> logger,
-    ITemplateHelpers helpers)
-    : VideoEngineBase(new EnginePackage("remotion", paths, tools, runner, logger), chrome, tools, runner, logger)
+    ITemplateHelpers helpers, IEngineCodeCheck codeCheck, IEngineProgressParser progressParser)
+    : VideoEngineBase(new EnginePackage("remotion", paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)
 {
     private static readonly string Renderer = Path.Combine("node_modules", "@remotion", "renderer", "package.json");
 

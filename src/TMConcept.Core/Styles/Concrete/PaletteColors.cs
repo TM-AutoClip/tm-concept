@@ -11,6 +11,20 @@ namespace TMConcept.Core.Styles;
 public static partial class PaletteColors
 {
     /// <summary>
+    /// Each token's field of a palette (0.1.88 re-check: a table instead of a switch over the token names, so a new token is one row here and
+    /// one in <see cref="PaletteTokens.All"/>).
+    /// </summary>
+    private static readonly Dictionary<string, Func<VideoPalette, string>> TokenValues = new(StringComparer.Ordinal)
+    {
+        [PaletteTokens.Background] = p => p.Background,
+        [PaletteTokens.Surface] = p => p.Surface,
+        [PaletteTokens.Accent] = p => p.Accent,
+        [PaletteTokens.Accent2] = p => p.Accent2,
+        [PaletteTokens.Text] = p => p.Text,
+        [PaletteTokens.Muted] = p => p.Muted,
+    };
+
+    /// <summary>
     /// Reads a single colour literal (surrounding spaces allowed; case does not matter). <c>false</c> for anything else (named colours,
     /// <c>hsl()</c>, broken literals): those are left to the caller.
     /// </summary>
@@ -68,16 +82,9 @@ public static partial class PaletteColors
     public static string Value(VideoPalette palette, string token)
     {
         ArgumentNullException.ThrowIfNull(palette);
-        return token switch
-        {
-            PaletteTokens.Background => palette.Background,
-            PaletteTokens.Surface => palette.Surface,
-            PaletteTokens.Accent => palette.Accent,
-            PaletteTokens.Accent2 => palette.Accent2,
-            PaletteTokens.Text => palette.Text,
-            PaletteTokens.Muted => palette.Muted,
-            _ => throw new ArgumentException($"Unknown palette token '{token}'.", nameof(token)),
-        };
+        return token is not null && TokenValues.TryGetValue(token, out var value)
+            ? value(palette)
+            : throw new ArgumentException($"Unknown palette token '{token}'.", nameof(token));
     }
 
     /// <summary>The CSS custom property reference of a token (<c>var(--tm-accent)</c>).</summary>

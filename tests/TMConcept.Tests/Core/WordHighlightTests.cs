@@ -28,7 +28,7 @@ public sealed class WordHighlightTests
         lines[^1].ShouldContain(",0:00:03.00,");
         lines.ShouldAllBe(l => !l.Contains(@"\fscx", StringComparison.Ordinal) && !l.Contains(@"\blur", StringComparison.Ordinal), "a drawn look only changes the colour");
 
-        var steps = WordHighlight.Steps(new SubtitleCue(0, 1000, ["a longword"]), "<", ">");
+        var steps = Styled.Highlight.Steps(new SubtitleCue(0, 1000, ["a longword"]), "<", ">");
         steps.Select(s => s.Text).ShouldBe(["<a> longword", "a <longword>"]);
         steps[0].EndMs.ShouldBe(steps[1].StartMs);
         (steps[1].EndMs - steps[1].StartMs).ShouldBeGreaterThan(steps[0].EndMs - steps[0].StartMs, "a longer word stays longer");

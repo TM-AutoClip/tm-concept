@@ -146,9 +146,9 @@ public sealed class LocalAiTests
         unused.State.ShouldBe(DiskItemState.Unused);
         unused.Bytes.ShouldBeGreaterThan(0);
         report.Items.ShouldNotContain(i => i.Key == "tools:unowned" && i.Bytes > 0, "the models folder is owned, not a leftover");
-        DiskSelection.Unused(report.Items).ShouldNotContain(unused, "0.1.28: a model goes only when its row is ticked");
-        DiskSelection.Unused(report.Items).ShouldNotContain(used);
-        DiskSelection.Full(report.Items).ShouldNotContain(used, "the full delete keeps the models too");
+        new DiskSelection().Unused(report.Items).ShouldNotContain(unused, "0.1.28: a model goes only when its row is ticked");
+        new DiskSelection().Unused(report.Items).ShouldNotContain(used);
+        new DiskSelection().Full(report.Items).ShouldNotContain(used, "the full delete keeps the models too");
 
         await h.Get<IAppOllamaServer>().StartAsync(None);
         var outcome = await cleaner.RemoveAsync([unused], None);
@@ -206,10 +206,10 @@ public sealed class LocalAiTests
 
         var row = report.Items.Single(i => i.Key == "component:ollama-model.qwen3:8b");
         row.State.ShouldBe(DiskItemState.Unused);
-        DiskSelection.Unused(report.Items).ShouldNotContain(row, "an unused model is kept unless ticked");
+        new DiskSelection().Unused(report.Items).ShouldNotContain(row, "an unused model is kept unless ticked");
         var leftovers = report.Items.Single(i => i.Key == "models:app-ollama-unused");
         leftovers.Bytes.ShouldBe(new FileInfo(partial).Length);
-        DiskSelection.Unused(report.Items).ShouldContain(leftovers, "files no model uses are no usable model");
+        new DiskSelection().Unused(report.Items).ShouldContain(leftovers, "files no model uses are no usable model");
 
         var outcome = await cleaner.RemoveAsync([row, leftovers], None);
 

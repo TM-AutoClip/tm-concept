@@ -1,6 +1,0 @@
-# Source files under src/ longer than 600 lines (0.1.78). Format: repository path | line count (its ceiling).
-# A listed file may not grow; when it shrinks its ceiling comes down; at 600 lines or fewer it leaves the list. Empty and deleted in 0.1.88.
-src/TMConcept.Core/Concepts/Concrete/ConceptGenerator.cs | 740
-src/TMConcept.Core/Videos/Concrete/VideoAssembler.cs | 1301
-src/TMConcept.Desktop/Composition/Concrete/DesktopServices.cs | 781
-src/TMConcept.Storage/Backup/Concrete/BackupService.cs | 803

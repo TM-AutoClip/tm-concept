@@ -20,6 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class VideoStyleEditorViewModel : ViewModelBase
 {
     private readonly IStyleResolver _styles;
+    private readonly Core.Styles.IStyleTypography _typography;
     private readonly IContentLanguageProvider _languages;
     private readonly VideoStyle _source;
     private readonly IAppText _text;
@@ -32,15 +33,14 @@ public sealed partial class VideoStyleEditorViewModel : ViewModelBase
     /// finishing layer (the video page's look, per profile). Since S1 a template has no such fields at all (<see cref="VideoStyle"/>).
     /// </summary>
     public VideoStyleEditorViewModel(VideoStyle source, bool isNew, IAppText text, IStyleResolver styles, IContentLanguageProvider languages,
-        IReadOnlyList<SavedPalette>? saved = null)
+        Core.Styles.IStyleTypography typography, Core.Styles.ISystemFonts systemFonts, IReadOnlyList<SavedPalette>? saved = null)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(styles);
+        _typography = typography ?? throw new ArgumentNullException(nameof(typography));
         _languages = languages ?? throw new ArgumentNullException(nameof(languages));
         _source = VideoStyleRules.Copy(source);
-        _styles = styles;
-        _text = text;
+        _styles = styles ?? throw new ArgumentNullException(nameof(styles));
+        _text = text ?? throw new ArgumentNullException(nameof(text));
         IsNew = isNew;
         Palettes = new ObservableCollection<PaletteOption>(VideoPalettes.All.Select(p => Option(p, Label("style.palette." + p.Id, p.Id))));
         foreach (var palette in saved ?? [])
@@ -50,7 +50,7 @@ public sealed partial class VideoStyleEditorViewModel : ViewModelBase
 
         var own = _source.Identity.CustomPalette ?? styles.Palette(_source.Identity) with { Id = VideoPalettes.CustomId };
         Palettes.Add(Option(own, text["styles.own"], own: true));
-        Fonts = VideoFonts.All.Concat(SystemFonts.Installed).Select(f => new FontOption(f, VideoFontPreview.For(f))).ToList();
+        Fonts = VideoFonts.All.Concat((systemFonts ?? throw new ArgumentNullException(nameof(systemFonts))).Installed).Select(f => new FontOption(f, VideoFontPreview.For(f))).ToList();
         Emphases = Choices<FontEmphasis>("style.emphasis.");
         TitleStyles = Choices<TitleStyle>("style.title.");
         Tempos = Choices<NarrationTempo>("style.tempo.");
@@ -551,9 +551,9 @@ public sealed partial class VideoStyleEditorViewModel : ViewModelBase
         var palette = check is { Ok: true } ? own! : Palette.Palette;
         var style = (TitleStyle)TitleStyle.Value;
         var chosen = ToStyle();
-        PreviewTitleWeight = VideoStyleRules.TitleWeight(chosen.Identity) == 700 ? FontWeight.Bold : FontWeight.Normal;
-        PreviewTextWeight = VideoStyleRules.SubtitlesBold(chosen.Identity, Font.Font) ? FontWeight.Bold : FontWeight.Normal;
-        PreviewFontStyle = VideoStyleRules.Italic(chosen.Identity) ? FontStyle.Italic : FontStyle.Normal;
+        PreviewTitleWeight = _typography.TitleWeight(chosen.Identity) == 700 ? FontWeight.Bold : FontWeight.Normal;
+        PreviewTextWeight = _typography.SubtitlesBold(chosen.Identity, Font.Font) ? FontWeight.Bold : FontWeight.Normal;
+        PreviewFontStyle = _typography.Italic(chosen.Identity) ? FontStyle.Italic : FontStyle.Normal;
         PreviewBackground = Brush(palette.Background);
         PreviewAccent = Brush(palette.Accent);
         PreviewText = Brush(palette.Text);
@@ -580,7 +580,7 @@ public sealed partial class VideoStyleEditorViewModel : ViewModelBase
     private List<NumberChoice> PhraseChoices(ClosingPlatform platform)
     {
         var table = VideoStyleRules.ClosingFor(_languages.ForInterface(_text.Language)) ?? ClosingPhrases.All[0];
-        var follow = VideoStyleRules.Wording(platform) == ClosingWording.Follow;
+        var follow = _typography.Wording(platform) == ClosingWording.Follow;
         return table.Lines.Select(l => new NumberChoice((int)l.Phrase, follow ? l.Follow : l.Subscribe)).ToList();
     }
 

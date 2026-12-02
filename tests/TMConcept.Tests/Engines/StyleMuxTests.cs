@@ -75,7 +75,7 @@ public sealed class StyleMuxTests
             var closing = Styled.Resolver.Closing(style, ContentLanguages.English);
             var drawn = Styled.Overlay.Build(width, height, seconds, [], style, ContentLanguages.English, closing, "Channel", photo: true);
             await File.WriteAllTextAsync(Path.Combine(folder, "subtitles.ass"), drawn.Ass!, TestContext.Current.CancellationToken);
-            VideoFontFiles.CopyTo(Styled.Resolver.Font(style, ContentLanguages.English), Path.Combine(folder, "fonts"));
+            new VideoFontFiles().CopyTo(Styled.Resolver.Font(style, ContentLanguages.English), Path.Combine(folder, "fonts"));
             var card = drawn.Card!;
             var overlay = new MuxOverlay("subtitles.ass", "fonts",
                 new MuxPhoto("channel-photo.png", card.PhotoX, card.PhotoY, card.PhotoSize, card.StartSeconds, card.EndSeconds, 0.2, 30));

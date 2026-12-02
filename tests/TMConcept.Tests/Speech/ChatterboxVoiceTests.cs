@@ -39,7 +39,7 @@ public sealed class ChatterboxVoiceTests
         public Task<bool> ConvertAsync(string input, string outputWav, int maxSeconds, CancellationToken cancellationToken)
         {
             var samples = Enumerable.Range(0, 6 * VoiceSampleLimits.SampleRate).Select(i => (float)Math.Sin(i * 0.05) * 0.3f).ToArray();
-            WaveFile.WritePcm16(outputWav, samples, VoiceSampleLimits.SampleRate);
+            new WaveFile().WritePcm16(outputWav, samples, VoiceSampleLimits.SampleRate);
             return Task.FromResult(true);
         }
     }
@@ -92,7 +92,7 @@ public sealed class ChatterboxVoiceTests
 
         worker.Text.ShouldBe(request.Text);
         worker.Language.ShouldBe("de");
-        WaveFile.ReadMonoPcm16(worker.ReferenceWav!).SampleRate.ShouldBe(ChatterboxModel.SampleRate);
+        new WaveFile().ReadMonoPcm16(worker.ReferenceWav!).SampleRate.ShouldBe(ChatterboxModel.SampleRate);
         probe.Done(worker);
         File.Exists(worker.ReferenceWav).ShouldBeFalse();
         (await Should.ThrowAsync<SpeechException>(() => probe.RequestAsync(request with { Voice = "x" }))).Code.ShouldBe("voice");

@@ -171,7 +171,7 @@ public sealed class ConceptEditTests
         request.Stream.ShouldBeTrue();
         request.Progress.ShouldNotBeNull();
         request.Effort.ShouldBe(page.Settings.Picker.Row(TMConcept.Core.Pipeline.PipelineSteps.Concepts)!.Effort?.Value ?? string.Empty);
-        request.MaxOutputTokens.ShouldBe(new ConceptOutputBudget().MaxOutputTokens(fake.Models.Single()));
+        request.MaxOutputTokens.ShouldBe(new ConceptOutputBudget(new ConceptPromptBuilder()).MaxOutputTokens(fake.Models.Single()));
 
         // The result opens in the editor first; nothing is saved yet.
         var run = await RunOfAsync(h);

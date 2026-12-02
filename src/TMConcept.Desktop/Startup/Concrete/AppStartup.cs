@@ -34,7 +34,7 @@ namespace TMConcept.Desktop.Startup;
 /// </summary>
 public sealed class AppStartup(IServiceProvider services, IVault vault, IAppText text, ILanguageResources languageResources, IUiPreferences preferences,
     IAppSession session, IWindowHost windows, IBackupService backup, IActivityLog activity, INotifier notifier, ICrashLog crash, IStepTimer timer,
-    ILogger<AppStartup> logger) : IAppStartup
+    ILogger<AppStartup> logger, Os.ITaskbarIcon taskbar) : IAppStartup
 {
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private Window? _main;
@@ -141,7 +141,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, IAppText
 
     private void Present(Window window)
     {
-        Os.TaskbarIcon.ApplyWhenOpen(window, logger);
+        taskbar.ApplyWhenOpen(window, logger);
         window.Closed += (_, _) =>
         {
             if (_main is null && windows.Active == window)
@@ -326,7 +326,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, IAppText
         {
             shell = services.GetRequiredService<ShellViewModel>();
             var window = new MainWindow { DataContext = shell };
-            Os.TaskbarIcon.ApplyWhenOpen(window, logger);
+            taskbar.ApplyWhenOpen(window, logger);
             window.Closing += (_, e) => OnClosing(window, shell, e);
             window.Closed += (_, _) => Quit();
             _main = window;

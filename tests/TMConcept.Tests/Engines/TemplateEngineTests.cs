@@ -27,9 +27,9 @@ public sealed class TemplateEngineTests
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         return
         [
-            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
-            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
-            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers),
+            new HyperFramesEngine(paths, tools, chrome, runner, new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers), NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser(), new TMConcept.Core.Plans.PlanDrawer()),
+            new RemotionEngine(paths, tools, chrome, runner, NullLogger<RemotionEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser()),
+            new RevideoEngine(paths, tools, chrome, runner, NullLogger<RevideoEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser()),
         ];
     }
 
@@ -114,9 +114,9 @@ public sealed class TemplateEngineTests
             "import type {ConceptInput} from './input';\nexport const Scene: React.FC<ConceptInput> = (input) => <AbsoluteFill />;\n";
         const string revideo = "import {makeScene2D} from '@revideo/2d';\nimport {tmFont} from './tm';\nexport default makeScene2D('scene', function* (view) {});\n";
 
-        EngineCodeCheck.Check(TMConcept.Tests.Styled.Remotion, remotion).ShouldBeEmpty();
-        EngineCodeCheck.Check(TMConcept.Tests.Styled.Revideo, revideo).ShouldBeEmpty();
-        EngineCodeCheck.Check(TMConcept.Tests.Styled.Remotion, remotion.Replace("'./tm'", "'./tm/../../x'", StringComparison.Ordinal)).ShouldNotBeEmpty();
+        new EngineCodeCheck().Check(TMConcept.Tests.Styled.Remotion, remotion).ShouldBeEmpty();
+        new EngineCodeCheck().Check(TMConcept.Tests.Styled.Revideo, revideo).ShouldBeEmpty();
+        new EngineCodeCheck().Check(TMConcept.Tests.Styled.Remotion, remotion.Replace("'./tm'", "'./tm/../../x'", StringComparison.Ordinal)).ShouldNotBeEmpty();
     }
 
     [Fact]

@@ -23,7 +23,7 @@ namespace TMConcept.Core.Videos;
 /// review that cannot run is logged and skipped. The findings go into the version's report and the activity panel.
 /// </summary>
 public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IStyleResolver styles, IScenePlanUpdater plans, IVideoWorkLayout layout,
-    IQualityLoop loop, ILogger<QualityStep> logger) : IQualityStep
+    IQualityLoop loop, ILogger<QualityStep> logger, Plans.IPlanDrawer drawer, IQualityRules qualityRules) : IQualityStep
 {
     /// <summary>
     /// Reviews the rendered video of <paramref name="job"/> (and repairs it in the careful mode). Returns the render to save: a repaired video
@@ -34,9 +34,9 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         ArgumentNullException.ThrowIfNull(job);
         var options = job.Options;
         var style = options.Settings;
-        if (!QualityRules.Reviews(style) || job.Reviewer is not { } model)
+        if (!qualityRules.Reviews(style) || job.Reviewer is not { } model)
         {
-            if (QualityRules.Reviews(style))
+            if (qualityRules.Reviews(style))
             {
                 // The step was planned (a reviewer was chosen) but could not be made ready: its row ends here, not left waiting.
                 job.Steps.Finish(VideoStepKind.Quality);
@@ -51,8 +51,8 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         var input = outcome.Input;
         var subtitles = styles.SubtitlesOn(options);
         var call = new QualityCall(model, steps, job.VideoId);
-        var drawn = PlanDrawer.Draws(job.Engine.Dialect, style);
-        var careful = QualityRules.Repairs(style);
+        var drawn = drawer.Draws(job.Engine.Dialect, style);
+        var careful = qualityRules.Repairs(style);
         var folder = layout.Quality(job.Work);
         Directory.CreateDirectory(folder);
         string? lastSheet = null;
@@ -61,7 +61,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
 
         async Task<IReadOnlyList<QualityFinding>?> ReviewAsync(int round, CancellationToken token)
         {
-            var frames = QualityRules.Moments(input);
+            var frames = qualityRules.Moments(input);
             var sheet = Path.Combine(folder, "sheet-" + round.ToString(CultureInfo.InvariantCulture) + ".png");
             var columns = input.Width > input.Height ? PlanPreviewLimits.ColumnsLandscape : PlanPreviewLimits.ColumnsPortrait;
             steps.Report(VideoStepKind.Quality, Math.Min(0.9, 0.1 + ((round - 1) * 0.25)), "review " + round.ToString(CultureInfo.InvariantCulture));
@@ -95,7 +95,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
         {
             var codeCall = new QualityCall(job.CodeModel, steps, job.VideoId);
             var items = new List<PlanItem>();
-            foreach (var scene in QualityRules.Scenes(counted))
+            foreach (var scene in qualityRules.Scenes(counted))
             {
                 var request = new QualityRepairRequest(codeCall, input, style, scene, job.Spans.ElementAtOrDefault(scene - 1),
                     job.ImagePrompts.ElementAtOrDefault(scene - 1) ?? string.Empty, counted.Where(f => f.Scene == scene).ToList(), job.ContentKind,
@@ -176,7 +176,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
             }
         }
 
-        logger.LogInformation("Quality check ({Mode}): {Rounds} rounds, ended {Stop}", QualityRules.Mode(style), rounds.Count, report.FrameStop);
+        logger.LogInformation("Quality check ({Mode}): {Rounds} rounds, ended {Stop}", qualityRules.Mode(style), rounds.Count, report.FrameStop);
         steps.Finish(VideoStepKind.Quality);
         return outcome;
     }
@@ -207,7 +207,7 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
                 report.Files.Add(sheet);
                 different = await SafeAsync("character comparison", () => reviewer.CharacterAsync(call, sheet, job.Character, job.Pictures, job.Scenes,
                     cancellationToken), null).ConfigureAwait(false) ?? [];
-                report.CharacterMismatch = [.. QualityRules.Scenes(different)];
+                report.CharacterMismatch = [.. qualityRules.Scenes(different)];
                 if (different.Count > 0)
                 {
                     logger.LogWarning(LogEvents.OnScreen, "Character sheet: the pictures of scenes {Scenes} do not match it",
@@ -281,6 +281,6 @@ public sealed class QualityStep(IQualityReviewer reviewer, IPlanSheet sheets, IS
 
         // Only the counts and the scenes: the findings' words may quote the concept (they are in the version's report and on the Produced page).
         logger.LogWarning(LogEvents.OnScreen, "Quality check ({What}, round {Round}): {Blockers} blockers, {Polish} polish in scenes {Scenes}", what, round,
-            blockers, found.Count - blockers, string.Join(", ", QualityRules.Scenes(found)));
+            blockers, found.Count - blockers, string.Join(", ", qualityRules.Scenes(found)));
     }
 }

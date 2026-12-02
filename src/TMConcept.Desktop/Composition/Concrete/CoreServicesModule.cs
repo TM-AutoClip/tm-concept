@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Composition;
 /// container list does not grow with each of them: the deletes, the document library and its readers, the memory shortfall scope and the
 /// static classes that became services. The order here does not matter (nothing here is a list whose order counts).
 /// </summary>
-public sealed class CoreServicesModule : ICoreServicesModule
+public sealed class CoreServicesModule : IServiceModule
 {
     /// <inheritdoc />
     public void Register(IServiceCollection services)
@@ -70,5 +70,29 @@ public sealed class CoreServicesModule : ICoreServicesModule
         services.AddSingleton<Core.Images.IImagePromptBuilder, Core.Images.ImagePromptBuilder>();
         services.AddSingleton<Core.Speech.INarrationSilence, Core.Speech.NarrationSilence>();
         services.AddSingleton<Core.Engines.IImageUseCheck, Core.Engines.ImageUseCheck>();
+
+        // 0.1.88 (big classes 3): the last former static classes that decide or do disk work — the app's Ollama model set and advisor, a
+        // component's folder check, the bytes on disk, the engine code check and progress lines, the readable text measure, the video fonts.
+        services.AddSingleton<Core.AppOllama.IAppModelSet, Core.AppOllama.AppModelSet>();
+        services.AddSingleton<Core.AppOllama.IAppModelAdvisor, Core.AppOllama.AppModelAdvisor>();
+        services.AddSingleton<Core.Components.IComponentFolders, Core.Components.ComponentFolders>();
+        services.AddSingleton<Core.DiskSpace.IDiskSizes, Core.DiskSpace.DiskSizes>();
+        services.AddSingleton<Core.Engines.IEngineCodeCheck, Core.Engines.EngineCodeCheck>();
+        services.AddSingleton<Core.Engines.IEngineProgressParser, Core.Engines.EngineProgressParser>();
+        services.AddSingleton<Core.Styles.ITextBackdrop, Core.Styles.TextBackdrop>();
+        services.AddSingleton<Core.Styles.IVideoFontFiles, Core.Styles.VideoFontFiles>();
+        // 0.1.88 (big classes 3): the last former static classes that decide or touch the disk.
+        services.AddSingleton<Core.Videos.IQualityRules, Core.Videos.QualityRules>();
+        services.AddSingleton<Core.References.IReferenceCameraMeasure, Core.References.ReferenceCameraMeasure>();
+        services.AddSingleton<Core.References.ILoudnessCurve, Core.References.LoudnessCurve>();
+        services.AddSingleton<Core.References.ITensionCurve, Core.References.TensionCurve>();
+        services.AddSingleton<Core.References.IReferenceProfileBuilder, Core.References.ReferenceProfileBuilder>();
+        services.AddSingleton<Core.Styles.IFontFileReader, Core.Styles.FontFileReader>();
+        services.AddSingleton<Core.Styles.ISystemFonts, Core.Styles.SystemFonts>();
+        services.AddSingleton<Core.Styles.IStyleTypography, Core.Styles.StyleTypography>();
+        services.AddSingleton<Core.Styles.IWordHighlight, Core.Styles.WordHighlight>();
+        services.AddSingleton<Core.Speech.IWaveFile, Core.Speech.WaveFile>();
+        services.AddSingleton<Core.Music.ILocalMusicSupport, Core.Music.LocalMusicSupport>();
+        services.AddSingleton<Core.Paths.IFileCopier, Core.Paths.FileCopier>();
     }
 }

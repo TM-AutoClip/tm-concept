@@ -12,7 +12,7 @@ namespace TMConcept.Core.Speech;
 /// The voice id of a sample is "sample:&lt;id&gt;". No consent step: copying a voice is the user's responsibility (rule 8).
 /// </summary>
 public sealed class VoiceSampleLibrary(IVoiceSampleStore store, IVoiceSampleConverter converter, IAppPaths paths,
-    ILogger<VoiceSampleLibrary> logger) : IVoiceSampleLibrary
+    ILogger<VoiceSampleLibrary> logger, IWaveFile waves) : IVoiceSampleLibrary
 {
     private volatile IReadOnlyList<VoiceSampleInfo> _samples = [];
 
@@ -58,7 +58,7 @@ public sealed class VoiceSampleLibrary(IVoiceSampleStore store, IVoiceSampleConv
                 return new VoiceSampleImport(null, "read");
             }
 
-            var duration = WaveFile.DurationMs(wav);
+            var duration = waves.DurationMs(wav);
             if (duration < VoiceSampleLimits.MinSeconds * 1000L)
             {
                 return new VoiceSampleImport(null, "short");

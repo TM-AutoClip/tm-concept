@@ -8,32 +8,45 @@ namespace TMConcept.Core.Styles;
 /// once per run of the app; a template whose installed font is gone falls back to the default font with a warning
 /// (<see cref="IStyleResolver.FontMissing"/>).
 /// </summary>
-public static class SystemFonts
+/// <remarks>0.1.88: was a static class (it scans the font folders); now a service of the app's container.</remarks>
+public sealed class SystemFonts(IFontFileReader reader) : ISystemFonts
 {
+    private readonly Lock _gate = new();
+    private IReadOnlyList<VideoFont>? _fonts;
+
     /// <summary>The start of an installed font's id ("system:Times New Roman").</summary>
     public const string IdPrefix = "system:";
 
-    private static readonly Lazy<IReadOnlyList<VideoFont>> Fonts = new(() => Scan(Folders()));
 
     /// <summary>The installed fonts, by family name (read on first use; an empty list on a computer without font folders).</summary>
-    public static IReadOnlyList<VideoFont> Installed => Fonts.Value;
+    public IReadOnlyList<VideoFont> Installed
+    {
+        get
+        {
+            // Read once, also when the settings page and a render ask at the same time (was a static Lazy).
+            lock (_gate)
+            {
+                return _fonts ??= Scan(Folders());
+            }
+        }
+    }
 
     /// <summary>The id of an installed family.</summary>
-    public static string Id(string family)
+    public string Id(string family)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(family);
         return IdPrefix + family.Trim();
     }
 
     /// <summary>An installed font by id; <c>null</c> when the id is not an installed font's or the font is not on this computer.</summary>
-    public static VideoFont? Find(string? id) =>
+    public VideoFont? Find(string? id) =>
         id is not null && id.StartsWith(IdPrefix, StringComparison.Ordinal) ? Installed.FirstOrDefault(f => f.Id == id) : null;
 
     /// <summary>
     /// The usable families in <paramref name="folders"/> (searched with their sub folders; a missing folder is skipped). A family the app
     /// ships itself is left out (the shipped one is the same font).
     /// </summary>
-    public static IReadOnlyList<VideoFont> Scan(IEnumerable<string> folders)
+    public IReadOnlyList<VideoFont> Scan(IEnumerable<string> folders)
     {
         ArgumentNullException.ThrowIfNull(folders);
         var shipped = VideoFonts.All.Select(f => f.Family).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -43,7 +56,7 @@ public static class SystemFonts
             foreach (var file in Directory.EnumerateFiles(folder, "*.*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
                          .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".ttf" or ".otf"))
             {
-                if (FontFileReader.Read(file) is { LatinExtended: true } info && !shipped.Contains(info.Family))
+                if (reader.Read(file) is { LatinExtended: true } info && !shipped.Contains(info.Family))
                 {
                     files.Add(info);
                 }
@@ -71,7 +84,7 @@ public static class SystemFonts
     }
 
     /// <summary>The font folders of this system: Windows' own and the user's, the usual Linux and macOS folders.</summary>
-    public static IReadOnlyList<string> Folders()
+    public IReadOnlyList<string> Folders()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (OperatingSystem.IsWindows())

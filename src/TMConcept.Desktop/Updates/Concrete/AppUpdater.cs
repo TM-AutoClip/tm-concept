@@ -21,7 +21,7 @@ namespace TMConcept.Desktop.Updates;
 /// </summary>
 public sealed class AppUpdater(IReleaseFeed feed, ISelfReplacer replacer, Engines.Tools.ToolDownloader downloader, IUiPreferences preferences,
     IAppRestarter restarter, ICurrentProfile session, Speech.Speech.SpeechWorkerClient speech, TimeProvider clock, IAppEdition edition,
-    IInstalledUpdates installed, ILogger<AppUpdater> logger) : IAppUpdater
+    IInstalledUpdates installed, ILogger<AppUpdater> logger, IReleaseNotes releaseNotes) : IAppUpdater
 {
     /// <summary>The start of every release file address the app downloads (the project's own releases on GitHub).</summary>
     public const string DownloadPrefix = "https://github.com/TM-AutoClip/tm-concept/releases/download/";
@@ -30,7 +30,7 @@ public sealed class AppUpdater(IReleaseFeed feed, ISelfReplacer replacer, Engine
     public string Current { get; init; } = AppIdentity.ShortVersion;
 
     /// <summary>This computer's runtime id (which release file fits).</summary>
-    public string Rid { get; init; } = ReleaseNotes.CurrentRid();
+    public string Rid { get; init; } = releaseNotes.CurrentRid();
 
     /// <summary>
     /// The newer release as an offer, or null when the running version is the newest (or nothing is known). GitHub is asked every time (a
@@ -64,7 +64,7 @@ public sealed class AppUpdater(IReleaseFeed feed, ISelfReplacer replacer, Engine
             return await InstalledOfferAsync(releases, release, latest, page, versions, cancellationToken).ConfigureAwait(false);
         }
 
-        var asset = Rid.Length == 0 ? null : ReleaseNotes.AssetFor(release, Rid);
+        var asset = Rid.Length == 0 ? null : releaseNotes.AssetFor(release, Rid);
         if (asset is not null && !asset.DownloadUrl.StartsWith(DownloadPrefix, StringComparison.Ordinal))
         {
             logger.LogWarning("Update check: the release file {File} is not on the project's release page; it is not offered for install", asset.Name);
@@ -272,7 +272,7 @@ public sealed class AppUpdater(IReleaseFeed feed, ISelfReplacer replacer, Engine
             return null;
         }
 
-        var hash = ReleaseNotes.Sha256For(release.Body, asset.Name);
+        var hash = releaseNotes.Sha256For(release.Body, asset.Name);
         if (hash is not null && asset.Digest is { } digest && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(digest["sha256:".Length..], hash, StringComparison.OrdinalIgnoreCase))
         {

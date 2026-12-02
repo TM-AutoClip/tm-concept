@@ -15,7 +15,7 @@ namespace TMConcept.Core.Music;
 /// anyway). An added file's licence is the user's (<see cref="AssetLicenses.OwnFile"/>); a made piece's is its model's
 /// (<see cref="AssetLicenses.GeneratedPrefix"/>), so a video plays both from their start.
 /// </summary>
-public sealed class MyMusicStore(IAppPaths paths, IMediaTools media, IFolderDiscard discard, ILogger<MyMusicStore> logger) : IMyMusic, IDisposable
+public sealed class MyMusicStore(IAppPaths paths, IMediaTools media, IFolderDiscard discard, ILogger<MyMusicStore> logger, IFileCopier files) : IMyMusic, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -129,7 +129,7 @@ public sealed class MyMusicStore(IAppPaths paths, IMediaTools media, IFolderDisc
         }
         else
         {
-            await LibraryPaths.CopyAsync(file, target, FileMode.CreateNew, cancellationToken).ConfigureAwait(false);
+            await files.CopyAsync(file, target, FileMode.CreateNew, cancellationToken).ConfigureAwait(false);
         }
 
         entry.Track.Id = MusicLibraryRules.MinePrefix + id;

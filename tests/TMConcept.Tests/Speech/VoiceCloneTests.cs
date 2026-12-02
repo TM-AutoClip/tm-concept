@@ -41,7 +41,7 @@ public sealed class VoiceCloneTests
 
             var count = (int)(Math.Min(Seconds, maxSeconds) * VoiceSampleLimits.SampleRate);
             var samples = Enumerable.Range(0, count).Select(i => (float)Math.Sin(i * (Calls + 1) * 0.05) * 0.3f).ToArray();
-            WaveFile.WritePcm16(outputWav, samples, VoiceSampleLimits.SampleRate);
+            new WaveFile().WritePcm16(outputWav, samples, VoiceSampleLimits.SampleRate);
             return Task.FromResult(true);
         }
     }
@@ -151,7 +151,7 @@ public sealed class VoiceCloneTests
 
         worker.Text.ShouldBe("Year 1453.", "Pocket reads digits itself");
         worker.Steps.ShouldBe(PocketSpeechEngine.Steps);
-        var (samples, rate) = WaveFile.ReadMonoPcm16(worker.ReferenceWav!);
+        var (samples, rate) = new WaveFile().ReadMonoPcm16(worker.ReferenceWav!);
         (samples.Length, rate).ShouldBe((6 * VoiceSampleLimits.SampleRate, VoiceSampleLimits.SampleRate));
         probe.Done(worker);
         File.Exists(worker.ReferenceWav).ShouldBeFalse();
@@ -190,16 +190,16 @@ public sealed class VoiceCloneTests
     {
         using var paths = new TempPaths();
         var file = Path.Combine(paths.WorkDirectory, "t.wav");
-        WaveFile.WritePcm16(file, [0.5f, -0.25f, 0f], 22_050);
+        new WaveFile().WritePcm16(file, [0.5f, -0.25f, 0f], 22_050);
 
-        var (samples, rate) = WaveFile.ReadMonoPcm16(file);
+        var (samples, rate) = new WaveFile().ReadMonoPcm16(file);
 
         rate.ShouldBe(22_050);
         samples.Length.ShouldBe(3);
         samples[0].ShouldBe(0.5f, 0.001f);
         samples[1].ShouldBe(-0.25f, 0.001f);
         File.WriteAllBytes(file, [.. "RIFF"u8, 0, 0, 0, 0, .. "WAVEfmt "u8, 16, 0, 0, 0, 3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, .. "data"u8, 0, 0, 0, 0]);
-        Should.Throw<InvalidDataException>(() => WaveFile.ReadMonoPcm16(file));
+        Should.Throw<InvalidDataException>(() => new WaveFile().ReadMonoPcm16(file));
     }
 
     /// <summary>Calls the protected request steps of the Pocket engine.</summary>

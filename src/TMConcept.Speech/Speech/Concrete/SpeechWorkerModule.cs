@@ -15,6 +15,7 @@ public sealed class SpeechWorkerModule : ISpeechWorkerModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<ISherpaLibrary, SherpaNative>();
+        services.AddSingleton<Core.Speech.IWaveFile, Core.Speech.WaveFile>(); // 0.1.88: was a static class
         services.AddSingleton<IAhenkCepText, AhenkCepText>();
         services.AddSingleton<IWorkerModel, EmbeddingWorkerModel>();
         services.AddSingleton<IWorkerModel, ChatterboxWorkerModel>();

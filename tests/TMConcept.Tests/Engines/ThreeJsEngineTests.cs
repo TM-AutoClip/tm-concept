@@ -31,8 +31,8 @@ public sealed class ThreeJsEngineTests
             NullLogger<ToolInstaller>.Instance);
         var chrome = new ChromeLocator(paths, platform, NullLogger<ChromeLocator>.Instance);
         var library = new ThreeLibrary(paths, tools, runner, NullLogger<ThreeLibrary>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers);
-        return new Kit(new ThreeJsEngine(paths, tools, chrome, runner, library, NullLogger<ThreeJsEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures),
-            new HyperFramesEngine(paths, tools, chrome, runner, library, NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures), library,
+        return new Kit(new ThreeJsEngine(paths, tools, chrome, runner, library, NullLogger<ThreeJsEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser(), new TMConcept.Core.Plans.PlanDrawer()),
+            new HyperFramesEngine(paths, tools, chrome, runner, library, NullLogger<HyperFramesEngine>.Instance, TMConcept.Tests.Engines.EnginePages.Helpers, TMConcept.Tests.Engines.EnginePages.Textures, new TMConcept.Core.Engines.EngineCodeCheck(), new TMConcept.Core.Engines.EngineProgressParser(), new TMConcept.Core.Plans.PlanDrawer()), library,
             new EnginePackage(ThreeLibrary.PackageName, paths, tools, runner, NullLogger.Instance));
     }
 
@@ -139,7 +139,7 @@ public sealed class ThreeJsEngineTests
     {
         var code = "(function () {\n  " + line + "\n  window.renderFrame = function (t) { };\n})();\n";
 
-        EngineCodeCheck.Check(Styled.ThreeJs, code).ShouldNotBeEmpty(line);
+        new EngineCodeCheck().Check(Styled.ThreeJs, code).ShouldNotBeEmpty(line);
     }
 
     [Fact]
@@ -147,11 +147,11 @@ public sealed class ThreeJsEngineTests
     {
         const string Seeded = "(function () {\n  const next = TM3.random(42);\n  const x = next();\n  window.renderFrame = function (t) { };\n})();\n";
 
-        EngineCodeCheck.Check(Styled.ThreeJs, Seeded).ShouldBeEmpty();
-        EngineCodeCheck.Check(Styled.ThreeJs, "(function () {\n  const x = TM3.random(7)();\n  const d = getDate(x);\n  window.renderFrame = function (t) { };\n})();\n")
+        new EngineCodeCheck().Check(Styled.ThreeJs, Seeded).ShouldBeEmpty();
+        new EngineCodeCheck().Check(Styled.ThreeJs, "(function () {\n  const x = TM3.random(7)();\n  const d = getDate(x);\n  window.renderFrame = function (t) { };\n})();\n")
             .ShouldBeEmpty("a seeded random() with its argument and a name that only ends in Date pass");
-        EngineCodeCheck.Check(Styled.ThreeJs, "TM3.video({ seed: 3, scenes: [ { camera: \"orbit\", fog: 0.2 } ] });\n").ShouldBeEmpty();
-        EngineCodeCheck.Check(Styled.ThreeJs, "(function () { const a = 1; })();\n").ShouldContain(f => f.StartsWith("Required structure missing", StringComparison.Ordinal));
+        new EngineCodeCheck().Check(Styled.ThreeJs, "TM3.video({ seed: 3, scenes: [ { camera: \"orbit\", fog: 0.2 } ] });\n").ShouldBeEmpty();
+        new EngineCodeCheck().Check(Styled.ThreeJs, "(function () { const a = 1; })();\n").ShouldContain(f => f.StartsWith("Required structure missing", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -159,8 +159,8 @@ public sealed class ThreeJsEngineTests
     {
         const string Gsap = "const tl = gsap.timeline({ paused: true });\nwindow.__timelines = window.__timelines || {};\nwindow.__timelines[\"concept\"] = tl;\n";
 
-        EngineCodeCheck.Check(Styled.HyperFrames, "const r = Math.random();\n" + Gsap).ShouldBeEmpty("a file without THREE is checked as before");
-        EngineCodeCheck.Check(Styled.HyperFrames, "const r = Math.random();\nconst g = new THREE.Group();\n" + Gsap).ShouldNotBeEmpty();
+        new EngineCodeCheck().Check(Styled.HyperFrames, "const r = Math.random();\n" + Gsap).ShouldBeEmpty("a file without THREE is checked as before");
+        new EngineCodeCheck().Check(Styled.HyperFrames, "const r = Math.random();\nconst g = new THREE.Group();\n" + Gsap).ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class ThreeJsEngineTests
     [InlineData("TM3.video({\n  seed: 7,\n  // a comment\n  scenes: [\n    { \"camera\": 'push-in', particles: \"dust\", fog: -0.5e-1, show: true, x: null },\n  ],\n})\n")]
     public void TheStrictModeAcceptsTheSingleTemplateCall(string code)
     {
-        EngineCodeCheck.Check(Styled.ThreeJs, code, EngineCodeMode.Templates).ShouldBeEmpty(code);
+        new EngineCodeCheck().Check(Styled.ThreeJs, code, EngineCodeMode.Templates).ShouldBeEmpty(code);
         Styled.ThreeJs.ShowsImagesItself(code).ShouldBeTrue();
     }
 
@@ -199,7 +199,7 @@ public sealed class ThreeJsEngineTests
     [InlineData("TM3.video({ seed: 1, scenes: [] }})({\n")]
     public void TheStrictModeRefusesEverythingButTheSingleTemplateCall(string code)
     {
-        EngineCodeCheck.Check(Styled.ThreeJs, code, EngineCodeMode.Templates).ShouldContain(f => f.StartsWith("Strict mode not followed", StringComparison.Ordinal), code);
+        new EngineCodeCheck().Check(Styled.ThreeJs, code, EngineCodeMode.Templates).ShouldContain(f => f.StartsWith("Strict mode not followed", StringComparison.Ordinal), code);
         Styled.ThreeJs.ShowsImagesItself(code).ShouldBeFalse(code);
     }
 
@@ -209,9 +209,9 @@ public sealed class ThreeJsEngineTests
         using var paths = new TempPaths();
         var kit = Engines(paths);
 
-        EngineCodeCheck.Check(Styled.ThreeJs, "TM3.video({ seed: 1, scenes: [] });\nwindow.renderFrame = function (t) { };\n", EngineCodeMode.Free).ShouldBeEmpty();
-        EngineCodeCheck.Check(kit.Three.Dialect, kit.Three.FallbackCode, EngineCodeMode.Templates).ShouldBeEmpty();
-        EngineCodeCheck.Check(kit.HyperFrames.Dialect, kit.HyperFrames.SampleCode, EngineCodeMode.Templates).ShouldBeEmpty("an engine without templates has only free code");
+        new EngineCodeCheck().Check(Styled.ThreeJs, "TM3.video({ seed: 1, scenes: [] });\nwindow.renderFrame = function (t) { };\n", EngineCodeMode.Free).ShouldBeEmpty();
+        new EngineCodeCheck().Check(kit.Three.Dialect, kit.Three.FallbackCode, EngineCodeMode.Templates).ShouldBeEmpty();
+        new EngineCodeCheck().Check(kit.HyperFrames.Dialect, kit.HyperFrames.SampleCode, EngineCodeMode.Templates).ShouldBeEmpty("an engine without templates has only free code");
     }
 
     [Fact]

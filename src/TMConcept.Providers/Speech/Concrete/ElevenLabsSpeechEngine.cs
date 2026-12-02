@@ -16,7 +16,8 @@ namespace TMConcept.Providers.Speech;
 /// <see cref="AccountVoiceFilter"/>). No speed of its own here (its range is 0.7–1.2; the app stretches the clip instead). The cost is the
 /// catalog's price per character.
 /// </summary>
-public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, ProviderHttp http, IAccountVoiceLibrary account, ISpeechAudioWriter audio) : ISpeechEngine
+public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, ProviderHttp http, IAccountVoiceLibrary account, ISpeechAudioWriter audio,
+    IWaveFile waves) : ISpeechEngine
 {
     /// <summary>The premade voices offered (id, name).</summary>
     public static readonly IReadOnlyList<SpeechVoice> Premade =
@@ -68,10 +69,30 @@ public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, Provider
     /// <inheritdoc />
     public Task InstallAsync(bool agreed, IProgress<ToolProgress>? progress, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    /// <summary>ElevenLabs' audio tag of each delivery (v3 and v4 models only; 0.1.88: was SpeechDeliveries.ElevenLabs).</summary>
+    private static readonly Dictionary<string, string> Deliveries = new(StringComparer.Ordinal)
+    {
+        [SpeechDeliveries.Excited] = "[excited]",
+        [SpeechDeliveries.Calm] = "[calm]",
+        [SpeechDeliveries.Sad] = "[sad]",
+        [SpeechDeliveries.Serious] = "[serious]",
+        [SpeechDeliveries.Curious] = "[curious]",
+        [SpeechDeliveries.Whisper] = "[whispers]",
+        [SpeechDeliveries.Laugh] = "[laughs]",
+        [SpeechDeliveries.Sigh] = "[sighs]",
+    };
+
+    /// <summary>The audio tag of <paramref name="delivery"/> for <paramref name="model"/> (empty for other models, none or an unknown delivery).</summary>
+    private static string Tag(string? delivery, string model) =>
+        model is not null && (model.StartsWith("eleven_v3", StringComparison.Ordinal) || model.StartsWith("eleven_v4", StringComparison.Ordinal))
+        && delivery is not null && Deliveries.TryGetValue(delivery, out var tag)
+            ? tag
+            : string.Empty;
+
     /// <summary>The request body: the text with the delivery's audio tag (v3/v4), the model and the language (not for Multilingual v2).</summary>
     public static string Body(string text, string model, string language, string emotion)
     {
-        var tag = SpeechDeliveries.ElevenLabs(emotion, model);
+        var tag = Tag(emotion, model);
         var body = new JsonObject { ["text"] = tag.Length > 0 ? tag + " " + text : text, ["model_id"] = model };
         if (model != "eleven_multilingual_v2" && language.Length == 2)
         {
@@ -100,7 +121,7 @@ public sealed class ElevenLabsSpeechEngine(ElevenLabsProvider provider, Provider
 
         await audio.WriteAsync(request.OutputWav, reply.Body, PcmRate, cancellationToken).ConfigureAwait(false);
         var cost = request.Text.Length * online.Model.SpeechUsdPerMillionCharacters / 1_000_000m;
-        return new SpeechClip(request.OutputWav, WaveFile.DurationMs(request.OutputWav), request.Text.Length,
+        return new SpeechClip(request.OutputWav, waves.DurationMs(request.OutputWav), request.Text.Length,
             decimal.Round(cost, 6, MidpointRounding.AwayFromZero), Code + "/" + online.Model.Id.ToString(CultureInfo.InvariantCulture));
     }
 }

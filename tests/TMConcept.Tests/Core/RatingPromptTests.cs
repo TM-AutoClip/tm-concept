@@ -45,19 +45,19 @@ public sealed class RatingPromptTests
         memory.Covered.ShouldNotBeNull().ShouldNotContain("Iconoclasm", Case.Sensitive, "a disliked video is listed once, as the strong negative");
         memory.Covered.ShouldContain("- Hagia Sophia", Case.Sensitive, "a liked topic is still done");
 
-        var english = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10));
+        var english = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10));
         english.User.ShouldContain("DISLIKED VIDEOS (disliked — stay away from these and close topics; title: summary):\n- Iconoclasm");
         english.User.ShouldContain("LIKED VIDEOS (liked — similar spirit, but different topics; title: summary):\n- Hagia Sophia: Two sentences. About it.");
         english.System.ShouldContain("The DISLIKED VIDEOS are the strongest warning");
 
-        var turkish = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(ContentLanguages.Turkish), "tr", string.Empty, memory, [], 10));
+        var turkish = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(ContentLanguages.Turkish), "tr", string.Empty, memory, [], 10));
         turkish.User.ShouldContain("BEĞENİLMEYEN VİDEOLAR (beğenilmedi — bu ve yakın konulardan uzak dur; başlık: özet):\n- Iconoclasm");
         turkish.User.ShouldContain("BEĞENİLEN VİDEOLAR (beğenilenler — benzer ruhta ama farklı konular; başlık: özet):\n- Hagia Sophia");
         turkish.System.ShouldContain("BEĞENİLMEYEN VİDEOLAR en güçlü uyarıdır");
 
         foreach (var language in new[] { ContentLanguages.English, ContentLanguages.Turkish })
         {
-            var concepts = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(language), memory, string.Empty, 5));
+            var concepts = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(language), memory, string.Empty, 5));
             concepts.User.ShouldContain(language == ContentLanguages.English ? "DISLIKED VIDEOS" : "BEĞENİLMEYEN VİDEOLAR");
             concepts.User.ShouldContain(language == ContentLanguages.English ? "LIKED VIDEOS" : "BEĞENİLEN VİDEOLAR");
             concepts.System.ShouldContain(language == ContentLanguages.English ? "The LIKED VIDEOS are good examples" : "BEĞENİLEN VİDEOLAR iyi örnektir");
@@ -72,7 +72,7 @@ public sealed class RatingPromptTests
         memory.LikedVideos.ShouldBeNull("producing a video does not rate it");
         memory.DislikedVideos.ShouldBeNull();
         memory.Covered.ShouldNotBeNull().ShouldContain("- Hagia Sophia", Case.Sensitive, "covered (a video), not rated; how much it steers is the weighted interest (release 3)");
-        var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10));
+        var prompt = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10));
         prompt.User.ShouldNotContain("LIKED VIDEOS");
         prompt.User.ShouldNotContain("DISLIKED VIDEOS");
     }

@@ -33,23 +33,23 @@ public sealed class ThreeDigitVersionTests
 
     [Fact]
     public void WhatsNewFrom0199To01101ShowsTheThreeDigitVersionsNewestFirst() =>
-        WhatsNewRange.Versions("0.1.99", "0.1.101", Available).Select(n => n.Version.ToString()).ShouldBe(["0.1.101", "0.1.100"]);
+        new WhatsNewRange().Versions("0.1.99", "0.1.101", Available).Select(n => n.Version.ToString()).ShouldBe(["0.1.101", "0.1.100"]);
 
     [Fact]
     public void WhatsNewFrom0198To01100IncludesBoth() =>
-        WhatsNewRange.Versions("0.1.98", "0.1.100", Available).Select(n => n.Version.ToString()).ShouldBe(["0.1.100", "0.1.99"]);
+        new WhatsNewRange().Versions("0.1.98", "0.1.100", Available).Select(n => n.Version.ToString()).ShouldBe(["0.1.100", "0.1.99"]);
 
     [Fact]
-    public void NothingIsShownGoingFrom01100BackTo0199() => WhatsNewRange.Versions("0.1.100", "0.1.99", Available).ShouldBeEmpty();
+    public void NothingIsShownGoingFrom01100BackTo0199() => new WhatsNewRange().Versions("0.1.100", "0.1.99", Available).ShouldBeEmpty();
 
     [Fact]
     public void EveryVersionUpTo01100IsInNumberOrder() =>
-        WhatsNewRange.UpTo("0.1.100", Available).Select(n => n.Version.ToString()).ShouldBe(["0.1.100", "0.1.99", "0.1.98", "0.1.10", "0.1.9"]);
+        new WhatsNewRange().UpTo("0.1.100", Available).Select(n => n.Version.ToString()).ShouldBe(["0.1.100", "0.1.99", "0.1.98", "0.1.10", "0.1.9"]);
 
     [Fact]
     public void TheBuiltInReleaseNotesAreNewestFirstByNumber()
     {
-        var versions = BundledReleaseNotes.All.Select(n => n.Version).ToList();
+        var versions = new BundledReleaseNotes().All.Select(n => n.Version).ToList();
         versions.Count.ShouldBeGreaterThan(10);
         versions.ShouldBe(versions.OrderByDescending(v => v).ToList());
 

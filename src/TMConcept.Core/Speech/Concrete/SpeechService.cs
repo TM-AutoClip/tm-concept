@@ -23,7 +23,8 @@ namespace TMConcept.Core.Speech;
 /// <see cref="ReleaseAsync"/> frees a local voice when the narration step ends, so the card (and the main memory) is free for the next step.
 /// </summary>
 public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, IStepModelResolver resolver, IAppPaths paths, IPronunciationService pronunciations,
-    IGpuCoordinator gpu, IModelDirectory models, IVoiceTone tones, IWaveTempo tempo, INarrationSilence silence, ILogger<SpeechService> logger) : ISpeechService
+    IGpuCoordinator gpu, IModelDirectory models, IVoiceTone tones, IWaveTempo tempo, INarrationSilence silence, ILogger<SpeechService> logger,
+    IWaveFile waves) : ISpeechService
 {
     /// <summary>Every engine.</summary>
     public IReadOnlyList<ISpeechEngine> Engines { get; } = engines.ToList();
@@ -156,7 +157,7 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, IStepModel
         catch (InvalidDataException ex)
         {
             logger.LogWarning(ex, "{Engine}: the clip could not be brought to speed {Speed:0.00}; it keeps the voice's own speed", setup.Engine.Code, setup.Speed);
-            return WaveFile.DurationMs(wav);
+            return waves.DurationMs(wav);
         }
     }
 
@@ -172,7 +173,7 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, IStepModel
         }
 
         logger.LogWarning("The clip of {Engine} is in a WAV format the silence trim does not read; its silences are kept", engine);
-        return WaveFile.DurationMs(wav);
+        return waves.DurationMs(wav);
     }
 
     /// <summary>

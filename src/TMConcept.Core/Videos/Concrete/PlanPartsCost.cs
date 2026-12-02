@@ -5,7 +5,7 @@ using TMConcept.Core.Profiles;
 namespace TMConcept.Core.Videos;
 
 /// <inheritdoc cref="IPlanPartsCost" />
-public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Lengths.IVideoLengthCatalog lengths) : IPlanPartsCost
+public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Lengths.IVideoLengthCatalog lengths, Plans.IPlanDrawer drawer) : IPlanPartsCost
 {
     /// <summary>Fewest output tokens of one part's plan answer (a few short scene plans).</summary>
     public const long OutputMin = 2_000;
@@ -52,7 +52,7 @@ public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Leng
     private List<PlanPart> Of(VideoCostInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        return input.Code is null || input.Engine is null || !PlanDrawer.Draws(input.Engine.Dialect, input.Style)
+        return input.Code is null || input.Engine is null || !drawer.Draws(input.Engine.Dialect, input.Style)
             ? []
             : [.. PlanParts.Of(input.Input.Scenes.Count, lengths.Of(input.Profile.TargetSeconds).PlanScenesPerCall)];
     }

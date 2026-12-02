@@ -28,7 +28,7 @@ public static class EstimateText
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(estimate);
-        return PageTextEngines.IsLocalOcr(model) ? text.Format("documents.ocr.estimate", Time(text, estimate.TimeMin, estimate.TimeMax)) : Line(text, estimate);
+        return model.IsLocalOcr ? text.Format("documents.ocr.estimate", Time(text, estimate.TimeMin, estimate.TimeMax)) : Line(text, estimate);
     }
 
     /// <summary>"≈ 12–25 min" (minutes up to two hours, then hours), or "under a minute".</summary>

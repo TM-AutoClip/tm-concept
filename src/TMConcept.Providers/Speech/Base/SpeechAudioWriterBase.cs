@@ -3,8 +3,11 @@ using TMConcept.Core.Speech;
 namespace TMConcept.Providers.Speech;
 
 /// <summary>The disk part of writing a clip: the folder is made first and the written file must read as a WAV; the conversion is the subclass's.</summary>
-public abstract class SpeechAudioWriterBase : ISpeechAudioWriter
+public abstract class SpeechAudioWriterBase(IWaveFile waves) : ISpeechAudioWriter
 {
+    /// <summary>The WAV reader and writer (0.1.88: was the static WaveFile).</summary>
+    protected IWaveFile Waves => waves;
+
     /// <inheritdoc />
     public async Task WriteAsync(string path, byte[] audio, int pcmRate, CancellationToken cancellationToken)
     {
@@ -13,7 +16,7 @@ public abstract class SpeechAudioWriterBase : ISpeechAudioWriter
         await WriteClipAsync(path, audio, pcmRate, cancellationToken).ConfigureAwait(false);
         try
         {
-            _ = WaveFile.DurationMs(path);
+            _ = waves.DurationMs(path);
         }
         catch (InvalidDataException ex)
         {

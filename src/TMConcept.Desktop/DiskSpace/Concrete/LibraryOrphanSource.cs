@@ -24,7 +24,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// before its record exists).
 /// </summary>
 public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore videos, IProfileStore profiles, ICurrentProfile session, IAppText text,
-    IVersionFolders versionFolders)
+    IVersionFolders versionFolders, Core.DiskSpace.IDiskSizes diskSizes)
     : IDiskItemSource
 {
     /// <summary>The key of the video folders' row.</summary>
@@ -52,13 +52,13 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
         var rows = new List<IDiskItem>();
         if (folders.Count > 0)
         {
-            rows.Add(new LibraryOrphanItem(VideosKey, text.Format("storage.item.library_orphan_videos", folders.Count), DiskSizes.Of(folders), folders,
+            rows.Add(new LibraryOrphanItem(VideosKey, text.Format("storage.item.library_orphan_videos", folders.Count), diskSizes.Of(folders), folders,
                 OrphansAsync));
         }
 
         if (files.Count > 0)
         {
-            rows.Add(new LibraryOrphanItem(ImagesKey, text.Format("storage.item.library_orphan_images", files.Count), DiskSizes.Of(files), files, OrphansAsync));
+            rows.Add(new LibraryOrphanItem(ImagesKey, text.Format("storage.item.library_orphan_images", files.Count), diskSizes.Of(files), files, OrphansAsync));
         }
 
         return rows;

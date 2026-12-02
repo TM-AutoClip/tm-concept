@@ -19,6 +19,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class VideoLookViewModel : ViewModelBase, IVideoChoiceSection
 {
     private readonly IAppText _text;
+    private readonly IDrawStyleCatalog _drawStyles;
     private readonly IProfileChoiceStore<VideoLook> _store;
     private readonly ILogger<VideoLookViewModel> _logger;
     private readonly IStyleResolver _styles;
@@ -28,7 +29,8 @@ public sealed partial class VideoLookViewModel : ViewModelBase, IVideoChoiceSect
     private bool _filling;
 
     /// <summary>Creates the form on the default look (<see cref="Load"/> fills it).</summary>
-    public VideoLookViewModel(IAppText text, IProfileChoiceStore<VideoLook> store, IStyleResolver styles, ILogger<VideoLookViewModel> logger)
+    public VideoLookViewModel(IAppText text, IProfileChoiceStore<VideoLook> store, IStyleResolver styles, ILogger<VideoLookViewModel> logger,
+        IDrawStyleCatalog drawStyles)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(store);
@@ -37,9 +39,10 @@ public sealed partial class VideoLookViewModel : ViewModelBase, IVideoChoiceSect
         _store = store;
         _styles = styles;
         _logger = logger;
+        _drawStyles = drawStyles;
 
         // In the catalog's order (the AI choice first), each with its description under the list.
-        DrawStyles = Core.Styles.DrawStyles.All.Select(d => new NumberChoice((int)d.Style, Label("style.draw." + Key(d.Style), d.Key))).ToList();
+        DrawStyles = drawStyles.All.Select(d => new NumberChoice((int)d.Style, Label("style.draw." + Key(d.Style), d.Key))).ToList();
         Motions = Enum.GetValues<MotionIntensity>()
             .Select(m => new NumberChoice(Convert.ToInt32(m, CultureInfo.InvariantCulture), Label("style.motion." + Key(m), m.ToString()))).ToList();
         var look = new VideoLook();
@@ -189,7 +192,7 @@ public sealed partial class VideoLookViewModel : ViewModelBase, IVideoChoiceSect
     /// <summary>The chosen style's description, the palette it suggests next to the template's, and the drawer note.</summary>
     private void Describe()
     {
-        var definition = Core.Styles.DrawStyles.Of((Core.Styles.DrawStyle)(DrawStyle?.Value ?? (int)Core.Styles.DrawStyle.Auto));
+        var definition = _drawStyles.Of((Core.Styles.DrawStyle)(DrawStyle?.Value ?? (int)Core.Styles.DrawStyle.Auto));
         var key = "style.draw." + Key(definition.Style) + ".desc";
         var note = _text.Has(key) ? _text[key] : string.Empty;
         DrawStyleNote = definition.PrefersImages && note.Length > 0 ? note + " " + _text["styles.draw.prefers_images"] : note;

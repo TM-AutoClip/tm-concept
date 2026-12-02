@@ -41,12 +41,16 @@ namespace TMConcept.Core.Concepts;
 /// scenes) and the concept, edit and topic prompts get the length's <c>@length_&lt;key&gt;</c> line in their fixed part (a long video's
 /// chapters, re-hooks and pacing; a short video has none, so its prompt is the same as before).
 /// </summary>
-public static partial class ConceptPromptBuilder
+/// <remarks>
+/// 0.1.88 (big classes 3): was a static class reading the embedded prompt files; now one service of the app's container behind four small
+/// contracts (concepts, document topics, AI edit, topics), so each caller depends only on its own prompts.
+/// </remarks>
+public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTopicPrompts, IEditPrompts, ITopicPrompts
 {
     private const string Separator = "=====";
 
     /// <summary>Builds.</summary>
-    public static ConceptPrompt Build(ConceptPromptInput input)
+    public ConceptPrompt Build(ConceptPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         var guide = input.Guide ?? PromptGuide.None;
@@ -88,7 +92,7 @@ public static partial class ConceptPromptBuilder
     /// with facts from elsewhere (the 0.1.30 review). Every title is asked back unchanged: the answers are matched to the concepts by it
     /// (<see cref="ConceptRepairMatch"/>).
     /// </summary>
-    public static string BuildRepair(Profile profile, IReadOnlyList<ConceptRepairItem> items, DocumentGrounding? grounding, Lengths.IVideoLength length)
+    public string BuildRepair(Profile profile, IReadOnlyList<ConceptRepairItem> items, DocumentGrounding? grounding, Lengths.IVideoLength length)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(items);
@@ -172,7 +176,7 @@ public static partial class ConceptPromptBuilder
     /// optional subject, the documents and the passages picked for the call; the answer is <see cref="DocumentTopicSchema"/>, topics in the
     /// interface language, each with the numbers of its documents and a few search words in the documents' language.
     /// </summary>
-    public static ConceptPrompt BuildDocumentTopics(DocumentTopicPromptInput input)
+    public ConceptPrompt BuildDocumentTopics(DocumentTopicPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         var code = OutputLanguages.Of(input.Language).PromptLanguage;
@@ -197,7 +201,7 @@ public static partial class ConceptPromptBuilder
     /// The version of the documents prompts (the <c>@version</c> line of concepts-documents.txt; both languages carry the same one, a test
     /// holds them together). It goes into the log of every documents run.
     /// </summary>
-    public static string DocumentPromptVersion(string language) =>
+    public string DocumentPromptVersion(string language) =>
         Template(OutputLanguages.Of(language).PromptLanguage, "concepts-documents").Words.GetValueOrDefault("version", "?");
 
     /// <summary>
@@ -233,7 +237,7 @@ public static partial class ConceptPromptBuilder
     /// as <see cref="Build"/> (so <see cref="ConceptResponseParser"/> reads its answer), then the current title, summary and content and the
     /// user's wish. The placeholders the user already put in the text go along and the prompt says to keep them where they are.
     /// </summary>
-    public static ConceptPrompt BuildEdit(ConceptEditPromptInput input)
+    public ConceptPrompt BuildEdit(ConceptEditPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         var guide = input.Guide ?? PromptGuide.None;
@@ -255,7 +259,7 @@ public static partial class ConceptPromptBuilder
     /// dislikes and rated videos, the newest suggestions that were shown but not picked (they may come again) and the focus. The extra request is not sent (0.1.12): the old
     /// prompt followed it even outside the channel's scope.
     /// </summary>
-    public static ConceptPrompt BuildTopics(TopicPromptInput input)
+    public ConceptPrompt BuildTopics(TopicPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         var code = OutputLanguages.Of(input.Language).PromptLanguage;
@@ -312,7 +316,7 @@ public static partial class ConceptPromptBuilder
     /// <summary>
     /// The channel part of the concept and edit prompts (no name: see the class summary) for a video of the guide's length and frame shape.
     /// </summary>
-    private static Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words, PromptGuide guide)
+    private Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words, PromptGuide guide)
     {
         var length = guide.Length;
         var language = OutputLanguages.Of(profile.ContentLanguage);
@@ -355,13 +359,13 @@ public static partial class ConceptPromptBuilder
     }
 
     /// <summary>Narration words for a target length (estimated speaking rate of the output language).</summary>
-    public static int Words(string language, int seconds) => (int)Math.Round(seconds * OutputLanguages.Of(language).WordsPerSecond);
+    public int Words(string language, int seconds) => (int)Math.Round(seconds * OutputLanguages.Of(language).WordsPerSecond);
 
     /// <summary>
     /// The answer schema of generated concepts: title, summary and the scene list (<c>{"ekranda": "…", "seslendirme": "…"}</c> each); every
     /// field required, no extra fields. No minItems (see the class summary).
     /// </summary>
-    public static JsonObject SceneSchema() => List(SceneItem(false));
+    public JsonObject SceneSchema() => List(SceneItem(false));
 
     /// <summary>One generated concept of <see cref="SceneSchema"/>; <paramref name="sources"/>: with "kaynaklar" (a documents run).</summary>
     private static JsonObject SceneItem(bool sources)
@@ -410,7 +414,7 @@ public static partial class ConceptPromptBuilder
     };
 
     /// <summary>The answer schema of an AI edit: title, summary and the free text with its placeholders; every field required, no extra fields.</summary>
-    public static JsonObject Schema()
+    public JsonObject Schema()
     {
         var item = new JsonObject
         {
@@ -434,13 +438,13 @@ public static partial class ConceptPromptBuilder
     }
 
     /// <summary>The answer schema of a documents run: <see cref="SceneSchema"/> with "kaynaklar", the numbers of the documents each concept uses.</summary>
-    public static JsonObject DocumentSchema() => List(SceneItem(true));
+    public JsonObject DocumentSchema() => List(SceneItem(true));
 
     /// <summary>
     /// The answer schema of "Find topics" in documents: <c>{"topics": [{"topic": "…", "documents": [1], "keywords": ["…"]}]}</c> (the keywords
     /// in the documents' language find the topic's passages again).
     /// </summary>
-    public static JsonObject DocumentTopicSchema() => new()
+    public JsonObject DocumentTopicSchema() => new()
     {
         ["type"] = "object",
         ["properties"] = new JsonObject
@@ -472,7 +476,7 @@ public static partial class ConceptPromptBuilder
     /// minItems/maxItems: Anthropic's structured outputs accept no minItems other than 0 or 1, so the count stays in the prompt and the
     /// parser keeps at most that many.
     /// </summary>
-    public static JsonObject TopicSchema() => new()
+    public JsonObject TopicSchema() => new()
     {
         ["type"] = "object",
         ["properties"] = new JsonObject

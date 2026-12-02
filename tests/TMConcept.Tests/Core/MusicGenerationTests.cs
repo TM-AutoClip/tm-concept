@@ -16,6 +16,7 @@ using TMConcept.Core.Videos;
 using TMConcept.Providers.Catalog;
 using TMConcept.Tests.Engines;
 using TMConcept.Tests.Storage;
+using TMConcept.Core.Paths;
 
 namespace TMConcept.Tests.Core;
 
@@ -61,12 +62,12 @@ public sealed class MusicGenerationTests : IDisposable
         var amd = new GpuReport([new GpuAdapter(GpuVendor.Amd, "Radeon", 16 * GiB)], false, true);
         var intel = new GpuReport([new GpuAdapter(GpuVendor.Intel, "Arc", 8 * GiB)], false, true);
 
-        LocalMusicSupport.Of(nvidia, linux: false).NvidiaOnly.ShouldBeFalse();
-        LocalMusicSupport.Of(amd, linux: false).NvidiaOnly.ShouldBeTrue("an AMD card gets the label and the warning");
-        LocalMusicSupport.Of(intel, linux: false).NvidiaOnly.ShouldBeTrue();
-        LocalMusicSupport.Of(GpuReport.None, linux: false).NvidiaOnly.ShouldBeTrue("no card at all");
-        LocalMusicSupport.Of(nvidia, linux: true).Linux.ShouldBeTrue("never tried on Linux");
-        LocalMusicSupport.Of(nvidia, linux: false).Linux.ShouldBeFalse();
+        new LocalMusicSupport().Of(nvidia, linux: false).NvidiaOnly.ShouldBeFalse();
+        new LocalMusicSupport().Of(amd, linux: false).NvidiaOnly.ShouldBeTrue("an AMD card gets the label and the warning");
+        new LocalMusicSupport().Of(intel, linux: false).NvidiaOnly.ShouldBeTrue();
+        new LocalMusicSupport().Of(GpuReport.None, linux: false).NvidiaOnly.ShouldBeTrue("no card at all");
+        new LocalMusicSupport().Of(nvidia, linux: true).Linux.ShouldBeTrue("never tried on Linux");
+        new LocalMusicSupport().Of(nvidia, linux: false).Linux.ShouldBeFalse();
     }
 
     [Fact]
@@ -326,10 +327,10 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generators = new FakeGenerators(generator);
         var pieces = new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance);
-        return new(new EmptyLibrary(), new UnreadableAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(),
+        return new(new EmptyLibrary(), new UnreadableAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(new TMConcept.Core.Speech.WaveFile()),
             NullLogger<VideoMusicStep>.Instance,
             MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), MusicSourcesFor.Producer(generators, pieces),
-            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos,
+            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance, new FileCopier()), Styled.Tempos,
             new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
     }
 

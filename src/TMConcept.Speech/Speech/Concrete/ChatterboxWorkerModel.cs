@@ -5,7 +5,7 @@ using TMConcept.Speech.Chatterbox;
 namespace TMConcept.Speech.Speech;
 
 /// <summary>Chatterbox Multilingual V3 as ONNX graphs (ONNX Runtime, the app's own decoding loop).</summary>
-internal sealed class ChatterboxWorkerModel : IWorkerModel
+internal sealed class ChatterboxWorkerModel(Core.Speech.IWaveFile waves) : IWorkerModel
 {
     /// <inheritdoc />
     public int Order => 1;
@@ -21,6 +21,6 @@ internal sealed class ChatterboxWorkerModel : IWorkerModel
         var chatterbox = new ChatterboxSynthesizer(libraryFolder, threads);
         logger.LogInformation("Chatterbox loaded in {Ms} ms (ONNX Runtime {Version}): {Graphs}", loading.ElapsedMilliseconds, chatterbox.RuntimeVersion,
             chatterbox.LoadTimes);
-        return new ChatterboxWorkerSession(chatterbox);
+        return new ChatterboxWorkerSession(chatterbox, waves);
     }
 }

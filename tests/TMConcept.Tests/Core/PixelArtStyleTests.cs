@@ -24,7 +24,7 @@ public sealed class PixelArtStyleTests
 
     private static string[] None(int count) => Enumerable.Repeat(SceneTransitions.None, count).ToArray();
 
-    private static IReadOnlyList<string> Pixel => DrawStyles.Of(DrawStyle.PixelArt).Families;
+    private static IReadOnlyList<string> Pixel => Styled.DrawStyleCatalog.Of(DrawStyle.PixelArt).Families;
 
     [Fact]
     public void PixelArtIsAddedAtTheEndAndTheStoredNumbersOfTheOtherStylesStay()
@@ -52,7 +52,7 @@ public sealed class PixelArtStyleTests
     [Fact]
     public void TheDefinitionIsFullWithItsOwnTransitionsAndNoFinishingLayer()
     {
-        var pixel = DrawStyles.Of(DrawStyle.PixelArt);
+        var pixel = Styled.DrawStyleCatalog.Of(DrawStyle.PixelArt);
         pixel.Key.ShouldBe("pixel-art");
         pixel.ImagePrompt.ShouldContain("pixel art");
         pixel.Drawing.ShouldContain("480 × 270");
@@ -63,21 +63,21 @@ public sealed class PixelArtStyleTests
         pixel.Families.ShouldBe([SceneTransitions.Dissolve, SceneTransitions.Iris, SceneTransitions.Blocks]);
         pixel.Pitfalls.Count.ShouldBeInRange(2, 4);
         pixel.Pitfalls.ShouldContain(p => p.Contains("three or more frames", StringComparison.Ordinal) && p.Contains("blink", StringComparison.Ordinal));
-        DrawStyles.FindKey("Pixel-Art")!.Style.ShouldBe(DrawStyle.PixelArt);
-        DrawStyles.Choosable.ShouldContain(pixel, "the AI choice may pick it");
-        DrawStyles.All[^1].ShouldBe(pixel, "the editor lists it last");
+        Styled.DrawStyleCatalog.FindKey("Pixel-Art")!.Style.ShouldBe(DrawStyle.PixelArt);
+        Styled.DrawStyleCatalog.Choosable.ShouldContain(pixel, "the AI choice may pick it");
+        Styled.DrawStyleCatalog.All[^1].ShouldBe(pixel, "the editor lists it last");
 
         // The other styles keep their single family (or none).
-        DrawStyles.Of(DrawStyle.Terminal).Families.ShouldBe([SceneTransitions.Cut]);
-        DrawStyles.Of(DrawStyle.Flat).Families.ShouldBeEmpty();
+        Styled.DrawStyleCatalog.Of(DrawStyle.Terminal).Families.ShouldBe([SceneTransitions.Cut]);
+        Styled.DrawStyleCatalog.Of(DrawStyle.Flat).Families.ShouldBeEmpty();
         PixelArtLimits.MaxDarkFrames.ShouldBeLessThan(3);
     }
 
     [Fact]
     public void TheAiChoiceListsPixelArtAndReadsItBack()
     {
-        new ImagePromptBuilder().User("Byzantium", ["a map"], DrawStyle.Auto).ShouldContain("pixel-art");
-        new ImagePromptBuilder().ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"pixel-art"}""").Preset.ShouldBe(DrawStyle.PixelArt);
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"], DrawStyle.Auto).ShouldContain("pixel-art");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"pixel-art"}""").Preset.ShouldBe(DrawStyle.PixelArt);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class PixelArtStyleTests
         plain.ShouldNotContain("iris");
         plain.ShouldNotContain("blocks-");
         plain.ShouldNotContain(" dissolve,", Case.Sensitive, "blur-dissolve stays, the pixel dissolve is not offered");
-        Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, DrawStyles.Of(DrawStyle.PaperCut).Families)
+        Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, Styled.DrawStyleCatalog.Of(DrawStyle.PaperCut).Families)
             .ShouldBe(Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Natural, SceneTransitions.Slide), "a single family reads as before");
     }
 
@@ -130,9 +130,9 @@ public sealed class PixelArtStyleTests
     public void ChoosingPixelArtPutsItsRulesAndPitfallsIntoThePlanPrompt()
     {
         var user = Styled.PlanPrompt.User("Siege", "en", Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.PixelArt), Scenes);
-        user.ShouldContain("Look: " + DrawStyles.Of(DrawStyle.PixelArt).ImagePrompt);
+        user.ShouldContain("Look: " + Styled.DrawStyleCatalog.Of(DrawStyle.PixelArt).ImagePrompt);
         user.ShouldContain("Known pitfalls of this look");
-        foreach (var pitfall in DrawStyles.Of(DrawStyle.PixelArt).Pitfalls)
+        foreach (var pitfall in Styled.DrawStyleCatalog.Of(DrawStyle.PixelArt).Pitfalls)
         {
             user.ShouldContain(pitfall);
         }
@@ -196,7 +196,7 @@ public sealed class PixelArtStyleTests
     [Fact]
     public void TheDrawerHasThePixelLayerTiedToTheTimelineAndItsTransitionsOnlyUncoverTheNewScene()
     {
-        var code = PlanDrawer.Code;
+        var code = new PlanDrawer().Code;
         code.ShouldContain("var pixel = style.pixel || null;");
         code.ShouldContain("if (pixel && grounds.length > 0) pixelLayer();");
         code.ShouldContain("if (pixel) pixelGround(scene, plan, camera,");
@@ -217,14 +217,14 @@ public sealed class PixelArtStyleTests
         transition.ShouldNotContain("fillRect");
         transition.ShouldNotContain("background");
         transition.ShouldNotContain("opacity: 0");
-        PlanDrawer.IsDrawer(code).ShouldBeTrue();
+        new PlanDrawer().IsDrawer(code).ShouldBeTrue();
     }
 
     [Fact]
     public void InPixelArtTheAppsCameraMovesInStepsAndEveryOtherStyleKeepsItsEase()
     {
         // 0.1.51 review: a smooth drift or zoom over blown-up pixels makes the grid crawl; the app's camera steps like the layer.
-        var code = PlanDrawer.Code;
+        var code = new PlanDrawer().Code;
         var pace = Body(code, "function pace(");
         pace.ShouldContain("if (!pixel) return ease;", Case.Sensitive, "every other style keeps its ease as it was");
         pace.ShouldContain("pixel.steps");

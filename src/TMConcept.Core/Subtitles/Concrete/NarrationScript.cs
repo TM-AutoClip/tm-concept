@@ -5,10 +5,11 @@ using TMConcept.Core.Profiles;
 namespace TMConcept.Core.Subtitles;
 
 /// <summary>The narration as a text file (scene number, target length, text) so the user can record the voice-over themselves.</summary>
-public static class NarrationScript
+/// <remarks>0.1.88: was a static class; now a service of the app's container.</remarks>
+public sealed class NarrationScript : INarrationScript
 {
     /// <summary>The file text.</summary>
-    public static string Text(string title, string language, IReadOnlyList<SubtitleSource> scenes)
+    public string Text(string title, string language, IReadOnlyList<SubtitleSource> scenes)
     {
         ArgumentNullException.ThrowIfNull(scenes);
         var turkish = language == ContentLanguages.Turkish;

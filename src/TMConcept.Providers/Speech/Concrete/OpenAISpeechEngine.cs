@@ -15,7 +15,7 @@ namespace TMConcept.Providers.Speech;
 /// channel's tone goes as <c>instructions</c> (<see cref="SpeechRequest.Instructions"/>) to the models that take them; the older tts-1 family
 /// does not (<see cref="NoInstructionsPrefix"/>).
 /// </summary>
-public sealed class OpenAISpeechEngine(OpenAIProvider provider, ProviderHttp http) : ISpeechEngine
+public sealed class OpenAISpeechEngine(OpenAIProvider provider, ProviderHttp http, IWaveFile waves) : ISpeechEngine
 {
     private static readonly string[] VoiceIds = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "marin", "cedar"];
 
@@ -94,7 +94,7 @@ public sealed class OpenAISpeechEngine(OpenAIProvider provider, ProviderHttp htt
         long ms;
         try
         {
-            ms = WaveFile.DurationMs(request.OutputWav);
+            ms = waves.DurationMs(request.OutputWav);
         }
         catch (InvalidDataException ex)
         {

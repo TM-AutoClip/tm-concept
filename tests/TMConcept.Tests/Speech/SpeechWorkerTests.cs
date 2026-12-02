@@ -33,13 +33,13 @@ public sealed class SpeechWorkerTests
     [Fact]
     public void AnEmbeddingRequestToAVoiceAndASpeechRequestToTheEmbeddingModelAreRefused()
     {
-        var voice = new SherpaWorkerSession(null!);
+        var voice = new SherpaWorkerSession(null!, new TMConcept.Core.Speech.WaveFile());
         var refused = voice.Embed(["a"]);
         refused.Ok.ShouldBeFalse();
         refused.Code.ShouldBe("engine");
         refused.Error.ShouldBe("This worker holds a voice, not the embedding model.");
 
-        var embedder = new EmbeddingWorkerSession(null!);
+        var embedder = new EmbeddingWorkerSession(null!, new TMConcept.Core.Speech.WaveFile());
         var noVoice = embedder.Speak(new SpeechWorkerRequest("a", "tr", 0, 1, 8, "x.wav"), NullLogger.Instance);
         noVoice.Ok.ShouldBeFalse();
         noVoice.Error.ShouldBe("This worker holds the embedding model, not a voice.");
@@ -60,9 +60,9 @@ public sealed class SpeechWorkerTests
         var file = Path.Combine(paths.WorkDirectory, "sub", "one-second.wav");
         var samples = Enumerable.Range(0, 24_000).Select(i => (float)Math.Sin(i / 10.0) * 1.5f).ToArray();
 
-        WaveFile.WritePcm16(file, samples, 24_000);
+        new WaveFile().WritePcm16(file, samples, 24_000);
 
-        WaveFile.DurationMs(file).ShouldBe(1000);
+        new WaveFile().DurationMs(file).ShouldBe(1000);
         var bytes = File.ReadAllBytes(file);
         bytes.Length.ShouldBe(44 + (24_000 * 2));
         BitConverter.ToInt16(bytes, 22).ShouldBe((short)1);

@@ -7,7 +7,8 @@ using TMConcept.Desktop.ViewModels;
 namespace TMConcept.Desktop.Music;
 
 /// <inheritdoc cref="IMusicModelList" />
-public sealed class MusicModelList(IMusicGenerators generators, IGpuInfo gpu, IModelListOrder order, IModelOptionFactory options, IMusicChoiceText labels)
+public sealed class MusicModelList(IMusicGenerators generators, IGpuInfo gpu, IModelListOrder order, IModelOptionFactory options, IMusicChoiceText labels,
+    Core.Music.ILocalMusicSupport musicSupport)
     : IMusicModelList
 {
     private LocalMusicCard? _card;
@@ -15,7 +16,7 @@ public sealed class MusicModelList(IMusicGenerators generators, IGpuInfo gpu, IM
     /// <inheritdoc />
     public async Task<IReadOnlyList<MusicModelOption>> LoadAsync(bool? local)
     {
-        _card ??= await Task.Run(() => LocalMusicSupport.Of(gpu.Detect(), OperatingSystem.IsLinux())).ConfigureAwait(true);
+        _card ??= await Task.Run(() => musicSupport.Of(gpu.Detect(), OperatingSystem.IsLinux())).ConfigureAwait(true);
         var card = _card;
         var hardware = new HardwareSnapshot(Music: card);
         var models = generators.Models.Where(m => local is not { } wanted || (m.Origin == ModelOrigin.Local) == wanted).Select(m => Option(m, hardware, card));

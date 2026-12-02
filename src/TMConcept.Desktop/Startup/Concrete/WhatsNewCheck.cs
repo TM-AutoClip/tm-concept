@@ -12,11 +12,12 @@ namespace TMConcept.Desktop.Startup;
 /// shows nothing. Every start records a newer running version, so the notes show once. Settings → General opens the window at any time with
 /// every version.
 /// </summary>
-public sealed class WhatsNewCheck(IUiPreferences preferences, IWhatsNewDialog dialog, ILogger<WhatsNewCheck> logger) : IWhatsNewCheck
+public sealed class WhatsNewCheck(IUiPreferences preferences, IWhatsNewDialog dialog, ILogger<WhatsNewCheck> logger,
+    Updates.IWhatsNewRange range, Updates.IBundledReleaseNotes notes) : IWhatsNewCheck
 {
     /// <summary>The versions the start shows for the running version <paramref name="current"/>.</summary>
     public IReadOnlyList<VersionNotes> Pending(string current) =>
-        WhatsNewRange.Versions(preferences.Read().WhatsNewSeenVersion, current, BundledReleaseNotes.All);
+        range.Versions(preferences.Read().WhatsNewSeenVersion, current, notes.All);
 
     /// <summary>
     /// At start: shows the notes of the versions after the one recorded up to <paramref name="current"/> once, and remembers
@@ -27,7 +28,7 @@ public sealed class WhatsNewCheck(IUiPreferences preferences, IWhatsNewDialog di
     {
         ArgumentNullException.ThrowIfNull(current);
         var seen = preferences.Read().WhatsNewSeenVersion;
-        var versions = WhatsNewRange.Versions(seen, current, BundledReleaseNotes.All);
+        var versions = range.Versions(seen, current, notes.All);
         if (AppVersion.TryParse(current, out var running) && (!AppVersion.TryParse(seen, out var remembered) || running > remembered))
         {
             Remember(current);
@@ -43,7 +44,7 @@ public sealed class WhatsNewCheck(IUiPreferences preferences, IWhatsNewDialog di
     }
 
     /// <summary>Settings → General: the notes of every version up to <paramref name="current"/>, newest first.</summary>
-    public Task ShowAllAsync(string current) => dialog.ShowAsync(WhatsNewRange.UpTo(current, BundledReleaseNotes.All));
+    public Task ShowAllAsync(string current) => dialog.ShowAsync(range.UpTo(current, notes.All));
 
     private void Remember(string current)
     {

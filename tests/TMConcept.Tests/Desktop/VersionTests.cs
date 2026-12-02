@@ -116,7 +116,7 @@ public sealed class VersionTests
         // Two parts of 100 ms, the 2 s pause with the natural tempo's added sentence silence on top and its scene silence at the end (0.1.62:
         // 130 + 180 ms; the clips' kept margins make them the heard 0.25 s / 0.3 s).
         var natural = Styled.Tempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural).Pacing;
-        WaveFile.DurationMs(Path.Combine(v2, VideoFolders.Audio, "1.wav")).ShouldBe(200 + 2000 + natural.SentenceGapMs + natural.SceneGapMs);
+        new WaveFile().DurationMs(Path.Combine(v2, VideoFolders.Audio, "1.wav")).ShouldBe(200 + 2000 + natural.SentenceGapMs + natural.SceneGapMs);
         remaker.Load(second).Texts[0].ShouldContain("[pause 2 s]");
         second.ConceptId.ShouldBe(first.ConceptId);
         second.Warnings.ShouldContain(VideoWarnings.AiVoice);
@@ -140,7 +140,7 @@ public sealed class VersionTests
             ProfileLimits.SpeedMax), 0.001);
         var v1 = Folder(h, first);
         var natural = Styled.Tempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural).Pacing;
-        WaveFile.DurationMs(Path.Combine(v1, VideoFolders.Audio, "1.wav")).ShouldBe(200 + 1000 + natural.SentenceGapMs + natural.SceneGapMs,
+        new WaveFile().DurationMs(Path.Combine(v1, VideoFolders.Audio, "1.wav")).ShouldBe(200 + 1000 + natural.SentenceGapMs + natural.SceneGapMs,
             "two parts of 100 ms, the 1 s pause + the sentence silence, the scene silence");
 
         // The scenes: the pause is in the first scene's length, the second begins with a fade; captions and subtitles have no placeholder.
@@ -293,15 +293,15 @@ public sealed class VersionTests
         {
             var a = Path.Combine(folder, "a.wav");
             var b = Path.Combine(folder, "b.wav");
-            WaveFile.WritePcm16(a, new float[24_000], 24_000);
-            WaveFile.WritePcm16(b, new float[12_000], 24_000);
+            new WaveFile().WritePcm16(a, new float[24_000], 24_000);
+            new WaveFile().WritePcm16(b, new float[12_000], 24_000);
 
-            WaveFile.Join([(null, 500), (a, 1000), (b, 250)], Path.Combine(folder, "joined.wav")).ShouldBe(500 + 1000 + 1000 + 500 + 250);
-            WaveFile.Join([(null, 700)], Path.Combine(folder, "silent.wav")).ShouldBe(700);
+            new WaveFile().Join([(null, 500), (a, 1000), (b, 250)], Path.Combine(folder, "joined.wav")).ShouldBe(500 + 1000 + 1000 + 500 + 250);
+            new WaveFile().Join([(null, 700)], Path.Combine(folder, "silent.wav")).ShouldBe(700);
 
             var other = Path.Combine(folder, "other.wav");
-            WaveFile.WritePcm16(other, new float[100], 16_000);
-            Should.Throw<InvalidDataException>(() => WaveFile.Join([(a, 0), (other, 0)], Path.Combine(folder, "bad.wav")));
+            new WaveFile().WritePcm16(other, new float[100], 16_000);
+            Should.Throw<InvalidDataException>(() => new WaveFile().Join([(a, 0), (other, 0)], Path.Combine(folder, "bad.wav")));
         }
         finally
         {

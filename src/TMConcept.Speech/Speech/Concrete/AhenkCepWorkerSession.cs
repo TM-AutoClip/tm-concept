@@ -4,7 +4,7 @@ using TMConcept.Speech.AhenkCep;
 namespace TMConcept.Speech.Speech;
 
 /// <summary>Ahenk Cep in the speech worker: the request's speaker is the style, its speed the speed (1 when none is given).</summary>
-internal sealed class AhenkCepWorkerSession(IAhenkCepSynthesizer ahenk) : WorkerSessionBase
+internal sealed class AhenkCepWorkerSession(IAhenkCepSynthesizer ahenk, Core.Speech.IWaveFile waves) : WorkerSessionBase(waves)
 {
     /// <inheritdoc />
     public override SpeechWorkerReply Speak(SpeechWorkerRequest request, ILogger logger)

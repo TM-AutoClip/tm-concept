@@ -198,7 +198,7 @@ public sealed class LocalOcrTests
     [Fact]
     public void TheLocalOcrIsInTheCatalogFreeAndItsEstimateIsTimeOnly()
     {
-        var model = new EmbeddedModelCatalog().All.Single(m => PageTextEngines.IsLocalOcr(m));
+        var model = new EmbeddedModelCatalog().All.Single(m => m.IsLocalOcr);
         model.Requires.ShouldBe([PageTextEngines.LocalOcrComponent]);
         model.Capabilities.HasFlag(ModelCapability.Vision).ShouldBeTrue();
 

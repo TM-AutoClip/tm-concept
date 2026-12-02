@@ -120,8 +120,8 @@ public sealed class VersionTrimmerTests
 
         var rows = page.Items.Where(r => r.Item.Key.StartsWith(VideoOnlyItem.KeyPrefix, StringComparison.Ordinal)).ToList();
         rows.ShouldHaveSingleItem().Item.Key.ShouldBe(VideoOnlyItem.KeyPrefix + olderRecord.Id.ToString("N"), "the newest version is never listed");
-        DiskSelection.Unused(page.Items.Select(r => r.Item)).ShouldNotContain(rows[0].Item, "the clean-up never takes user data");
-        DiskSelection.Full(page.Items.Select(r => r.Item)).ShouldNotContain(rows[0].Item);
+        new DiskSelection().Unused(page.Items.Select(r => r.Item)).ShouldNotContain(rows[0].Item, "the clean-up never takes user data");
+        new DiskSelection().Full(page.Items.Select(r => r.Item)).ShouldNotContain(rows[0].Item);
 
         // Nothing ticked: nothing is asked or deleted.
         await page.KeepVideoOnlyAsync();

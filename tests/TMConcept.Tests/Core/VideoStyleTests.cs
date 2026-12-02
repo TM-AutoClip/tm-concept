@@ -36,7 +36,7 @@ public sealed class VideoStyleTests
         VideoFonts.All.Select(f => f.Id).ShouldBeUnique();
         VideoFonts.All.Count.ShouldBeInRange(4, 8);
         VideoFonts.All.ShouldAllBe(f => f.Licence == "OFL-1.1" && f.RegularFile.EndsWith(".ttf") && !f.RegularFile.Contains('['));
-        VideoStyleRules.FindFont(VideoFonts.CyrillicFallbackId)!.Cyrillic.ShouldBeTrue();
+        Styled.Typography.FindFont(VideoFonts.CyrillicFallbackId)!.Cyrillic.ShouldBeTrue();
 
         var poppins = new VideoStyle { Identity = { FontId = "poppins" } };
         Styled.Resolver.Font(poppins.Identity, ContentLanguages.Turkish).Id.ShouldBe("poppins");

@@ -20,7 +20,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store, IVideoPaletteStore palettes, IAppText text, IConfirmDialog confirm,
     IActivityLog activity, Components.IComponentInstallFlow installs, Core.Subtitles.IWordRecognizer wordRecognizer,
-    IChoiceProblems<VideoStyle> checks, IStyleResolver styles, Core.Profiles.IContentLanguageProvider languages, ILogger<VideoStylesSettingsViewModel> logger)
+    IChoiceProblems<VideoStyle> checks, IStyleResolver styles, Core.Profiles.IContentLanguageProvider languages, ILogger<VideoStylesSettingsViewModel> logger,
+    Core.Styles.ISystemFonts systemFonts, Core.Styles.IStyleTypography typography)
     : SettingsSectionBase
 {
     private bool _loading;
@@ -291,7 +292,7 @@ public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store,
         var load = ++_load;
 
         // The fonts installed on this computer are read once, off the interface thread (the editor lists them after the shipped ones).
-        var installed = await Task.Run(() => SystemFonts.Installed).ConfigureAwait(true);
+        var installed = await Task.Run(() => systemFonts.Installed).ConfigureAwait(true);
 
         if (!_fontsLogged)
         {
@@ -426,7 +427,7 @@ public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store,
         Status = text.Format("styles.own.deleted", palette.Name);
     }
 
-    private VideoStyleEditorViewModel NewEditor(VideoStyle style, bool isNew) => new(style, isNew, text, styles, languages, _saved);
+    private VideoStyleEditorViewModel NewEditor(VideoStyle style, bool isNew) => new(style, isNew, text, styles, languages, typography, systemFonts, _saved);
 
     private string NewName()
     {

@@ -13,4 +13,10 @@ public interface IRenderStyleBuilder
 
     /// <summary>The tokens of the settings for a video language (the font may fall back for Cyrillic, the closing card depends on the language).</summary>
     RenderStyle Tokens(IVideoSettings style, string language);
+
+    /// <summary>
+    /// The faces of a font for the page: regular and bold (a single-weight font claims every weight), italic and bold italic when the font
+    /// has them.
+    /// </summary>
+    List<RenderFontFace> Faces(VideoFont font);
 }

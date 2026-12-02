@@ -99,7 +99,7 @@ public sealed class StorageManagerTests
                 var report = await h.Get<IDiskCleaner>().ReportAsync(None);
                 var browser = report.Items.Single(i => i.Key == "component:" + ComponentCodes.Browser);
                 browser.UsedBy.ShouldNotBeEmpty();
-                DiskSelection.Unused(report.Items).ShouldNotContain(browser, "clean-up never takes what a chosen engine renders with");
+                new DiskSelection().Unused(report.Items).ShouldNotContain(browser, "clean-up never takes what a chosen engine renders with");
             }
         }
     }
@@ -141,7 +141,7 @@ public sealed class StorageManagerTests
         using var h = setup.H;
         var report = await h.Get<IDiskCleaner>().ReportAsync(None);
 
-        var unused = DiskSelection.Unused(report.Items).Select(i => i.Key).ToList();
+        var unused = new DiskSelection().Unused(report.Items).Select(i => i.Key).ToList();
 
         unused.ShouldNotContain("component:voice.supertonic", "0.1.28: an unused model goes only when its row is ticked");
         unused.ShouldContain("component:engine.hyperframes");
@@ -157,10 +157,10 @@ public sealed class StorageManagerTests
             unused.ShouldNotContain(used.Key);
         }
 
-        DiskSelection.Full(report.Items).Select(i => i.Key).ShouldContain("component:engine.remotion", "the full delete takes every tool");
-        DiskSelection.Full(report.Items).Where(i => i.Area == DiskArea.Models).ShouldBeEmpty("and never a model");
-        DiskSelection.Full(report.Items).Select(i => i.Key).ShouldContain("work:videos:recent");
-        DiskSelection.Full(report.Items).Select(i => i.Key).ShouldContain("work:speech-cache:recent");
+        new DiskSelection().Full(report.Items).Select(i => i.Key).ShouldContain("component:engine.remotion", "the full delete takes every tool");
+        new DiskSelection().Full(report.Items).Where(i => i.Area == DiskArea.Models).ShouldBeEmpty("and never a model");
+        new DiskSelection().Full(report.Items).Select(i => i.Key).ShouldContain("work:videos:recent");
+        new DiskSelection().Full(report.Items).Select(i => i.Key).ShouldContain("work:speech-cache:recent");
     }
 
     [AvaloniaFact]
@@ -176,8 +176,8 @@ public sealed class StorageManagerTests
 
         report.Items.Single(i => i.Key == "tools:unknown-image-models").Paths.ShouldBe([unknown]);
         report.Items.Single(i => i.Key == "tools:unowned").Paths.ShouldNotContain(unknown);
-        DiskSelection.Unused(report.Items).Select(i => i.Key).ShouldNotContain("tools:unknown-image-models");
-        DiskSelection.Full(report.Items).Select(i => i.Key).ShouldNotContain("tools:unknown-image-models", "a model goes only when ticked");
+        new DiskSelection().Unused(report.Items).Select(i => i.Key).ShouldNotContain("tools:unknown-image-models");
+        new DiskSelection().Full(report.Items).Select(i => i.Key).ShouldNotContain("tools:unknown-image-models", "a model goes only when ticked");
     }
 
     [AvaloniaFact]
@@ -189,7 +189,7 @@ public sealed class StorageManagerTests
         var report = await cleaner.ReportAsync(None);
         h.Get<IInstallRecord>().Installed("voice.supertonic");
 
-        var ticked = DiskSelection.Unused(report.Items).Append(report.Items.Single(i => i.Key == "component:voice.supertonic")).ToList();
+        var ticked = new DiskSelection().Unused(report.Items).Append(report.Items.Single(i => i.Key == "component:voice.supertonic")).ToList();
         var outcome = await cleaner.RemoveAsync(ticked, None);
 
         outcome.Busy.ShouldBeFalse();
@@ -238,7 +238,7 @@ public sealed class StorageManagerTests
         var report = await cleaner.ReportAsync(None);
         h.Get<IAppSession>().WorkRunning = true;
 
-        var outcome = await cleaner.RemoveAsync(DiskSelection.Full(report.Items), None);
+        var outcome = await cleaner.RemoveAsync(new DiskSelection().Full(report.Items), None);
 
         outcome.Busy.ShouldBeTrue();
         setup.Discard.Discarded.ShouldBeEmpty();
@@ -259,7 +259,7 @@ public sealed class StorageManagerTests
         await engine.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         sample.Busy.ShouldBeTrue();
-        (await cleaner.RemoveAsync(DiskSelection.Full(report.Items), None)).Busy.ShouldBeTrue();
+        (await cleaner.RemoveAsync(new DiskSelection().Full(report.Items), None)).Busy.ShouldBeTrue();
         setup.Discard.Discarded.ShouldBeEmpty();
 
         engine.Finish.SetResult();

@@ -9,7 +9,8 @@ namespace TMConcept.Core.Videos;
 /// text): <see cref="VideoAssembler.CodeAndRenderAsync"/>, shared with the later versions. A video drawn by the app gets the image points
 /// model (0.1.33, optional: off or not ready = the plan's own guesses).
 /// </summary>
-public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelResolver resolver, ILogger<CodeRenderVideoStep> logger) : IVideoStep
+public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelResolver resolver, ILogger<CodeRenderVideoStep> logger,
+    Plans.IPlanDrawer drawer) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 600;
@@ -27,7 +28,7 @@ public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelRes
         run.Rendered = await assembler.CodeAndRenderAsync(run.Engine, job.CodeModel, job.Options, input, run.Work, run.Id, run.Steps, cancellationToken,
             context with
             {
-                PointsModel = Plans.PlanDrawer.Draws(run.Engine.Dialect, job.Options.Settings) && run.SceneImages.Count > 0
+                PointsModel = drawer.Draws(run.Engine.Dialect, job.Options.Settings) && run.SceneImages.Count > 0
                     ? await PointsModelAsync(job.Profile.Id, cancellationToken).ConfigureAwait(false)
                     : null,
             })

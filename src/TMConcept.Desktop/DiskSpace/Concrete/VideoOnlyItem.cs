@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.DiskSpace;
 public sealed class VideoOnlyItem(string key, string name, long bytes, string versionFolder, IReadOnlyList<string> paths, IVersionTrimmer trimmer)
     : DiskItemBase(key, name, DiskArea.Library, DiskItemState.Leftover, bytes, paths)
 {
-    /// <summary>The start of every key of these rows (<see cref="DiskSelection.VideoOnly"/>).</summary>
+    /// <summary>The start of every key of these rows (<see cref="IDiskSelection.VideoOnly"/>).</summary>
     public const string KeyPrefix = "library:video-only:";
 
     /// <summary>The version folder the row trims.</summary>

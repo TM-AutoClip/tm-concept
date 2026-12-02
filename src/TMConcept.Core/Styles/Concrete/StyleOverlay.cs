@@ -15,7 +15,7 @@ namespace TMConcept.Core.Styles;
 /// it and every engine (and kept code) gets the same result. A DI service (S1, 28 Nov 2026: palette, font and closing come through
 /// <see cref="IStyleResolver"/>); its layout sums are pure helpers and stay static.
 /// </summary>
-public sealed class StyleOverlay(IStyleResolver resolver) : IStyleOverlay
+public sealed class StyleOverlay(IStyleResolver resolver, IStyleTypography typography, IWordHighlight highlight) : IStyleOverlay
 {
     /// <summary>Circle drawing: control point distance of a quarter circle (bezier), as a share of the radius.</summary>
     private const double Kappa = 0.5523;
@@ -41,14 +41,14 @@ public sealed class StyleOverlay(IStyleResolver resolver) : IStyleOverlay
         var size = SubtitleBuilder.FontSize(width, height);
         var side = SubtitleBuilder.SideMargin(width);
         var bold = font.BoldFile is null ? 0 : 1;
-        var subtitleBold = VideoStyleRules.SubtitlesBold(style, font) ? 1 : 0;
-        var italic = VideoStyleRules.Italic(style) ? 1 : 0;
+        var subtitleBold = typography.SubtitlesBold(style, font) ? 1 : 0;
+        var italic = typography.Italic(style) ? 1 : 0;
         var unit = Math.Min(width, height);
         var text = SubtitleBuilder.AssColour(palette.Text);
         var background = SubtitleBuilder.AssColour(palette.Background);
         var accent = SubtitleBuilder.AssColour(palette.Accent);
         var edge = Edge(style, palette, size);
-        var (highlightOn, highlightOff) = WordHighlight.Tags(style, palette, edge);
+        var (highlightOn, highlightOff) = highlight.Tags(style, palette, edge);
         var ass = new StringBuilder();
         ass.Append("[Script Info]\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\n")
             .Append(c, $"PlayResX: {width}\nPlayResY: {height}\n\n")
@@ -79,7 +79,7 @@ public sealed class StyleOverlay(IStyleResolver resolver) : IStyleOverlay
                 if (style.WordHighlight)
                 {
                     // 0.1.34: one step per word, the word being said in the accent (its cue's time shared by the words' lengths).
-                    foreach (var (from, to, words) in WordHighlight.Steps(cue, highlightOn, highlightOff))
+                    foreach (var (from, to, words) in highlight.Steps(cue, highlightOn, highlightOff))
                     {
                         if (from < stop)
                         {

@@ -5,13 +5,13 @@ namespace TMConcept.Core.AppOllama;
 
 /// <summary>
 /// A model of the app's own Ollama copy as a local model. On the graphics card (when this computer has a usable one) it needs its download
-/// plus the KV cache of its context (<see cref="AppModelAdvisor.CardBytes"/>); what does not fit goes to main memory (Ollama places it; the
+/// plus the KV cache of its context (<see cref="IAppModelAdvisor.CardBytes"/>); what does not fit goes to main memory (Ollama places it; the
 /// default <see cref="LocalModelBase.PlanMemory"/> plans it as slower, never refused). Loading starts the app's server when it does not run
 /// (the model itself loads on its first request). Unloading asks the server to drop it (<c>keep_alive: 0</c>, then <c>/api/ps</c> until it
 /// is gone); when the server still holds it, the server is ended instead, which certainly frees the card (it starts again on the next use).
 /// When the server crashed, the model runner it left is ended (<see cref="IAppOllamaServer.EndLeftoversAsync"/>).
 /// </summary>
-public sealed class AppOllamaLocalModel(CatalogModel catalog, AppModelInfo info, IAppOllamaServer server, IAppOllamaApi api, bool onCard, ILogger logger)
+public sealed class AppOllamaLocalModel(CatalogModel catalog, AppModelInfo info, IAppModelAdvisor advisor, IAppOllamaServer server, IAppOllamaApi api, bool onCard, ILogger logger)
     : LocalModelBase(catalog), IAppOllamaModel
 {
     private const long Gibibyte = 1024L * 1024 * 1024;
@@ -31,7 +31,7 @@ public sealed class AppOllamaLocalModel(CatalogModel catalog, AppModelInfo info,
     {
         get
         {
-            var card = AppModelAdvisor.CardBytes(info, ContextTokens);
+            var card = advisor.CardBytes(info, ContextTokens);
             return [new ModelMemoryNeed(ModelQualities.Standard, onCard ? card : 0, onCard ? Gibibyte : card)];
         }
     }

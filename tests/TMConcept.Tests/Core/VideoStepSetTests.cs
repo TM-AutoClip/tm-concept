@@ -10,7 +10,7 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed class VideoStepSetTests
 {
-    private readonly VideoStepSet _steps = new();
+    private readonly VideoStepSet _steps = new(new TMConcept.Core.Videos.QualityRules());
 
     [Fact]
     public void TheCodeIsAlwaysMadeReadyTheOthersOnlyWhenChosenAndTheQualityCheckOnlyWhenTheTemplateReviews()

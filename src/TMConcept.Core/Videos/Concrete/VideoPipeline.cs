@@ -31,7 +31,8 @@ namespace TMConcept.Core.Videos;
 /// <see cref="VideoRun"/>); this class reads the profile's choices, builds the run's plan from the steps' rows and guards the run.
 /// </summary>
 public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, IStepModelResolver resolver, IVideoAssembler assembler,
-    IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, IVideoWorkLayout layout, ILogger<VideoPipeline> logger) : IVideoPipeline
+    IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, IVideoWorkLayout layout, ILogger<VideoPipeline> logger,
+    IQualityRules qualityRules) : IVideoPipeline
 {
     /// <summary>Work folders of runs older than this are removed by <see cref="CleanWork"/>.</summary>
     public static readonly TimeSpan WorkKeep = TimeSpan.FromDays(7);
@@ -66,7 +67,7 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
         var imageChoice = options.Images == ImageSources.Model ? await resolver.ChoiceAsync(PipelineSteps.Images, profile.Id, cancellationToken).ConfigureAwait(false) : null;
 
         // F11 (0.1.50): the quality check step's model, only when the template's quality mode reviews (Fast: not even read).
-        var reviewerChoice = QualityRules.Reviews(options.Settings)
+        var reviewerChoice = qualityRules.Reviews(options.Settings)
             ? await resolver.ChoiceAsync(PipelineSteps.QualityCheck, profile.Id, cancellationToken).ConfigureAwait(false)
             : null;
         var choices = new VideoStepChoices(speechChoice, imageChoice, reviewerChoice);

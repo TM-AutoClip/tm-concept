@@ -66,13 +66,13 @@ public sealed class SceneTransitionTests
 
         // A style with a family uses only it (a terminal cuts, paper slides); a family that does not fit the energy leaves the tempo's own.
         var terminal = Plans("", "push-left", "zoom-through");
-        PlanMotion.Apply(terminal, None(3), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, DrawStyles.Of(DrawStyle.Terminal).Transition);
+        PlanMotion.Apply(terminal, None(3), Styled.Tempos.Of(NarrationTempo.Tight), Styled.Transitions, Styled.DrawStyleCatalog.Of(DrawStyle.Terminal).Transition);
         terminal.Skip(1).Select(p => p.Plan.Transition).ShouldBe([SceneTransitions.Cut, SceneTransitions.Cut]);
         var paper = Plans("", "crossfade");
-        PlanMotion.Apply(paper, None(2), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, DrawStyles.Of(DrawStyle.PaperCut).Transition);
+        PlanMotion.Apply(paper, None(2), Styled.Tempos.Of(NarrationTempo.Natural), Styled.Transitions, Styled.DrawStyleCatalog.Of(DrawStyle.PaperCut).Transition);
         paper[1].Plan.Transition.ShouldBe("slide-left");
         var board = Plans("", "");
-        PlanMotion.Apply(board, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Styled.Transitions, DrawStyles.Of(DrawStyle.Blueprint).Transition);
+        PlanMotion.Apply(board, None(2), Styled.Tempos.Of(NarrationTempo.Relaxed), Styled.Transitions, Styled.DrawStyleCatalog.Of(DrawStyle.Blueprint).Transition);
         board[1].Plan.Transition.ShouldBe(SceneTransitions.Crossfade, "a wipe is not calm");
 
         // A placeholder of the text wins: its scene gets no transition of the plan.
@@ -171,8 +171,8 @@ public sealed class SceneTransitionTests
         relaxed.ShouldContain("sine.inOut");
         Styled.PlanSystem(MotionIntensity.Normal, NarrationTempo.Tight, SceneTransitions.Cut).ShouldContain("one of: cut. This look uses only these");
         Styled.PlanSystem(MotionIntensity.Normal).ShouldContain("Tempo: natural", Case.Sensitive, "a video without a template is natural");
-        PlanDrawer.Code.ShouldContain("plan.transition");
-        PlanDrawer.Code.ShouldContain("cam.ease || \"power2.inOut\"", Case.Sensitive, "a plan without an ease moves as before");
+        new PlanDrawer().Code.ShouldContain("plan.transition");
+        new PlanDrawer().Code.ShouldContain("cam.ease || \"power2.inOut\"", Case.Sensitive, "a plan without an ease moves as before");
     }
 
     [Fact]

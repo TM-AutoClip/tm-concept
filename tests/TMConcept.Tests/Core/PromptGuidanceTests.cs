@@ -100,9 +100,9 @@ public sealed partial class PromptGuidanceTests
     {
         var history = Profile(ContentLanguages.English, ContentKindIds.History);
         var science = Profile(ContentLanguages.English, ContentKindIds.Science);
-        var historyPrompt = ConceptPromptBuilder.Build(new ConceptPromptInput(history, PromptMemory.Empty, string.Empty, 5,
+        var historyPrompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(history, PromptMemory.Empty, string.Empty, 5,
             Guide: Guide(history, null, PromptPart.Concept, ContentLanguages.English)));
-        var sciencePrompt = ConceptPromptBuilder.Build(new ConceptPromptInput(science, PromptMemory.Empty, string.Empty, 5,
+        var sciencePrompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(science, PromptMemory.Empty, string.Empty, 5,
             Guide: Guide(science, null, PromptPart.Concept, ContentLanguages.English)));
 
         historyPrompt.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Accuracy: separate legend from documented fact");
@@ -120,7 +120,7 @@ public sealed partial class PromptGuidanceTests
     public void AnEmptyKindLetsTheModelTakeItFromTheChannelContent()
     {
         var profile = Profile(ContentLanguages.Turkish);
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 5,
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 5,
             Guide: Guide(profile, null, PromptPart.Concept, ContentLanguages.Turkish)));
 
         prompt.System.ShouldContain("İÇERİK TÜRÜ (bu kanalın türüne uyanlar):\n- Doğruluk: kanalın türünü KANALIN İÇERİĞİ'nden çıkar");
@@ -133,19 +133,19 @@ public sealed partial class PromptGuidanceTests
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.Nature);
         var guide = Guide(profile, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.English);
-        var prompt = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4, Topics: ["Octopus camouflage"], Guide: guide));
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4, Topics: ["Octopus camouflage"], Guide: guide));
 
         prompt.Version.ShouldBe("concepts-small@4/nature/small");
         prompt.System.ShouldContain("EXAMPLE of the answer format");
         prompt.System.ShouldContain("no made-up animal behaviour");
         prompt.User.ShouldContain("CHECK before you answer: exactly 4 concepts");
         prompt.User.ShouldContain("1. «Octopus camouflage»");
-        prompt.System.Length.ShouldBeLessThan(ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4,
+        prompt.System.Length.ShouldBeLessThan(new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4,
             Guide: Guide(profile, null, PromptPart.Concept, ContentLanguages.English))).System.Length, "the small rule list is shorter");
         Placeholder().IsMatch(prompt.System + prompt.User).ShouldBeFalse();
 
         var turkish = Profile(ContentLanguages.Turkish, ContentKindIds.Nature);
-        var small = ConceptPromptBuilder.Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 4,
+        var small = new ConceptPromptBuilder().Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 4,
             Guide: Guide(turkish, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.Turkish)));
         small.User.ShouldContain("Cevaplamadan önce DENETLE: tam 4 konsept");
         Placeholder().IsMatch(small.System + small.User).ShouldBeFalse();
@@ -156,7 +156,7 @@ public sealed partial class PromptGuidanceTests
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.History);
         var guide = Guide(profile, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.English);
-        var edit = ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map]\nText.", "shorter", guide));
+        var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map]\nText.", "shorter", guide));
 
         edit.Version.ShouldBe("concept-edit@3/history/small");
         edit.System.ShouldContain("separate legend from documented fact");
@@ -167,9 +167,9 @@ public sealed partial class PromptGuidanceTests
     public void TheTopicPromptGetsTheKindsTopicLines()
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.Mystery);
-        var full = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
+        var full = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
             Guide(profile, null, PromptPart.Topics, ContentLanguages.English)));
-        var small = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, ContentLanguages.Turkish, string.Empty, PromptMemory.Empty, ["Shown one"], 10,
+        var small = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, ContentLanguages.Turkish, string.Empty, PromptMemory.Empty, ["Shown one"], 10,
             Guide(profile, Model("app-ollama", "llama3.2:3b"), PromptPart.Topics, ContentLanguages.Turkish)));
 
         full.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Topics: one concrete unsolved case");
@@ -201,7 +201,7 @@ public sealed partial class PromptGuidanceTests
         var profile = Profile(ContentLanguages.English, ContentKindIds.History);
         var scenes = new List<TMConcept.Core.Scenes.Scene> { new(1, "A harbour chain", "In 1453 a chain closed the Golden Horn. Ships could not pass."), new(2, "Ships on rollers", "") };
         var extras = Styled.ImageContext.For(profile, scenes, Styled.Of(new TMConcept.Core.Styles.VideoStyle { Name = "t" }), music: true);
-        var user = new ImagePromptBuilder().User(profile.Name, ["A harbour chain", "Ships on rollers"], frame: "Frame line.", extras: extras);
+        var user = new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain", "Ships on rollers"], frame: "Frame line.", extras: extras);
 
         extras.Narration[0].ShouldBe("In 1453 a chain closed the Golden Horn.");
         user.ShouldContain("Channel content (its subject, period, region and world; information only): «A thousand years of Byzantium. Tone: calm, never sensational.»");
@@ -209,21 +209,21 @@ public sealed partial class PromptGuidanceTests
         user.ShouldContain("1. «A harbour chain» — narration: «In 1453 a chain closed the Golden Horn.»\n2. «Ships on rollers»\n");
         user.ShouldContain("Colours: keep every picture in harmony with the video's");
         user.ShouldContain("Also choose the background music of the whole video in \"music\"");
-        new ImagePromptBuilder().Schema(music: true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"music\"]");
-        new ImagePromptBuilder().User(profile.Name, ["A harbour chain"]).ShouldNotContain("narration:", customMessage: "no extras, the prompt as before");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(music: true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"music\"]");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain"]).ShouldNotContain("narration:", customMessage: "no extras, the prompt as before");
         ImagePromptBuilder.Version.ShouldBe("5");
     }
 
     [Fact]
     public void OnlyTheKnownMusicWordsOfTheAnswerAreKept()
     {
-        var hint = new ImagePromptBuilder().ReadMusic("""{"prompts":[],"music":{"mood":"Mysterious","style":"vaporwave","tempo":"slow"}}""");
+        var hint = new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadMusic("""{"prompts":[],"music":{"mood":"Mysterious","style":"vaporwave","tempo":"slow"}}""");
         hint.ShouldNotBeNull();
         hint.Mood.ShouldBe("mysterious");
         hint.Style.ShouldBe(string.Empty, "an unknown style keeps the default");
         hint.Tempo.ShouldBe("slow");
-        new ImagePromptBuilder().ReadMusic("""{"prompts":[]}""").ShouldBeNull();
-        new ImagePromptBuilder().ReadMusic("""{"music":{"mood":"x","style":"y","tempo":"z"}}""").ShouldBeNull();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadMusic("""{"prompts":[]}""").ShouldBeNull();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadMusic("""{"music":{"mood":"x","style":"y","tempo":"z"}}""").ShouldBeNull();
         new TMConcept.Core.Music.MusicPromptBuilder().Choose([hint], Styled.Tempos.Of(TMConcept.Core.Speech.ITempoCatalog.DefaultTempo))
             .ShouldBe(("mysterious", TMConcept.Core.Music.MusicPromptBuilder.DefaultStyle, "slow"));
     }
@@ -277,8 +277,8 @@ public sealed partial class PromptGuidanceTests
         var profile = Profile(ContentLanguages.English, ContentKindIds.History);
         var scenes = new List<TMConcept.Core.Scenes.Scene> { new(1, "A harbour chain", "A chain closed the Golden Horn.") };
         var extras = Styled.ImageContext.For(profile, scenes, null, music: false);
-        var styled = new ImagePromptBuilder().User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Flat, extras: extras);
-        var open = new ImagePromptBuilder().User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Auto, extras: extras);
+        var styled = new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Flat, extras: extras);
+        var open = new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Auto, extras: extras);
 
         extras.Kind.ShouldNotContain("engraving", customMessage: "the image line says what to show, not how it looks");
         styled.ShouldContain("This style decides the look; the content lines above only say what to show.");
@@ -290,7 +290,7 @@ public sealed partial class PromptGuidanceTests
     public void TheDocumentTopicPromptGetsTheKindsTopicLines()
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.Mystery);
-        var prompt = ConceptPromptBuilder.BuildDocumentTopics(new TMConcept.Core.Documents.DocumentTopicPromptInput(profile, PromptMemory.Empty, string.Empty,
+        var prompt = new ConceptPromptBuilder().BuildDocumentTopics(new TMConcept.Core.Documents.DocumentTopicPromptInput(profile, PromptMemory.Empty, string.Empty,
             TMConcept.Core.Documents.DocumentGrounding.Empty, 3, ContentLanguages.English, Guide(profile, null, PromptPart.Topics, ContentLanguages.English)));
 
         prompt.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Topics: one concrete unsolved case");
@@ -310,7 +310,7 @@ public sealed partial class PromptGuidanceTests
     public void OnlyAModelThatTakesInstructionsGetsTheTone()
     {
         // Review of 0.1.72: tts-1 sends no instructions, so a tone in its cache key only paid its narration again.
-        var engine = new OpenAISpeechEngine(null!, null!);
+        var engine = new OpenAISpeechEngine(null!, null!, new TMConcept.Core.Speech.WaveFile());
         engine.TakesInstructions(Model("openai", "tts-1")).ShouldBeFalse();
         engine.TakesInstructions(Model("openai", "tts-1-hd")).ShouldBeFalse();
         engine.TakesInstructions(Model("openai", "gpt-4o-mini-tts")).ShouldBeTrue();

@@ -23,7 +23,7 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, IChatClientFactory chats, ICostCalculator costs,
     TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, IConceptOutputBudget outputBudget,
-    IConceptResponseParser responseParser, Profiles.IContentLanguageProvider languages, ILogger<ConceptEditor> logger) : IConceptEditor
+    IConceptResponseParser responseParser, Profiles.IContentLanguageProvider languages, ILogger<ConceptEditor> logger, IEditPrompts prompts) : IConceptEditor
 {
     /// <summary>The estimate of one edit of <paramref name="concept"/> (its content read) with <paramref name="model"/> at <paramref name="effort"/>.</summary>
     public Task<CostEstimate> EstimateAsync(Profile profile, Concept concept, string instruction, CatalogModel model, string effort,
@@ -149,7 +149,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(concept);
-        return ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, concept.Title, concept.Summary, concept.Content, instruction ?? string.Empty,
+        return prompts.BuildEdit(new ConceptEditPromptInput(profile, concept.Title, concept.Summary, concept.Content, instruction ?? string.Empty,
             guidance.For(profile, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage))));
     }
 

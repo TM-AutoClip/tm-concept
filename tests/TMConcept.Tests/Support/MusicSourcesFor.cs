@@ -3,6 +3,7 @@ using TMConcept.Core.Media;
 using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Tests.Engines;
+using TMConcept.Core.Paths;
 
 namespace TMConcept.Tests;
 
@@ -19,7 +20,7 @@ internal static class MusicSourcesFor
     {
         var models = generators ?? new NoGenerators();
         var producer = Producer(models, pieces);
-        var copier = new MusicFileCopier(media!, NullLogger<MusicFileCopier>.Instance);
+        var copier = new MusicFileCopier(media!, NullLogger<MusicFileCopier>.Instance, new FileCopier());
         return new MusicSourceCatalog(
         [
             new OffMusicSource(),

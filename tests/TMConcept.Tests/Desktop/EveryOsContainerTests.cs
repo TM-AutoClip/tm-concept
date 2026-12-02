@@ -12,19 +12,19 @@ namespace TMConcept.Tests.Desktop;
 /// </summary>
 public sealed class EveryOsContainerTests
 {
-    public static TheoryData<string> Systems() => [.. DesktopServices.AllOs.Select(m => m.GetType().Name)];
+    public static TheoryData<string> Systems() => [.. new TMConcept.Desktop.Os.OsModules().All.Select(m => m.GetType().Name)];
 
     [Fact]
     public void EverySystemIsInTheList()
     {
-        DesktopServices.AllOs.Select(m => m.GetType()).ShouldBe([typeof(WindowsOsModule), typeof(LinuxOsModule)], ignoreOrder: true);
+        new TMConcept.Desktop.Os.OsModules().All.Select(m => m.GetType()).ShouldBe([typeof(WindowsOsModule), typeof(LinuxOsModule)], ignoreOrder: true);
     }
 
     [Theory]
     [MemberData(nameof(Systems))]
     public void TheContainerOfEverySystemValidates(string system)
     {
-        var os = DesktopServices.AllOs.Single(m => m.GetType().Name == system);
+        var os = new TMConcept.Desktop.Os.OsModules().All.Single(m => m.GetType().Name == system);
 
         using var harness = new DesktopHarness(TestFolders.New("os-container-"), os, overrides: null);
 

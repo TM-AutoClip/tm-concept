@@ -7,13 +7,14 @@ namespace TMConcept.Core.Styles;
 /// Reads the family, weight, slant and script coverage of a TrueType / OpenType file from its <c>name</c> and <c>OS/2</c> tables (only the
 /// table directory and those two tables are read, a few kilobytes). Collections (.ttc) and other files are not fonts here.
 /// </summary>
-public static class FontFileReader
+/// <remarks>0.1.88: was a static class (it reads font files); now a service of the app's container.</remarks>
+public sealed class FontFileReader : IFontFileReader
 {
     private const int Typographic = 16;
     private const int Family = 1;
 
     /// <summary>The file's details; <c>null</c> for a file that is not a single TrueType / OpenType font or misses the tables.</summary>
-    public static FontFileInfo? Read(string path)
+    public FontFileInfo? Read(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         try
@@ -29,7 +30,7 @@ public static class FontFileReader
     }
 
     /// <summary>The details of a font read from <paramref name="stream"/>.</summary>
-    public static FontFileInfo? Read(Stream stream, string path)
+    public FontFileInfo? Read(Stream stream, string path)
     {
         ArgumentNullException.ThrowIfNull(stream);
         Span<byte> head = stackalloc byte[12];

@@ -19,7 +19,7 @@ public sealed class WaveTempoTests
     {
         var tone = Tone(220, Rate * 2);
 
-        var stretched = new WaveTempo().Stretch(tone, Rate, speed);
+        var stretched = new WaveTempo(new TMConcept.Core.Speech.WaveFile()).Stretch(tone, Rate, speed);
 
         stretched.Length.ShouldBe((int)Math.Round(tone.Length / speed));
         var middle = stretched.AsSpan(Rate / 10, stretched.Length - (Rate / 5));
@@ -32,7 +32,7 @@ public sealed class WaveTempoTests
     {
         var tone = Tone(220, Rate / 2);
 
-        new WaveTempo().Stretch(tone, Rate, 1.0).ShouldBe(tone);
+        new WaveTempo(new TMConcept.Core.Speech.WaveFile()).Stretch(tone, Rate, 1.0).ShouldBe(tone);
     }
 
     [Fact]
@@ -42,12 +42,12 @@ public sealed class WaveTempoTests
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         try
         {
-            WaveFile.WritePcm16(file, Tone(220, Rate), Rate);
+            new WaveFile().WritePcm16(file, Tone(220, Rate), Rate);
 
-            var length = new WaveTempo().Apply(file, 2.0);
+            var length = new WaveTempo(new TMConcept.Core.Speech.WaveFile()).Apply(file, 2.0);
 
             length.ShouldBe(500);
-            WaveFile.DurationMs(file).ShouldBe(500);
+            new WaveFile().DurationMs(file).ShouldBe(500);
         }
         finally
         {

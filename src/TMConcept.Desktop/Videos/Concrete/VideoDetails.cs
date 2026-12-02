@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Videos;
 
 /// <inheritdoc cref="IVideoDetails" />
 public sealed class VideoDetails(IVideoStore videos, IConceptStore concepts, Core.Runs.IRunStore runs, IVersionTrimmer trimmer, IAppText text,
-    ILogger<VideoDetails> logger) : VideoDetailsBase
+    ILogger<VideoDetails> logger, Core.Videos.IQualityReportFile qualityReports) : VideoDetailsBase
 {
     /// <inheritdoc />
     protected override async Task<(string Details, string Concept)> TextsAsync(VideoRowViewModel row)
@@ -48,7 +48,7 @@ public sealed class VideoDetails(IVideoStore videos, IConceptStore concepts, Cor
         }
 
         // F11 + F14 (0.1.50): the quality mode's report of this version, read off the window's thread.
-        if (await Task.Run(() => VideoAssembler.ReadQualityAsync(row.Folder, logger, CancellationToken.None)).ConfigureAwait(true) is { } quality)
+        if (await Task.Run(() => qualityReports.ReadAsync(row.Folder, CancellationToken.None)).ConfigureAwait(true) is { } quality)
         {
             details.Append(QualityText(quality));
         }

@@ -13,7 +13,7 @@ namespace TMConcept.Core.Images;
 /// one prompt per scene with matching numbers (<see cref="Check"/>), asks once more with the concrete findings (<see cref="Repair"/>) and
 /// stops the video with the reason when that does not fit either. Until then a missing prompt fell back to the scene's description.
 /// </summary>
-public sealed partial class ImagePromptBuilder : IImagePromptBuilder
+public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyles) : IImagePromptBuilder
 {
     /// <summary>
     /// The version of the prompt format, part of the key of a concept's kept prompts and images (<c>VideoPipeline</c>): kept prompts of another
@@ -85,12 +85,12 @@ public sealed partial class ImagePromptBuilder : IImagePromptBuilder
                 .Append(string.Join(", ", Music.MusicTags.Tempos)).Append(". Fit the story's feeling, not only its subject.\n");
         }
 
-        if (style is { } open && Styles.DrawStyles.Of(open).ChosenPerVideo)
+        if (style is { } open && drawStyles.Of(open).ChosenPerVideo)
         {
             // 0.1.32: no style given. The model picks the look that fits this channel and these scenes, a preset or its own words, says which
             // in "style" and writes every prompt in it.
             text.Append("No illustration style was chosen: choose ONE that fits this channel and these scenes and use it in every prompt. Prefer one ")
-                .Append("of these keys when it fits: ").Append(string.Join(", ", Styles.DrawStyles.Choosable.Select(d => d.Key)))
+                .Append("of these keys when it fits: ").Append(string.Join(", ", drawStyles.Choosable.Select(d => d.Key)))
                 .Append("; otherwise describe your own style in at most 120 characters. Put the key or your description in \"style\".\n");
             if (more.Look.Length > 0)
             {
@@ -100,7 +100,7 @@ public sealed partial class ImagePromptBuilder : IImagePromptBuilder
         }
         else if (style is { } drawn)
         {
-            text.Append("Illustration style of every image: ").Append(Videos.VideoStylePrompt.ImageStyle(drawn))
+            text.Append("Illustration style of every image: ").Append(drawStyles.Of(drawn).ImagePrompt)
                 .Append(". This style decides the look; the content lines above only say what to show.\n");
         }
 
@@ -246,7 +246,7 @@ public sealed partial class ImagePromptBuilder : IImagePromptBuilder
     public (Styles.DrawStyle? Preset, string Words) ReadStyle(string? answer)
     {
         var value = ModelJson.TryParseObject(answer)?["style"] is JsonValue node && node.TryGetValue<string>(out var text) ? text.Trim() : string.Empty;
-        return Styles.DrawStyles.FindKey(value) is { } preset ? (preset.Style, string.Empty) : (null, Text.TextClean.OneLine(value, StyleMax));
+        return drawStyles.FindKey(value) is { } preset ? (preset.Style, string.Empty) : (null, Text.TextClean.OneLine(value, StyleMax));
     }
 
     /// <summary>Longest own style description kept.</summary>

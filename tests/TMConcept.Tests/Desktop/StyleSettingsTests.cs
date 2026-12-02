@@ -123,7 +123,8 @@ public sealed class StyleSettingsTests
         // A template saved before with a look of its own opens without it, and that is no unsaved change.
         var old = System.Text.Json.JsonSerializer.Deserialize("{\"name\":\"Old\",\"drawStyle\":5,\"motion\":2,\"finish\":true,\"chosenStyle\":\"ink\"}",
             TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
-        var reopened = new VideoStyleEditorViewModel(old, false, h.Get<IAppText>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
+        var reopened = new VideoStyleEditorViewModel(old, false, h.Get<IAppText>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>(),
+            Styled.Typography, Styled.SystemFonts);
         reopened.Changed.ShouldBeFalse();
         System.Text.Json.JsonSerializer.Serialize(reopened.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle).ShouldNotContain("chosenStyle");
     }

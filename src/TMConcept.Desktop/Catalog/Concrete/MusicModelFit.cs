@@ -15,7 +15,7 @@ public sealed class MusicModelFit(IAppText text) : IModelFit
     public bool Handles(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Capabilities.HasFlag(ModelCapability.Music) && LocalMusicSupport.NeedsCard(model);
+        return model.Capabilities.HasFlag(ModelCapability.Music) && model.NeedsCard;
     }
 
     /// <inheritdoc />

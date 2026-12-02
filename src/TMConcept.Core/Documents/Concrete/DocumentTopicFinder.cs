@@ -23,7 +23,8 @@ namespace TMConcept.Core.Documents;
 /// </summary>
 public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemorySource memory, ITopicHistorySource topicHistory,
     IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry,
-    IDocumentTopicParser topicParser, Profiles.IContentLanguageProvider languages, ILogger<DocumentTopicFinder> logger) : IDocumentTopicFinder
+    IDocumentTopicParser topicParser, Profiles.IContentLanguageProvider languages, ILogger<DocumentTopicFinder> logger,
+    Concepts.IDocumentTopicPrompts topicPrompts) : IDocumentTopicFinder
 {
     /// <summary>The asked number of topics kept within <see cref="DocumentLimits.TopicCountMin"/>–<see cref="DocumentLimits.TopicCountMax"/>.</summary>
     public static int Clamp(int count) => Math.Clamp(count, DocumentLimits.TopicCountMin, DocumentLimits.TopicCountMax);
@@ -73,7 +74,7 @@ public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemor
         };
         await runs.AddAsync(run, CancellationToken.None).ConfigureAwait(false);
         logger.LogInformation("Document topics {Run}: {Count} topics from {Documents} documents with {Provider}/{Model}, prompt version {Version}", run.Id, count,
-            grounding.Documents.Count, model.Model.Provider, model.Model.Id, ConceptPromptBuilder.DocumentPromptVersion(language));
+            grounding.Documents.Count, model.Model.Provider, model.Model.Id, topicPrompts.DocumentPromptVersion(language));
         var cut = false;
         try
         {
@@ -143,7 +144,7 @@ public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemor
         // Review of 0.1.72: the content kind's topic lines (examples, hooks) reach the documents' topics too.
         var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, languages.PromptLanguage(language));
         var input = new DocumentTopicPromptInput(profile, past, subject ?? string.Empty, DocumentGrounding.Empty, count, language, guide);
-        var bare = ConceptPromptBuilder.BuildDocumentTopics(input);
+        var bare = topicPrompts.BuildDocumentTopics(input);
         var promptTokens = costs.Tokens(bare.System + bare.User, language);
         var maxOutput = MaxOutput(model, count);
         var lowered = DocumentBudget.LoweredOutput(model, promptTokens, OutputFor(count), maxOutput);
@@ -163,7 +164,7 @@ public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemor
         // Passages are counted for the documents' script, not the interface language (a Japanese article is not English text).
         var grounding = await grounder.GroundAsync(profile, documents, subject ?? string.Empty, budget, false, PassageTokens.For(costs, profile.ContentLanguage),
             cancellationToken, pages: pages, digest: digest).ConfigureAwait(false);
-        return (ConceptPromptBuilder.BuildDocumentTopics(input with { Grounding = grounding }), grounding, lowered ?? maxOutput, 0);
+        return (topicPrompts.BuildDocumentTopics(input with { Grounding = grounding }), grounding, lowered ?? maxOutput, 0);
     }
 
     private void Charge(Run run, CatalogModel model, ChatUsage usage, decimal? reported)

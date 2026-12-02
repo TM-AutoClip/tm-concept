@@ -21,6 +21,8 @@ using TMConcept.Desktop.ViewModels;
 using TMConcept.Desktop.Videos;
 using TMConcept.Tests.Fakes;
 using TMConcept.Tests.Providers;
+using TMConcept.Core.Plans;
+using TMConcept.Core.Speech;
 
 namespace TMConcept.Tests.Desktop;
 
@@ -125,7 +127,7 @@ public sealed class VideoPageTests
         video.Warnings.ShouldNotContain(VideoWarnings.AppCode);
         video.TotalUsd.ShouldBeGreaterThan(0);
         var folder = LibraryPaths.Resolve(h.Get<IAppPaths>().LibraryDirectory, video.Folder);
-        TMConcept.Core.Plans.PlanDrawer.IsDrawer(File.ReadAllText(Path.Combine(folder, VideoFolders.Source, engine.CodeFile))).ShouldBeTrue();
+        new PlanDrawer().IsDrawer(File.ReadAllText(Path.Combine(folder, VideoFolders.Source, engine.CodeFile))).ShouldBeTrue();
         File.ReadAllText(Path.Combine(folder, VideoFolders.Source, "input.json")).ShouldContain("\"plan\"");
     }
 
@@ -524,7 +526,7 @@ public sealed class VideoPageTests
         await page.ProduceAllAsync();
 
         var request = chat.Requests.ShouldHaveSingleItem();
-        (request.System + request.User).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
+        (request.System + request.User).ShouldContain("Adapt the scenes to this look: " + Styled.DrawStyleCatalog.Of(DrawStyle.StickFigure).SceneGuidance);
         (request.System + request.User).ShouldContain("Motion: lively");
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
         var snapshot = Styled.OptionsOf(video).Settings.ShouldNotBeNull();
@@ -1058,7 +1060,7 @@ public sealed class VideoPageTests
         var pacing = Styled.Tempos.Of(TMConcept.Core.Speech.NarrationTempo.Natural).Pacing;
         var sentences = voice.Requests.Count;
         var expected = (sentences * 667) + ((sentences - clips.Length) * pacing.SentenceGapMs) + (clips.Length * pacing.SceneGapMs);
-        clips.Sum(TMConcept.Core.Speech.WaveFile.DurationMs).ShouldBeInRange(expected - (25 * sentences), expected + (25 * sentences));
+        clips.Sum(new WaveFile().DurationMs).ShouldBeInRange(expected - (25 * sentences), expected + (25 * sentences));
     }
 
     [AvaloniaFact]
@@ -1104,7 +1106,7 @@ public sealed class VideoPageTests
         var chat = new FakeChat().Answer(_ => Code(Bad));
         using var h = Harness(chat, engine);
         var (_, concept) = await PrepareAsync(h);
-        var local = new ResolvedModel(TMConcept.Core.AppOllama.AppModelRegistry.Entry(TMConcept.Core.AppOllama.AppModelAdvisor.Find("qwen3.5:4b-q8_0")!),
+        var local = new ResolvedModel(AppModels.Advisor.Entry(AppModels.Advisor.Find("qwen3.5:4b-q8_0")!),
             new ApiKey { Provider = ModelProviders.AppOllama, Label = string.Empty, Secret = string.Empty }, string.Empty);
 
         var record = await RunAsync(h, concept, new VideoOptions { Engine = engine.Kind, Speech = false }, local);
@@ -1877,7 +1879,7 @@ public sealed class VideoPageTests
 
         public void WriteProject(EngineRenderRequest request)
         {
-            var findings = EngineCodeCheck.Check(Dialect, request.Code, request.Mode);
+            var findings = new EngineCodeCheck().Check(Dialect, request.Code, request.Mode);
             if (findings.Count > 0)
             {
                 throw new EngineException("rejected") { Code = "check", Findings = findings };
@@ -2014,7 +2016,7 @@ public sealed class VideoPageTests
                 }
             }
 
-            TMConcept.Core.Speech.WaveFile.WritePcm16(request.OutputWav, samples, 24_000);
+            new WaveFile().WritePcm16(request.OutputWav, samples, 24_000);
             return Task.FromResult(new TMConcept.Core.Speech.SpeechClip(request.OutputWav, Samples * 1000L / 24_000, request.Text.Length, 0, Code));
         }
     }

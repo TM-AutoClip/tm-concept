@@ -43,5 +43,7 @@ public sealed class ModelLocalityTests
         var json = System.Text.Json.JsonSerializer.Serialize(new CatalogModel { Provider = ModelProviders.Local, Id = "kokoro" });
         json.ShouldNotContain("Origin");
         json.ShouldNotContain("RunsHere");
+        json.ShouldNotContain("IsLocalOcr");
+        json.ShouldNotContain("NeedsCard");
     }
 }

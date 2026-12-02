@@ -39,12 +39,12 @@ public sealed class EditionTests
     [InlineData("linux-arm64", ReleaseAssetNames.PortableLinuxArm64)]
     public void ExactlyOneFilePerSystemMatchesThePortableUpdaterAndItIsThePortableOne(string rid, string portable)
     {
-        // The portable updater's rule (ReleaseNotes.AssetFor): the first file ending with -<rid>.exe / -<rid>.tar.gz.
+        // The portable updater's rule (new ReleaseNotes().AssetFor): the first file ending with -<rid>.exe / -<rid>.tar.gz.
         var suffix = rid.StartsWith("win-", StringComparison.Ordinal) ? "-" + rid + ".exe" : "-" + rid + ".tar.gz";
         Release0126.Where(n => n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)).ShouldBe([portable]);
 
         var release = new GitHubRelease { Tag = "v0.1.26", Assets = [.. Release0126.Select(n => new GitHubAsset { Name = n })] };
-        ReleaseNotes.AssetFor(release, rid)!.Name.ShouldBe(portable);
+        new ReleaseNotes().AssetFor(release, rid)!.Name.ShouldBe(portable);
     }
 
     [Fact]
@@ -52,8 +52,8 @@ public sealed class EditionTests
     {
         var release = new GitHubRelease { Tag = "v0.1.26", Assets = [.. Release0126.Select(n => new GitHubAsset { Name = n })] };
 
-        ReleaseNotes.SetupFor(release, "win-x64")!.Name.ShouldBe(ReleaseAssetNames.SetupWindows);
-        ReleaseNotes.SetupFor(release, "linux-x64").ShouldBeNull();
+        new ReleaseNotes().SetupFor(release, "win-x64")!.Name.ShouldBe(ReleaseAssetNames.SetupWindows);
+        new ReleaseNotes().SetupFor(release, "linux-x64").ShouldBeNull();
         ReleaseAssetNames.SetupWindows.EndsWith("-win-x64.exe", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
     }
 
@@ -142,7 +142,7 @@ public sealed class EditionTests
     public void BothEditionsShareTheDataFolderAndItsLockSoOnlyOneCopyRuns()
     {
         // The default data folder does not depend on the program's place or edition; the lock lives in it.
-        var os = TMConcept.Desktop.Composition.DesktopServices.CurrentOs;
+        var os = new TMConcept.Desktop.Os.OsModules().Current;
         os.DefaultDataDirectory().ShouldBe(os.DefaultDataDirectory());
         os.DefaultDataDirectory().ShouldNotContain("TMConcept" + Path.DirectorySeparatorChar + "current");
 
@@ -235,7 +235,7 @@ public sealed class EditionTests
 
     private static IEditionInstaller Installer(DesktopHarness h, string? current = null) =>
         new EditionInstaller(h.Get<IReleaseFeed>(), h.Get<TMConcept.Engines.Tools.ToolDownloader>(), h.Get<ISelfReplacer>(), h.Get<IAppEdition>(), h.Get<ISetupLauncher>(),
-            h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<IInstalledCopy>(), NullLogger<EditionInstaller>.Instance)
+            h.Get<IAppRestarter>(), h.Get<TMConcept.Desktop.Startup.IAppSession>(), h.Get<IInstalledCopy>(), NullLogger<EditionInstaller>.Instance, new TMConcept.Desktop.Updates.ReleaseNotes())
         {
             Rid = "win-x64",
             Current = current ?? TMConcept.Desktop.Logging.AppIdentity.ShortVersion,

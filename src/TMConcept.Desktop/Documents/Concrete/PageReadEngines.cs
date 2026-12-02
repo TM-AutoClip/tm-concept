@@ -72,7 +72,7 @@ public sealed class PageReadEngines(IComponentInstallFlow installs, IDocumentTex
         }
 
         var model = await resolver.ResolveAsync(PipelineSteps.DocumentText, picker.Choice(PipelineSteps.DocumentText), cancellationToken).ConfigureAwait(true);
-        if (Core.Documents.PageTextEngines.IsLocalOcr(model.Model))
+        if (model.Model.IsLocalOcr)
         {
             return await StartLocalOcrAsync(model.Model.Name, cancellationToken).ConfigureAwait(true);
         }

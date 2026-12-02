@@ -38,7 +38,7 @@ public sealed class DocumentTextReader(IChatClientFactory chats, ICostCalculator
             return WorkEstimate.None;
         }
 
-        if (PageTextEngines.IsLocalOcr(model))
+        if (model.IsLocalOcr)
         {
             // The local OCR (0.1.25): free, on this computer's processor; its time follows the processor's threads, not the graphics card.
             return PageTextEngines.OcrEstimate(pages, Environment.ProcessorCount);

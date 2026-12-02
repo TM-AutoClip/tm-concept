@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.Videos;
 /// <inheritdoc cref="IVideoChecks" />
 public sealed class VideoChecks(ProductionChecklistViewModel checklist, IVideoSettingsProvider settings, ICurrentProfile session, IVideoStepSet steps,
     IStepModelResolver resolver, IMusicSourceCatalog musicSources, IMusicFileCheck musicFiles, IPronunciationService pronunciations, IAppText text,
-    ILogger<VideoChecks> logger) : VideoChecksBase(checklist, logger)
+    ILogger<VideoChecks> logger, Core.Videos.IQualityRules qualityRules) : VideoChecksBase(checklist, logger)
 {
     /// <inheritdoc />
     public override string? MissingChoice(IModelChoices models)
@@ -54,7 +54,7 @@ public sealed class VideoChecks(ProductionChecklistViewModel checklist, IVideoSe
             Voice = voice,
             OwnMusic = ownMusic, MusicExists = exists, MusicReadable = readable,
             PronunciationEmpty = dictionaryEmpty,
-            QualityWithoutReviewer = QualityRules.Reviews(style) && models.Model(PipelineSteps.QualityCheck) is null,
+            QualityWithoutReviewer = qualityRules.Reviews(style) && models.Model(PipelineSteps.QualityCheck) is null,
         };
     }
 }

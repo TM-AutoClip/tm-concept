@@ -21,8 +21,8 @@ public sealed class DrawStyleCatalogTests
     {
         foreach (var style in Enum.GetValues<DrawStyle>())
         {
-            DrawStyles.All.Count(d => d.Style == style).ShouldBe(1, style.ToString());
-            var definition = DrawStyles.Of(style);
+            Styled.DrawStyleCatalog.All.Count(d => d.Style == style).ShouldBe(1, style.ToString());
+            var definition = Styled.DrawStyleCatalog.Of(style);
             definition.Key.ShouldNotBeNullOrWhiteSpace();
             if (style != DrawStyle.Auto)
             {
@@ -37,11 +37,11 @@ public sealed class DrawStyleCatalogTests
             }
         }
 
-        DrawStyles.All.Select(d => d.Key).ShouldBeUnique();
-        DrawStyles.All[0].Style.ShouldBe(DrawStyle.Auto, "the AI choice comes first in the editor");
-        DrawStyles.FindKey("auto").ShouldBeNull();
-        DrawStyles.FindKey(" Pencil-Sketch ")!.Style.ShouldBe(DrawStyle.PencilSketch);
-        DrawStyles.Of((DrawStyle)99).Style.ShouldBe(DrawStyle.Flat);
+        Styled.DrawStyleCatalog.All.Select(d => d.Key).ShouldBeUnique();
+        Styled.DrawStyleCatalog.All[0].Style.ShouldBe(DrawStyle.Auto, "the AI choice comes first in the editor");
+        Styled.DrawStyleCatalog.FindKey("auto").ShouldBeNull();
+        Styled.DrawStyleCatalog.FindKey(" Pencil-Sketch ")!.Style.ShouldBe(DrawStyle.PencilSketch);
+        Styled.DrawStyleCatalog.Of((DrawStyle)99).Style.ShouldBe(DrawStyle.Flat);
     }
 
     [Fact]
@@ -80,18 +80,18 @@ public sealed class DrawStyleCatalogTests
     [Fact]
     public void ATemplateWithoutAStyleAsksTheImagePromptStepToChooseOne()
     {
-        var auto = new ImagePromptBuilder().User("Byzantium", ["a map"], DrawStyle.Auto);
+        var auto = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"], DrawStyle.Auto);
         auto.ShouldContain("No illustration style was chosen");
         auto.ShouldContain("pencil-sketch");
         auto.ShouldNotContain("auto,");
-        new ImagePromptBuilder().Schema(chooseStyle: true)["required"]!.ToJsonString().ShouldContain("style");
-        new ImagePromptBuilder().Schema()["required"]!.ToJsonString().ShouldNotContain("style");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(chooseStyle: true)["required"]!.ToJsonString().ShouldContain("style");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema()["required"]!.ToJsonString().ShouldNotContain("style");
 
-        new ImagePromptBuilder().ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"blueprint"}""").Preset.ShouldBe(DrawStyle.Blueprint);
-        var own = new ImagePromptBuilder().ReadStyle("""{"prompts":[],"style":"woodcut print with bold black ink"}""");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"blueprint"}""").Preset.ShouldBe(DrawStyle.Blueprint);
+        var own = new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[],"style":"woodcut print with bold black ink"}""");
         own.Preset.ShouldBeNull();
         own.Words.ShouldBe("woodcut print with bold black ink");
-        new ImagePromptBuilder().ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
         ImagePromptBuilder.Version.ShouldBe("5", "kept prompts of the format before are made again");
     }
 
@@ -115,25 +115,25 @@ public sealed class DrawStyleCatalogTests
     public void TheStickFigureNarratorAdaptsTheScenesWhileTheVideoIsMadeAndOtherStylesDoNot()
     {
         // 28 Nov 2026: the concept is written for no style; the scene plan and the video code adapt the scenes to the chosen look.
-        DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance.ShouldContain("stick-figure narrator");
-        DrawStyles.All.Where(d => d.Style != DrawStyle.StickFigure).ShouldAllBe(d => d.SceneGuidance.Length == 0, "only the storytelling look adapts the scenes");
+        Styled.DrawStyleCatalog.Of(DrawStyle.StickFigure).SceneGuidance.ShouldContain("stick-figure narrator");
+        Styled.DrawStyleCatalog.All.Where(d => d.Style != DrawStyle.StickFigure).ShouldAllBe(d => d.SceneGuidance.Length == 0, "only the storytelling look adapts the scenes");
         var narrator = Styled.Of(new VideoStyle { Name = "t" }, draw: DrawStyle.StickFigure);
         var scenes = new[] { new PlanScene(1, 6, "a map of the route", ["The army marched."], string.Empty) };
 
-        Styled.PlanPrompt.User("Siege", "en", narrator, scenes).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
-        Styled.CodePrompt.User(Input("stick-figure")).ShouldContain("Adapt the scenes to this look: " + DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance);
+        Styled.PlanPrompt.User("Siege", "en", narrator, scenes).ShouldContain("Adapt the scenes to this look: " + Styled.DrawStyleCatalog.Of(DrawStyle.StickFigure).SceneGuidance);
+        Styled.CodePrompt.User(Input("stick-figure")).ShouldContain("Adapt the scenes to this look: " + Styled.DrawStyleCatalog.Of(DrawStyle.StickFigure).SceneGuidance);
         Styled.StylePrompt.Block(Styled.HyperFrames, narrator, "en").ShouldNotContain("Adapt the scenes",
             customMessage: "the block stays small for local models; the guidance goes with the scenes");
         foreach (var plain in new[] { DrawStyle.Auto, DrawStyle.Blueprint })
         {
             var style = Styled.Of(new VideoStyle { Name = "t" }, draw: plain);
             Styled.PlanPrompt.User("Siege", "en", style, scenes).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
-            Styled.CodePrompt.User(Input(DrawStyles.Of(plain).Key)).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
+            Styled.CodePrompt.User(Input(Styled.DrawStyleCatalog.Of(plain).Key)).ShouldNotContain("Adapt the scenes", customMessage: plain.ToString());
         }
 
         Styled.Looks.Effective(null).SceneGuidance.ShouldBeEmpty("no snapshot, no look");
-        DrawStyles.SceneGuidanceOfKey("stick-figure").ShouldBe(DrawStyles.Of(DrawStyle.StickFigure).SceneGuidance, "the same guidance by the render key");
-        DrawStyles.SceneGuidanceOfKey(null).ShouldBeEmpty();
+        Styled.DrawStyleCatalog.SceneGuidanceOfKey("stick-figure").ShouldBe(Styled.DrawStyleCatalog.Of(DrawStyle.StickFigure).SceneGuidance, "the same guidance by the render key");
+        Styled.DrawStyleCatalog.SceneGuidanceOfKey(null).ShouldBeEmpty();
         Styled.Looks.Effective(Styled.Of(new VideoStyle(), draw: DrawStyle.Auto, chosen: "ink wash")).SceneGuidance.ShouldBeEmpty("the model's own words have no guidance");
     }
 
@@ -151,8 +151,8 @@ public sealed class DrawStyleCatalogTests
         foreach (var language in new[] { ContentLanguages.Turkish, ContentLanguages.English })
         {
             profile.ContentLanguage = language;
-            var concepts = ConceptPromptBuilder.Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 3));
-            var edit = ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, "Başlık", "Özet.", "[ekranda: harita]\nMetin.", "kısalt"));
+            var concepts = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 3));
+            var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "Başlık", "Özet.", "[ekranda: harita]\nMetin.", "kısalt"));
             foreach (var text in new[] { concepts.System + concepts.User, edit.System + edit.User })
             {
                 text.ShouldNotContain("ÇİZİM TARZI");

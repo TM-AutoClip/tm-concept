@@ -33,7 +33,7 @@ public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppTe
     ILogger<GeneralSettingsViewModel> logger, IComponentReinstaller reinstaller, Updates.IAppUpdater updater, IAppUpdateDialog updateDialog,
     DiskSpace.IDiskCleaner cleaner, IWhatsNewCheck whatsNew, Updates.IAppEdition edition, Updates.IEditionInstaller editionInstaller,
     PreferencesOcrAcceleration ocrAcceleration, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Models.IGpuCoordinator gpu,
-    Acceleration.IAccelerationNames names, IInstalledComponentList installed)
+    Acceleration.IAccelerationNames names, IInstalledComponentList installed, Core.DiskSpace.IDiskSizes diskSizes)
     : SettingsSectionBase
 {
     /// <summary>The "Text recognition" choices (0.1.27).</summary>
@@ -352,7 +352,7 @@ public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppTe
             return;
         }
 
-        var size = Localization.ByteSizeText.Of(await Task.Run(() => Core.DiskSpace.DiskSizes.Of(reinstaller.Folder)).ConfigureAwait(true), text.Culture);
+        var size = Localization.ByteSizeText.Of(await Task.Run(() => diskSizes.Of(reinstaller.Folder)).ConfigureAwait(true), text.Culture);
         var answer = await confirm.AskAsync(text["components.reinstall.title"], text.Format("components.reinstall.message", reinstaller.Location(), size),
             text["components.reinstall"], danger: true).ConfigureAwait(true);
         if (!answer.Confirmed)

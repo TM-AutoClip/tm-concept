@@ -72,7 +72,7 @@ public sealed class LocalMusicTests : IDisposable
                 model.MusicSeconds.ShouldBe(fixedLength ? variant.MaxSeconds : 0, variant.Id + ": the catalog's length only for a fixed-length model");
 
                 ((int)VramTiers.ForModel(model.MinVideoMemoryGb)).ShouldBe(model.MinVideoMemoryGb, variant.Id + ": a card class");
-                LocalMusicSupport.NeedsCard(model).ShouldBeTrue();
+                model.NeedsCard.ShouldBeTrue();
                 IEnumerable<string> expected = family.Source is not { } archive
                     ? [PythonEnvironmentComponent.CodeOf(family.Environment.Key), ComponentCodes.MusicModelPrefix + variant.Id]
                     : [PythonEnvironmentComponent.CodeOf(family.Environment.Key), ComponentCodes.MusicCodePrefix + LocalMusicComponentSource.SourceName(family, archive),
@@ -93,7 +93,7 @@ public sealed class LocalMusicTests : IDisposable
         // The developer's RTX 3060 Laptop (6 GB): the card classes come from the official figures where there are any, otherwise from the
         // weights in 16 bits plus the cache and the CUDA context (estimates; the research of 28 Nov 2026).
         var catalog = new EmbeddedModelCatalog();
-        var card = LocalMusicSupport.Of(new GpuReport([new GpuAdapter(GpuVendor.Nvidia, "RTX 3060 Laptop", 6 * GiB)], true, true), linux: false);
+        var card = new LocalMusicSupport().Of(new GpuReport([new GpuAdapter(GpuVendor.Nvidia, "RTX 3060 Laptop", 6 * GiB)], true, true), linux: false);
         card.Tier.ShouldBe(VramTier.Gb6);
 
         var fitting = Families.SelectMany(f => f.Variants).Where(v => !card.TooBig(catalog.Find(ModelProviders.Local, v.Id)!)).Select(v => v.Id);
@@ -466,14 +466,14 @@ public sealed class LocalMusicTests : IDisposable
     [Fact]
     public void EveryLocalMusicModelMadeForACardIsAModelOfTheCardQueue()
     {
-        var source = new MusicModelSource(new FakeGpu(6 * GiB));
+        var source = new MusicModelSource(new FakeGpu(6 * GiB), new LocalMusicSupport());
         var catalog = new EmbeddedModelCatalog();
 
         source.Create(catalog.Find(ModelProviders.Local, "musicgen-small")!).ShouldNotBeNull().Device.ShouldBe(ModelDevice.Gpu);
         source.Create(catalog.Find(ModelProviders.Local, "audioldm2")!).ShouldNotBeNull();
         source.Create(catalog.Find(ModelProviders.Local, RakkaseMusicGenerator.ModelId)!).ShouldNotBeNull();
         source.Create(catalog.Find(ModelProviders.Local, ScoreRules.ModelId)!).ShouldBeNull("Program composes runs on the processor");
-        new MusicModelSource(new FakeGpu(GpuReport.None)).Create(catalog.Find(ModelProviders.Local, "musicgen-small")!).ShouldNotBeNull().Device.ShouldBe(ModelDevice.Cpu);
+        new MusicModelSource(new FakeGpu(GpuReport.None), new LocalMusicSupport()).Create(catalog.Find(ModelProviders.Local, "musicgen-small")!).ShouldNotBeNull().Device.ShouldBe(ModelDevice.Cpu);
     }
 
     [Fact]

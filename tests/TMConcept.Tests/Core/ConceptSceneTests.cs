@@ -94,8 +94,8 @@ public sealed class ConceptSceneTests
     [Fact]
     public void ThePromptStatesTheSceneCountAndTheSchemaAsksForTheScenesWithoutACount()
     {
-        var english = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.English), PromptMemory.Empty, string.Empty, 3));
-        var turkish = ConceptPromptBuilder.Build(new ConceptPromptInput(Profile(ContentLanguages.Turkish), PromptMemory.Empty, string.Empty, 3));
+        var english = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(ContentLanguages.English), PromptMemory.Empty, string.Empty, 3));
+        var turkish = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(ContentLanguages.Turkish), PromptMemory.Empty, string.Empty, 3));
 
         english.System.ShouldContain("write about 4 scenes (about one scene every 13.5 s; at least 3)");
         english.System.ShouldContain("about 13.5 s of speech, never more than 65 words or 25 s", Case.Sensitive,
@@ -108,9 +108,9 @@ public sealed class ConceptSceneTests
         schema.ShouldContain("\"sahneler\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ekranda\":{\"type\":\"string\"},\"seslendirme\":{\"type\":\"string\"}}");
         schema.ShouldNotContain("icerik");
         schema.ShouldNotContain("minItems", Case.Sensitive, "Anthropic accepts no minItems above 1: the count stays in the prompt");
-        ConceptPromptBuilder.DocumentSchema().ToJsonString().ShouldContain("\"required\":[\"baslik\",\"ozet\",\"sahneler\",\"kaynaklar\",\"tur\"]");
+        new ConceptPromptBuilder().DocumentSchema().ToJsonString().ShouldContain("\"required\":[\"baslik\",\"ozet\",\"sahneler\",\"kaynaklar\",\"tur\"]");
         schema.ShouldContain("\"required\":[\"baslik\",\"ozet\",\"sahneler\",\"tur\"]", Case.Sensitive, "release 3: every concept answers its type");
-        ConceptPromptBuilder.Schema().ToJsonString().ShouldContain("icerik", Case.Sensitive, "the AI edit keeps its free text");
+        new ConceptPromptBuilder().Schema().ToJsonString().ShouldContain("icerik", Case.Sensitive, "the AI edit keeps its free text");
     }
 
     [Fact]
@@ -120,9 +120,9 @@ public sealed class ConceptSceneTests
         IReadOnlyList<SceneProblem> problems = [new(SceneProblemKind.TooFew, 0, 1, 3, 4), new(SceneProblemKind.EmptyVisual, 1, 0, 0),
             new(SceneProblemKind.LongNarration, 2, 31, 25)];
 
-        var english = ConceptPromptBuilder.BuildRepair(Profile(ContentLanguages.English), [new ConceptRepairItem(concept, problems)], grounding: null,
+        var english = new ConceptPromptBuilder().BuildRepair(Profile(ContentLanguages.English), [new ConceptRepairItem(concept, problems)], grounding: null,
             Styled.Lengths.Of(60));
-        var turkish = ConceptPromptBuilder.BuildRepair(Profile(ContentLanguages.Turkish), [new ConceptRepairItem(concept, problems)], Grounding(),
+        var turkish = new ConceptPromptBuilder().BuildRepair(Profile(ContentLanguages.Turkish), [new ConceptRepairItem(concept, problems)], Grounding(),
             Styled.Lengths.Of(60));
 
         english.ShouldContain("1. «Walls \"and\" towers»\nPROBLEMS: 1 scenes, at least 3 needed (write about 4 scenes); scene 1 has an empty \"ekranda\"; "

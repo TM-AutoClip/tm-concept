@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.Composition;
 /// and match, the prompt memory, the channel look's choices) in one place, so the app's container list does not grow with each of them.
 /// The parts of a prompt are written in their own order, so the order here does not matter.
 /// </summary>
-public sealed class VideoPathModule : IVideoPathModule
+public sealed class VideoPathModule : IServiceModule
 {
     /// <inheritdoc />
     public void Register(IServiceCollection services)

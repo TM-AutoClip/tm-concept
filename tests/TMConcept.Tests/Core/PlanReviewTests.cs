@@ -48,22 +48,22 @@ public sealed class PlanReviewTests
     public void OnlyAnAppDrawnTemplateWithThePreviewOnWaitsAndNeverInNightMode()
     {
         var on = new VideoStyle { Production = { Drawer = SceneDrawer.App, PlanReview = true } };
-        PlanReviewRules.Waits(Styled.HyperFrames, on.Production, new Review(false)).ShouldBeTrue();
-        PlanReviewRules.Waits(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production, new Review(false)).ShouldBeFalse("off by default");
-        PlanReviewRules.Waits(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.FreeCode, PlanReview = true } }.Production, new Review(false))
+        Waits(Styled.HyperFrames, on.Production, new Review(false)).ShouldBeTrue();
+        Waits(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App } }.Production, new Review(false)).ShouldBeFalse("off by default");
+        Waits(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.FreeCode, PlanReview = true } }.Production, new Review(false))
             .ShouldBeFalse("only the app's drawer has a plan");
-        PlanReviewRules.Waits(Styled.Remotion, on.Production, new Review(false)).ShouldBeFalse();
-        PlanReviewRules.Waits(Styled.HyperFrames, on.Production, new Review(true)).ShouldBeFalse("night mode: nobody is there to answer");
-        PlanReviewRules.Waits(Styled.HyperFrames, on.Production, null).ShouldBeFalse("nobody to answer");
-        PlanReviewRules.Waits(Styled.HyperFrames, null, new Review(false)).ShouldBeFalse();
+        Waits(Styled.Remotion, on.Production, new Review(false)).ShouldBeFalse();
+        Waits(Styled.HyperFrames, on.Production, new Review(true)).ShouldBeFalse("night mode: nobody is there to answer");
+        Waits(Styled.HyperFrames, on.Production, null).ShouldBeFalse("nobody to answer");
+        Waits(Styled.HyperFrames, null, new Review(false)).ShouldBeFalse();
         new VideoStyle().Production.PlanReview.ShouldBeFalse();
         new VideoStyle().Production.FirstSceneReview.ShouldBeFalse();
 
-        PlanReviewRules.FirstScene(Styled.HyperFrames, on.Production, new Review(false)).ShouldBeFalse();
+        FirstScene(Styled.HyperFrames, on.Production, new Review(false)).ShouldBeFalse();
         var first = new VideoStyle { Production = { Drawer = SceneDrawer.App, PlanReview = true, FirstSceneReview = true } };
-        PlanReviewRules.FirstScene(Styled.HyperFrames, first.Production, new Review(false)).ShouldBeTrue();
-        PlanReviewRules.FirstScene(Styled.HyperFrames, first.Production, new Review(true)).ShouldBeFalse();
-        PlanReviewRules.FirstScene(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App, FirstSceneReview = true } }.Production, new Review(false))
+        FirstScene(Styled.HyperFrames, first.Production, new Review(false)).ShouldBeTrue();
+        FirstScene(Styled.HyperFrames, first.Production, new Review(true)).ShouldBeFalse();
+        FirstScene(Styled.HyperFrames, new VideoStyle { Production = { Drawer = SceneDrawer.App, FirstSceneReview = true } }.Production, new Review(false))
             .ShouldBeFalse("one scene first only with the plan preview");
     }
 
@@ -257,4 +257,12 @@ public sealed class PlanReviewTests
             MusicReadable = readable,
             PronunciationEmpty = dictionaryEmpty,
         };
+
+    /// <summary>The rule as the app asks it (0.1.88: the rule takes whether the plan is drawn, the drawer answers it from the engine).</summary>
+    private static bool Waits(IEngineDialect engine, IProductionSettings? style, IPlanReview? review) =>
+        PlanReviewRules.Waits(new PlanDrawer().Draws(engine, style), style, review);
+
+    /// <summary>The first-scene rule as the app asks it (0.1.88).</summary>
+    private static bool FirstScene(IEngineDialect engine, IProductionSettings? style, IPlanReview? review) =>
+        PlanReviewRules.FirstScene(new PlanDrawer().Draws(engine, style), style, review);
 }

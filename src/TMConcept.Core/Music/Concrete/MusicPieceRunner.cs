@@ -18,7 +18,7 @@ public sealed class MusicPieceRunner(IGpuCoordinator gpu, ILogger<MusicPieceRunn
         request.Progress?.Report(MusicProgress.Unknown);
         try
         {
-            if (LocalMusicSupport.NeedsCard(model))
+            if (model.NeedsCard)
             {
                 // The graphics card's one local model at a time (rule 18): another local model is unloaded first.
                 await using var lease = await gpu.AcquireAsync(model, cancellationToken).ConfigureAwait(false);

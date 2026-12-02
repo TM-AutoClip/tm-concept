@@ -18,8 +18,9 @@ namespace TMConcept.Engines.Engines;
 /// templates (<c>TM3.video({…})</c>), and the app's own animation is such a call too.
 /// </summary>
 public sealed class ThreeJsEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
-    ILogger<ThreeJsEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures)
-    : VideoEngineBase(new EnginePackage(ThreeLibrary.PackageName, paths, tools, runner, logger), chrome, tools, runner, logger)
+    ILogger<ThreeJsEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures,
+    IEngineCodeCheck codeCheck, IEngineProgressParser progressParser, Core.Plans.IPlanDrawer drawer)
+    : VideoEngineBase(new EnginePackage(ThreeLibrary.PackageName, paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)
 {
     private static readonly IReadOnlyDictionary<EngineCodeMode, string> ModeWords = new Dictionary<EngineCodeMode, string>
     {
@@ -199,7 +200,7 @@ public sealed class ThreeJsEngine(IAppPaths paths, IToolLocator tools, ChromeLoc
     {
         var files = new Dictionary<string, string>
         {
-            ["index.html"] = HyperFramesEngine.IndexHtml(request.Input, textures, three.PageScripts(CodeFile)),
+            ["index.html"] = HyperFramesEngine.IndexHtml(request.Input, textures, drawer, three.PageScripts(CodeFile)),
             [three.HelperFile] = three.HelperScript,
         };
         if (request.Input.Style is not null)

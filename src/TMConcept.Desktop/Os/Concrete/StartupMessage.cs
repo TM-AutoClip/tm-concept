@@ -6,12 +6,13 @@ namespace TMConcept.Desktop.Os;
 /// A message for a start that cannot go on before any window exists (the user would otherwise see nothing): a plain Windows message box, the
 /// error output elsewhere. Used only by the running app, never by the tests.
 /// </summary>
-public static partial class StartupMessage
+/// <remarks>0.1.88: was a static class; the start makes it before any service exists (Program).</remarks>
+public sealed partial class StartupMessage : IStartupMessage
 {
     private const uint ErrorIcon = 0x10;
 
     /// <summary>Shows <paramref name="text"/> and waits until it is closed.</summary>
-    public static void Show(string title, string text)
+    public void Show(string title, string text)
     {
         Console.Error.WriteLine(title + ": " + text);
         if (OperatingSystem.IsWindows())

@@ -256,7 +256,7 @@ public sealed class DocumentStorageTests
     }
 
     private static BackupService Service(StorageHarness h) =>
-        new(h.Paths, h.Key, h.Vault, h.Database, h.Work, KdfParameters.Fast, TimeProvider.System, NullLogger<BackupService>.Instance);
+        BackupServices.Of(h);
 
     /// <summary>Reports at once (a Progress would post later).</summary>
     private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>

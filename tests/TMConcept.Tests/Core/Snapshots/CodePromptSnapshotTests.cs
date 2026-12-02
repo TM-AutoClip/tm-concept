@@ -76,7 +76,7 @@ public sealed class CodePromptSnapshotTests
     {
         foreach (var (width, height) in new[] { (1080, 1920), (1920, 1080) })
         {
-            foreach (var style in new[] { string.Empty, "stick-figure", DrawStyles.Of(DrawStyle.Flat).Key })
+            foreach (var style in new[] { string.Empty, "stick-figure", Styled.DrawStyleCatalog.Of(DrawStyle.Flat).Key })
             {
                 foreach (var language in new[] { ContentLanguages.English, ContentLanguages.German })
                 {

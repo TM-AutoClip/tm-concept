@@ -18,7 +18,7 @@ internal sealed class DesktopHarness : IDisposable
 
     /// <summary>On <paramref name="folder"/> (a test that puts files there first); removed at the end.</summary>
     public DesktopHarness(string folder, Action<IServiceCollection>? overrides = null)
-        : this(folder, DesktopServices.CurrentOs, overrides)
+        : this(folder, new TMConcept.Desktop.Os.OsModules().Current, overrides)
     {
     }
 
@@ -29,8 +29,8 @@ internal sealed class DesktopHarness : IDisposable
     public DesktopHarness(string folder, IOsModule os, Action<IServiceCollection>? overrides)
     {
         _folder = folder;
-        Paths = new AppPaths(_folder, DesktopServices.CurrentOs);
-        Services = DesktopServices.Build(Paths, os, s =>
+        Paths = new AppPaths(_folder, new TMConcept.Desktop.Os.OsModules().Current);
+        Services = new TMConcept.Desktop.Composition.AppContainer(new TMConcept.Desktop.Os.OsModules()).Build(Paths, os, s =>
         {
             s.AddSingleton(KdfParameters.Fast);
 

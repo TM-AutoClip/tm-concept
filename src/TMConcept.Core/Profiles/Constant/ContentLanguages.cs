@@ -12,6 +12,14 @@ namespace TMConcept.Core.Profiles;
 /// </summary>
 public static class ContentLanguages
 {
+    // 0.1.88: was the static class TokenRules, used only here. Rules of thumb for estimates before a call (corrected by measured averages once there
+    // is history).
+    /// <summary>Characters per token in Turkish text (rough; newer tokenizers count more tokens).</summary>
+    public const double TurkishCharactersPerToken = 2.6;
+
+    /// <summary>Characters per token in English text.</summary>
+    public const double EnglishCharactersPerToken = 3.6;
+
     /// <summary>Turkish.</summary>
     public const string Turkish = "tr";
 
@@ -60,12 +68,12 @@ public static class ContentLanguages
     public static readonly IReadOnlyList<OutputLanguage> Definitions =
     [
         new(Turkish, "Türkçe", "Türkçe", "Turkish", NarrationRate.TurkishWordsPerSecond, NarrationRate.TurkishCharactersPerWord,
-            TokenRules.TurkishCharactersPerToken, 2, "bölüm",
+            TurkishCharactersPerToken, 2, "bölüm",
             ["ve", "ile", "bir", "bu", "su", "o", "da", "de", "mi", "mu", "icin", "gibi", "en", "ne", "nasil", "neden", "kim", "hangi", "olan", "oldu", "cok",
                 "daha", "ki", "ya", "veya", "ama", "her", "hakkinda", "nedir", "kimdi", "bolum", "kisim", "seri"],
             "Merhaba! Kanalının anlatımı böyle duyulacak."),
         new(English, "English", "İngilizce", "English", NarrationRate.EnglishWordsPerSecond, NarrationRate.EnglishCharactersPerWord,
-            TokenRules.EnglishCharactersPerToken, 1, "Part", [], "Hello! This is how your channel's narration will sound."),
+            EnglishCharactersPerToken, 1, "Part", [], "Hello! This is how your channel's narration will sound."),
         new(German, "Deutsch", "Almanca", "German", 2.2, 7.0, 3.0, 1.5, "Teil",
             ["der", "die", "das", "und", "oder", "ein", "eine", "einer", "eines", "im", "am", "an", "auf", "mit", "von", "zu", "fur", "ist", "war", "wie",
                 "warum", "was", "wer", "den", "dem", "des", "teil", "folge"],

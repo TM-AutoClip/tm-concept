@@ -5,7 +5,12 @@ namespace TMConcept.Core.Components;
 /// (an image model's folder is made before its download starts) or one with only a partial download never counts as installed: 0.1.16
 /// counted every existing folder, so a failed 9 GB download was offered again as "installed before" after every new version.
 /// </summary>
-public static class ComponentFolders
+/// <remarks>
+/// 0.1.88: was a static class (a disk check); now an instance bound to <see cref="IComponentFolders"/>, from the container where the caller
+/// is a service. <see cref="IComponent.WasInstalled"/>'s default and the tool components' base make their own (an interface default and a base
+/// built by component sources take no constructor service); the constants stay here.
+/// </remarks>
+public sealed class ComponentFolders : IComponentFolders
 {
     /// <summary>The extension of an unfinished download.</summary>
     public const string PartExtension = ".part";
@@ -17,7 +22,7 @@ public static class ComponentFolders
     public const string DownloadsFolder = "downloads";
 
     /// <summary>Whether <paramref name="folder"/> exists and holds at least one finished file (in any sub folder).</summary>
-    public static bool HasContent(string folder)
+    public bool HasContent(string folder)
     {
         ArgumentNullException.ThrowIfNull(folder);
         if (!Directory.Exists(folder))

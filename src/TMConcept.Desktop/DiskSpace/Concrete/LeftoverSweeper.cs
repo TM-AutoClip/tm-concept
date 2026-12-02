@@ -9,7 +9,8 @@ namespace TMConcept.Desktop.DiskSpace;
 
 /// <inheritdoc cref="ILeftoverSweeper" />
 public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, IComponentWorkGate gate, IFolderDiscard discard, IActivityLog activity,
-    IAppText text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer channels, Core.Music.IMusicMaker music) : ILeftoverSweeper
+    IAppText text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer channels, Core.Music.IMusicMaker music,
+    Core.DiskSpace.IDiskSizes diskSizes) : ILeftoverSweeper
 {
     /// <inheritdoc />
     public async Task<long> SweepAsync(CancellationToken cancellationToken)
@@ -158,7 +159,7 @@ public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, ICompo
         return found.Where(Directory.Exists).ToList();
     }
 
-    private static long SizeOf(string path) => File.Exists(path) ? new FileInfo(path).Length : DiskSizes.Of(path);
+    private long SizeOf(string path) => File.Exists(path) ? new FileInfo(path).Length : diskSizes.Of(path);
 
     private List<string> Folders(string folder, string pattern)
     {

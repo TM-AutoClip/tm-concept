@@ -20,7 +20,7 @@ public static class MotionCheck
     {
         ArgumentNullException.ThrowIfNull(input);
         var starts = input.Scenes.Where(s => s.Number > 1).Select(s => s.StartSeconds).ToList();
-        var fades = VideoAssembler.Fades(input).Select(ms => ms / 1000.0).ToList();
+        var fades = RenderInputBuilder.Fades(input).Select(ms => ms / 1000.0).ToList();
         var still = new List<(double From, double To)>();
         var moves = new List<(double From, double To)>();
         if (input.Style is { EndCardSeconds: > 0 } style)

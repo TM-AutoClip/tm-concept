@@ -18,7 +18,7 @@ internal static class ProductionTypes
         typeof(TMConcept.Speech.Speech.SpeechWorker).Assembly,
         typeof(TMConcept.Storage.Database.ConceptDatabase).Assembly,
         typeof(TMConcept.Documents.Mcp.McpStdioChannel).Assembly,
-        typeof(TMConcept.Desktop.Composition.DesktopServices).Assembly,
+        typeof(TMConcept.Desktop.Composition.AppContainer).Assembly,
     ];
 
     /// <summary>Every type of <see cref="Assemblies"/>, nested ones too.</summary>

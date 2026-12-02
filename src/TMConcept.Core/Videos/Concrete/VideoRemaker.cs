@@ -24,7 +24,8 @@ namespace TMConcept.Core.Videos;
 /// </list>
 /// </summary>
 public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrator narrator, IVideoAssembler assembler, IAppPaths paths,
-    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, IVersionFolders folders, IVideoWorkLayout layout, ILogger<VideoRemaker> logger)
+    Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, IVersionFolders folders, IVideoWorkLayout layout, ILogger<VideoRemaker> logger,
+    IRunFolders runFolders, Speech.IWaveFile waves)
     : IVideoRemaker
 {
     private static readonly (VideoStepKind Step, double Weight)[] RevoiceWeights =
@@ -88,7 +89,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
         return await assembler.GuardAsync(job.Profile.Id, voice?.Online, work, target, steps, watch, async () =>
         {
             steps.Report(VideoStepKind.Prepare, 0);
-            VideoAssembler.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), layout.Project(work));
+            runFolders.CopyProject(Path.Combine(source.Folder, VideoFolders.Source), layout.Project(work));
 
             // One read of what the version was made with (S1): its music, tempo, closing hold and render all come from it.
             var options = settings.ForVersion(source.Record);
@@ -187,7 +188,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
             steps.Report(VideoStepKind.Prepare, 0);
             PlaceImages(source, job.Engine.Dialect, layout.Project(work));
             var clips = input.Scenes.Select(s => folders.Clip(source.Folder, s.Number))
-                .Select(f => File.Exists(f) ? new SpeechClip(f, WaveFile.DurationMs(f), 0, 0, "kept") : null).ToList();
+                .Select(f => File.Exists(f) ? new SpeechClip(f, waves.DurationMs(f), 0, 0, "kept") : null).ToList();
             var options = settings.ForVersion(source.Record);
             var music = await assembler.PrepareMusicAsync(options.Settings, source.Folder, work, cancellationToken).ConfigureAwait(false);
             steps.Finish(VideoStepKind.Prepare);
