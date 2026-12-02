@@ -16,10 +16,10 @@ public sealed class StaticClassAllowListTests
     private static readonly Dictionary<string, int> Ceilings = new(StringComparer.Ordinal)
     {
         ["const-data"] = 133,
-        ["entry-point"] = 2,
+        ["entry-point"] = 1,
         ["extension"] = 0,
         ["pending"] = 0,
-        ["pure-helper"] = 100,
+        ["pure-helper"] = 98,
     };
 
     [Fact]

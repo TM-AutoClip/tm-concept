@@ -5,7 +5,7 @@ namespace TMConcept.Speech.Music;
 /// <summary>
 /// Why a rakkase run failed, from its last lines (0.1.55): rakkase writes its plan check's findings in Turkish (<c>"  HATA: zorunlu alan yok:
 /// bpm"</c>, <c>"DENETIM SONUC: …"</c>) and ends with its own code (<c>[RK-E-PLAN] …</c>). The app's general summary
-/// (<see cref="ChildOutput.Summary"/>) looks for English error words only and kept just the last line, which says "see the lines above".
+/// (<see cref="ChildOutput.Summary(string, int, int)"/>) looks for English error words only and kept just the last line, which says "see the lines above".
 /// These lines are kept in their order, on one line; without any of them the general summary is used.
 /// </summary>
 public static class RakkaseOutput

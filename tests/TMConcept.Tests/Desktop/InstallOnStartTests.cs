@@ -141,7 +141,7 @@ public sealed class InstallOnStartTests
         var child = new FakeComponent("child", ready: false, "broken");
         var other = new FakeComponent("other", ready: false);
         var planner = new ComponentPlanner([new FakeComponents(broken, child, other)], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
-            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent), new ComponentFolders());
         var plan = await planner.PlanAsync(["child", "other"], CancellationToken.None);
 
         await Should.ThrowAsync<ToolInstallException>(() => planner.InstallAsync(plan, null, CancellationToken.None));

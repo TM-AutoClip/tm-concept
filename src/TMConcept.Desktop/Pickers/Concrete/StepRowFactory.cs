@@ -3,7 +3,6 @@ using TMConcept.Core.Engines;
 using TMConcept.Core.Models;
 using TMConcept.Core.Pipeline;
 using TMConcept.Core.Profiles;
-using TMConcept.Core.Speech;
 using TMConcept.Desktop.Catalog;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.ViewModels;
@@ -13,7 +12,7 @@ namespace TMConcept.Desktop.Pickers;
 /// <inheritdoc cref="IStepRowFactory" />
 public sealed class StepRowFactory(IModelCatalog catalog, IStepOptionFactory options, IModelListOrder order, IModelNotes notes,
     IEnumerable<IVideoEngine> engines, ISavedChoiceMatcher matcher, IStepChoiceCodec codec, IStepVoiceList voices, IAppText text,
-    ILogger<StepRowFactory> logger) : StepRowFactoryBase
+    IContentLanguageProvider languages, ILogger<StepRowFactory> logger) : StepRowFactoryBase
 {
     /// <summary>The "saved" mark of a row whose saved choice is not offered any more: never equal to a row's key, so it is saved again.</summary>
     private const string StaleChoice = "\u0000stale";
@@ -26,7 +25,7 @@ public sealed class StepRowFactory(IModelCatalog catalog, IStepOptionFactory opt
         // Only what this page offers: a voice that does not speak the profile's language is not recommended either.
         // The default voice of the profile's language is suggested first.
         var suggested = step.Code == PipelineSteps.Speech
-            ? step.Recommended.OrderBy(r => r == SpeechDefaults.ModelFor(language) ? 0 : 1).ToList()
+            ? step.Recommended.OrderBy(r => r == languages.Of(language).VoiceModel ? 0 : 1).ToList()
             : step.Recommended;
         var recommended = suggested
             .Select(r => (Code: r, Model: catalog.All.FirstOrDefault(m => m.Provider + "/" + m.Id == r)))

@@ -10,12 +10,11 @@ namespace TMConcept.Desktop.Memory;
 /// the system. It takes some tens of milliseconds, so it runs only at those moments, never per frame. Small machines (a Raspberry Pi) keep
 /// the memory of a finished job otherwise.
 /// </summary>
-public static class MemoryRelease
+public sealed class MemoryRelease(ILogger<MemoryRelease> logger) : IMemoryRelease
 {
-    /// <summary>Collects now and logs the managed heap before and after.</summary>
-    public static void Now(ILogger logger, string reason)
+    /// <inheritdoc />
+    public void Now(string reason)
     {
-        ArgumentNullException.ThrowIfNull(logger);
         var before = GC.GetTotalMemory(forceFullCollection: false);
         GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);

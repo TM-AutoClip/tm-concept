@@ -38,6 +38,12 @@ public interface IOutputLanguage
     /// <summary>The sentence the "Listen" button speaks.</summary>
     string Sample { get; }
 
+    /// <summary>The engine code of the local voice suggested first for the language.</summary>
+    string VoiceEngine { get; }
+
+    /// <summary>The catalog key of the suggested local voice (<c>local/kokoro</c>).</summary>
+    string VoiceModel { get; }
+
     /// <summary>The culture of the language (its upper and lower case: Turkish "I" / "ı" and "İ" / "i").</summary>
     CultureInfo Culture { get; }
 

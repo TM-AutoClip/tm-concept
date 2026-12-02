@@ -52,9 +52,15 @@ public interface IComponent
     /// Whether an install of this app left it on disk, ready or not, in this version or an earlier one (a new app version may pin a newer
     /// download in a new folder): an update after a new app version installs again exactly these (with what <see cref="IInstallRecord"/>
     /// says). By default: one of its folders holds a finished file (<see cref="IComponentFolders.HasContent"/>; an empty folder or one with
-    /// only a partial download does not count).
+    /// only a partial download does not count). The disk check is <paramref name="folders"/>, the container's (0.1.88 review: the default
+    /// and the tool components' base made their own <see cref="ComponentFolders"/> inline, so the check was outside the container and could
+    /// not be replaced; the planner hands its own in).
     /// </summary>
-    bool WasInstalled => Folders().Any(new ComponentFolders().HasContent);
+    bool WasInstalled(IComponentFolders folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        return Folders().Any(folders.HasContent);
+    }
 
     /// <summary>
     /// Whether this app process has loaded a library from its folders (0.1.27: PDFium, the OCR's DirectML runtime; they are never unloaded

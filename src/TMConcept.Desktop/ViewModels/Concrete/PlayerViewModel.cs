@@ -32,6 +32,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     private readonly IFrameScheduler _frames;
     private readonly IAppText _text;
     private readonly ILogger<PlayerViewModel> _logger;
+    private readonly Memory.IMemoryRelease _memory;
     private readonly DispatcherTimer _timer;
     private readonly WriteableBitmap?[] _bitmaps = new WriteableBitmap?[2];
     private PlaybackSource? _source;
@@ -44,9 +45,11 @@ public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _seek;
 
     /// <summary>Creates.</summary>
-    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, IAppText text, IFrameScheduler frames, ILogger<PlayerViewModel> logger)
+    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, IAppText text, IFrameScheduler frames, Memory.IMemoryRelease memory,
+        ILogger<PlayerViewModel> logger)
     {
         _playback = playback;
+        _memory = memory;
         _frames = frames;
         _tools = tools;
         _text = text;
@@ -184,7 +187,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         ReleaseFrames();
         if (had)
         {
-            Memory.MemoryRelease.Now(_logger, "closing the player");
+            _memory.Now("closing the player");
         }
     }
 

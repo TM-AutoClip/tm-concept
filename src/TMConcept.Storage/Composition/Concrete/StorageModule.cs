@@ -31,6 +31,7 @@ public sealed class StorageModule : IStorageModule
         services.AddSingleton<IBackupFolder, BackupFolder>();
         services.AddSingleton<IBackupAttachments, BackupAttachments>();
         services.AddSingleton<IBackupSeal, BackupSeal>();
+        services.AddSingleton<IBackupLimits>(BackupLimits.Default);
         services.AddSingleton<IBackupVerifier, BackupVerifier>();
         services.AddSingleton<IBackupCreator, BackupCreator>();
         services.AddSingleton<IBackupRestorer, BackupRestorer>();

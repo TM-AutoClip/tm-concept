@@ -15,7 +15,16 @@ public sealed class BackupPassword(IBackupSettings settings, KdfParameters kdf, 
     private const string KeySetting = Stores.SettingKeys.BackupKey;
 
     /// <inheritdoc />
-    public async Task<bool> HasPasswordAsync(CancellationToken cancellationToken) => await LoadKeyAsync(cancellationToken).ConfigureAwait(false) is not null;
+    public async Task<bool> HasPasswordAsync(CancellationToken cancellationToken)
+    {
+        if (await ReadKeyAsync(cancellationToken).ConfigureAwait(false) is not { } stored)
+        {
+            return false;
+        }
+
+        CryptographicOperations.ZeroMemory(stored.Key);
+        return true;
+    }
 
     /// <inheritdoc />
     public async Task SetPasswordAsync(string password, CancellationToken cancellationToken)
@@ -43,7 +52,7 @@ public sealed class BackupPassword(IBackupSettings settings, KdfParameters kdf, 
     public async Task<bool> VerifyPasswordAsync(string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(password);
-        if (await LoadKeyAsync(cancellationToken).ConfigureAwait(false) is not { } stored)
+        if (await ReadKeyAsync(cancellationToken).ConfigureAwait(false) is not { } stored)
         {
             return false;
         }
@@ -80,7 +89,10 @@ public sealed class BackupPassword(IBackupSettings settings, KdfParameters kdf, 
     }
 
     /// <inheritdoc />
-    public async Task<DerivedKey?> LoadKeyAsync(CancellationToken cancellationToken)
+    Task<DerivedKey?> IBackupPassword.LoadKeyAsync(CancellationToken cancellationToken) => ReadKeyAsync(cancellationToken);
+
+    /// <summary>The stored key (internal to this class and, through the interface, to the backup parts of Storage).</summary>
+    private async Task<DerivedKey?> ReadKeyAsync(CancellationToken cancellationToken)
     {
         var value = await settings.ReadAsync(KeySetting, cancellationToken).ConfigureAwait(false);
         if (value is null)

@@ -418,4 +418,31 @@ public sealed class BackupTests
         typeof(IBackupSettings).GetMethods().Where(m => m.IsPublic && m.GetParameters().Any(p => p.Name == "name")).ShouldBeEmpty();
         typeof(IBackupSettings).GetMethod("ReadAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.IsAssembly.ShouldBeTrue();
     }
+
+    /// <summary>
+    /// No public member of a backup contract hands out or takes the derived backup key (0.1.88 review: <c>IBackupPassword.LoadKeyAsync</c>
+    /// was public, so any service of the container could read the key that opens every backup file without the password, and
+    /// <c>IBackupSeal.Seal</c> took it). Reading the key and sealing with it stay internal to Storage; no public contract sets a backup
+    /// limit either (the document limit was a settable member of <see cref="IBackupCreator"/>).
+    /// </summary>
+    [Fact]
+    public void NoPublicBackupContractHandsOutTheKeyOrSetsALimit()
+    {
+        var contracts = typeof(IBackupPassword).Assembly.GetTypes()
+            .Where(t => t.IsInterface && t.IsPublic && t.Namespace == typeof(IBackupPassword).Namespace).ToList();
+        contracts.ShouldContain(typeof(IBackupPassword));
+        contracts.ShouldContain(typeof(IBackupSeal));
+        var problems = contracts.SelectMany(t => t.GetMethods().Where(m => m.IsPublic)
+                .Where(m => Mentions(m.ReturnType) || m.GetParameters().Any(p => Mentions(p.ParameterType)) || m.Name.StartsWith("set_", StringComparison.Ordinal))
+                .Select(m => t.Name + "." + m.Name))
+            .ToList();
+        problems.ShouldBeEmpty();
+        typeof(IBackupPassword).GetMethod("LoadKeyAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.IsAssembly.ShouldBeTrue();
+        typeof(IBackupSeal).GetMethod("Seal", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.IsAssembly.ShouldBeTrue();
+
+        // A key type, also inside Task<…> or an array.
+        static bool Mentions(Type type) =>
+            typeof(IDerivedKey).IsAssignableFrom(type) || (type.HasElementType && Mentions(type.GetElementType()!))
+            || (type.IsGenericType && type.GetGenericArguments().Any(Mentions));
+    }
 }

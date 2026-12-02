@@ -8,8 +8,8 @@ namespace TMConcept.Storage.Backup;
 /// </summary>
 public interface IBackupSeal
 {
-    /// <summary>The sealed file of <paramref name="plain"/> with <paramref name="backupKey"/>.</summary>
-    byte[] Seal(DerivedKey backupKey, byte[] plain);
+    /// <summary>The sealed file of <paramref name="plain"/> with <paramref name="backupKey"/>. Internal (0.1.88 review): it takes the backup key.</summary>
+    internal byte[] Seal(DerivedKey backupKey, byte[] plain);
 
     /// <summary>
     /// Opens <paramref name="source"/> with <paramref name="password"/>: another format of this app is refused with

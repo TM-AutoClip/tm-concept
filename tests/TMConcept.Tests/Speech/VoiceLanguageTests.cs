@@ -87,15 +87,20 @@ public sealed class VoiceLanguageTests
         speech.NoteIsWarning.ShouldBeTrue();
     }
 
+    /// <summary>
+    /// The voice suggested first is part of each language's definition (0.1.88 review: the static SpeechDefaults compared the code with
+    /// English): Kokoro for English, Supertonic 3 for every other language, also for a code the app does not know.
+    /// </summary>
     [Fact]
-    public void TheDefaultVoiceIsKokoroForEnglishAndSupertonicForTheOthers()
+    public void TheSuggestedVoiceIsKokoroForEnglishAndSupertonicForTheOthers()
     {
-        SpeechDefaults.EngineFor(ContentLanguages.English).ShouldBe(SpeechEngines.Kokoro);
-        foreach (var language in ContentLanguages.All.Where(l => l != ContentLanguages.English))
+        OutputLanguages.Of(ContentLanguages.English).VoiceEngine.ShouldBe(SpeechEngines.Kokoro);
+        foreach (var language in ContentLanguages.Definitions.Where(d => d.Code != ContentLanguages.English))
         {
-            SpeechDefaults.EngineFor(language).ShouldBe(SpeechEngines.Supertonic, language);
+            language.VoiceEngine.ShouldBe(SpeechEngines.Supertonic, language.Code);
         }
 
-        SpeechDefaults.ModelFor(ContentLanguages.Turkish).ShouldBe("local/supertonic");
+        OutputLanguages.Of(ContentLanguages.Turkish).VoiceModel.ShouldBe("local/supertonic");
+        OutputLanguages.Of("xx").VoiceEngine.ShouldBe(SpeechEngines.Supertonic, "an unknown code is not English");
     }
 }

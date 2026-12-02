@@ -40,6 +40,22 @@ public sealed class ChildOutputTests
         masked[summary.Length - 1].ShouldBe(' ');
     }
 
+    /// <summary>
+    /// The masking is pure (0.1.88 review): the home folder is an argument, so the same text and home give the same summary on every
+    /// computer; the short forms pass the signed-in user's.
+    /// </summary>
+    [Fact]
+    public void TheHomeFolderIsAnArgumentOfThePureForms()
+    {
+        var home = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "Users", "Some One");
+        var output = "Error: cannot open " + Path.Combine(home, "clip.mp4") + "\nlast line " + home.Replace('\\', '/') + "/x";
+
+        ChildOutput.Summary(output, home, 4, 500).ShouldBe("Error: cannot open " + Path.Combine("~", "clip.mp4"));
+        ChildOutput.Detail(output, home, 12, 2000).ShouldBe("Error: cannot open " + Path.Combine("~", "clip.mp4") + " | last line ~/x");
+        ChildOutput.Detail(output, Path.GetPathRoot(home)!, 12, 2000).ShouldContain("Some One", Case.Sensitive, "a drive root is never masked");
+        ChildOutput.Summary(output).ShouldBe(ChildOutput.Summary(output, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), 4, 500));
+    }
+
     [Fact]
     public void FfmpegPathsAreReplacedBeforeTheCut()
     {

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
-using TMConcept.Core.Speech;
 using TMConcept.Desktop.Catalog;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.ViewModels;
@@ -9,13 +8,14 @@ using TMConcept.Desktop.ViewModels;
 namespace TMConcept.Desktop.Pickers;
 
 /// <inheritdoc cref="ISavedChoiceMatcher" />
-public sealed class SavedChoiceMatcher(IModelCatalog catalog, IStepChoiceCodec codec, IAppText text, ILogger<SavedChoiceMatcher> logger) : SavedChoiceMatcherBase
+public sealed class SavedChoiceMatcher(IModelCatalog catalog, IStepChoiceCodec codec, IAppText text, IContentLanguageProvider languages,
+    ILogger<SavedChoiceMatcher> logger) : SavedChoiceMatcherBase
 {
     /// <inheritdoc />
     protected override StepOption NotOffered(StepModelRowViewModel row, StepModelChoice choice, string language, out bool stale)
     {
         stale = true;
-        if (row.IsVoiceStep && row.Options.FirstOrDefault(o => o.Model is { } m && m.Provider + "/" + m.Id == SpeechDefaults.ModelFor(language)) is { } fallback)
+        if (row.IsVoiceStep && row.Options.FirstOrDefault(o => o.Model is { } m && m.Provider + "/" + m.Id == languages.Of(language).VoiceModel) is { } fallback)
         {
             // A voice that does not speak the profile's language (the language was changed): the language's default voice instead, said on
             // the step and saved at the next prepare, so a process never uses the old choice.

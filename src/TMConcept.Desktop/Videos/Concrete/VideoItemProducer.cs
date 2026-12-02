@@ -16,8 +16,9 @@ namespace TMConcept.Desktop.Videos;
 /// <inheritdoc cref="IVideoItemProducer" />
 public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts, IProfileStore profiles, IVideoSettingsProvider settings,
     IStepModelResolver resolver, IVideoPipeline pipeline, Func<ProductionProgressViewModel> progress, IVideoQueueRunner runner,
-    IMusicSourceCatalog musicSources, IVideoOutcomeReport report, IVideoFailureText failures, IAppText text, ILogger<VideoItemProducer> logger)
-    : VideoItemProducerBase(queue, report, failures, text, logger)
+    IMusicSourceCatalog musicSources, IVideoOutcomeReport report, IVideoFailureText failures, IAppText text, Memory.IMemoryRelease memory,
+    ILogger<VideoItemProducer> logger)
+    : VideoItemProducerBase(queue, report, failures, text, memory, logger)
 {
     /// <inheritdoc />
     protected override async Task MakeAsync(QueueRowViewModel row, IVideoItemRun run, StrongBox<QueueItemOutcome> outcome, CancellationToken cancellationToken)

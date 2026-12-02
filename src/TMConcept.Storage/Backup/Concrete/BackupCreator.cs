@@ -14,13 +14,12 @@ namespace TMConcept.Storage.Backup;
 /// Writing a backup file (0.1.88, big classes 3: moved unchanged out of <see cref="BackupService"/>). The copy is made with SQLite's online
 /// backup into a file encrypted with the same key, so no plain data is written to disk at any moment; what was not chosen, the stored backup
 /// key and the backup bookkeeping are deleted from the copy before it is sealed (<see cref="IBackupSeal"/>). Videos are never in a backup.
+/// The most bytes of document copies come from <see cref="IBackupLimits"/> (0.1.88 review: a settable limit on the public contract let any
+/// service change it for every backup of the app; now it is fixed when the container is built, tests build the creator with a small one).
 /// </summary>
 public sealed class BackupCreator(IAppPaths paths, DatabaseKey key, IDatabaseWork databaseWork, IBackupPassword password, IBackupAttachments attachments,
-    IBackupFolder folder, IBackupSeal seal, TimeProvider clock, ILogger<BackupCreator> logger) : IBackupCreator
+    IBackupFolder folder, IBackupSeal seal, IBackupLimits limits, TimeProvider clock, ILogger<BackupCreator> logger) : IBackupCreator
 {
-    /// <inheritdoc />
-    public long DocumentBytesMax { get; set; } = BackupRules.DocumentBytesMax;
-
     /// <inheritdoc />
     public async Task CreateAsync(string target, BackupContents contents, CancellationToken cancellationToken)
     {
@@ -79,7 +78,7 @@ public sealed class BackupCreator(IAppPaths paths, DatabaseKey key, IDatabaseWor
                 var leftOut = new List<long>();
                 foreach (var (file, size) in stored)
                 {
-                    if (documentBytes + size > DocumentBytesMax)
+                    if (documentBytes + size > limits.DocumentBytesMax)
                     {
                         leftOut.Add(size);
                         continue;
@@ -97,7 +96,7 @@ public sealed class BackupCreator(IAppPaths paths, DatabaseKey key, IDatabaseWor
                 if (leftOut.Count > 0)
                 {
                     logger.LogWarning("Backup: {Count} document copies ({Megabytes} MB) were left out, the backup holds {Limit} MB of copies at most; their records and passages are in it",
-                        leftOut.Count, leftOut.Sum() >> 20, DocumentBytesMax >> 20);
+                        leftOut.Count, leftOut.Sum() >> 20, limits.DocumentBytesMax >> 20);
                 }
             }
 

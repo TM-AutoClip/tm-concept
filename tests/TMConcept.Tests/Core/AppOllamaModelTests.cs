@@ -165,7 +165,7 @@ public sealed class AppOllamaModelTests : IDisposable
         var source = new AppModelComponentSource(Store, AppModels.Set, AppModels.Advisor, registry, new FakeAppOllamaRuntime(), new Providers.FakeRunningAppServer("http://127.0.0.1:11534"), new FakeAppOllamaApi(),
             NullLoggerFactory.Instance);
         var planner = new ComponentPlanner([source], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
-            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent), new ComponentFolders());
 
         var old = planner.Find(ComponentCodes.AppOllamaModelPrefix + "qwen3:8b").ShouldNotBeNull();
         planner.All.Count.ShouldBe(AppModelCatalog.Models.Count + 1);
@@ -298,7 +298,7 @@ public sealed class AppOllamaModelTests : IDisposable
         var registry = new AppModelRegistry(Store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance);
         var component = new AppModelComponent(info, Store, registry, new FakeAppOllamaRuntime(), server, api, NullLogger<AppModelComponent>.Instance);
         var planner = new ComponentPlanner([new ListSource(component)], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
-            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent), new ComponentFolders());
 
         // Planning (what the confirmation lists) and refreshing never download or start anything.
         var plan = await planner.PlanAsync([component.Code], CancellationToken.None);

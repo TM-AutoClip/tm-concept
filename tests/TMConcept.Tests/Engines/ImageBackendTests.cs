@@ -193,13 +193,13 @@ public sealed class ImageBackendTests
         var installer = Installer(paths, "win-x64");
         var selector = new ImageBackendSelector(new FakeGpu(new GpuReport([Amd], false, true)), new FakeSetting(), installer, Builds);
         var runtime = new ImageRuntimeComponent(installer, selector);
-        runtime.WasInstalled.ShouldBeFalse();
+        runtime.WasInstalled(new ComponentFolders()).ShouldBeFalse();
 
         Directory.CreateDirectory(Path.Combine(installer.ToolRoot(ToolKind.ImageRuntime), "old-version"));
-        runtime.WasInstalled.ShouldBeFalse("an empty folder is no install");
+        runtime.WasInstalled(new ComponentFolders()).ShouldBeFalse("an empty folder is no install");
         File.WriteAllText(Path.Combine(installer.ToolRoot(ToolKind.ImageRuntime), "old-version", "sd-cli.exe"), "old");
 
-        runtime.WasInstalled.ShouldBeTrue();
+        runtime.WasInstalled(new ComponentFolders()).ShouldBeTrue();
         runtime.Ready.ShouldBeFalse();
         runtime.Downloads().Single().Name.ShouldContain("Vulkan");
     }

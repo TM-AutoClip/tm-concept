@@ -32,13 +32,6 @@ namespace TMConcept.Storage.Backup;
 public sealed class BackupService(IAppPaths paths, IBackupPassword passwords, IBackupSettings settings, IBackupCreator creator, IBackupRestorer restorer,
     IBackupFolder folder, TimeProvider clock, ILogger<BackupService> logger) : IBackupService
 {
-    /// <summary>The most bytes of document copies in one backup (<see cref="BackupRules.DocumentBytesMax"/>; tests set a small one).</summary>
-    internal long DocumentBytesMax
-    {
-        get => creator.DocumentBytesMax;
-        set => creator.DocumentBytesMax = value;
-    }
-
     /// <inheritdoc />
     public Task<bool> HasPasswordAsync(CancellationToken cancellationToken) => passwords.HasPasswordAsync(cancellationToken);
 

@@ -6,9 +6,9 @@ namespace TMConcept.Core.Components;
 /// counted every existing folder, so a failed 9 GB download was offered again as "installed before" after every new version.
 /// </summary>
 /// <remarks>
-/// 0.1.88: was a static class (a disk check); now an instance bound to <see cref="IComponentFolders"/>, from the container where the caller
-/// is a service. <see cref="IComponent.WasInstalled"/>'s default and the tool components' base make their own (an interface default and a base
-/// built by component sources take no constructor service); the constants stay here.
+/// 0.1.88: was a static class (a disk check); now an instance bound to <see cref="IComponentFolders"/>, always from the container: the
+/// planner hands it to <see cref="IComponent.WasInstalled"/> (0.1.88 review: the interface default and the tool components' base no longer
+/// make their own); the constants stay here.
 /// </remarks>
 public sealed class ComponentFolders : IComponentFolders
 {

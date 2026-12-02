@@ -44,7 +44,7 @@ public sealed class AppModelComponent(AppModelInfo model, IAppModelStore store, 
     public bool Ready => store.IsInstalled(Model.Tag);
 
     /// <inheritdoc />
-    public bool WasInstalled => store.HasManifest(Model.Tag);
+    public bool WasInstalled(IComponentFolders folders) => store.HasManifest(Model.Tag);
 
     /// <inheritdoc />
     public IReadOnlyList<ComponentDownload> Downloads() =>

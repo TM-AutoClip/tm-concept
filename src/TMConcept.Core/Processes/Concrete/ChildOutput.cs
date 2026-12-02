@@ -8,12 +8,27 @@ namespace TMConcept.Core.Processes;
 /// user's home folder becomes <c>~</c> before the cut, and the cut falls between words where it can, so a cut never leaves part of a home
 /// path that the log file's scrubber could no longer recognize (the scrubber still masks the rest: other folders, e-mail addresses, keys).
 /// </summary>
+/// <remarks>
+/// 0.1.88 review: every call read the user's profile folder, so the class was listed as a pure helper while it was not text in, text out. The
+/// work is now pure functions that take the home folder as an argument; the short forms the callers use pass the signed-in user's home
+/// folder, read once into a read-only value when the class is first used (a fixed fact of the process, like <c>AppIdentity</c>'s).
+/// </remarks>
 public static partial class ChildOutput
 {
+    // The signed-in user's home folder, read once: it does not change while the process runs.
+    private static readonly string UserHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
     /// <summary>The summary of <paramref name="output"/> (at most <paramref name="lines"/> lines and <paramref name="characters"/> characters).</summary>
-    public static string Summary(string? output, int lines = 4, int characters = 500)
+    public static string Summary(string? output, int lines = 4, int characters = 500) => Summary(output, UserHome, lines, characters);
+
+    /// <summary>
+    /// The summary of <paramref name="output"/> with <paramref name="home"/> written as <c>~</c> (at most <paramref name="lines"/> lines and
+    /// <paramref name="characters"/> characters). Pure: the same arguments give the same text.
+    /// </summary>
+    public static string Summary(string? output, string home, int lines, int characters)
     {
-        var all = Home(output ?? string.Empty).Split('\n').Select(l => l.Trim().TrimEnd('\r')).Where(l => l.Length > 0).ToList();
+        ArgumentNullException.ThrowIfNull(home);
+        var all = Masked(output ?? string.Empty, home).Split('\n').Select(l => l.Trim().TrimEnd('\r')).Where(l => l.Length > 0).ToList();
         if (all.Count == 0)
         {
             return string.Empty;
@@ -33,23 +48,27 @@ public static partial class ChildOutput
 
     /// <summary>
     /// The last lines of <paramref name="output"/> for the log file (0.1.54, a failed install): at most <paramref name="lines"/> non-empty lines
-    /// and <paramref name="characters"/> characters, joined with " | ", the home folder as <c>~</c>. Unlike <see cref="Summary"/> it keeps the
-    /// lines around the error (uv's "cause:" and "hint:" lines name the package and the reason).
+    /// and <paramref name="characters"/> characters, joined with " | ", the home folder as <c>~</c>. Unlike <see cref="Summary(string, int, int)"/>
+    /// it keeps the lines around the error (uv's "cause:" and "hint:" lines name the package and the reason).
     /// </summary>
-    public static string Detail(string? output, int lines = 12, int characters = 2000)
+    public static string Detail(string? output, int lines = 12, int characters = 2000) => Detail(output, UserHome, lines, characters);
+
+    /// <summary><see cref="Detail(string, int, int)"/> with <paramref name="home"/> written as <c>~</c>. Pure: the same arguments give the same text.</summary>
+    public static string Detail(string? output, string home, int lines, int characters)
     {
-        var all = Home(output ?? string.Empty).Split('\n').Select(l => l.Trim().TrimEnd('\r')).Where(l => l.Length > 0).TakeLast(lines).ToList();
+        ArgumentNullException.ThrowIfNull(home);
+        var all = Masked(output ?? string.Empty, home).Split('\n').Select(l => l.Trim().TrimEnd('\r')).Where(l => l.Length > 0).TakeLast(lines).ToList();
         var text = string.Join(" | ", all);
         return text.Length <= characters ? text : text[^characters..];
     }
 
-    /// <summary>The text with the signed-in user's home folder (either slash) written as <c>~</c>.</summary>
-    private static string Home(string text)
+    /// <summary>The text with <paramref name="home"/> (either slash) written as <c>~</c>; a drive root or an empty name is left alone.</summary>
+    private static string Masked(string text, string home)
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\', '/');
-        return home.Length <= 3
+        var trimmed = home.TrimEnd('\\', '/');
+        return trimmed.Length <= 3
             ? text
-            : text.Replace(home, "~", StringComparison.OrdinalIgnoreCase).Replace(home.Replace('\\', '/'), "~", StringComparison.OrdinalIgnoreCase);
+            : text.Replace(trimmed, "~", StringComparison.OrdinalIgnoreCase).Replace(trimmed.Replace('\\', '/'), "~", StringComparison.OrdinalIgnoreCase);
     }
 
     [GeneratedRegex(@"error|fail|exception|cause:|hint:|because|fatal|cannot|can't|could not|unable|not found|no such|denied|invalid|ERR!|panic|abort", RegexOptions.IgnoreCase)]

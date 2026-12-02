@@ -7,7 +7,7 @@ namespace TMConcept.Desktop.Logging;
 
 /// <summary>
 /// The log file of one process kind: <c>&lt;kind&gt;-yyyy-MM-dd.log</c> by the local date, a new file at midnight while the program runs. Each
-/// start and each new file begins with <see cref="AppIdentity.Header"/>. The file is opened for appending and shared (another process of the
+/// start and each new file begins with <see cref="Header"/>. The file is opened for appending and shared (another process of the
 /// same kind, or a problem report reading it, can use it at the same time); every entry is handed to the system at once and written
 /// through to the disk (<c>Flush(true)</c>) right after a warning or worse, otherwise at most <see cref="LogRules.DiskFlushEvery"/> later
 /// (so Explorer shows the real size of the open file and the lines survive a crash). Processes of the same kind take a named lock around
@@ -223,12 +223,20 @@ public sealed class DailyLogFile : IDisposable, IDailyLogFile
 
         _headerDay = today;
         _sinceSweep = 0;
-        Append(AppIdentity.Header(_kind), LogLevel.Information, warnWhenFull: false);
+        Append(Header(), LogLevel.Information, warnWhenFull: false);
         foreach (var failure in Sweep(today))
         {
             Append(failure, LogLevel.Warning, warnWhenFull: false);
         }
     }
+
+    /// <summary>
+    /// The first line of a log file and of every start: <c>=== TM Concept 0.1.4+… · app · Windows … · X64 · .NET 10.0.x · process 1234 ===</c>
+    /// (0.1.88 review: was <c>AppIdentity.Header</c>; the process id is this process's, not a fixed fact of the program).
+    /// </summary>
+    private string Header() =>
+        "=== " + AppIdentity.Name + " " + AppIdentity.Version + " · " + _kind + " · " + AppIdentity.Os + " · " + AppIdentity.Architecture + " · "
+        + AppIdentity.Runtime + " · process " + Environment.ProcessId + " ===";
 
     private List<string> Sweep(DateOnly today)
     {

@@ -214,8 +214,7 @@ public sealed class DocumentStorageTests
         var library = Library(source);
         var kept = (await library.AddFileAsync(profile.Id, small, null, None)).Document;
         var leftOut = (await library.AddFileAsync(profile.Id, large, null, None)).Document;
-        var service = Service(source);
-        service.DocumentBytesMax = new FileInfo(large).Length - 1;
+        var service = BackupServices.Of(source, limits: new BackupLimits(new FileInfo(large).Length - 1));
         await service.SetPasswordAsync(Password, None);
         var file = Path.Combine(source.Paths.DataDirectory, "capped" + BackupRules.Extension);
 

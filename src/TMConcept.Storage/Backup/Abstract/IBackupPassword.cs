@@ -17,6 +17,10 @@ public interface IBackupPassword
     /// <summary>Changes the backup password; refused (false) when <paramref name="current"/> is not the current one.</summary>
     Task<bool> ChangePasswordAsync(string current, string password, CancellationToken cancellationToken);
 
-    /// <summary>The key derived from the backup password; null when none is set. The caller clears it after use.</summary>
-    Task<DerivedKey?> LoadKeyAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// The key derived from the backup password; null when none is set. The caller clears it after use. Internal (0.1.88 review): the key
+    /// opens every backup file without the password, so only the backup parts of this assembly (the creator) read it; outside Storage the
+    /// password is only set, checked and changed.
+    /// </summary>
+    internal Task<DerivedKey?> LoadKeyAsync(CancellationToken cancellationToken);
 }

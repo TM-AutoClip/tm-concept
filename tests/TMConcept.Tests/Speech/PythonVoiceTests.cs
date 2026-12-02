@@ -88,7 +88,7 @@ public sealed class PythonVoiceTests
         var engines = PythonVoices.All.Select(v => PythonWorkerTests.Engine(paths, null!, gpu, v)).ToList();
         var source = new PythonComponentSource(engines, new EmbeddedModelCatalog(), installer, layout, models);
         var planner = new ComponentPlanner([source, new FakeComponents(new FakeComponent(ComponentCodes.Uv, ready: false))], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
-            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent));
+            new Fakes.FakeInstallJournal(), new Fakes.FakeKeepingWipe(), new Fakes.FakeAppPaths(TestFolders.Parent), new ComponentFolders());
 
         var plan = await planner.PlanAsync([ComponentCodes.VoicePrefix + SpeechEngines.Ahenk], CancellationToken.None);
         plan.Missing.Select(c => c.Code).ShouldBe([ComponentCodes.Uv, ComponentCodes.Python, "speech-env.voxcpm", "voice.voxcpm2", "voice.ahenk"]);
@@ -118,13 +118,13 @@ public sealed class PythonVoiceTests
         IComponent component = new PythonVoiceComponent(PythonWorkerTests.Engine(paths, null!, gpu, PythonVoices.XttsV2), models, "CPML", nonCommercial: true);
         var folder = models.Folder(PythonVoices.XttsV2);
 
-        component.WasInstalled.ShouldBeFalse();
+        component.WasInstalled(new ComponentFolders()).ShouldBeFalse();
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, "model.pth.part"), [1, 2, 3]);
-        component.WasInstalled.ShouldBeFalse("a cancelled or failed download leaves the folder with only a .part file (0.1.16 recorded it as installed)");
+        component.WasInstalled(new ComponentFolders()).ShouldBeFalse("a cancelled or failed download leaves the folder with only a .part file (0.1.16 recorded it as installed)");
 
         File.WriteAllBytes(Path.Combine(folder, "config.json"), [1]);
-        component.WasInstalled.ShouldBeTrue("a finished file of an earlier install counts, so a new version offers to update it");
+        component.WasInstalled(new ComponentFolders()).ShouldBeTrue("a finished file of an earlier install counts, so a new version offers to update it");
     }
 
     [Fact]

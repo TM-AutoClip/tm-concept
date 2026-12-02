@@ -48,6 +48,7 @@ public sealed class LocalModelsModule : IServiceModule
         services.AddSingleton(MemoryWaitOptions.Default);
         services.AddSingleton<IMemoryShortfallHandler, Dialogs.MemoryShortfallDialog>();
         services.AddSingleton<IMemoryNotices, Memory.MemoryNoticeLog>();
+        services.AddSingleton<Memory.IMemoryRelease, Memory.MemoryRelease>();
         services.AddSingleton<IMemoryWaiter, MemoryWaiter>();
         services.AddSingleton<IModelDirectory, ModelDirectory>();
         services.AddSingleton<IGpuCoordinator, GpuCoordinator>();

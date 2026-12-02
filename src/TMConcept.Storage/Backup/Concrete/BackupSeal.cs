@@ -20,7 +20,7 @@ public sealed class BackupSeal : IBackupSeal
     private static readonly byte[] MagicFamily = Encoding.ASCII.GetBytes("TMCBAK");
 
     /// <inheritdoc />
-    public byte[] Seal(DerivedKey backupKey, byte[] plain) => SealedBox.Seal(Magic, backupKey, plain);
+    byte[] IBackupSeal.Seal(DerivedKey backupKey, byte[] plain) => SealedBox.Seal(Magic, backupKey, plain);
 
     /// <inheritdoc />
     async Task<BackupPayload> IBackupSeal.OpenAsync(string source, string password, CancellationToken cancellationToken)

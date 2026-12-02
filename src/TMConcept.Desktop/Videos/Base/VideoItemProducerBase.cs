@@ -13,7 +13,8 @@ namespace TMConcept.Desktop.Videos;
 /// stops after the running step; any other error fails the video the same way (night mode off: the queue stops on it, on: the next video is
 /// made). The job's buffers go back to the system afterwards. A subclass makes the video.
 /// </summary>
-public abstract class VideoItemProducerBase(IQueueStore queue, IVideoOutcomeReport report, IVideoFailureText failures, IAppText text, ILogger logger)
+public abstract class VideoItemProducerBase(IQueueStore queue, IVideoOutcomeReport report, IVideoFailureText failures, IAppText text, Memory.IMemoryRelease memory,
+    ILogger logger)
     : IVideoItemProducer
 {
     /// <summary>The stored queue.</summary>
@@ -76,7 +77,7 @@ public abstract class VideoItemProducerBase(IQueueStore queue, IVideoOutcomeRepo
             row.Busy = false;
 
             // The job's buffers (scene images, audio, model answers) are garbage now: give the memory back (small machines).
-            Memory.MemoryRelease.Now(logger, "a video job");
+            memory.Now("a video job");
         }
 
         return outcome.Value;

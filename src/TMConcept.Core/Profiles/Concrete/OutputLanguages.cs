@@ -16,7 +16,16 @@ public static class OutputLanguages
 
         var english = ContentLanguages.Definitions.First(d => d.Code == ContentLanguages.English);
         var name = string.IsNullOrWhiteSpace(code) ? english.English : code;
-        return english with { Code = Known(code) ? code! : ContentLanguages.English, Native = name, Turkish = name, English = name };
+        // A language that is not English: the voice that speaks the most languages is suggested first (what the static SpeechDefaults said
+        // for any code but "en" until the 0.1.88 review).
+        return english with
+        {
+            Code = Known(code) ? code! : ContentLanguages.English,
+            Native = name,
+            Turkish = name,
+            English = name,
+            VoiceEngine = Speech.SpeechEngines.Supertonic,
+        };
     }
 
     /// <summary>Whether a code is one of the output languages.</summary>

@@ -1,5 +1,6 @@
 using TMConcept.Core.Concepts;
 using TMConcept.Core.Costs;
+using TMConcept.Core.Speech;
 
 namespace TMConcept.Core.Profiles;
 
@@ -8,7 +9,8 @@ namespace TMConcept.Core.Profiles;
 /// in the interface language). Chosen from what the local voice Supertonic 3 speaks (31 languages) and what the chat models write well, with
 /// a Latin or Cyrillic script the subtitle font (DejaVu Sans) draws and words separated by spaces (the subtitle and word duplicate
 /// rules split at spaces). Japanese, Chinese, Korean, Arabic and Hindi are left out for that reason. A new language = one entry here (and a
-/// voice that speaks it); the prompts stay Turkish or English (<see cref="OutputLanguage.PromptLanguage"/>).
+/// voice that speaks it, named as its <see cref="OutputLanguage.VoiceEngine"/>); the prompts stay Turkish or English
+/// (<see cref="OutputLanguage.PromptLanguage"/>).
 /// </summary>
 public static class ContentLanguages
 {
@@ -71,44 +73,44 @@ public static class ContentLanguages
             TurkishCharactersPerToken, 2, "bölüm",
             ["ve", "ile", "bir", "bu", "su", "o", "da", "de", "mi", "mu", "icin", "gibi", "en", "ne", "nasil", "neden", "kim", "hangi", "olan", "oldu", "cok",
                 "daha", "ki", "ya", "veya", "ama", "her", "hakkinda", "nedir", "kimdi", "bolum", "kisim", "seri"],
-            "Merhaba! Kanalının anlatımı böyle duyulacak."),
+            "Merhaba! Kanalının anlatımı böyle duyulacak.", SpeechEngines.Supertonic),
         new(English, "English", "İngilizce", "English", NarrationRate.EnglishWordsPerSecond, NarrationRate.EnglishCharactersPerWord,
-            EnglishCharactersPerToken, 1, "Part", [], "Hello! This is how your channel's narration will sound."),
+            EnglishCharactersPerToken, 1, "Part", [], "Hello! This is how your channel's narration will sound.", SpeechEngines.Kokoro),
         new(German, "Deutsch", "Almanca", "German", 2.2, 7.0, 3.0, 1.5, "Teil",
             ["der", "die", "das", "und", "oder", "ein", "eine", "einer", "eines", "im", "am", "an", "auf", "mit", "von", "zu", "fur", "ist", "war", "wie",
                 "warum", "was", "wer", "den", "dem", "des", "teil", "folge"],
-            "Hallo! So wird die Erzählstimme deines Kanals klingen."),
+            "Hallo! So wird die Erzählstimme deines Kanals klingen.", SpeechEngines.Supertonic),
         new(Spanish, "Español", "İspanyolca", "Spanish", 2.6, 5.9, 3.2, 1.3, "Parte",
             ["el", "la", "los", "las", "y", "o", "un", "una", "de", "del", "en", "con", "por", "para", "es", "fue", "como", "que", "quien", "al", "parte",
                 "capitulo", "episodio"],
-            "¡Hola! Así sonará la narración de tu canal."),
+            "¡Hola! Así sonará la narración de tu canal.", SpeechEngines.Supertonic),
         new(French, "Français", "Fransızca", "French", 2.6, 5.8, 3.2, 1.3, "Partie",
             ["le", "la", "les", "et", "ou", "un", "une", "de", "du", "des", "en", "au", "aux", "avec", "pour", "par", "est", "etait", "comment", "pourquoi",
                 "qui", "quoi", "partie", "episode"],
-            "Bonjour ! Voici comment sonnera la narration de ta chaîne."),
+            "Bonjour ! Voici comment sonnera la narration de ta chaîne.", SpeechEngines.Supertonic),
         new(Italian, "Italiano", "İtalyanca", "Italian", 2.5, 6.0, 3.0, 1.4, "Parte",
             ["il", "lo", "la", "i", "gli", "le", "e", "o", "un", "una", "di", "del", "della", "dei", "in", "con", "per", "da", "era", "come", "perche", "chi",
                 "parte", "puntata", "episodio"],
-            "Ciao! Ecco come suonerà la narrazione del tuo canale."),
+            "Ciao! Ecco come suonerà la narrazione del tuo canale.", SpeechEngines.Supertonic),
         new(Portuguese, "Português", "Portekizce", "Portuguese", 2.5, 5.9, 3.1, 1.4, "Parte",
             ["o", "a", "os", "as", "e", "ou", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "com", "por", "para", "foi", "como", "que",
                 "quem", "parte", "episodio"],
-            "Olá! É assim que a narração do seu canal vai soar."),
+            "Olá! É assim que a narração do seu canal vai soar.", SpeechEngines.Supertonic),
         new(Dutch, "Nederlands", "Felemenkçe", "Dutch", 2.4, 6.3, 3.0, 1.5, "Deel",
             ["de", "het", "een", "en", "of", "van", "in", "op", "met", "voor", "door", "is", "was", "hoe", "waarom", "wat", "wie", "deel", "aflevering"],
-            "Hallo! Zo klinkt de vertelstem van je kanaal."),
+            "Hallo! Zo klinkt de vertelstem van je kanaal.", SpeechEngines.Supertonic),
         new(Polish, "Polski", "Lehçe", "Polish", 2.1, 7.0, 2.4, 2, "Część",
             ["i", "w", "z", "na", "do", "o", "od", "za", "jak", "dlaczego", "co", "kto", "jest", "byl", "czesc", "odcinek"],
-            "Cześć! Tak będzie brzmiała narracja twojego kanału."),
+            "Cześć! Tak będzie brzmiała narracja twojego kanału.", SpeechEngines.Supertonic),
         new(Russian, "Русский", "Rusça", "Russian", 2.1, 7.2, 2.4, 2, "Часть",
             ["и", "в", "на", "с", "о", "по", "к", "из", "как", "почему", "что", "кто", "это", "был", "часть", "серия"],
-            "Привет! Так будет звучать озвучка твоего канала."),
+            "Привет! Так будет звучать озвучка твоего канала.", SpeechEngines.Supertonic),
         new(Swedish, "Svenska", "İsveççe", "Swedish", 2.3, 6.3, 2.9, 1.5, "Avsnitt",
             ["och", "eller", "en", "ett", "i", "pa", "med", "av", "for", "till", "ar", "var", "hur", "varfor", "vad", "vem", "avsnitt"],
-            "Hej! Så här kommer berättarrösten i din kanal att låta."),
+            "Hej! Så här kommer berättarrösten i din kanal att låta.", SpeechEngines.Supertonic),
         new(Indonesian, "Bahasa Indonesia", "Endonezce", "Indonesian", 2.2, 6.8, 3.2, 1.4, "Bagian",
             ["dan", "atau", "yang", "di", "ke", "dari", "dengan", "untuk", "adalah", "bagaimana", "mengapa", "apa", "siapa", "bagian"],
-            "Halo! Beginilah narasi kanalmu akan terdengar."),
+            "Halo! Beginilah narasi kanalmu akan terdengar.", SpeechEngines.Supertonic),
     ];
 
     /// <summary>The languages the model prompts are written in (<c>Prompts/Files/&lt;lang&gt;</c>); every other output language gets English prompts.</summary>

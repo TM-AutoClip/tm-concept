@@ -27,7 +27,7 @@ public sealed class AppOllamaInstallTests
     private static readonly AppOllamaBackends Backends = new();
 
     private static readonly AppOllamaComponent Unpacker = new(null!, null!, null!, null!, null!, NullLogger<AppOllamaComponent>.Instance, Backends,
-        new ZstdTarExtractor(), new TMConcept.Core.Components.ComponentFolders());
+        new ZstdTarExtractor());
 
     private static readonly GpuReport Amd = new([new GpuAdapter(GpuVendor.Amd, "Radeon RX 6600", 8L << 30)], false, true);
 
@@ -63,7 +63,7 @@ public sealed class AppOllamaInstallTests
         var archive = AppOllamaRelease.Archives.First(a => a.Rid == "win-x64") with { Sha256 = sha256 ?? Convert.ToHexStringLower(SHA256.HashData(body)) };
         var component = new AppOllamaComponent(paths, new Platform("win-x64"), new ToolDownloader(new DownloadTransport(() => network), NullLogger<ToolDownloader>.Instance),
             gpu, new AppOllamaLayout(Path.Combine(paths.ToolsDirectory, "ollama-models"), Path.Combine(paths.ToolsDirectory, "ollama-home")),
-            NullLogger<AppOllamaComponent>.Instance, Backends, new ZstdTarExtractor(), new TMConcept.Core.Components.ComponentFolders())
+            NullLogger<AppOllamaComponent>.Instance, Backends, new ZstdTarExtractor())
         {
             Archives = [archive],
         };
@@ -147,7 +147,7 @@ public sealed class AppOllamaInstallTests
             Directory.EnumerateFiles(Path.Combine(paths.ToolsDirectory, "downloads")).ShouldBeEmpty("the package is deleted after the install");
             component.Folders().ShouldBe([component.InstallFolder]);
             component.Downloads().ShouldBeEmpty();
-            component.WasInstalled.ShouldBeTrue();
+            component.WasInstalled(new ComponentFolders()).ShouldBeTrue();
         }
     }
 

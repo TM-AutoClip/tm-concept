@@ -8,7 +8,7 @@ public sealed record FfmpegResult(int ExitCode, string LastLines, bool Ok) : IFf
 {
     /// <summary>
     /// The last lines for the log, each of <paramref name="masks"/> (a path and what stands for it) replaced first and the text cut after
-    /// (<see cref="Core.Processes.ChildOutput.Summary"/>), so a cut never leaves part of a path.
+    /// (<see cref="Core.Processes.ChildOutput.Summary(string, int, int)"/>), so a cut never leaves part of a path.
     /// </summary>
     public string Error(params (string Path, string Mask)[] masks)
     {
