@@ -18,14 +18,14 @@ namespace TMConcept.Desktop.Components;
 /// when something is not ready afterwards. The waiting work (a video, a concept run) goes on after the window closed. Nothing is
 /// downloaded without the confirmation. A cancellation during the install is an outcome, not an error. Every step goes to the log file.
 /// </summary>
-public sealed class ComponentInstallFlow(ComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, Localizer text,
+public sealed class ComponentInstallFlow(IComponentPlanner planner, IConfirmDialog confirm, IInstallDialog window, IActivityLog activity, Localizer text,
     Work.WorkStatus work, Core.Paths.IAppPaths paths, IComponentWorkGate gate, ILogger<ComponentInstallFlow> logger, Catalog.IHardwareSnapshotProvider hardware,
     IEnumerable<IInstallCleanup> cleanups)
 {
     private readonly IReadOnlyList<IInstallCleanup> _cleanups = [.. cleanups];
 
     /// <summary>The planner.</summary>
-    public ComponentPlanner Planner => planner;
+    public IComponentPlanner Planner => planner;
 
     /// <summary>
     /// Makes <paramref name="codes"/> ready. <paramref name="purposeKey"/> names what waits for it in the confirmation ("…the settings are not

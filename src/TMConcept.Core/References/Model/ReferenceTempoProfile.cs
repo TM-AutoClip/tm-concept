@@ -5,7 +5,7 @@ namespace TMConcept.Core.References;
 /// reference is kept; besides the numbers only its name (a file's name, never its folder) or its web address. The profile's choice on the video page
 /// (<see cref="Styles.VideoMedia.Reference"/>). <see cref="ReferenceTempoMapper"/> turns it into the video's tempo and the plan's targets.
 /// </summary>
-public sealed class ReferenceTempoProfile
+public sealed class ReferenceTempoProfile : IReferenceTempoProfile
 {
     /// <summary>The reference: a file's name or the web address it was downloaded from.</summary>
     public string Source { get; set; } = string.Empty;

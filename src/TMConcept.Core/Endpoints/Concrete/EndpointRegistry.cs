@@ -7,7 +7,7 @@ namespace TMConcept.Core.Endpoints;
 /// replaced in one step on every save or delete, and <see cref="Changed"/> is raised so the catalog rebuilds and the model pickers show the
 /// new models when a page is opened next. Never logs a token.
 /// </summary>
-public sealed class EndpointRegistry(IEndpointStore store, ILogger<EndpointRegistry> logger)
+public sealed class EndpointRegistry(IEndpointStore store, ILogger<EndpointRegistry> logger) : IEndpointRegistry
 {
     private volatile IReadOnlyList<LocalEndpoint> _all = [];
 

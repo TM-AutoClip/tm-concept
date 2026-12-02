@@ -4,7 +4,7 @@ namespace TMConcept.Core.Documents;
 /// The meaning search's vector of one passage for one model (table <c>document_chunk_vectors</c>; deleted with its passage). Kept apart
 /// from the passage, so another model keeps the passages and only makes its own vectors.
 /// </summary>
-public sealed class DocumentChunkVector
+public sealed class DocumentChunkVector : IDocumentChunkVector
 {
     /// <summary>The passage.</summary>
     public Guid ChunkId { get; set; }

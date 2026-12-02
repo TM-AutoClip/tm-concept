@@ -27,7 +27,7 @@ public sealed class LocalServerTests
         ["properties"] = new JsonObject { ["topics"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } } },
     };
 
-    private static (EndpointRegistry Registry, EndpointChatTransport Transport) Create(params string[] detect)
+    private static (IEndpointRegistry Registry, EndpointChatTransport Transport) Create(params string[] detect)
     {
         var registry = new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance);
         return (registry, new EndpointChatTransport(registry, FakeLocalServer.Transport(detect), ServerKinds.All, NullLoggerFactory.Instance));

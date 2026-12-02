@@ -159,7 +159,7 @@ public sealed class AhenkCepTests
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
         var engine = h.Get<IEnumerable<ISpeechEngine>>().OfType<AhenkCepSpeechEngine>().Single();
-        var component = h.Get<ComponentPlanner>().Find(ComponentCodes.VoicePrefix + SpeechEngines.AhenkCep)!;
+        var component = h.Get<IComponentPlanner>().Find(ComponentCodes.VoicePrefix + SpeechEngines.AhenkCep)!;
 
         component.DependsOn.ShouldBe([ComponentCodes.SpeechRuntime]);
         component.Downloads().Single().ShouldBe(new ComponentDownload("Ahenk Cep " + AhenkCepModel.Version, "huggingface.co", 13_313_110L));

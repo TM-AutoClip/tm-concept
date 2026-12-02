@@ -4,7 +4,7 @@ namespace TMConcept.Core.Pronunciation;
 /// A word of the user's pronunciation dictionary: in videos of <see cref="Language"/>, the voice is given <see cref="Spoken"/> where the
 /// narration has <see cref="Word"/> (a whole word; upper and lower case as the language writes them). The subtitles keep <see cref="Word"/>.
 /// </summary>
-public sealed class PronunciationEntry
+public sealed class PronunciationEntry : IPronunciationEntry
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

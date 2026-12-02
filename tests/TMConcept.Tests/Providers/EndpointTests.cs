@@ -25,7 +25,7 @@ public sealed class EndpointTests
     private const string Token = "local-test-token-0123456789";
     private static readonly CancellationToken None = CancellationToken.None;
 
-    private static (EndpointRegistry Registry, EndpointChatTransport Transport) Create(FakeEndpointServer server)
+    private static (IEndpointRegistry Registry, EndpointChatTransport Transport) Create(FakeEndpointServer server)
     {
         var registry = new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance);
         return (registry, new EndpointChatTransport(registry, server.Transport, ServerKinds.All, NullLoggerFactory.Instance));

@@ -9,7 +9,7 @@ namespace TMConcept.Core.Videos;
 /// text): <see cref="VideoAssembler.CodeAndRenderAsync"/>, shared with the later versions. A video drawn by the app gets the image points
 /// model (0.1.33, optional: off or not ready = the plan's own guesses).
 /// </summary>
-public sealed class CodeRenderVideoStep(IVideoAssembler assembler, StepModelResolver resolver, ILogger<CodeRenderVideoStep> logger) : IVideoStep
+public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelResolver resolver, ILogger<CodeRenderVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 600;
@@ -52,7 +52,7 @@ public sealed class CodeRenderVideoStep(IVideoAssembler assembler, StepModelReso
         }
         catch (ModelNotReadyException ex)
         {
-            logger.LogWarning("The image points model is not ready (no {Missing}); the plan's own guesses are used", ex.Missing);
+            logger.LogWarning("The image points model is not ready (no {Missing}); the plan's own guesses are used", ex.MissingName);
             return null;
         }
     }

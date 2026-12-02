@@ -10,7 +10,7 @@ namespace TMConcept.Core.Text;
 /// to <see cref="MaxTokens"/>, like the model was trained (128 for the duplicate check's MiniLM, 512 for the documents' e5 model; both use
 /// the same XLM-RoBERTa vocabulary). Shared by the speech worker and the documents (0.1.21: moved here from the speech project).
 /// </summary>
-public sealed class UnigramTokenizer
+public sealed class UnigramTokenizer : IUnigramTokenizer
 {
     private const string Space = "▁";
     private readonly Dictionary<string, (int Id, double Score)> _pieces;

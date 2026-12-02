@@ -5,13 +5,13 @@ namespace TMConcept.Core.AppOllama;
 /// (<see cref="AppOllamaDefaults.PortTries"/>), otherwise any free port the system gives. The user's Ollama port
 /// (<see cref="AppOllamaDefaults.UserOllamaPort"/>) is never chosen, whatever the system says.
 /// </summary>
-public static class AppOllamaPorts
+public sealed class AppOllamaPorts : IAppOllamaPorts
 {
     /// <summary>
     /// The port to use: <paramref name="isFree"/> answers whether a port can be listened on now, <paramref name="anyFree"/> gives a free port
     /// from the system (asked at most a few times when it keeps naming a port that is not allowed).
     /// </summary>
-    public static int Choose(Func<int, bool> isFree, Func<int> anyFree, int preferred = AppOllamaDefaults.Port)
+    public int Choose(Func<int, bool> isFree, Func<int> anyFree, int preferred = AppOllamaDefaults.Port)
     {
         ArgumentNullException.ThrowIfNull(isFree);
         ArgumentNullException.ThrowIfNull(anyFree);
@@ -37,5 +37,5 @@ public static class AppOllamaPorts
     }
 
     /// <summary>Whether <paramref name="port"/> may be used (a real port, never the user's Ollama port).</summary>
-    public static bool Allowed(int port) => port is > 1024 and <= 65535 && port != AppOllamaDefaults.UserOllamaPort;
+    public bool Allowed(int port) => port is > 1024 and <= 65535 && port != AppOllamaDefaults.UserOllamaPort;
 }

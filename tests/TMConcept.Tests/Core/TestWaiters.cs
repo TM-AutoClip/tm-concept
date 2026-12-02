@@ -28,7 +28,11 @@ internal static class TestWaiters
         throw new Shouldly.ShouldAssertException($"{typeof(TException).Name} was expected, but nothing was thrown.");
     }
 
+    /// <summary>The night mode's scope the fast waiters read (0.1.86, code layout 3: a service; a test opens it with <c>Scope.Begin</c>).</summary>
+    public static readonly MemoryShortfallScope Scope = new();
+
     /// <summary>A waiter with <see cref="FastOptions"/> on the system clock; without a handler nobody is asked.</summary>
     public static MemoryWaiter Fast(IMemoryShortfallHandler? handler = null, IMemoryNotices? notices = null) =>
-        new(TimeProvider.System, FastOptions, NullLogger<MemoryWaiter>.Instance, handler ?? Fakes.FakeShortfallHandler.Nobody, notices ?? new Fakes.FakeMemoryNotices());
+        new(TimeProvider.System, FastOptions, NullLogger<MemoryWaiter>.Instance, handler ?? Fakes.FakeShortfallHandler.Nobody, notices ?? new Fakes.FakeMemoryNotices(),
+            Scope);
 }

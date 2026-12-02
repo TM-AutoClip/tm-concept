@@ -9,7 +9,7 @@ namespace TMConcept.Core.Models;
 /// <param name="NeededMainBytes">Main memory this placement needs free (0 = none or unknown).</param>
 /// <param name="Arguments">The engine's options for this placement (sd-cli's memory flags; empty for a model that places itself).</param>
 /// <param name="Reason">Why it was refused (empty otherwise), in English for the log.</param>
-public sealed record MemoryPlan(MemoryPlacement Placement, long NeededVideoBytes, long NeededMainBytes, IReadOnlyList<string> Arguments, string Reason)
+public sealed record MemoryPlan(MemoryPlacement Placement, long NeededVideoBytes, long NeededMainBytes, IReadOnlyList<string> Arguments, string Reason) : IMemoryPlan
 {
     /// <summary>
     /// Whether the model can run with this plan without asking: not <see cref="MemoryPlacement.Refused"/> and not

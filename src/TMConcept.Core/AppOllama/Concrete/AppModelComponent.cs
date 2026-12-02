@@ -16,7 +16,7 @@ namespace TMConcept.Core.AppOllama;
 /// (<see cref="AppModelStore.OwnedPaths"/>). 28 Nov 2026: what a cancelled or cut-short pull received (<c>-partial</c> blobs) is deleted before
 /// the next install, which downloads the model again (<see cref="ReplacedPaths"/>).
 /// </summary>
-public sealed class AppModelComponent(AppModelInfo model, AppModelStore store, AppModelRegistry registry, IAppOllamaRuntime runtime, IAppOllamaServer server,
+public sealed class AppModelComponent(AppModelInfo model, IAppModelStore store, IAppModelRegistry registry, IAppOllamaRuntime runtime, IAppOllamaServer server,
     IAppOllamaApi api, ILogger<AppModelComponent> logger) : IComponent
 {
     /// <summary>The model.</summary>
@@ -83,7 +83,7 @@ public sealed class AppModelComponent(AppModelInfo model, AppModelStore store, A
 
         var tracker = new AppModelPullTracker(Model.Bytes);
         logger.LogInformation("Pulling {Model} ({Megabytes} MB) through {Server}", Model.Tag, Model.Bytes / 1_000_000, AppOllamaDefaults.Name);
-        await api.PullAsync(root, Model.Tag, new SyncProgress(p => progress?.Report(tracker.Add(p))), cancellationToken).ConfigureAwait(false);
+        await api.PullAsync(root, Model.Tag, new Chat.ForwardProgress<AppModelPullProgress>(p => progress?.Report(tracker.Add(p))), cancellationToken).ConfigureAwait(false);
         registry.Refresh();
         if (!store.IsInstalled(Model.Tag))
         {
@@ -167,11 +167,5 @@ public sealed class AppModelComponent(AppModelInfo model, AppModelStore store, A
         {
             return null;
         }
-    }
-
-    /// <summary>Reports on the caller's thread, in order (a pull's lines must not be reordered).</summary>
-    private sealed class SyncProgress(Action<AppModelPullProgress> report) : IProgress<AppModelPullProgress>
-    {
-        public void Report(AppModelPullProgress value) => report(value);
     }
 }

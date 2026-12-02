@@ -11,7 +11,8 @@ namespace TMConcept.Core.Speech;
 /// again by <see cref="RefreshAsync"/>) and written to a work file only for the moment a voice speaks with it (<see cref="WriteAsync"/>).
 /// The voice id of a sample is "sample:&lt;id&gt;". No consent step: copying a voice is the user's responsibility (rule 8).
 /// </summary>
-public sealed class VoiceSampleLibrary(IVoiceSampleStore store, IVoiceSampleConverter converter, IAppPaths paths, ILogger<VoiceSampleLibrary> logger)
+public sealed class VoiceSampleLibrary(IVoiceSampleStore store, IVoiceSampleConverter converter, IAppPaths paths,
+    ILogger<VoiceSampleLibrary> logger) : IVoiceSampleLibrary
 {
     private volatile IReadOnlyList<VoiceSampleInfo> _samples = [];
 

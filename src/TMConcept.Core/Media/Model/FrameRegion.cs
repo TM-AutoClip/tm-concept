@@ -5,7 +5,7 @@ namespace TMConcept.Core.Media;
 /// <param name="Y">Top edge.</param>
 /// <param name="Width">Width.</param>
 /// <param name="Height">Height.</param>
-public sealed record FrameRegion(double X, double Y, double Width, double Height)
+public sealed record FrameRegion(double X, double Y, double Width, double Height) : IFrameRegion
 {
     /// <summary>The whole picture.</summary>
     public static FrameRegion Whole { get; } = new(0, 0, 1, 1);

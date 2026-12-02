@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Chat;
 
 /// <summary>Tokens of one call: uncached input, cache reads, cache writes and output (thinking included).</summary>
-public sealed record ChatUsage(long Input, long CacheRead, long CacheWrite, long Output)
+public sealed record ChatUsage(long Input, long CacheRead, long CacheWrite, long Output) : IChatUsage
 {
     /// <summary>No tokens.</summary>
     public static ChatUsage Zero { get; } = new(0, 0, 0, 0);

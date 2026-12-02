@@ -21,7 +21,7 @@ public abstract class ConceptTypeBase : IConceptType
     /// <inheritdoc />
     public string Prompt(string language)
     {
-        var code = language == Profiles.ContentLanguages.Turkish ? "tr" : "en";
+        var code = Profiles.OutputLanguages.Of(language).PromptLanguage;
         return _lines.GetOrAdd(code, c => Read(c) ?? (c == "en" ? string.Empty : Prompt("en")));
     }
 

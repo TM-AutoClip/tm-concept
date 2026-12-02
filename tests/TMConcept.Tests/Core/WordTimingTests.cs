@@ -41,7 +41,7 @@ public sealed class WordTimingTests
     [Fact]
     public void HeardWordsGiveTheScriptTheirTimes()
     {
-        var sentences = WordAligner.Align("The city fell at dawn.",
+        var sentences = Subtitle.Aligner.Align("The city fell at dawn.",
             [H("The", 0, 200), H("city", 200, 600), H("fell", 600, 900), H("at", 900, 1000), H("dawn.", 1000, 1500)], 0, 2000)!;
         sentences.Count.ShouldBe(1);
         sentences[0].MatchRatio.ShouldBe(1.0);
@@ -54,7 +54,7 @@ public sealed class WordTimingTests
     [Fact]
     public void AWordTheVoiceSkippedIsPlacedBetweenItsNeighbours()
     {
-        var sentence = WordAligner.Align("The city fell at dawn.", [H("The", 0, 200), H("city", 200, 600), H("at", 1000, 1100), H("dawn", 1100, 1500)], 0, 2000)![0];
+        var sentence = Subtitle.Aligner.Align("The city fell at dawn.", [H("The", 0, 200), H("city", 200, 600), H("at", 1000, 1100), H("dawn", 1100, 1500)], 0, 2000)![0];
         var fell = sentence.Words[2];
         fell.Interpolated.ShouldBeTrue();
         fell.StartMs.ShouldBe(600);
@@ -67,7 +67,7 @@ public sealed class WordTimingTests
     [Fact]
     public void AnExtraHeardWordIsIgnored()
     {
-        var sentence = WordAligner.Align("The city fell.", [H("The", 0, 200), H("um", 200, 400), H("city", 400, 800), H("fell", 800, 1100)], 0, 1500)![0];
+        var sentence = Subtitle.Aligner.Align("The city fell.", [H("The", 0, 200), H("um", 200, 400), H("city", 400, 800), H("fell", 800, 1100)], 0, 1500)![0];
         sentence.Words.Select(w => w.Text).ShouldBe(["The", "city", "fell."]);
         sentence.Words[1].StartMs.ShouldBe(400);
         sentence.Words.ShouldAllBe(w => !w.Interpolated);
@@ -77,9 +77,9 @@ public sealed class WordTimingTests
     [Fact]
     public void TurkishDottedAndDotlessIMatchWhateverTheCase()
     {
-        AlignmentText.Fold("İSTANBUL'U").ShouldBe("istanbulu");
-        AlignmentText.Fold("IŞIK").ShouldBe(AlignmentText.Fold("ışık"));
-        var sentence = WordAligner.Align("İSTANBUL'U IŞIK.", [H("istanbul'u", 0, 800), H("ışık", 800, 1200)], 0, 1500)![0];
+        Subtitle.Text.Fold("İSTANBUL'U").ShouldBe("istanbulu");
+        Subtitle.Text.Fold("IŞIK").ShouldBe(Subtitle.Text.Fold("ışık"));
+        var sentence = Subtitle.Aligner.Align("İSTANBUL'U IŞIK.", [H("istanbul'u", 0, 800), H("ışık", 800, 1200)], 0, 1500)![0];
         sentence.MatchRatio.ShouldBe(1.0);
         sentence.Words[1].StartMs.ShouldBe(800);
         sentence.Words[0].Text.ShouldBe("İSTANBUL'U");
@@ -88,7 +88,7 @@ public sealed class WordTimingTests
     [Fact]
     public void ASentenceHeardPoorlyIsMarkedForListening()
     {
-        var sentences = WordAligner.Align("Bizans çöktü. Konstantinopolis düştü.",
+        var sentences = Subtitle.Aligner.Align("Bizans çöktü. Konstantinopolis düştü.",
             [H("bizans", 0, 500), H("çöktü", 500, 900), H("xyz", 1000, 1500), H("qq", 1500, 1800)], 0, 2000)!;
         sentences.Count.ShouldBe(2);
         sentences[0].NeedsListening.ShouldBeFalse();
@@ -103,7 +103,7 @@ public sealed class WordTimingTests
     [Fact]
     public void ASentenceEndAlwaysStartsANewGroup()
     {
-        var cues = PauseGrouper.Group([W("One", 0, 300), W("two.", 300, 600), W("Three", 700, 1000), W("four", 1000, 1300)], "en", 42, 0, 5000);
+        var cues = Subtitle.Grouper.Group([W("One", 0, 300), W("two.", 300, 600), W("Three", 700, 1000), W("four", 1000, 1300)], "en", 42, 0, 5000);
         Texts(cues).ShouldBe(["One two.", "Three four"]);
         cues[0].Words.Count.ShouldBe(2);
     }
@@ -111,34 +111,34 @@ public sealed class WordTimingTests
     [Fact]
     public void APauseOfHalfASecondStartsANewGroupAndTheTimesFollowTheRules()
     {
-        var cues = PauseGrouper.Group([W("a", 0, 300), W("b", 300, 600), W("c", 1100, 1400), W("d", 1400, 1700)], "en", 42, 0, 5000);
+        var cues = Subtitle.Grouper.Group([W("a", 0, 300), W("b", 300, 600), W("c", 1100, 1400), W("d", 1400, 1700)], "en", 42, 0, 5000);
         Texts(cues).ShouldBe(["a b", "c d"]);
         cues[0].StartMs.ShouldBe(0, "never before the part's start");
         cues[1].StartMs.ShouldBe(1100 - CaptionTiming.LeadMs);
         cues[0].EndMs.ShouldBe(1100 - CaptionTiming.LeadMs - CaptionTiming.GapMs, "the earlier of the next group's start - 50 and the last word + 600");
         cues[1].EndMs.ShouldBe(1700 + CaptionTiming.TailMs);
-        PauseGrouper.Group([W("a", 0, 300), W("b", 300, 600)], "en", 42, 0, 800)[0].EndMs.ShouldBe(800, "never past the part's end");
+        Subtitle.Grouper.Group([W("a", 0, 300), W("b", 300, 600)], "en", 42, 0, 800)[0].EndMs.ShouldBe(800, "never past the part's end");
     }
 
     [Fact]
     public void ACommaBreaksOnlyWithItsPauseAndOnlyOnceTheGroupIsLongEnough()
     {
-        Texts(PauseGrouper.Group([W("Once", 0, 300), W("upon,", 300, 700), W("a", 950, 1100), W("time", 1100, 1500)], "en", 42, 0, 5000))
+        Texts(Subtitle.Grouper.Group([W("Once", 0, 300), W("upon,", 300, 700), W("a", 950, 1100), W("time", 1100, 1500)], "en", 42, 0, 5000))
             .ShouldBe(["Once upon,", "a time"]);
-        Texts(PauseGrouper.Group([W("Once", 0, 300), W("upon,", 300, 700), W("a", 800, 1100), W("time", 1100, 1500)], "en", 42, 0, 5000))
+        Texts(Subtitle.Grouper.Group([W("Once", 0, 300), W("upon,", 300, 700), W("a", 800, 1100), W("time", 1100, 1500)], "en", 42, 0, 5000))
             .ShouldBe(["Once upon, a time"], "a short breath after the comma");
-        Texts(PauseGrouper.Group([W("Well,", 0, 600), W("a", 900, 1000), W("b", 1000, 1300)], "en", 42, 0, 5000))
+        Texts(Subtitle.Grouper.Group([W("Well,", 0, 600), W("a", 900, 1000), W("b", 1000, 1300)], "en", 42, 0, 5000))
             .ShouldBe(["Well, a b"], "a group of one word waits for a second");
     }
 
     [Fact]
     public void AConjunctionStartsANewGroupInTheNarrationsLanguage()
     {
-        Texts(PauseGrouper.Group([W("I", 0, 200), W("came", 200, 600), W("and", 650, 800), W("left", 800, 1200)], "en", 42, 0, 5000))
+        Texts(Subtitle.Grouper.Group([W("I", 0, 200), W("came", 200, 600), W("and", 650, 800), W("left", 800, 1200)], "en", 42, 0, 5000))
             .ShouldBe(["I came", "and left"]);
-        Texts(PauseGrouper.Group([W("Geldi", 0, 400), W("gördü", 400, 800), W("ama", 850, 1000), W("gitti", 1000, 1400)], ContentLanguages.Turkish, 42, 0, 5000))
+        Texts(Subtitle.Grouper.Group([W("Geldi", 0, 400), W("gördü", 400, 800), W("ama", 850, 1000), W("gitti", 1000, 1400)], ContentLanguages.Turkish, 42, 0, 5000))
             .ShouldBe(["Geldi gördü", "ama gitti"]);
-        Texts(PauseGrouper.Group([W("I", 0, 200), W("came", 200, 600), W("and", 650, 800), W("left", 800, 1200)], ContentLanguages.German, 42, 0, 5000))
+        Texts(Subtitle.Grouper.Group([W("I", 0, 200), W("came", 200, 600), W("and", 650, 800), W("left", 800, 1200)], ContentLanguages.German, 42, 0, 5000))
             .ShouldBe(["I came and left"], "no list for this language");
     }
 
@@ -146,16 +146,16 @@ public sealed class WordTimingTests
     public void SixWordsOrTwoAndAHalfSecondsEndAGroup()
     {
         var eight = Enumerable.Range(1, 8).Select(i => W("w" + i, (i - 1) * 200, i * 200)).ToList();
-        Texts(PauseGrouper.Group(eight, "en", 42, 0, 5000)).ShouldBe(["w1 w2 w3 w4 w5 w6", "w7 w8"]);
+        Texts(Subtitle.Grouper.Group(eight, "en", 42, 0, 5000)).ShouldBe(["w1 w2 w3 w4 w5 w6", "w7 w8"]);
         var slow = new List<TimedWord> { W("a", 0, 800), W("b", 800, 1600), W("c", 1600, 2400), W("d", 2400, 3200) };
-        Texts(PauseGrouper.Group(slow, "en", 42, 0, 5000)).ShouldBe(["a b c", "d"]);
+        Texts(Subtitle.Grouper.Group(slow, "en", 42, 0, 5000)).ShouldBe(["a b c", "d"]);
     }
 
     [Fact]
     public void AWordThatWouldNeedAThirdLineStartsANewGroup()
     {
         var words = Enumerable.Range(0, 3).Select(i => W("abcdefgh", i * 100, (i + 1) * 100)).ToList();
-        var cues = PauseGrouper.Group(words, "en", 10, 0, 5000);
+        var cues = Subtitle.Grouper.Group(words, "en", 10, 0, 5000);
         cues.Count.ShouldBe(2);
         cues[0].Lines.ShouldBe(["abcdefgh", "abcdefgh"]);
     }
@@ -180,10 +180,10 @@ public sealed class WordTimingTests
               {"timestamps":{"from":"00:00:01,200","to":"00:00:01,250"},"offsets":{"from":1200,"to":1250},"text":" ."}
             ]}
             """;
-        var words = WhisperJson.Words(json);
+        var words = Subtitle.Json.Words(json);
         words.ShouldBe([H("İstanbul", 0, 420), H("fethedildi.", 420, 800)]);
-        Should.Throw<FormatException>(() => WhisperJson.Words("{\"result\":{}}"));
-        Should.Throw<FormatException>(() => WhisperJson.Words("not json"));
+        Should.Throw<FormatException>(() => Subtitle.Json.Words("{\"result\":{}}"));
+        Should.Throw<FormatException>(() => Subtitle.Json.Words("not json"));
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed class WordTimingTests
         {
             foreach (var recognizer in new[] { new FakeWordRecognizer(supported: true, ready: false), new FakeWordRecognizer(supported: false, ready: true) })
             {
-                var step = new SubtitleTimingStep(recognizer, NullLogger<SubtitleTimingStep>.Instance);
+                var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
                 var result = await step.BuildAsync(input, clips, "en", 26, shown: true, CancellationToken.None);
                 Shape(result.Cues).ShouldBe(Shape(SubtitleBuilder.Build(VideoAssembler.SubtitleSources(input, clips), 26)));
                 result.Cues.ShouldAllBe(c => c.Words.Count == 0);
@@ -260,7 +260,7 @@ public sealed class WordTimingTests
         try
         {
             var recognizer = new FakeWordRecognizer(true, true, _ => [H("The", 100, 300)]);
-            var step = new SubtitleTimingStep(recognizer, NullLogger<SubtitleTimingStep>.Instance);
+            var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
             var result = await step.BuildAsync(input, clips, "en", 26, shown: false, CancellationToken.None);
             recognizer.Heard.ShouldBeEmpty("no whisper.cpp run for the SRT file alone");
             Shape(result.Cues).ShouldBe(Shape(SubtitleBuilder.Build(VideoAssembler.SubtitleSources(input, clips), 26)));
@@ -281,7 +281,7 @@ public sealed class WordTimingTests
             var recognizer = new FakeWordRecognizer(true, true, file => file.EndsWith("scene-1.wav", StringComparison.Ordinal)
                 ? [H("The", 100, 300), H("city", 300, 700), H("fell", 700, 1000), H("at", 1000, 1100), H("dawn", 1100, 1500), H("the", 2000, 2200), H("walls", 2200, 2500), H("were", 2500, 2650), H("silent", 2650, 2950)]
                 : [H("a", 100, 200), H("new", 200, 450), H("age", 450, 800), H("began", 800, 1300)]);
-            var step = new SubtitleTimingStep(recognizer, NullLogger<SubtitleTimingStep>.Instance);
+            var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
             var result = await step.BuildAsync(input, clips, "en", 26, shown: true, CancellationToken.None);
             recognizer.Heard.Count.ShouldBe(2);
             result.Heard.ShouldBeTrue();
@@ -307,7 +307,7 @@ public sealed class WordTimingTests
             var recognizer = new FakeWordRecognizer(true, true, file => file.EndsWith("scene-2.wav", StringComparison.Ordinal)
                 ? throw new InvalidOperationException("whisper.cpp ended with code 3")
                 : [H("The", 100, 300), H("city", 300, 700), H("fell", 700, 1000), H("at", 1000, 1100), H("dawn", 1100, 1500)]);
-            var step = new SubtitleTimingStep(recognizer, NullLogger<SubtitleTimingStep>.Instance);
+            var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
             var result = await step.BuildAsync(input, clips, "en", 26, shown: true, CancellationToken.None);
             result.Warnings.ShouldContain(VideoWarnings.SubtitleEstimated);
             result.Warnings.ShouldContain(VideoWarnings.SubtitleListen, "the second sentence of scene 1 was not heard");
@@ -328,7 +328,7 @@ public sealed class WordTimingTests
         {
             clips[1] = clips[1]! with { Words = [H("A", 0, 100), H("new", 100, 300), H("age", 300, 600), H("began.", 600, 1000)] };
             var recognizer = new FakeWordRecognizer(true, false);
-            var step = new SubtitleTimingStep(recognizer, NullLogger<SubtitleTimingStep>.Instance);
+            var step = new SubtitleTimingStep(recognizer, Subtitle.Aligner, Subtitle.Grouper, NullLogger<SubtitleTimingStep>.Instance);
             var result = await step.BuildAsync(input, clips, "en", 26, shown: true, CancellationToken.None);
             recognizer.Heard.ShouldBeEmpty();
             result.Cues.Single(c => c.StartMs >= 3000).Words.Count.ShouldBe(4);

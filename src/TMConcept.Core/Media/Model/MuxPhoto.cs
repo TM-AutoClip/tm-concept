@@ -9,4 +9,4 @@ namespace TMConcept.Core.Media;
 /// <param name="EndSeconds">It stays until here.</param>
 /// <param name="FadeSeconds">Length of the fade-in.</param>
 /// <param name="Fps">Frames per second of the video.</param>
-public sealed record MuxPhoto(string File, int X, int Y, int Size, double StartSeconds, double EndSeconds, double FadeSeconds, int Fps);
+public sealed record MuxPhoto(string File, int X, int Y, int Size, double StartSeconds, double EndSeconds, double FadeSeconds, int Fps) : IMuxPhoto;

@@ -7,7 +7,7 @@ namespace TMConcept.Core.Interest;
 /// The facts of one past concept (or of a rated video whose concept is gone) the signals read (release 3): its title and topic (the theme
 /// words), its concept type and when each thing happened to it (null = it did not).
 /// </summary>
-public sealed record InterestItem
+public sealed record InterestItem : IInterestItem
 {
     /// <summary>Title (the concept's, or the rating's copy).</summary>
     public string Title { get; init; } = string.Empty;

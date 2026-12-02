@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.References;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace TMConcept.Core.References;
 /// <see cref="ReferenceLimits.MinSeconds"/>)). The message is in English for the log; the interface shows its own text for the code with
 /// <see cref="Detail"/>.
 /// </summary>
-public sealed class ReferenceMeasureException : Exception
+public sealed class ReferenceMeasureException : ConceptException
 {
     /// <summary>Creates.</summary>
     public ReferenceMeasureException()

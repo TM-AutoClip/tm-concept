@@ -103,6 +103,9 @@ public static class ContentLanguages
             "Halo! Beginilah narasi kanalmu akan terdengar."),
     ];
 
+    /// <summary>The languages the model prompts are written in (<c>Prompts/Files/&lt;lang&gt;</c>); every other output language gets English prompts.</summary>
+    public static readonly IReadOnlyList<string> PromptLanguages = [Turkish, English];
+
     /// <summary>Every output language code.</summary>
     public static readonly IReadOnlyList<string> All = Definitions.Select(d => d.Code).ToList();
 }

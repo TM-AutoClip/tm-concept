@@ -1,10 +1,12 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Models;
 
 /// <summary>
 /// The user chose Cancel in the memory question (<see cref="IMemoryShortfallHandler"/>): a cancellation, so every step lets it through; the
 /// video queue stops on it (the app stays open). <see cref="Shortfall"/> has the figures.
 /// </summary>
-public sealed class MemoryShortfallCanceledException : OperationCanceledException
+public sealed class MemoryShortfallCanceledException : OperationCanceledException, IAppError
 {
     /// <summary>Creates.</summary>
     public MemoryShortfallCanceledException()

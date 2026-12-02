@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Runs;
 
 /// <summary>One group of model calls with its tokens and cost: the source of the exact cost shown to the user.</summary>
-public sealed class Run
+public sealed class Run : IRun
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

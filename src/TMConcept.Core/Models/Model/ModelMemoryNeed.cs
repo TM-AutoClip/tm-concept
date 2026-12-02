@@ -6,7 +6,7 @@ namespace TMConcept.Core.Models;
 /// <param name="Quality">The quality (<see cref="ModelQualities"/>).</param>
 /// <param name="VideoMemoryBytes">Graphics card memory (0 = none: it runs on the processor).</param>
 /// <param name="MemoryBytes">Main memory (RAM) besides, or instead when the weights are moved off the card (0 = unknown or small).</param>
-public sealed record ModelMemoryNeed(string Quality, long VideoMemoryBytes, long MemoryBytes)
+public sealed record ModelMemoryNeed(string Quality, long VideoMemoryBytes, long MemoryBytes) : IModelMemoryNeed
 {
     private const double Gibibyte = 1024.0 * 1024 * 1024;
 

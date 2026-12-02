@@ -462,7 +462,7 @@ public sealed class ImageBackendTests
         runner.Runs[0].ShouldContain("diffusion=disk,te=cpu,vae=cpu");
 
         // Nobody to ask (night mode): the same shortfall fails the picture with the figures.
-        using (MemoryShortfallScope.Begin(() => true))
+        using (Core.TestWaiters.Scope.Begin(() => true))
         {
             var night = Engine(installer, store, selector, new FakeProbe(), runner, mainMemory: (long)(2.2 * GiB), vram: new Core.FakeVramProbe(low),
                 waiter: Core.TestWaiters.Fast(handler));

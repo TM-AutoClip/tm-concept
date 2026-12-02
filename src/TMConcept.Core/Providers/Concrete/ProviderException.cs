@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Providers;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TMConcept.Core.Providers;
 /// <c>too_large</c>, <c>network</c>, <c>timeout</c>, <c>truncated</c>, <c>refusal</c>, <c>incomplete</c>, <c>http</c>); the interface turns
 /// it into text. The message and detail never contain the key.
 /// </summary>
-public sealed class ProviderException : Exception
+public sealed class ProviderException : ConceptException
 {
     /// <summary>Creates.</summary>
     public ProviderException()

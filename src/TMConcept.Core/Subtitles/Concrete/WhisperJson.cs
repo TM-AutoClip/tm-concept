@@ -7,10 +7,10 @@ namespace TMConcept.Core.Subtitles;
 /// <c>transcription</c> per word, its <c>offsets.from</c> / <c>offsets.to</c> in milliseconds and its <c>text</c> (with a leading space).
 /// Entries without a letter or digit (punctuation alone) and whisper's own markers ("[BLANK_AUDIO]", "[_BEG_]", "(music)") are left out.
 /// </summary>
-public static class WhisperJson
+public sealed class WhisperJson(IAlignmentText folding) : IWhisperJson
 {
     /// <summary>The heard words of <paramref name="json"/>, in order; throws <see cref="FormatException"/> when it is not whisper-cli's JSON.</summary>
-    public static IReadOnlyList<RecognizedWord> Words(string json)
+    public IReadOnlyList<RecognizedWord> Words(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
         try
@@ -31,7 +31,7 @@ public static class WhisperJson
                 }
 
                 var text = textElement.GetString()!.Trim();
-                if (text.Length == 0 || Marker(text) || AlignmentText.Fold(text).Length == 0)
+                if (text.Length == 0 || Marker(text) || folding.Fold(text).Length == 0)
                 {
                     continue;
                 }
@@ -49,6 +49,6 @@ public static class WhisperJson
         }
     }
 
-    private static bool Marker(string text) =>
+    private bool Marker(string text) =>
         (text.StartsWith('[') && text.EndsWith(']')) || (text.StartsWith('(') && text.EndsWith(')') && text.Length > 2) || (text.StartsWith('*') && text.EndsWith('*') && text.Length > 2);
 }

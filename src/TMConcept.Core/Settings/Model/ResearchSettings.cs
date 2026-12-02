@@ -7,7 +7,7 @@ namespace TMConcept.Core.Settings;
 /// whether the fetched pages stay in the profile's documents, and the user's MCP servers (advanced, off until switched on). Keys of the keyed
 /// backends are API keys like the others (encrypted, never here).
 /// </summary>
-public sealed class ResearchSettings
+public sealed class ResearchSettings : IResearchSettings
 {
     /// <summary>Wikipedia is asked (no key).</summary>
     public bool Wikipedia { get; set; } = true;

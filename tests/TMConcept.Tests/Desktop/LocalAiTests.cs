@@ -74,7 +74,7 @@ public sealed class LocalAiTests
         confirm.Messages[0].ShouldContain(AppOllamaDefaults.Name, customMessage: "the program comes first in the same list");
         api.Pulls.ShouldBeEmpty();
         launcher.Started.ShouldBeEmpty();
-        h.Get<AppModelRegistry>().Installed.ShouldBeEmpty();
+        h.Get<IAppModelRegistry>().Installed.ShouldBeEmpty();
         row.Installed.ShouldBeFalse();
     }
 
@@ -87,7 +87,7 @@ public sealed class LocalAiTests
         using var h = Harness(confirm, launcher, api);
         await FirstRunTests.CreateAsync(h);
         InstallProgram(h);
-        var store = h.Get<AppModelStore>();
+        var store = h.Get<IAppModelStore>();
         api.OnPull = tag => AppModelFiles.Write(store, tag, "weights of " + tag);
         var section = h.Get<LocalAiSettingsViewModel>();
         await section.ActivateAsync();
@@ -112,7 +112,7 @@ public sealed class LocalAiTests
         picker.Row(PipelineSteps.Concepts)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == row.Tag);
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
         picker.Row(PipelineSteps.VideoCode)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == row.Tag);
-        (await h.Get<StepModelResolver>().ProvidersWithoutKeyAsync([option.Model!], None)).ShouldBeEmpty();
+        (await h.Get<IStepModelResolver>().ProvidersWithoutKeyAsync([option.Model!], None)).ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -123,10 +123,10 @@ public sealed class LocalAiTests
         using var h = Harness(new FakeConfirm { Answer = true }, launcher, new FakeAppOllamaApi(), discard);
         await FirstRunTests.CreateAsync(h);
         InstallProgram(h);
-        var store = h.Get<AppModelStore>();
+        var store = h.Get<IAppModelStore>();
         AppModelFiles.Write(store, "gemma4:e4b-it-qat", "weights e4b", "shared");
         var shared = AppModelFiles.Write(store, "qwen3.5:4b-q4_K_M", "weights qwen", "shared");
-        h.Get<AppModelRegistry>().Refresh();
+        h.Get<IAppModelRegistry>().Refresh();
         var profile = new Profile { Name = "Ottoman", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         await h.Get<IStepModelStore>().SaveAsync(new StepModelChoice
@@ -158,9 +158,9 @@ public sealed class LocalAiTests
         discard.Discarded.ShouldContain(store.ManifestPath("qwen3.5:4b-q4_K_M"));
         File.Exists(store.BlobPath(shared[2])!).ShouldBeTrue("the layer the other model uses stays");
         store.IsInstalled("gemma4:e4b-it-qat").ShouldBeTrue();
-        await h.Get<ComponentPlanner>().RefreshAllAsync(None);
-        h.Get<AppModelRegistry>().Installed.ShouldNotContain(m => m.Tag == "qwen3.5:4b-q4_K_M");
-        h.Get<ComponentPlanner>().Find(ComponentCodes.AppOllamaModelPrefix + "qwen3.5:4b-q4_K_M")!.Ready.ShouldBeFalse("still offered, not installed");
+        await h.Get<IComponentPlanner>().RefreshAllAsync(None);
+        h.Get<IAppModelRegistry>().Installed.ShouldNotContain(m => m.Tag == "qwen3.5:4b-q4_K_M");
+        h.Get<IComponentPlanner>().Find(ComponentCodes.AppOllamaModelPrefix + "qwen3.5:4b-q4_K_M")!.Ready.ShouldBeFalse("still offered, not installed");
     }
 
     [AvaloniaFact]
@@ -195,11 +195,11 @@ public sealed class LocalAiTests
         using var h = Harness(new FakeConfirm { Answer = true }, new FakeAppOllamaLauncher(), new FakeAppOllamaApi());
         await FirstRunTests.CreateAsync(h);
         InstallProgram(h);
-        var store = h.Get<AppModelStore>();
+        var store = h.Get<IAppModelStore>();
         var old = AppModelFiles.Write(store, "qwen3:8b", "weights an older version offered");
         var partial = Path.Combine(Path.GetDirectoryName(store.BlobPath(old[0])!)!, "sha256-" + new string('c', 64) + "-partial");
         File.WriteAllText(partial, "half of a cancelled pull");
-        h.Get<AppModelRegistry>().Refresh();
+        h.Get<IAppModelRegistry>().Refresh();
         var cleaner = h.Get<IDiskCleaner>();
 
         var report = await cleaner.ReportAsync(None);

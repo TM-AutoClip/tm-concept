@@ -11,12 +11,12 @@ namespace TMConcept.Core.Deletion;
 /// kept scene images (<c>work/scene-images/&lt;concept&gt;</c>), then the concept rows. Each concept is on its own: one whose files could not
 /// all be removed stays in the trash and is reported, the others go. A concept that is not in the trash is never touched.
 /// </summary>
-public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, IConceptStore concepts,
+public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, IConceptStore concepts,
     Videos.IVideoWorkLayout layout, ILogger<ConceptDeletion> logger)
-    : OwnerDeletionBase(paths, discard, videos, logger)
+    : OwnerDeletionBase<IReadOnlyCollection<Guid>>(paths, discard, videos, pruner, logger), IConceptDeletion
 {
     /// <summary>How many of <paramref name="ids"/> are in the trash, their videos and the bytes on disk.</summary>
-    public async Task<DeletionPlan> PlanAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public override async Task<DeletionPlan> PlanAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var trashed = await TrashedAsync(ids, cancellationToken).ConfigureAwait(false);
         var all = await Videos.AllAsync(cancellationToken).ConfigureAwait(false);
@@ -27,7 +27,7 @@ public sealed class ConceptDeletion(IAppPaths paths, IFolderDiscard discard, IVi
     }
 
     /// <summary>Deletes the trashed concepts among <paramref name="ids"/>; <see cref="DeletionResult.Deleted"/> counts the concepts.</summary>
-    public async Task<DeletionResult> DeleteAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public override async Task<DeletionResult> DeleteAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         var trashed = await TrashedAsync(ids, cancellationToken).ConfigureAwait(false);
         var tally = new DeletionTally();

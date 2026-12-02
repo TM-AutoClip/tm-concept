@@ -9,14 +9,14 @@ namespace TMConcept.Core.Pronunciation;
 /// included (abbreviations such as "!IT", so the English-looking "it" of a normal sentence stays). Only Turkish has a list so far: the
 /// voices read most foreign names of other languages well enough, and the user adds their own.
 /// </summary>
-public static class BuiltInPronunciations
+public sealed class BuiltInPronunciations : IBuiltInPronunciations
 {
     private static readonly ConcurrentDictionary<string, IReadOnlyList<PronunciationRule>> Cache = new(StringComparer.Ordinal);
 
     /// <summary>The built-in rules of a language (empty when it has none).</summary>
-    public static IReadOnlyList<PronunciationRule> Of(string language) => Cache.GetOrAdd(language ?? string.Empty, Load);
+    public IReadOnlyList<PronunciationRule> Of(string language) => Cache.GetOrAdd(language ?? string.Empty, Load);
 
-    private static IReadOnlyList<PronunciationRule> Load(string language)
+    private IReadOnlyList<PronunciationRule> Load(string language)
     {
         using var stream = typeof(BuiltInPronunciations).Assembly.GetManifestResourceStream($"TMConcept.Pronunciation.{language}.txt");
         if (stream is null)
@@ -29,7 +29,7 @@ public static class BuiltInPronunciations
     }
 
     /// <summary>The rules of a list's text.</summary>
-    public static IReadOnlyList<PronunciationRule> Parse(string text)
+    public IReadOnlyList<PronunciationRule> Parse(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var rules = new List<PronunciationRule>();

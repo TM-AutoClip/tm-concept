@@ -1,7 +1,9 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Speech;
 
 /// <summary>Narration failed (<see cref="Code"/>: "missing", "model", "language", "engine").</summary>
-public sealed class SpeechException : Exception
+public sealed class SpeechException : ConceptException
 {
     /// <summary>Creates.</summary>
     public SpeechException()

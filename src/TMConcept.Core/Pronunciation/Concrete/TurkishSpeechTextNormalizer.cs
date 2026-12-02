@@ -31,7 +31,8 @@ namespace TMConcept.Core.Pronunciation;
 /// Before every step the text is put in composed form and the circumflex vowels lose their mark (<see cref="PlainVowels"/>: "hikâye" →
 /// "hikaye", 0.1.24: the voices misread them), and dashes and typographic quotes become what every voice knows (<see cref="Typography"/>).
 /// </summary>
-public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBase
+public sealed partial class TurkishSpeechTextNormalizer(ITurkishLetters letters, ITurkishHarmony harmony, ITurkishNumbers numbers, IRomanNumerals romanNumerals)
+    : SpeechTextNormalizerBase
 {
     private static readonly IReadOnlyDictionary<string, string> Currencies = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -71,7 +72,7 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
     protected override string Language => ContentLanguages.Turkish;
 
     /// <inheritdoc />
-    public override string Join(string spoken, string suffix) => TurkishHarmony.Attach(spoken, suffix ?? string.Empty);
+    public override string Join(string spoken, string suffix) => harmony.Attach(spoken, suffix ?? string.Empty);
 
     /// <inheritdoc />
     protected override string Steps(string text)
@@ -106,7 +107,7 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
             "@" => "et",
             _ => "yüzde",
         }));
-        text = Replace(text, Digits(), (m, t) => Around(t, m, TurkishNumbers.Cardinal(m.Value)));
+        text = Replace(text, Digits(), (m, t) => Around(t, m, numbers.Cardinal(m.Value)));
         text = Replace(text, Capitals(), ReadCapitals);
         return Spaces().Replace(text, " ").Trim();
     }
@@ -117,7 +118,7 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
     /// hardly ever holds, so "hâlâ" and "hikâye" come out wrong), Ahenk Cep drops the mark itself. The plain vowel is what a listener
     /// expects; the subtitles keep the written spelling.
     /// </summary>
-    public static string PlainVowels(string text)
+    public string PlainVowels(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var composed = text.Normalize(System.Text.NormalizationForm.FormC);
@@ -148,7 +149,7 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
     /// Dashes and typographic marks every voice knows: a dash between words (em or en dash, not a range of numbers) is a short pause (a
     /// comma), the ellipsis character is three dots, curly double quotes are plain ones. Supertonic has none of them in its vocabulary.
     /// </summary>
-    public static string Typography(string text)
+    public string Typography(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         text = WordDash().Replace(text, ", ");
@@ -159,7 +160,7 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
     /// Whether an all-capital word can be read as a word: four or more letters, a vowel, no three vowels in a row, and no three consonants
     /// in a row in a four-letter word (four in a longer one).
     /// </summary>
-    public static bool IsPronounceable(string capitals)
+    public bool IsPronounceable(string capitals)
     {
         ArgumentNullException.ThrowIfNull(capitals);
         if (capitals.Length < 4)
@@ -167,12 +168,12 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
             return false;
         }
 
-        var lower = TurkishLetters.Lower(capitals);
+        var lower = letters.Lower(capitals);
         var limit = lower.Length == 4 ? 3 : 4;
         int consonants = 0, vowels = 0, total = 0;
         foreach (var c in lower)
         {
-            if (TurkishLetters.IsVowel(c))
+            if (letters.IsVowel(c))
             {
                 total++;
                 vowels++;
@@ -194,13 +195,13 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
     }
 
     /// <summary>The letters of an abbreviation by their Turkish names ("TBMM" → "te be me me").</summary>
-    public static string Spell(string capitals)
+    public string Spell(string capitals)
     {
         ArgumentNullException.ThrowIfNull(capitals);
         return string.Join(' ', capitals.Select(c => TurkishLetterNames.Names.TryGetValue(c, out var name) ? name : c.ToString()));
     }
 
-    private static string? Date(Match m, string text)
+    private string? Date(Match m, string text)
     {
         var day = int.Parse(m.Groups["d"].Value, CultureInfo.InvariantCulture);
         var month = int.Parse(m.Groups["m"].Value, CultureInfo.InvariantCulture);
@@ -209,37 +210,37 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
             return null;
         }
 
-        var reading = TurkishNumbers.Cardinal(day) + " " + TurkishMonths.Names[month] + " " + TurkishNumbers.Cardinal(m.Groups["y"].Value);
+        var reading = numbers.Cardinal(day) + " " + TurkishMonths.Names[month] + " " + numbers.Cardinal(m.Groups["y"].Value);
         return SpaceAfter(text, m.Index + m.Length, Suffixed(reading, m.Groups["suf"]));
     }
 
-    private static string ReadTime(Match m, string text)
+    private string ReadTime(Match m, string text)
     {
-        var hour = TurkishNumbers.Cardinal(int.Parse(m.Groups["h"].Value, CultureInfo.InvariantCulture));
+        var hour = numbers.Cardinal(int.Parse(m.Groups["h"].Value, CultureInfo.InvariantCulture));
         var minute = m.Groups["mi"].Value;
-        var reading = minute == "00" ? hour : hour + " " + TurkishNumbers.Cardinal(minute);
+        var reading = minute == "00" ? hour : hour + " " + numbers.Cardinal(minute);
         return Around(text, m, Suffixed(reading, m.Groups["suf"]));
     }
 
-    private static string ReadSpeed(Match m, string text)
+    private string ReadSpeed(Match m, string text)
     {
         var (time, distance) = TurkishUnits.Speeds[m.Groups["u"].Value];
         return Around(text, m, time + " " + m.Groups["n"].Value + " " + Suffixed(distance, m.Groups["suf"]));
     }
 
-    private static string? ReadRoman(Match m, string text)
+    private string? ReadRoman(Match m, string text)
     {
         var roman = m.Groups["r"].Value;
-        if ((roman.Length == 1 && roman[0] is not ('I' or 'V' or 'X')) || !RomanNumerals.TryParse(roman, out var value))
+        if ((roman.Length == 1 && roman[0] is not ('I' or 'V' or 'X')) || !romanNumerals.TryParse(roman, out var value))
         {
             return null;
         }
 
-        var ordinal = Suffixed(TurkishNumbers.Ordinal(value), m.Groups["suf"]);
-        return NextWordIsCapital(text, m.Index + m.Length) ? TurkishLetters.Capitalize(ordinal) : ordinal;
+        var ordinal = Suffixed(numbers.Ordinal(value), m.Groups["suf"]);
+        return NextWordIsCapital(text, m.Index + m.Length) ? letters.Capitalize(ordinal) : ordinal;
     }
 
-    private static string? ReadOrdinal(Match m, string text)
+    private string? ReadOrdinal(Match m, string text)
     {
         var value = long.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture);
         var suffix = m.Groups["suf"];
@@ -249,11 +250,11 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
             return null;
         }
 
-        var ordinal = Suffixed(TurkishNumbers.Ordinal(value), suffix);
-        return capital ? TurkishLetters.Capitalize(ordinal) : ordinal;
+        var ordinal = Suffixed(numbers.Ordinal(value), suffix);
+        return capital ? letters.Capitalize(ordinal) : ordinal;
     }
 
-    private static string ReadNumber(Match m, string text)
+    private string ReadNumber(Match m, string text)
     {
         var currency = m.Groups["curpre"].Success ? m.Groups["curpre"].Value : m.Groups["curpost"].Value;
         var word = currency.Length > 0 ? Currencies[currency] : null;
@@ -262,7 +263,7 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
         string reading;
         if (word is not null && fraction.Success && fraction.Value.Length == 2 && Subunits.TryGetValue(word, out var subunit) && !m.Groups["int2"].Success)
         {
-            reading = TurkishNumbers.Cardinal(integer) + " " + word + (fraction.Value == "00" ? string.Empty : " " + TurkishNumbers.Cardinal(fraction.Value) + " " + subunit);
+            reading = numbers.Cardinal(integer) + " " + word + (fraction.Value == "00" ? string.Empty : " " + numbers.Cardinal(fraction.Value) + " " + subunit);
             word = null;
         }
         else
@@ -291,25 +292,25 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
         }
 
         var suffix = m.Groups["suf"];
-        if (suffix.Success && !percent && currency.Length == 0 && OrdinalSuffix().Match(TurkishLetters.Lower(suffix.Value)) is { Success: true } ordinal)
+        if (suffix.Success && !percent && currency.Length == 0 && OrdinalSuffix().Match(letters.Lower(suffix.Value)) is { Success: true } ordinal)
         {
-            return SpaceAfter(text, m.Index + m.Length, TurkishHarmony.Attach(TurkishNumbers.OrdinalOf(reading), ordinal.Groups["rest"].Value));
+            return SpaceAfter(text, m.Index + m.Length, harmony.Attach(numbers.OrdinalOf(reading), ordinal.Groups["rest"].Value));
         }
 
         return SpaceAfter(text, m.Index + m.Length, Suffixed(reading, suffix));
     }
 
-    private static string Amount(string integer, Group fraction, Group? dot)
+    private string Amount(string integer, Group fraction, Group? dot)
     {
         if (fraction.Success)
         {
-            return TurkishNumbers.Decimal(integer, fraction.Value, "virgül");
+            return numbers.Decimal(integer, fraction.Value, "virgül");
         }
 
-        return dot is { Success: true } ? TurkishNumbers.Decimal(integer, dot.Value, "nokta") : TurkishNumbers.Cardinal(integer);
+        return dot is { Success: true } ? numbers.Decimal(integer, dot.Value, "nokta") : numbers.Cardinal(integer);
     }
 
-    private static string ReadDotted(Match m, string text)
+    private string ReadDotted(Match m, string text)
     {
         var key = m.Groups["k"].Value;
         var title = TurkishAbbreviations.Titles.TryGetValue(key, out var reading);
@@ -318,19 +319,19 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
         var end = m.Index + m.Length;
         if (suffix.Success)
         {
-            return SpaceAfter(text, end, TurkishHarmony.Attach(reading, suffix.Value));
+            return SpaceAfter(text, end, harmony.Attach(reading, suffix.Value));
         }
 
         return !title && SentenceEndsAt(text, end) ? reading + "." : SpaceAfter(text, end, reading);
     }
 
-    private static string Unit(Match m, string text, IReadOnlyDictionary<string, string> table) =>
+    private string Unit(Match m, string text, IReadOnlyDictionary<string, string> table) =>
         Around(text, m, Suffixed(table[m.Groups["u"].Value], m.Groups["suf"]));
 
-    private static string ReadDegree(Match m, string text) =>
+    private string ReadDegree(Match m, string text) =>
         Around(text, m, Suffixed(m.Groups["s"].Value == "F" ? "derece fahrenhayt" : "derece", m.Groups["suf"]));
 
-    private static string ReadCapitals(Match m, string text)
+    private string ReadCapitals(Match m, string text)
     {
         var word = m.Groups["w"].Value;
         string reading;
@@ -340,24 +341,24 @@ public sealed partial class TurkishSpeechTextNormalizer : SpeechTextNormalizerBa
         }
         else if (TurkishLetterNames.CapitalWords.Contains(word))
         {
-            reading = TurkishLetters.Lower(word);
+            reading = letters.Lower(word);
         }
-        else if (word.Length > 1 && word.All(c => c is 'I' or 'V' or 'X') && RomanNumerals.TryParse(word, out var value))
+        else if (word.Length > 1 && word.All(c => c is 'I' or 'V' or 'X') && romanNumerals.TryParse(word, out var value))
         {
-            reading = TurkishNumbers.Ordinal(value);
+            reading = numbers.Ordinal(value);
         }
         else
         {
-            reading = IsPronounceable(word) ? TurkishLetters.Title(word) : Spell(word);
+            reading = IsPronounceable(word) ? letters.Title(word) : Spell(word);
         }
 
         return Suffixed(reading, m.Groups["suf"]);
     }
 
-    private static string Suffixed(string reading, Group? suffix) =>
-        suffix is { Success: true } ? TurkishHarmony.Attach(reading, suffix.Value) : reading;
+    private string Suffixed(string reading, Group? suffix) =>
+        suffix is { Success: true } ? harmony.Attach(reading, suffix.Value) : reading;
 
-    private static string Around(string text, Match m, string reading) => SpaceAfter(text, m.Index + m.Length, SpaceBefore(text, m.Index, reading));
+    private string Around(string text, Match m, string reading) => SpaceAfter(text, m.Index + m.Length, SpaceBefore(text, m.Index, reading));
 
     private static string Alternation(IEnumerable<string> keys) =>
         string.Join('|', keys.Distinct(StringComparer.Ordinal).OrderByDescending(k => k.Length).ThenBy(k => k, StringComparer.Ordinal).Select(Regex.Escape));

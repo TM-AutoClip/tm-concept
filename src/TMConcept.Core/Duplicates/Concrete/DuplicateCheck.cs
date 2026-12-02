@@ -16,7 +16,7 @@ namespace TMConcept.Core.Duplicates;
 /// <item>Series rule: the same subject with different part numbers ("… — Part 2" vs "… — Part 3") is a continuation, not a duplicate.</item>
 /// </list>
 /// </summary>
-public static partial class DuplicateCheck
+public sealed partial class DuplicateCheck : IDuplicateCheck
 {
     // Filler words per output language (its own and the English ones), folded once.
     private static readonly Dictionary<string, HashSet<string>> Fillers = ContentLanguages.Definitions.ToDictionary(d => d.Code,
@@ -26,7 +26,7 @@ public static partial class DuplicateCheck
     private static readonly HashSet<string> AnyFiller = Fillers.Values.SelectMany(f => f).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Features of a concept written in <paramref name="language"/> (null: any output language).</summary>
-    public static DuplicateFeatures Features(DuplicateSubject subject, string? language = null)
+    public DuplicateFeatures Features(DuplicateSubject subject, string? language = null)
     {
         ArgumentNullException.ThrowIfNull(subject);
         var (baseTitle, part) = SplitPart(subject.Title);
@@ -44,7 +44,7 @@ public static partial class DuplicateCheck
     }
 
     /// <summary>Compares a new concept with one earlier concept.</summary>
-    public static DuplicateResult Compare(DuplicateFeatures candidate, DuplicateFeatures earlier)
+    public DuplicateResult Compare(DuplicateFeatures candidate, DuplicateFeatures earlier)
     {
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(earlier);
@@ -78,7 +78,7 @@ public static partial class DuplicateCheck
     }
 
     /// <summary>The heaviest result against a list (the most similar of the same weight).</summary>
-    public static DuplicateResult Check(DuplicateFeatures candidate, IEnumerable<DuplicateFeatures> earlier)
+    public DuplicateResult Check(DuplicateFeatures candidate, IEnumerable<DuplicateFeatures> earlier)
     {
         ArgumentNullException.ThrowIfNull(earlier);
         var best = DuplicateResult.None;
@@ -101,7 +101,7 @@ public static partial class DuplicateCheck
     /// made) is never hidden behind an equally close soft one (a retryable concept of the same title): the hard group's best result stays as it is,
     /// the soft group's best is softened, and the heavier of the two wins.
     /// </summary>
-    public static DuplicateResult Check(DuplicateFeatures candidate, IReadOnlyCollection<DuplicateFeatures> earlier, Func<Guid, bool> soft)
+    public DuplicateResult Check(DuplicateFeatures candidate, IReadOnlyCollection<DuplicateFeatures> earlier, Func<Guid, bool> soft)
     {
         ArgumentNullException.ThrowIfNull(earlier);
         ArgumentNullException.ThrowIfNull(soft);
@@ -115,7 +115,7 @@ public static partial class DuplicateCheck
     /// the candidate (first id) against the earlier one (second id) is only marked similar, never thrown away: a retryable concept (written,
     /// no video) or a sibling concept of the same topic; null = none.
     /// </summary>
-    public static IReadOnlyList<DuplicateVerdict> Sift(IEnumerable<DuplicateSubject> candidates, IEnumerable<DuplicateSubject> history, string? language = null,
+    public IReadOnlyList<DuplicateVerdict> Sift(IEnumerable<DuplicateSubject> candidates, IEnumerable<DuplicateSubject> history, string? language = null,
         Func<Guid, Guid, bool>? soft = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
@@ -141,7 +141,7 @@ public static partial class DuplicateCheck
     /// Separates the part marker from a title: "Nika Riot — Part 2" → ("Nika Riot", 2); "Nika İsyanı 2. bölüm", "Bölüm 3", "Episode 4",
     /// "(5. kısım)", "#6". No marker → (title, 0).
     /// </summary>
-    public static (string BaseTitle, int Part) SplitPart(string? title)
+    public (string BaseTitle, int Part) SplitPart(string? title)
     {
         var text = (title ?? string.Empty).Trim();
         foreach (var regex in new[] { PartAfter(), PartBefore() })
@@ -160,13 +160,13 @@ public static partial class DuplicateCheck
         return (text, 0);
     }
 
-    private static HashSet<string> Words(string folded, HashSet<string> filler) =>
+    private HashSet<string> Words(string folded, HashSet<string> filler) =>
         folded.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Where(w => w.Length >= 2 && !filler.Contains(w))
             .Select(w => w.All(char.IsDigit) || w.Length <= 6 ? w : w[..6])
             .ToHashSet(StringComparer.Ordinal);
 
-    private static HashSet<string> Trigrams(string folded)
+    private HashSet<string> Trigrams(string folded)
     {
         var padded = " " + folded.Replace(" ", "  ", StringComparison.Ordinal) + " ";
         var set = new HashSet<string>(StringComparer.Ordinal);
@@ -178,7 +178,7 @@ public static partial class DuplicateCheck
         return set;
     }
 
-    private static double TitleSimilarity(DuplicateFeatures a, DuplicateFeatures b)
+    private double TitleSimilarity(DuplicateFeatures a, DuplicateFeatures b)
     {
         if (a.BaseTitle.Length == 0 || b.BaseTitle.Length == 0)
         {
@@ -188,7 +188,7 @@ public static partial class DuplicateCheck
         return a.BaseTitle == b.BaseTitle ? 1 : (Jaccard(a.Words, b.Words) + Dice(a.Trigrams, b.Trigrams)) / 2;
     }
 
-    private static double Jaccard(HashSet<string> a, HashSet<string> b)
+    private double Jaccard(HashSet<string> a, HashSet<string> b)
     {
         if (a.Count == 0 || b.Count == 0)
         {
@@ -199,7 +199,7 @@ public static partial class DuplicateCheck
         return (double)common / (a.Count + b.Count - common);
     }
 
-    private static double Dice(HashSet<string> a, HashSet<string> b)
+    private double Dice(HashSet<string> a, HashSet<string> b)
     {
         if (a.Count == 0 || b.Count == 0)
         {

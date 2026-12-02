@@ -5,7 +5,7 @@ namespace TMConcept.Core.Documents;
 /// (<see cref="StoredFile"/>, relative to the documents folder); the text cut into passages and their vectors are in the encrypted
 /// database. Deleting the profile deletes its documents.
 /// </summary>
-public sealed class SourceDocument
+public sealed class SourceDocument : ISourceDocument
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

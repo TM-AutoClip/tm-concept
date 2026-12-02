@@ -9,7 +9,7 @@ namespace TMConcept.Core.Documents;
 /// a scan with a few stray characters on it has almost no text at all. Such a page goes the way of a page without text (drawn by the PDF
 /// renderer, then read by the OCR or the vision model). A page with real text over a large picture keeps its text.
 /// </summary>
-public static class PageTextQuality
+public sealed class PageTextQuality : IPageTextQuality
 {
     /// <summary>Letters and digits a page needs at least.</summary>
     public const int LettersMin = 3;
@@ -18,7 +18,7 @@ public static class PageTextQuality
     public const double UnreadableShareMax = 0.3;
 
     /// <summary>Whether <paramref name="text"/> is a usable text layer.</summary>
-    public static bool Usable(string? text)
+    public bool Usable(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -50,6 +50,6 @@ public static class PageTextQuality
     }
 
     /// <summary>A character a broken font map gives instead of a letter: the replacement character, private use, controls, unassigned.</summary>
-    private static bool Unreadable(Rune rune) => rune.Value == 0xFFFD || Rune.GetUnicodeCategory(rune) is UnicodeCategory.PrivateUse or UnicodeCategory.Control
+    private bool Unreadable(Rune rune) => rune.Value == 0xFFFD || Rune.GetUnicodeCategory(rune) is UnicodeCategory.PrivateUse or UnicodeCategory.Control
         or UnicodeCategory.OtherNotAssigned or UnicodeCategory.Surrogate;
 }

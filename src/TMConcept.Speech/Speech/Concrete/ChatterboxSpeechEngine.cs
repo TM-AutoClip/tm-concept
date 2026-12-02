@@ -16,7 +16,7 @@ namespace TMConcept.Speech.Speech;
 /// and its memory does not matter; it is much slower than Supertonic (measured on 8 Nov 2026, see the release notes). No speed setting.
 /// </summary>
 public sealed class ChatterboxSpeechEngine(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, SpeechWorkerClient worker,
-    VoiceSampleLibrary samples, ILogger<ChatterboxSpeechEngine> logger)
+    IVoiceSampleLibrary samples, ILogger<ChatterboxSpeechEngine> logger)
     : LocalSpeechEngineBase(tools, worker, logger)
 {
     /// <summary>The display name.</summary>

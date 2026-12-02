@@ -30,7 +30,7 @@ public sealed class LocalServerKindTests
     public async Task AKindWithNoClassIsNamedInTheError()
     {
         using var harness = new TMConcept.Tests.Desktop.DesktopHarness();
-        using var transport = new EndpointChatTransport(harness.Get<EndpointRegistry>(), harness.Get<EndpointTransport>(), [new GenericServerKind()],
+        using var transport = new EndpointChatTransport(harness.Get<IEndpointRegistry>(), harness.Get<EndpointTransport>(), [new GenericServerKind()],
             Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
         var ex = await Should.ThrowAsync<InvalidOperationException>(() =>
             transport.LoadedAsync(new LocalEndpoint { BaseUrl = "http://127.0.0.1:11434/v1", Kind = EndpointKind.Ollama, Name = "x" }, CancellationToken.None));

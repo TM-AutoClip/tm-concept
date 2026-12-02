@@ -21,17 +21,17 @@ public static class ModelSpeed
         ArgumentNullException.ThrowIfNull(model);
         if (!model.RunsHere)
         {
-            return new ModelSpeedRates(2, 4_000, 70, false, false);
+            return new ModelSpeedRates(2, 4_000, 70, new ProviderCode(model.Provider), false);
         }
 
         var gigabytes = model.MinVideoMemoryGb > 0 ? model.MinVideoMemoryGb : model.MemoryGb > 0 ? model.MemoryGb : UnknownLocalGb;
         var card = cardBytes / (1024.0 * 1024 * 1024);
         if (card >= gigabytes)
         {
-            return new ModelSpeedRates(1, Math.Clamp(8_000 / gigabytes, 200, 6_000), Math.Clamp(350 / gigabytes, 5, 150), true, true);
+            return new ModelSpeedRates(1, Math.Clamp(8_000 / gigabytes, 200, 6_000), Math.Clamp(350 / gigabytes, 5, 150), new ProviderCode(model.Provider), true);
         }
 
-        return new ModelSpeedRates(2, Math.Clamp(400 / gigabytes, 20, 500), Math.Clamp(40 / gigabytes, 1, 30), true, false);
+        return new ModelSpeedRates(2, Math.Clamp(400 / gigabytes, 20, 500), Math.Clamp(40 / gigabytes, 1, 30), new ProviderCode(model.Provider), false);
     }
 
     /// <summary>The estimate of <paramref name="calls"/> calls of <paramref name="model"/> with the tokens of <paramref name="cost"/>.</summary>
@@ -47,6 +47,6 @@ public static class ModelSpeed
         var fixedSeconds = (calls * rates.LatencySeconds) + (cost.InputTokens / rates.PromptTokensPerSecond);
         var low = fixedSeconds + (cost.OutputTokensMin / rates.OutputTokensPerSecond);
         var high = (fixedSeconds + (cost.OutputTokensMax / rates.OutputTokensPerSecond)) * 1.5;
-        return new WorkEstimate(calls, cost, TimeSpan.FromSeconds(Math.Ceiling(low)), TimeSpan.FromSeconds(Math.Ceiling(Math.Max(low, high))), rates.Local);
+        return new WorkEstimate(calls, cost, TimeSpan.FromSeconds(Math.Ceiling(low)), TimeSpan.FromSeconds(Math.Ceiling(Math.Max(low, high))), rates.Provider.RunsHere);
     }
 }

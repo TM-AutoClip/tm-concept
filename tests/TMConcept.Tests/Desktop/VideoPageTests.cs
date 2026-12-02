@@ -778,10 +778,12 @@ public sealed class VideoPageTests
 
         public List<(int Produced, int Queued)> Seen { get; } = [];
 
+        public IUnattendedScope Unattended(Func<bool> nightMode) => new MemoryShortfallScope().Begin(nightMode);
+
         public Task<QueueRunResult> RunAsync<T>(Func<CancellationToken, Task<T?>> next, Func<T, CancellationToken, Task<QueueItemOutcome>> produce,
             Func<bool> nightMode, CancellationToken cancellationToken)
             where T : class =>
-            new VideoQueueRunner(TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<VideoQueueRunner>.Instance).RunAsync(next,
+            new VideoQueueRunner(TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<VideoQueueRunner>.Instance, new MemoryShortfallScope()).RunAsync(next,
                 async (item, token) =>
                 {
                     var outcome = await produce(item, token);
@@ -793,6 +795,8 @@ public sealed class VideoPageTests
     /// <summary>The real runner, after removing every API key (as if the user deleted the key while the queue was being prepared).</summary>
     private sealed class KeyGoneRunner(IApiKeyStore keys) : IVideoQueueRunner
     {
+        public IUnattendedScope Unattended(Func<bool> nightMode) => new MemoryShortfallScope().Begin(nightMode);
+
         public async Task<QueueRunResult> RunAsync<T>(Func<CancellationToken, Task<T?>> next, Func<T, CancellationToken, Task<QueueItemOutcome>> produce,
             Func<bool> nightMode, CancellationToken cancellationToken)
             where T : class
@@ -802,7 +806,7 @@ public sealed class VideoPageTests
                 await keys.DeleteAsync(key.Id, cancellationToken);
             }
 
-            return await new VideoQueueRunner(TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<VideoQueueRunner>.Instance)
+            return await new VideoQueueRunner(TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<VideoQueueRunner>.Instance, new MemoryShortfallScope())
                 .RunAsync(next, produce, nightMode, cancellationToken);
         }
     }
@@ -956,7 +960,7 @@ public sealed class VideoPageTests
         var (_, concept) = await PrepareAsync(h);
         await h.Get<IStepModelStore>().SaveAsync(new StepModelChoice { Step = PipelineSteps.Speech, ProfileId = concept.ProfileId, Provider = ModelProviders.Local,
             Model = voice.Code }, CancellationToken.None);
-        (await h.Get<TMConcept.Core.Pronunciation.PronunciationService>().AddAsync(ContentLanguages.English, "siege", "seej", CancellationToken.None)).ShouldBeNull();
+        (await h.Get<TMConcept.Core.Pronunciation.IPronunciationService>().AddAsync(ContentLanguages.English, "siege", "seej", CancellationToken.None)).ShouldBeNull();
 
         var record = await RunAsync(h, concept, new VideoOptions { Engine = engine.Kind, Speech = true });
 

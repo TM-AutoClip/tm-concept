@@ -109,7 +109,7 @@ public sealed class DocumentPromptTests
     public void TheParserReadsTheCitedDocumentNumbers()
     {
         var answer = "{\"konseptler\":[{\"baslik\":\"Silk\",\"ozet\":\"S. T.\",\"icerik\":\"[on screen: map]\\nText\",\"kaynaklar\":[2, 1, 2, \"x\"]}]}";
-        var parsed = ConceptResponseParser.Parse(answer).Concepts.ShouldHaveSingleItem();
+        var parsed = new ConceptResponseParser().Parse(answer).Concepts.ShouldHaveSingleItem();
         parsed.Sources.ShouldBe([2, 1]);
         Grounding().Titles(parsed.Sources.Append(9)).ShouldBe(["Trade «routes»", "Die Seidenstraße"], "numbers that were not sent are dropped");
     }
@@ -120,12 +120,12 @@ public sealed class DocumentPromptTests
         var answer = "Here: {\"topics\": [{\"topic\": \"Silk in Constantinople\", \"documents\": [1]}, \"Trade routes\", {\"topic\": \"silk in constantinople\", \"documents\": [2]}]}";
 
         var grounding = Grounding();
-        var topics = DocumentTopicParser.Parse(answer, grounding, 5).ShouldNotBeNull();
+        var topics = new DocumentTopicParser().Parse(answer, grounding, 5).ShouldNotBeNull();
 
         topics.Select(t => t.Text).ShouldBe(["Silk in Constantinople", "Trade routes"], "a repeat (folded) is dropped");
         topics[0].Documents.ShouldBe(["Die Seidenstraße"]);
         topics[0].DocumentIds.ShouldBe([grounding.Documents[0].Id]);
-        DocumentTopicParser.Parse("no json", Grounding(), 5).ShouldBeNull();
+        new DocumentTopicParser().Parse("no json", Grounding(), 5).ShouldBeNull();
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class DocumentPromptTests
         var grounding = Grounding();
         var answer = "{\"topics\": [{\"topic\": \"İpek kervanları\", \"documents\": [1, 9], \"keywords\": [\"Seide\", \"Karawanen\", \"\", \"Seide\"]}]}";
 
-        var topic = DocumentTopicParser.Parse(answer, grounding, 5).ShouldNotBeNull().ShouldHaveSingleItem();
+        var topic = new DocumentTopicParser().Parse(answer, grounding, 5).ShouldNotBeNull().ShouldHaveSingleItem();
 
         topic.DocumentIds.ShouldBe([grounding.Documents[0].Id], "a number that was not sent is dropped");
         topic.Keywords.ShouldBe(["Seide", "Karawanen"], "empty and repeated words are dropped");

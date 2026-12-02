@@ -10,7 +10,7 @@ namespace TMConcept.Core.Endpoints;
 /// <see cref="ModelUnloadException"/>: the server refused or still holds the model, or it is a server no control can ask (its own idle time
 /// frees the card), so <see cref="IGpuCoordinator"/> knows the model may still hold the card.
 /// </summary>
-public sealed class EndpointLocalModel(CatalogModel catalog, LocalEndpoint endpoint, EndpointRegistry registry, IReadOnlyList<IEndpointModelControl> controls,
+public sealed class EndpointLocalModel(CatalogModel catalog, LocalEndpoint endpoint, IEndpointRegistry registry, IReadOnlyList<IEndpointModelControl> controls,
     ILogger logger)
     : LocalModelBase(catalog)
 {

@@ -13,7 +13,7 @@ namespace TMConcept.Core.Images;
 /// one prompt per scene with matching numbers (<see cref="Check"/>), asks once more with the concrete findings (<see cref="Repair"/>) and
 /// stops the video with the reason when that does not fit either. Until then a missing prompt fell back to the scene's description.
 /// </summary>
-public static partial class ImagePromptBuilder
+public sealed partial class ImagePromptBuilder : IImagePromptBuilder
 {
     /// <summary>
     /// The version of the prompt format, part of the key of a concept's kept prompts and images (<c>VideoPipeline</c>): kept prompts of another
@@ -31,7 +31,7 @@ public static partial class ImagePromptBuilder
     /// Output tokens of the prompts call (thinking included) for <paramref name="scenes"/> scenes: 4 000 as before up to 16 scenes, then
     /// 250 per scene (release 4: a 15-minute video has about 50 scenes, and 4 000 tokens cut its answer after about 25 prompts).
     /// </summary>
-    public static int OutputTokens(int scenes) => Math.Max(4000, scenes * 250);
+    public int OutputTokens(int scenes) => Math.Max(4000, scenes * 250);
 
     /// <summary>System text.</summary>
     public const string System = """
@@ -50,7 +50,7 @@ public static partial class ImagePromptBuilder
     /// content kind's setting line, the palette, each scene's narration sentence next to its on-screen line, and the music choice of an unplanned
     /// video; until 0.1.71 the step saw only the channel's name and the on-screen lines, so a picture missed the period and what the scene says.
     /// </summary>
-    public static string User(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style = null, bool character = false, string frame = "",
+    public string User(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style = null, bool character = false, string frame = "",
         ImagePromptExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(visuals);
@@ -130,7 +130,7 @@ public static partial class ImagePromptBuilder
     /// <summary>
     /// The one repair request: the same scenes, what the first answer got wrong (<see cref="Check"/>'s findings) and the format again.
     /// </summary>
-    public static string Repair(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style, IReadOnlyList<string> problems, bool character = false,
+    public string Repair(string channel, IReadOnlyList<string> visuals, Styles.DrawStyle? style, IReadOnlyList<string> problems, bool character = false,
         string frame = "", ImagePromptExtras? extras = null)
     {
         ArgumentNullException.ThrowIfNull(problems);
@@ -143,7 +143,7 @@ public static partial class ImagePromptBuilder
     /// The answer schema (no minItems: the count is in the prompt and checked in code); <paramref name="chooseStyle"/> (a template without a
     /// style, 0.1.32) adds the required "style" the model chose.
     /// </summary>
-    public static JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false)
+    public JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false)
     {
         var schema = PromptSchema();
         if (!chooseStyle && !character && !music)
@@ -190,7 +190,7 @@ public static partial class ImagePromptBuilder
     /// The music an answer chose for an unplanned video (0.1.72, <see cref="Schema"/> with music): only the known tag words are kept
     /// (<see cref="Music.MusicTags"/>); null when the answer has none, so the music keeps its defaults.
     /// </summary>
-    public static Music.MusicHint? ReadMusic(string? answer)
+    public Music.MusicHint? ReadMusic(string? answer)
     {
         if (ModelJson.TryParseObject(answer)?["music"] is not JsonObject music)
         {
@@ -213,7 +213,7 @@ public static partial class ImagePromptBuilder
     /// The recurring character an answer described (F14, 0.1.50; <see cref="Schema"/> with a character): one line of at most
     /// <see cref="Videos.QualityLimits.CharacterMax"/> characters; empty when there is none.
     /// </summary>
-    public static string ReadCharacter(string? answer)
+    public string ReadCharacter(string? answer)
     {
         var value = ModelJson.TryParseObject(answer)?["character"] is JsonValue node && node.TryGetValue<string>(out var text) ? text : string.Empty;
         return Text.TextClean.OneLine(value, Videos.QualityLimits.CharacterMax);
@@ -226,7 +226,7 @@ public static partial class ImagePromptBuilder
     /// Every prompt with the same character description (F14, 0.1.50): added once at its end (a prompt that already carries it is left as it
     /// is, so a kept prompt is never given it twice); no description = the prompts as they are.
     /// </summary>
-    public static IReadOnlyList<string> WithCharacter(IReadOnlyList<string> prompts, string character)
+    public IReadOnlyList<string> WithCharacter(IReadOnlyList<string> prompts, string character)
     {
         ArgumentNullException.ThrowIfNull(prompts);
         var words = Text.TextClean.OneLine(character, Videos.QualityLimits.CharacterMax).TrimEnd('.');
@@ -243,7 +243,7 @@ public static partial class ImagePromptBuilder
     /// The style the model chose (<see cref="Schema"/> with a choice): the preset of a key it named, otherwise its own words (at most
     /// <see cref="StyleMax"/> characters). No preset and empty words when the answer has none.
     /// </summary>
-    public static (Styles.DrawStyle? Preset, string Words) ReadStyle(string? answer)
+    public (Styles.DrawStyle? Preset, string Words) ReadStyle(string? answer)
     {
         var value = ModelJson.TryParseObject(answer)?["style"] is JsonValue node && node.TryGetValue<string>(out var text) ? text.Trim() : string.Empty;
         return Styles.DrawStyles.FindKey(value) is { } preset ? (preset.Style, string.Empty) : (null, Text.TextClean.OneLine(value, StyleMax));
@@ -252,7 +252,7 @@ public static partial class ImagePromptBuilder
     /// <summary>Longest own style description kept.</summary>
     public const int StyleMax = 160;
 
-    private static JsonObject PromptSchema() => new()
+    private JsonObject PromptSchema() => new()
     {
         ["type"] = "object",
         ["properties"] = new JsonObject
@@ -282,7 +282,7 @@ public static partial class ImagePromptBuilder
     /// code fence and text before or after the JSON are skipped), or, when the answer was cut off, every complete item before the cut. A plain
     /// string item (a model that left out the numbers) counts as the scene of its place.
     /// </summary>
-    public static IReadOnlyList<ImagePromptItem> Read(string? answer)
+    public IReadOnlyList<ImagePromptItem> Read(string? answer)
     {
         if (ModelJson.TryParseObject(answer)?["prompts"] is JsonArray array)
         {
@@ -304,7 +304,7 @@ public static partial class ImagePromptBuilder
     /// What does not fit <paramref name="count"/> scenes (empty = fits): the count, scenes without a prompt or with two, empty prompts and
     /// numbers that are no scene. In English, for the log, the repair request and the error.
     /// </summary>
-    public static IReadOnlyList<string> Check(IReadOnlyList<ImagePromptItem> items, int count)
+    public IReadOnlyList<string> Check(IReadOnlyList<ImagePromptItem> items, int count)
     {
         ArgumentNullException.ThrowIfNull(items);
         var c = CultureInfo.InvariantCulture;
@@ -340,19 +340,19 @@ public static partial class ImagePromptBuilder
     }
 
     /// <summary>The prompts of items that passed <see cref="Check"/>, in scene order (each cut to <see cref="PromptMax"/>).</summary>
-    public static IReadOnlyList<string> Prompts(IReadOnlyList<ImagePromptItem> items, int count)
+    public IReadOnlyList<string> Prompts(IReadOnlyList<ImagePromptItem> items, int count)
     {
         ArgumentNullException.ThrowIfNull(items);
         return Enumerable.Range(1, count).Select(scene => Cut(items.First(i => i.Scene == scene).Prompt)).ToList();
     }
 
-    private static int Number(JsonNode? node) =>
+    private int Number(JsonNode? node) =>
         node is JsonValue value && (value.TryGetValue<int>(out var number) || (value.TryGetValue<string>(out var text)
             && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out number))) ? number : 0;
 
-    private static string StringOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text.Trim() : string.Empty;
+    private string StringOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text.Trim() : string.Empty;
 
-    private static string Unescape(string json)
+    private string Unescape(string json)
     {
         try
         {
@@ -364,9 +364,9 @@ public static partial class ImagePromptBuilder
         }
     }
 
-    private static string Clean(string? text) => Text.TextClean.OneLine(text, 600).Replace("«", "\"", StringComparison.Ordinal).Replace("»", "\"", StringComparison.Ordinal);
+    private string Clean(string? text) => Text.TextClean.OneLine(text, 600).Replace("«", "\"", StringComparison.Ordinal).Replace("»", "\"", StringComparison.Ordinal);
 
-    private static string Cut(string text) => text.Length <= PromptMax ? text : text[..PromptMax];
+    private string Cut(string text) => text.Length <= PromptMax ? text : text[..PromptMax];
 
     [GeneratedRegex("""\{\s*"scene"\s*:\s*"?(?<scene>\d{1,3})"?\s*,\s*"prompt"\s*:\s*"(?<prompt>(?:[^"\\]|\\.)*)"\s*\}""")]
     private static partial Regex CompleteItem();

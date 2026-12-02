@@ -181,7 +181,8 @@ public sealed class MusicLibraryStoreTests : IDisposable
     private static VideoMusicStep Step(MusicLibraryStore store, IMusicAudio? audio = null)
     {
         var models = new NoMusicModels();
-        return new(store, audio ?? new SilentAudio(), NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
+        return new(store, audio ?? new SilentAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(),
+            NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
             MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos,
             new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
     }

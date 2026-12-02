@@ -52,7 +52,7 @@ public sealed class MusicPageTests
         s.AddSingleton<IMusicAudio>(new FakeAudio(Clicks()));
         s.RemoveAll<IMusicGenerators>();
         s.AddSingleton<IMusicGenerators>(sp => new OnlyFake(new MusicGenerators(sp.GetRequiredService<IModelCatalog>(), [],
-            sp.GetRequiredService<StepModelResolver>()), generator));
+            sp.GetRequiredService<IStepModelResolver>()), generator));
     });
 
     [AvaloniaFact]
@@ -238,7 +238,7 @@ public sealed class MusicPageTests
             "{\"name\":\"Old\",\"music\":{\"source\":4,\"file\":\"C:/a.mp3\"},\"reference\":{\"source\":\"clip.mp4\"},\"drawStyle\":3}",
             TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle)!;
 
-        var editor = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>(), Styled.Resolver);
+        var editor = new VideoStyleEditorViewModel(old, false, h.Get<Localizer>(), Styled.Resolver, h.Get<TMConcept.Core.Profiles.IContentLanguageProvider>());
 
         editor.Changed.ShouldBeFalse("opening an old template is no unsaved change");
         var saved = System.Text.Json.JsonSerializer.Serialize(editor.ToStyle(), TMConcept.Core.Render.CoreJsonContext.Default.VideoStyle);

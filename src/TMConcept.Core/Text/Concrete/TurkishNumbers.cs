@@ -8,7 +8,7 @@ namespace TMConcept.Core.Text;
 /// read digit by digit, decimals with "virgül" ("3,05" → "üç virgül sıfır beş"), ordinals with four-way harmony ("üçüncü", "dördüncü",
 /// "altıncı", "yirmi birinci").
 /// </summary>
-public static class TurkishNumbers
+public sealed class TurkishNumbers(ITurkishLetters letters) : ITurkishNumbers
 {
     private const int MaxDigits = 18;
 
@@ -22,7 +22,7 @@ public static class TurkishNumbers
             .Where(w => w.Length > 0).Distinct(StringComparer.Ordinal).OrderByDescending(w => w.Length).ToList();
 
     /// <summary>The words of a number.</summary>
-    public static string Cardinal(long value)
+    public string Cardinal(long value)
     {
         if (value == 0)
         {
@@ -62,7 +62,7 @@ public static class TurkishNumbers
     }
 
     /// <summary>The words of a run of digits (leading zeros one by one; a very long run digit by digit). Not digits: returned as it is.</summary>
-    public static string Cardinal(string digits)
+    public string Cardinal(string digits)
     {
         ArgumentNullException.ThrowIfNull(digits);
         if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
@@ -86,7 +86,7 @@ public static class TurkishNumbers
     }
 
     /// <summary>A decimal number: "3" + "5" + "virgül" → "üç virgül beş" (the fraction is read as a number after its leading zeros).</summary>
-    public static string Decimal(string integerDigits, string fractionDigits, string separator)
+    public string Decimal(string integerDigits, string fractionDigits, string separator)
     {
         ArgumentNullException.ThrowIfNull(integerDigits);
         ArgumentNullException.ThrowIfNull(fractionDigits);
@@ -95,10 +95,10 @@ public static class TurkishNumbers
     }
 
     /// <summary>The ordinal words of a number ("3" → "üçüncü").</summary>
-    public static string Ordinal(long value) => OrdinalOf(Cardinal(value));
+    public string Ordinal(long value) => OrdinalOf(Cardinal(value));
 
     /// <summary>The ordinal of number words: only the last word changes ("yirmi dört" → "yirmi dördüncü").</summary>
-    public static string OrdinalOf(string cardinal)
+    public string OrdinalOf(string cardinal)
     {
         ArgumentNullException.ThrowIfNull(cardinal);
         var trimmed = cardinal.TrimEnd();
@@ -110,13 +110,13 @@ public static class TurkishNumbers
         var split = trimmed.LastIndexOf(' ');
         var head = split < 0 ? string.Empty : trimmed[..(split + 1)];
         var last = split < 0 ? trimmed : trimmed[(split + 1)..];
-        var lower = TurkishLetters.Lower(last);
+        var lower = letters.Lower(last);
         var stem = lower.EndsWith("dört", StringComparison.Ordinal) ? last[..^1] + "d" : last;
-        var vowel = TurkishLetters.FourWay(TurkishLetters.LastVowel(lower) ?? 'i');
-        return head + (TurkishLetters.IsVowel(lower[^1]) ? stem + "nc" + vowel : stem + vowel + "nc" + vowel);
+        var vowel = letters.FourWay(letters.LastVowel(lower) ?? 'i');
+        return head + (letters.IsVowel(lower[^1]) ? stem + "nc" + vowel : stem + vowel + "nc" + vowel);
     }
 
-    private static void Group(int group, List<string> parts)
+    private void Group(int group, List<string> parts)
     {
         var hundreds = group / 100;
         var tens = group / 10 % 10;

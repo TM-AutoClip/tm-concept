@@ -7,13 +7,16 @@ namespace TMConcept.Core.Videos;
 /// <see cref="IVideoQueueRunner"/> with a <see cref="TimeProvider"/> for the night mode's gap (tests move a fake clock). Its stop and failure
 /// lines are only for the log (<see cref="LogEvents.OnScreen"/>): the page already shows each failed video and the stop in the user's language.
 /// </summary>
-public sealed class VideoQueueRunner(TimeProvider clock, ILogger<VideoQueueRunner> logger) : IVideoQueueRunner
+public sealed class VideoQueueRunner(TimeProvider clock, ILogger<VideoQueueRunner> logger, Models.IMemoryShortfallScope scope) : IVideoQueueRunner
 {
     /// <summary>Failed videos in a row that stop the queue in night mode.</summary>
     public const int FailuresInRow = 3;
 
     /// <summary>The wait between two videos in night mode (fixed, not a setting).</summary>
     public static readonly TimeSpan NightGap = TimeSpan.FromSeconds(10);
+
+    /// <inheritdoc />
+    public Models.IUnattendedScope Unattended(Func<bool> nightMode) => scope.Begin(nightMode);
 
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync<T>(Func<CancellationToken, Task<T?>> next, Func<T, CancellationToken, Task<QueueItemOutcome>> produce,

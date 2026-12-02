@@ -47,7 +47,7 @@ public sealed class PromptMemoryTests
     {
         var older = new[] { "Vikings at the walls", "How the Vikings traded", "1500 years of Hagia Sophia", "The mosaics of Hagia Sophia", "Greek fire" };
 
-        var lines = new PromptMemoryBuilder().Condense(older, OutputLanguages.Of(ContentLanguages.English));
+        var lines = new PromptMemoryBuilder(new TMConcept.Core.Duplicates.DuplicateCheck()).Condense(older, OutputLanguages.Of(ContentLanguages.English));
 
         lines.ShouldContain("Vikings ×2: Vikings at the walls; How the Vikings traded");
         lines.ShouldContain("Sophia ×2: 1500 years of Hagia Sophia; The mosaics of Hagia Sophia");
@@ -134,7 +134,7 @@ public sealed class PromptMemoryTests
 
         foreach (var content in new[] { "Osmanlı tarihi", null })
         {
-            var lines = new PromptMemoryBuilder().Condense(older, OutputLanguages.Of(ContentLanguages.Turkish), content);
+            var lines = new PromptMemoryBuilder(new TMConcept.Core.Duplicates.DuplicateCheck()).Condense(older, OutputLanguages.Of(ContentLanguages.Turkish), content);
 
             lines.ShouldNotContain(l => l.StartsWith("Osmanlı ×", StringComparison.Ordinal), content ?? "a word most titles share");
             lines.ShouldContain(l => l.StartsWith("Mohács ×10", StringComparison.Ordinal), content ?? "a word most titles share");

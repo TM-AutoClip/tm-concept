@@ -10,7 +10,7 @@ namespace TMConcept.Core.AppOllama;
 /// <see cref="AppModelRegistry"/>, so the storage manager must list and remove it too; its facts come from the disk,
 /// <see cref="AppModelAdvisor.Unknown"/>). The list follows the registry, so it changes after a refresh; each tag keeps one component.
 /// </summary>
-public sealed class AppModelComponentSource(AppModelStore store, AppModelRegistry registry, IAppOllamaRuntime runtime, IAppOllamaServer server, IAppOllamaApi api,
+public sealed class AppModelComponentSource(IAppModelStore store, IAppModelRegistry registry, IAppOllamaRuntime runtime, IAppOllamaServer server, IAppOllamaApi api,
     ILoggerFactory loggers) : IComponentSource
 {
     private readonly Lazy<IReadOnlyList<IComponent>> _offered = new(() => AppModelSet.Models

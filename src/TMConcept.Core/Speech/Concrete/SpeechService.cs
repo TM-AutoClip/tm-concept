@@ -22,8 +22,8 @@ namespace TMConcept.Core.Speech;
 /// Every clip loses its dead air before it is used or cached (<see cref="NarrationSilence"/>, 0.1.24).
 /// <see cref="ReleaseAsync"/> frees a local voice when the narration step ends, so the card (and the main memory) is free for the next step.
 /// </summary>
-public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelResolver resolver, IAppPaths paths, PronunciationService pronunciations,
-    IGpuCoordinator gpu, IModelDirectory models, IVoiceTone tones, ILogger<SpeechService> logger)
+public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, IStepModelResolver resolver, IAppPaths paths, IPronunciationService pronunciations,
+    IGpuCoordinator gpu, IModelDirectory models, IVoiceTone tones, IWaveTempo tempo, INarrationSilence silence, ILogger<SpeechService> logger) : ISpeechService
 {
     /// <summary>Every engine.</summary>
     public IReadOnlyList<ISpeechEngine> Engines { get; } = engines.ToList();
@@ -151,7 +151,7 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelR
     {
         try
         {
-            return WaveTempo.Apply(wav, setup.Speed);
+            return tempo.Apply(wav, setup.Speed);
         }
         catch (InvalidDataException ex)
         {
@@ -166,7 +166,7 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, StepModelR
     /// </summary>
     private long Trimmed(string wav, string engine)
     {
-        if (NarrationSilence.Trim(wav) is { } ms)
+        if (silence.Trim(wav) is { } ms)
         {
             return ms;
         }

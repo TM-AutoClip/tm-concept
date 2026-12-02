@@ -8,7 +8,7 @@ namespace TMConcept.Core.Documents;
 /// each document, so another press without a subject starts elsewhere.
 /// </summary>
 public sealed record DocumentSearch(string Query, IReadOnlyList<DocumentChunk> Chunks, IReadOnlyDictionary<Guid, float[]> Vectors, float[]? QueryVector,
-    int TokenBudget)
+    int TokenBudget) : IDocumentSearch
 {
     /// <summary>The passages already sent by this run (none = empty).</summary>
     public IReadOnlySet<Guid> Used { get; init; } = new HashSet<Guid>();

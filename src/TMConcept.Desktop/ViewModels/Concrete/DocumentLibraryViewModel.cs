@@ -37,9 +37,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// estimate; pages that could not be read, and a declined engine install, are not tried again before every run); pages read before are never
 /// read again. With the local OCR already installed, its optional parts get their own question (one per app run).
 /// </summary>
-public sealed partial class DocumentLibraryViewModel(AppSession session, DocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm,
+public sealed partial class DocumentLibraryViewModel(AppSession session, IDocumentLibrary library, IDiskCleaner cleaner, IConfirmDialog confirm,
     ComponentInstallFlow installs, FileDialogs dialogs, IActivityLog activity, Localizer text, ILogger<DocumentLibraryViewModel> logger,
-    DocumentTextReader reader, StepModelResolver resolver, IVramProbe vram, WorkStatus work, SpendingMeter spending, TMConcept.Documents.Ocr.LocalOcrEngine ocr,
+    IDocumentTextReader reader, IStepModelResolver resolver, IVramProbe vram, WorkStatus work, SpendingMeter spending, TMConcept.Documents.Ocr.LocalOcrEngine ocr,
     IModelCatalog catalog, TMConcept.Documents.Pdf.IPdfiumStore pdfium, TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime,
     TMConcept.Documents.Ocr.OcrGpuModel ocrCard, IOcrAccelerationSetting ocrSetting)
     : ObservableObject
@@ -966,7 +966,7 @@ public sealed partial class DocumentLibraryViewModel(AppSession session, Documen
                 }
                 catch (ModelNotReadyException ex)
                 {
-                    logger.LogWarning("The text extraction model is not ready: {Missing}", ex.Missing);
+                    logger.LogWarning("The text extraction model is not ready: {Missing}", ex.MissingName);
                     failures.Add(name + ": " + text["documents.import.extract.none"]);
                 }
             }

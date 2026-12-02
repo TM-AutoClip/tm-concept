@@ -9,4 +9,4 @@ namespace TMConcept.Core.Hardware;
 /// names it (<c>luid_0x00000000_0x0000d1a2</c>, lower case), on Linux its sysfs device folder (<c>/sys/class/drm/card1/device</c>); empty when
 /// the source that listed it gives none.
 /// </param>
-public sealed record GpuAdapter(GpuVendor Vendor, string Name, long? VideoMemoryBytes, string Key = "");
+public sealed record GpuAdapter(GpuVendor Vendor, string Name, long? VideoMemoryBytes, string Key = "") : IGpuAdapter;

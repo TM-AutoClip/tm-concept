@@ -7,7 +7,7 @@ namespace TMConcept.Core.Documents;
 /// (<see cref="CostEstimate"/>; zero for a local model) and a rough time range. Always shown as an estimate: real token counts, the
 /// provider's speed and this computer's load differ.
 /// </summary>
-public sealed record WorkEstimate(int Calls, CostEstimate Cost, TimeSpan TimeMin, TimeSpan TimeMax, bool Local)
+public sealed record WorkEstimate(int Calls, CostEstimate Cost, TimeSpan TimeMin, TimeSpan TimeMax, bool Local) : IWorkEstimate
 {
     /// <summary>Nothing to do.</summary>
     public static WorkEstimate None { get; } = new(0, CostEstimate.Zero, TimeSpan.Zero, TimeSpan.Zero, false);

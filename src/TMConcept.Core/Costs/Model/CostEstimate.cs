@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Costs;
 
 /// <summary>An estimated cost range with the token counts it was computed from.</summary>
-public sealed record CostEstimate(decimal MinUsd, decimal MaxUsd, long InputTokens, long OutputTokensMin, long OutputTokensMax)
+public sealed record CostEstimate(decimal MinUsd, decimal MaxUsd, long InputTokens, long OutputTokensMin, long OutputTokensMax) : ICostEstimate
 {
     /// <summary>Nothing to pay.</summary>
     public static CostEstimate Zero { get; } = new(0, 0, 0, 0, 0);

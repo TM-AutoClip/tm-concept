@@ -27,7 +27,13 @@ public static class ProviderServices
         services.AddSingleton<Providers.Pricing.PriceUpdater>();
         services.AddSingleton<Providers.Speech.ISpeechAudioWriter, Providers.Speech.SpeechAudioWriter>();
         services.AddSingleton<ICostCalculator, CostCalculator>();
-        services.AddSingleton<StepModelResolver>();
+        services.AddSingleton<IStepModelResolver, StepModelResolver>();
+        // 0.1.86 (code layout 3): the key of a step's model comes from the source of its origin, one class each (no if-chain on the origin).
+        services.AddSingleton<IProviderSignIns, ProviderSignIns>();
+        services.AddSingleton<IOriginKeySource, LocalKeySource>();
+        services.AddSingleton<IOriginKeySource, AppOllamaKeySource>();
+        services.AddSingleton<IOriginKeySource, EndpointKeySource>();
+        services.AddSingleton<IOriginKeySource, OnlineKeySource>();
         // Every chat call goes through a graphics card lease (one local model on the card at a time, 0.1.17).
         services.AddSingleton<ChatClientFactory>();
         services.AddSingleton<IChatClientFactory>(s => new LeasedChatClientFactory(s.GetRequiredService<ChatClientFactory>(), s.GetRequiredService<IGpuCoordinator>()));
@@ -56,8 +62,8 @@ public static class ProviderServices
         // Local servers (package B): user-added OpenAI-compatible endpoints. The catalog is the embedded one plus their models; one chat
         // transport serves every server (codes endpoint:<id>) and also tests a server's address (GET models).
         services.AddSingleton(EndpointTransport.Network);
-        services.AddSingleton<EndpointRegistry>();
-        services.AddSingleton<LocalServerSync>();
+        services.AddSingleton<IEndpointRegistry, EndpointRegistry>();
+        services.AddSingleton<ILocalServerSync, LocalServerSync>();
         services.AddSingleton<EmbeddedModelCatalog>();
         services.AddSingleton<IModelCatalog, MergedModelCatalog>();
         // 0.1.83: one class per server kind (Generic, Ollama, LM Studio); the transport looks them up by the saved kind.

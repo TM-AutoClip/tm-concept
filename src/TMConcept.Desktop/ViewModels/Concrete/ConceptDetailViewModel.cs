@@ -29,8 +29,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// a look-alike is a yellow note, not a block.
 /// </summary>
 public sealed partial class ConceptDetailViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, IConceptEditor editor,
-    StepModelResolver resolver, IActivityLog activity, IConfirmDialog confirm, WorkStatus work, SpendingMeter spending,
-    Localizer text, ISceneFormat format, ISceneWarnings warnings, ILogger<ConceptDetailViewModel> logger) : ObservableObject
+    IStepModelResolver resolver, IActivityLog activity, IConfirmDialog confirm, WorkStatus work, SpendingMeter spending,
+    Localizer text, ISceneFormat format, ISceneWarnings warnings, Core.Duplicates.IDuplicateCheck duplicateCheck, ILogger<ConceptDetailViewModel> logger) : ObservableObject
 {
     private StepPickerViewModel? _picker;
     private object _owner = new();
@@ -555,7 +555,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
         }
         catch (ModelNotReadyException ex)
         {
-            logger.LogWarning("AI edit not started: the {Step} step has no {Missing}", ex.Step, ex.Missing);
+            logger.LogWarning("AI edit not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
             AiFailed = true;
             AiStatus = text["concepts.no_model"];
         }
@@ -735,7 +735,7 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
     private async Task<string> LookAlikeAsync(Profile profile, ConceptCardViewModel card, string title, string summary)
     {
         var history = (await concepts.HistoryAsync(profile.Id, CancellationToken.None).ConfigureAwait(true)).Where(h => h.Id != card.Id).ToList();
-        var result = Core.Duplicates.DuplicateCheck.Sift([new Core.Duplicates.DuplicateSubject(card.Id, card.Concept.Number, title, summary)], history,
+        var result = duplicateCheck.Sift([new Core.Duplicates.DuplicateSubject(card.Id, card.Concept.Number, title, summary)], history,
             profile.ContentLanguage)[0].Result;
         return result.Kind is Core.Duplicates.DuplicateKind.Duplicate or Core.Duplicates.DuplicateKind.Similar
             ? "⚠ " + text.Format("concepts.ai.lookalike", result.OtherNumber, result.OtherTitle, Math.Round(result.Similarity * 100))

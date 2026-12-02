@@ -15,12 +15,13 @@ namespace TMConcept.Engines.Playback;
 /// The newest frame is kept in one buffer; <see cref="FrameReady"/> says it changed and the interface copies it (no frame allocations).
 /// Events come from background threads. The ffmpeg processes are handed to the <see cref="ChildProcessGuardBase"/> (they end with the app).
 /// </summary>
-public sealed class FfmpegPlayback(IAudioOutputFactory audio, ChildProcessGuardBase children, TimeProvider time, ILogger<FfmpegPlayback> logger)
+public sealed class FfmpegPlayback(IAudioOutputFactory audio, ChildProcessGuardBase children, TimeProvider time,
+    Core.Playback.IFrameScheduler frames, ILogger<FfmpegPlayback> logger)
     : IMediaPlayback
 {
     private readonly Lock _gate = new();
     private readonly Lock _frameLock = new();
-    private readonly PlaybackClock _clock = new(time);
+    private readonly IPlaybackClock _clock = new PlaybackClock(time);
     private PlaybackSource? _source;
     private Session? _session;
     private int _generation;
@@ -353,13 +354,13 @@ public sealed class FfmpegPlayback(IAudioOutputFactory audio, ChildProcessGuardB
                     return;
                 }
 
-                var at = FrameScheduler.FrameTime(startMs, index++, source.Fps);
-                var decision = FrameScheduler.Decide(at, _clock.PositionMs, frameLength);
+                var at = frames.FrameTime(startMs, index++, source.Fps);
+                var decision = frames.Decide(at, _clock.PositionMs, frameLength);
                 var waited = Stopwatch.StartNew();
                 while (decision == FrameDecision.Wait && waited.ElapsedMilliseconds < PlaybackFormat.MaxWaitMs && !session.Cancel.IsCancellationRequested)
                 {
                     Thread.Sleep(Math.Clamp((int)(at - _clock.PositionMs), 1, 10));
-                    decision = FrameScheduler.Decide(at, _clock.PositionMs, frameLength);
+                    decision = frames.Decide(at, _clock.PositionMs, frameLength);
                 }
 
                 if (session.Cancel.IsCancellationRequested)

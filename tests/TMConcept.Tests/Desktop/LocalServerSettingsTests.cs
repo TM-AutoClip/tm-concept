@@ -47,7 +47,7 @@ public sealed class LocalServerSettingsTests
         await editor.SaveAsync();
 
         editor.Failed.ShouldBeFalse(editor.Status);
-        var saved = h.Get<EndpointRegistry>().All.Single();
+        var saved = h.Get<IEndpointRegistry>().All.Single();
         (saved.Kind, saved.BaseUrl, saved.Models.Single().CanThink).ShouldBe((EndpointKind.Ollama, ollama.Root, true));
         editor.HasDetected.ShouldBeFalse("a saved server is not offered again");
         var catalog = h.Get<IModelCatalog>().With(ModelCapability.Chat).Single(m => m.Id == "qwen3:8b");

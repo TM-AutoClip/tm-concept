@@ -10,4 +10,4 @@ namespace TMConcept.Core.Media;
 /// <param name="EndSeconds">Where the music ends in the video (0.1.45; null = with the video). The fade-out ends there.</param>
 /// <param name="FadeInSeconds">The fade-in at the music's start (0.1.45; 0 = none).</param>
 public sealed record MuxMusic(string File, bool Loop, double DurationSeconds, string Volume, double FadeOutSeconds, double StartSeconds = 0,
-    double? EndSeconds = null, double FadeInSeconds = 0);
+    double? EndSeconds = null, double FadeInSeconds = 0) : IMuxMusic;

@@ -18,4 +18,10 @@ public interface IVideoQueueRunner
     Task<QueueRunResult> RunAsync<T>(Func<CancellationToken, Task<T?>> next, Func<T, CancellationToken, Task<QueueItemOutcome>> produce, Func<bool> nightMode,
         CancellationToken cancellationToken)
         where T : class;
+
+    /// <summary>
+    /// Opens the night mode's memory scope around one video (<see cref="Models.IMemoryShortfallScope"/>): while it is open a memory shortfall
+    /// asks nobody when <paramref name="nightMode"/> reads true (it is read when the shortfall happens, so a tick during the video counts).
+    /// </summary>
+    Models.IUnattendedScope Unattended(Func<bool> nightMode);
 }

@@ -11,7 +11,7 @@ namespace TMConcept.Desktop.Playback;
 public sealed class WaveOutAudioOutput : IAudioOutput
 {
     private static readonly TimeSpan Queue = TimeSpan.FromMilliseconds(250);
-    private readonly AudioContentClock _content = new();
+    private readonly IAudioContentClock _content = new AudioContentClock();
     private WaveOutEvent? _device;
     private BufferedWaveProvider? _buffer;
 
@@ -85,7 +85,7 @@ public sealed class WaveOutAudioOutput : IAudioOutput
     }
 
     /// <summary>Gives the device whole sample frames from the buffer and fills the rest with silence, recording both for the clock.</summary>
-    private sealed class Padded(BufferedWaveProvider buffer, AudioContentClock content) : IWaveProvider
+    private sealed class Padded(BufferedWaveProvider buffer, IAudioContentClock content) : IWaveProvider
     {
         public WaveFormat WaveFormat => buffer.WaveFormat;
 

@@ -3,10 +3,10 @@ using System.Text.RegularExpressions;
 namespace TMConcept.Core.Text;
 
 /// <summary>Roman numerals I to MMMCMXCIX; a malformed one (IIII, VX, IC) is refused.</summary>
-public static partial class RomanNumerals
+public sealed partial class RomanNumerals : IRomanNumerals
 {
     /// <summary>The value of a well-formed Roman numeral in capitals.</summary>
-    public static bool TryParse(string text, out int value)
+    public bool TryParse(string text, out int value)
     {
         value = 0;
         if (string.IsNullOrEmpty(text) || !Strict().IsMatch(text))
@@ -24,7 +24,7 @@ public static partial class RomanNumerals
         return value > 0;
     }
 
-    private static int Of(char c) => c switch
+    private int Of(char c) => c switch
     {
         'I' => 1,
         'V' => 5,

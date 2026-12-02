@@ -14,7 +14,7 @@ namespace TMConcept.Core.Documents;
 /// (<see cref="PassageTokens"/>). An estimate reads no passage: it charges the budget (<see cref="DocumentGrounder.EstimateTokensAsync"/>).
 /// Whether the model is online or local only changes the numbers.
 /// </summary>
-public sealed class DocumentConceptSource(DocumentGrounder grounder, ICostCalculator costs) : GroundedConceptSourceBase<DocumentBrief>(grounder, costs)
+public sealed class DocumentConceptSource(IDocumentGrounder grounder, ICostCalculator costs) : GroundedConceptSourceBase<DocumentBrief>(grounder, costs)
 {
     /// <inheritdoc />
     public override ConceptSourceKind Kind => ConceptSourceKind.Documents;

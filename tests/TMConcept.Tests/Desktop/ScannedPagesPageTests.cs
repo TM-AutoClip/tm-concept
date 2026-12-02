@@ -307,7 +307,7 @@ public sealed class ScannedPagesPageTests
         var report = await h.Get<IDiskCleaner>().ReportAsync(None);
 
         var row = report.Items.Single(i => i.Key == DocumentDiskItem.KeyOf(document.Id));
-        row.Bytes.ShouldBeGreaterThan(new FileInfo(h.Get<DocumentLibrary>().FileOf(document)).Length,
+        row.Bytes.ShouldBeGreaterThan(new FileInfo(h.Get<IDocumentLibrary>().FileOf(document)).Length,
             "its kept page texts count too");
         var orphan = report.Items.Single(i => i.Key == DocumentPagesDiskItem.KeyOf(profile, "abc"));
         DiskSelection.Unused(report.Items).ShouldContain(orphan);

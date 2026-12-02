@@ -22,7 +22,7 @@ public sealed class AppOllamaResidentSweep(IAppOllamaServer server, IAppOllamaAp
         {
             foreach (var tag in await api.LoadedAsync(root, cancellationToken).ConfigureAwait(false))
             {
-                if (ModelOrigins.Of(keep.Provider) == ModelOrigin.AppOllama && Same(keep.Id, tag))
+                if (new ProviderCode(keep.Provider).Origin == ModelOrigin.AppOllama && Same(keep.Id, tag))
                 {
                     continue;
                 }

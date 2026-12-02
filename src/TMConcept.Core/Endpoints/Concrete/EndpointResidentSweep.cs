@@ -8,7 +8,8 @@ namespace TMConcept.Core.Endpoints;
 /// (an earlier run left them, LM Studio keeps an explicitly loaded model with no time limit, Ollama for its keep-alive) and each one is
 /// unloaded through the controls, except the model about to be used. A server that does not answer holds nothing to free.
 /// </summary>
-public sealed class EndpointResidentSweep(EndpointRegistry registry, IEndpointProbe probe, IEnumerable<IEndpointModelControl> controls, ILogger<EndpointResidentSweep> logger)
+public sealed class EndpointResidentSweep(IEndpointRegistry registry, IEndpointProbe probe, IEnumerable<IEndpointModelControl> controls,
+    ILogger<EndpointResidentSweep> logger)
     : IResidentModelSweep
 {
     private readonly IReadOnlyList<IEndpointModelControl> _controls = controls.ToList();

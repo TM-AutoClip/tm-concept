@@ -9,7 +9,7 @@ namespace TMConcept.Core.Interest;
 /// share at most <see cref="RunWrittenMax"/> (a run of 100 concepts the model made up, none of them looked at yet, must not outweigh a liked
 /// video). Read only through <see cref="IInterestSettingsProvider"/>.
 /// </summary>
-public sealed record InterestSettings
+public sealed record InterestSettings : IInterestSettings
 {
     /// <summary>A concept was written for the topic (the user picked it or asked for it): the weakest sign of interest.</summary>
     public double ConceptWritten { get; init; } = 1;

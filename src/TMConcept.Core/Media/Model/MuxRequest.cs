@@ -12,4 +12,4 @@ namespace TMConcept.Core.Media;
 /// <param name="FadesMs">The starts of the scenes with a soft transition (a fade through black).</param>
 /// <param name="Output">The file written.</param>
 public sealed record MuxRequest(string SilentVideo, IReadOnlyList<MuxClip> Narration, MuxOverlay Overlay, MuxMusic? Music, IReadOnlyList<long> FadesMs,
-    string Output);
+    string Output) : IMuxRequest;

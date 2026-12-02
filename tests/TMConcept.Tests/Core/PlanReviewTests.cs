@@ -208,7 +208,7 @@ public sealed class PlanReviewTests
     public void EachGapShowsOnlyWhenItsPieceIsMissing(string code, GapKind kind)
     {
         var complete = Facts();
-        ProductionChecklist.Gaps(complete).ShouldBeEmpty("the defaults have no gap");
+        new ProductionChecklist().Gaps(complete).ShouldBeEmpty("the defaults have no gap");
         var missing = code switch
         {
             ProductionGaps.Template => Facts(template: false),
@@ -219,29 +219,29 @@ public sealed class PlanReviewTests
             ProductionGaps.MusicUnreadable => Facts(ownMusic: true, exists: true, readable: false),
             _ => Facts(dictionaryEmpty: true),
         };
-        var gap = ProductionChecklist.Gaps(missing).ShouldHaveSingleItem();
+        var gap = new ProductionChecklist().Gaps(missing).ShouldHaveSingleItem();
         (gap.Code, gap.Kind).ShouldBe((code, kind));
-        ProductionChecklist.Blocks([gap]).ShouldBe(kind == GapKind.Required, "only a required gap turns Produce off");
-        ProductionChecklist.Open([gap], new HashSet<string> { ProductionChecklist.Key(gap) }).Count.ShouldBe(kind == GapKind.Required ? 1 : 0,
+        new ProductionChecklist().Blocks([gap]).ShouldBe(kind == GapKind.Required, "only a required gap turns Produce off");
+        new ProductionChecklist().Open([gap], new HashSet<string> { new ProductionChecklist().Key(gap) }).Count.ShouldBe(kind == GapKind.Required ? 1 : 0,
             "a required gap cannot be skipped");
     }
 
     [Fact]
     public void FineDetailsOfTheChecklist()
     {
-        ProductionChecklist.Gaps(Facts(ownMusic: true, exists: true, readable: null)).ShouldBeEmpty("not checked yet (no ffmpeg): read when the video starts");
-        ProductionChecklist.Gaps(Facts(voice: false, dictionaryEmpty: true)).Select(g => g.Code).ShouldBe([ProductionGaps.Voice], "no voice, no dictionary note");
-        var gaps = ProductionChecklist.Gaps(Facts(template: false, codeModel: false, voice: false, withoutKey: ["fal", "fal", "openai"]));
+        new ProductionChecklist().Gaps(Facts(ownMusic: true, exists: true, readable: null)).ShouldBeEmpty("not checked yet (no ffmpeg): read when the video starts");
+        new ProductionChecklist().Gaps(Facts(voice: false, dictionaryEmpty: true)).Select(g => g.Code).ShouldBe([ProductionGaps.Voice], "no voice, no dictionary note");
+        var gaps = new ProductionChecklist().Gaps(Facts(template: false, codeModel: false, voice: false, withoutKey: ["fal", "fal", "openai"]));
         gaps.Select(g => g.Code + g.Detail).ShouldBe(["template", "code-model", "keyfal", "keyopenai", "voice"]);
 
         // A skipped music gap makes this video's copy of the template silent; the template itself and an unskipped gap keep the music.
         var music = Facts(ownMusic: true, exists: false);
         var skipped = new HashSet<string> { ProductionGaps.MusicMissing };
         var snapshot = Styled.Of(new VideoStyle(), music: new VideoMusic { Source = MusicSource.OwnFile, File = "x.mp3" });
-        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), new HashSet<string>(), Styled.MusicSources).ShouldBeFalse();
+        new ProductionChecklist().WithoutMusic(snapshot, new ProductionChecklist().Gaps(music), new HashSet<string>(), Styled.MusicSources).ShouldBeFalse();
         snapshot.Music.Source.ShouldBe(MusicSource.OwnFile);
-        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(Facts()), skipped, Styled.MusicSources).ShouldBeFalse("the file is back: the music stays");
-        ProductionChecklist.WithoutMusic(snapshot, ProductionChecklist.Gaps(music), skipped, Styled.MusicSources).ShouldBeTrue();
+        new ProductionChecklist().WithoutMusic(snapshot, new ProductionChecklist().Gaps(Facts()), skipped, Styled.MusicSources).ShouldBeFalse("the file is back: the music stays");
+        new ProductionChecklist().WithoutMusic(snapshot, new ProductionChecklist().Gaps(music), skipped, Styled.MusicSources).ShouldBeTrue();
         snapshot.Music.Source.ShouldBe(MusicSource.Off);
     }
 

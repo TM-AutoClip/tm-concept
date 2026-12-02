@@ -36,7 +36,7 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
     ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ITopicHistorySource topicHistory, IInterestReader interest, IJsonAnswerRetry retry,
-    ILogger<TopicSuggester> logger) : ITopicSuggester
+    Profiles.IContentLanguageProvider languages, ILogger<TopicSuggester> logger) : ITopicSuggester
 {
 
     /// <summary>
@@ -445,7 +445,7 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         // 0.1.72: the content kind's topic lines and the model's prompt mode (a small model on this computer gets the short prompt).
-        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English);
+        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, languages.PromptLanguage(language));
         var prompt = ConceptPromptBuilder.BuildTopics(new TopicPromptInput(profile, language, focus ?? string.Empty, past, shown, count, guide, channel));
         logger.LogDebug("Topic prompt {Version}", prompt.Version);
         return (prompt.System, prompt.User, earlier);

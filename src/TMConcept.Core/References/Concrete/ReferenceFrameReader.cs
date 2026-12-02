@@ -12,7 +12,7 @@ namespace TMConcept.Core.References;
 /// standing still (ReelMimic <c>camera.py</c> photometric check, MIT). No OpenCV: tracking corners is not needed for "how much and which way".
 /// Pure arithmetic.
 /// </summary>
-public sealed class ReferenceFrameReader(double fps)
+public sealed class ReferenceFrameReader(double fps) : IReferenceFrameReader
 {
     private const int Width = MotionCheckLimits.FrameWidth;
     private const int Height = MotionCheckLimits.FrameHeight;

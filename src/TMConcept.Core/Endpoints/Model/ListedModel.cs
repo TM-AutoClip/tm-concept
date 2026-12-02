@@ -7,4 +7,4 @@ namespace TMConcept.Core.Endpoints;
 /// (Ollama's <c>think</c> switch), whether the server takes a JSON schema for it, and its size on disk.
 /// </summary>
 public sealed record ListedModel(string Id, long ContextTokens, string Name = "", bool Vision = false, bool CanThink = false, bool JsonSchema = false,
-    long SizeBytes = 0);
+    long SizeBytes = 0) : IListedModel;

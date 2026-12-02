@@ -35,7 +35,7 @@ namespace TMConcept.Core.Concepts;
 /// </list>
 /// The local duplicate check stays the hard guard against repeats; this only steers the model.
 /// </summary>
-public sealed class PromptMemoryBuilder : IPromptMemoryBuilder
+public sealed class PromptMemoryBuilder(Duplicates.IDuplicateCheck duplicateCheck) : IPromptMemoryBuilder
 {
     /// <summary>
     /// Builds the memory of <paramref name="concepts"/> (any order; the content is needed only for the telling dislikes) and
@@ -161,7 +161,7 @@ public sealed class PromptMemoryBuilder : IPromptMemoryBuilder
         ArgumentNullException.ThrowIfNull(olderNewestFirst);
         ArgumentNullException.ThrowIfNull(language);
         var lines = new List<string>();
-        var split = olderNewestFirst.Where(t => t.Length > 0).Select(t => (Title: t, Split: DuplicateCheck.SplitPart(t))).ToList();
+        var split = olderNewestFirst.Where(t => t.Length > 0).Select(t => (Title: t, Split: duplicateCheck.SplitPart(t))).ToList();
         foreach (var series in split.Where(s => s.Split.Part > 0).GroupBy(s => TurkishFold.Fold(s.Split.BaseTitle)).OrderByDescending(g => g.Count()))
         {
             var parts = series.Select(s => s.Split.Part).Distinct().Order().ToList();

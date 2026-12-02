@@ -11,7 +11,7 @@ internal static class PastMemory
 {
     public static PromptMemory Build(IReadOnlyList<Concept> concepts, IReadOnlyList<string> wishes, string contentLanguage, string? channelContent = null,
         IReadOnlyList<VideoRating>? ratings = null) =>
-        new PromptMemoryBuilder().Build(concepts, wishes, contentLanguage, History(concepts, ratings), channelContent, ratings);
+        new PromptMemoryBuilder(new TMConcept.Core.Duplicates.DuplicateCheck()).Build(concepts, wishes, contentLanguage, History(concepts, ratings), channelContent, ratings);
 
     public static TopicHistory History(IReadOnlyList<Concept> concepts, IReadOnlyList<VideoRating>? ratings = null) =>
         new TopicClassifier().Classify(new TopicPast(concepts, new HashSet<Guid>(), [], ratings ?? [], []));

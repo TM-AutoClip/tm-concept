@@ -23,7 +23,7 @@ namespace TMConcept.Providers.Endpoints;
 /// </summary>
 public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDisposable
 {
-    private readonly EndpointRegistry _endpoints;
+    private readonly IEndpointRegistry _endpoints;
     private readonly EndpointTransport _transport;
     private readonly ProviderHttp _http;
     private readonly LocalServerHttp _servers;
@@ -32,7 +32,7 @@ public sealed class EndpointChatTransport : IChatTransport, IEndpointProbe, IDis
     private readonly Dictionary<EndpointKind, ILocalServerKind> _kinds;
 
     /// <summary>Over the saved servers, the local server HTTP layer and the server kinds (one per <see cref="EndpointKind"/>, from the container).</summary>
-    public EndpointChatTransport(EndpointRegistry endpoints, EndpointTransport transport, IEnumerable<ILocalServerKind> kinds, ILoggerFactory loggers)
+    public EndpointChatTransport(IEndpointRegistry endpoints, EndpointTransport transport, IEnumerable<ILocalServerKind> kinds, ILoggerFactory loggers)
     {
         ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(kinds);

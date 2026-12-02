@@ -12,7 +12,7 @@ namespace TMConcept.Core.Text;
 /// words, and a year-like number 1100–1999 is read in pairs ("1453" → "fourteen fifty three"). Whole numbers up to 999 999 999 999; longer
 /// digit runs are read digit by digit.
 /// </summary>
-public static partial class EnglishNumbers
+public sealed partial class EnglishNumbers : IEnglishNumbers
 {
     private static readonly string[] Small =
     [
@@ -25,7 +25,7 @@ public static partial class EnglishNumbers
     private static readonly (long Value, string Name)[] Scales = [(1_000_000_000, "billion"), (1_000_000, "million"), (1_000, "thousand")];
 
     /// <summary>The text with every number spelled out and "%" read as "percent".</summary>
-    public static string Spell(string text)
+    public string Spell(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var spelled = NumberPattern().Replace(text, m => Suffixed(m.Groups["n"].Value, m.Groups["s"].Value));
@@ -33,7 +33,7 @@ public static partial class EnglishNumbers
     }
 
     /// <summary>A number with its suffix: an ordinal ("21st"), a plural or decade ("1990s", "80's"), or none.</summary>
-    private static string Suffixed(string number, string suffix)
+    private string Suffixed(string number, string suffix)
     {
         var plain = number.Length is 4 && !number.Contains('.', StringComparison.Ordinal) && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var year)
             && year is >= 1100 and <= 1999
@@ -55,14 +55,14 @@ public static partial class EnglishNumbers
     }
 
     /// <summary>A year 1100–1999 in pairs: "fourteen fifty three", "nineteen oh five", "fifteen hundred".</summary>
-    private static string Year(int year)
+    private string Year(int year)
     {
         var high = year / 100;
         var low = year % 100;
         return low == 0 ? Words(high) + " hundred" : low < 10 ? Words(high) + " oh " + Words(low) : Words(high) + " " + Words(low);
     }
 
-    private static string Ordinal(string word) => word switch
+    private string Ordinal(string word) => word switch
     {
         "one" => "first",
         "two" => "second",
@@ -75,7 +75,7 @@ public static partial class EnglishNumbers
         _ => word + "th",
     };
 
-    private static string Plural(string word) => word switch
+    private string Plural(string word) => word switch
     {
         _ when word.EndsWith('y') => word[..^1] + "ies",
         _ when word.EndsWith('x') => word + "es",
@@ -83,7 +83,7 @@ public static partial class EnglishNumbers
     };
 
     /// <summary>One number ("1,500", "3.5", "007").</summary>
-    public static string Read(string number)
+    public string Read(string number)
     {
         ArgumentNullException.ThrowIfNull(number);
         var parts = number.Replace(",", string.Empty, StringComparison.Ordinal).Split('.');
@@ -94,7 +94,7 @@ public static partial class EnglishNumbers
     }
 
     /// <summary>A whole number in words.</summary>
-    public static string Words(long value)
+    public string Words(long value)
     {
         if (value < 0)
         {
@@ -146,7 +146,7 @@ public static partial class EnglishNumbers
         return builder.ToString();
     }
 
-    private static string Digits(string digits) => string.Join(' ', digits.Where(char.IsAsciiDigit).Select(d => Small[d - '0']));
+    private string Digits(string digits) => string.Join(' ', digits.Where(char.IsAsciiDigit).Select(d => Small[d - '0']));
 
     [GeneratedRegex(@"(?<n>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:(?<s>st|nd|rd|th|'s|s)(?![A-Za-z]))?", RegexOptions.CultureInvariant)]
     private static partial Regex NumberPattern();

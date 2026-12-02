@@ -88,7 +88,7 @@ public sealed class ModelChoiceTests
         (await store.GetAsync(PipelineSteps.Topics, profile.Id, None))!.Provider.ShouldBe(saved.Provider, "never replaced on its own");
 
         // The server comes back: the same model is chosen again, nothing to redo.
-        await h.Get<EndpointRegistry>().SaveAsync(endpoint, None);
+        await h.Get<IEndpointRegistry>().SaveAsync(endpoint, None);
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
         var back = picker.Row(PipelineSteps.Topics)!;
         back.Selected!.Kind.ShouldBe(StepOptionKind.Model);
@@ -96,7 +96,7 @@ public sealed class ModelChoiceTests
         back.Options.ShouldNotContain(o => o.Kind == StepOptionKind.Unavailable);
 
         // The user picks another model: that one is saved and the unavailable entry is gone.
-        await h.Get<EndpointRegistry>().DeleteAsync(endpoint.Id, None);
+        await h.Get<IEndpointRegistry>().DeleteAsync(endpoint.Id, None);
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
         var again = picker.Row(PipelineSteps.Topics)!;
         again.Selected = again.Options.First(o => o.Model?.Id == "claude-haiku-5-5");

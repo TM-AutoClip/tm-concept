@@ -16,4 +16,4 @@ namespace TMConcept.Core.Tools;
 /// <param name="FileName">The file's name on disk.</param>
 /// <param name="Bytes">The unpacked file's size.</param>
 public sealed record ZipEntryArchive(ToolKind Tool, string Version, Uri Url, long DataOffset, long CompressedBytes, bool Deflated, string Sha256,
-    string FileName, long Bytes);
+    string FileName, long Bytes) : IZipEntryArchive;

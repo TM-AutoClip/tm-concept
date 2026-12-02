@@ -5,4 +5,4 @@ namespace TMConcept.Core.AppOllama;
 /// <param name="WorkingDirectory">The folder it starts in (its own install folder).</param>
 /// <param name="Port">The port it listens on (127.0.0.1 only; never the user's Ollama port).</param>
 /// <param name="Environment">The variables set for it (every inherited <c>OLLAMA_*</c> variable is removed first).</param>
-public sealed record AppOllamaLaunch(string Executable, string WorkingDirectory, int Port, IReadOnlyDictionary<string, string> Environment);
+public sealed record AppOllamaLaunch(string Executable, string WorkingDirectory, int Port, IReadOnlyDictionary<string, string> Environment) : IAppOllamaLaunch;

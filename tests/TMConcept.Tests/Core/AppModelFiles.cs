@@ -9,7 +9,7 @@ namespace TMConcept.Tests.Core;
 internal static class AppModelFiles
 {
     /// <summary>Writes <paramref name="tag"/> with the blobs named by their contents (a content shared by two models is one blob).</summary>
-    public static IReadOnlyList<string> Write(AppModelStore store, string tag, params string[] contents)
+    public static IReadOnlyList<string> Write(IAppModelStore store, string tag, params string[] contents)
     {
         var digests = new List<string>();
         var layers = new JsonArray();

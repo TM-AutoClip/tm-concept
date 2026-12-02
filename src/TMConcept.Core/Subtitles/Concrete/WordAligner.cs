@@ -8,7 +8,7 @@ namespace TMConcept.Core.Subtitles;
 /// (skipped by the voice, misheard, a number read out) is placed between its timed neighbours by its length and marked
 /// <see cref="TimedWord.Interpolated"/>. Each sentence's <see cref="AlignedSentence.MatchRatio"/> is its share of matched letters.
 /// </summary>
-public static class WordAligner
+public sealed class WordAligner(IAlignmentText folding) : IWordAligner
 {
     /// <summary>
     /// The largest letter table compared at once (script letters × heard letters, one byte each): a part of about two minutes of speech.
@@ -23,7 +23,7 @@ public static class WordAligner
     /// times of <paramref name="heard"/> (already limited to that part, in the same time base). Null when the part is too long to compare
     /// (<see cref="MaxCells"/>). A text without words gives no sentence.
     /// </summary>
-    public static IReadOnlyList<AlignedSentence>? Align(string text, IReadOnlyList<RecognizedWord> heard, long fromMs, long toMs)
+    public IReadOnlyList<AlignedSentence>? Align(string text, IReadOnlyList<RecognizedWord> heard, long fromMs, long toMs)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(heard);
@@ -34,7 +34,7 @@ public static class WordAligner
         }
 
         toMs = Math.Max(toMs, fromMs + 1);
-        var folded = words.Select(AlignmentText.Fold).ToArray();
+        var folded = words.Select(folding.Fold).ToArray();
         var script = new List<(char Letter, int Word)>();
         for (var w = 0; w < folded.Length; w++)
         {
@@ -45,7 +45,7 @@ public static class WordAligner
         var said = new List<(char Letter, long Start, long End)>();
         foreach (var word in heard)
         {
-            var letters = AlignmentText.Fold(word.Text);
+            var letters = folding.Fold(word.Text);
             var length = Math.Max(1, word.EndMs - word.StartMs);
             for (var k = 0; k < letters.Length; k++)
             {
@@ -84,7 +84,7 @@ public static class WordAligner
     }
 
     /// <summary>The matched letter pairs (script index, heard index) of a longest common subsequence, in order.</summary>
-    internal static IReadOnlyList<(int Script, int Heard)> Pairs(char[] a, char[] b)
+    internal IReadOnlyList<(int Script, int Heard)> Pairs(char[] a, char[] b)
     {
         var n = a.Length;
         var m = b.Length;
@@ -156,7 +156,7 @@ public static class WordAligner
     /// Every word's time: a timed word keeps its own (never before the previous word's start, so the order holds); a run of untimed words
     /// shares the gap between its timed neighbours (the part's start and end at the edges) by length.
     /// </summary>
-    private static List<TimedWord> Place(string[] words, (long Start, long End)?[] timed, long fromMs, long toMs)
+    private List<TimedWord> Place(string[] words, (long Start, long End)?[] timed, long fromMs, long toMs)
     {
         var placed = new List<TimedWord>(words.Length);
         var w = 0;
@@ -197,7 +197,7 @@ public static class WordAligner
         return placed;
     }
 
-    private static List<AlignedSentence> Sentences(string[] words, string[] folded, int[] matched, List<TimedWord> placed)
+    private List<AlignedSentence> Sentences(string[] words, string[] folded, int[] matched, List<TimedWord> placed)
     {
         var sentences = new List<AlignedSentence>();
         var first = 0;

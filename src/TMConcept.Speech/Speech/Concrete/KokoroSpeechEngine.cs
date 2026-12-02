@@ -14,7 +14,8 @@ namespace TMConcept.Speech.Speech;
 /// a word its dictionary does not hold (names, coined words) is left out of the audio; the worker reports such words and the video gets a
 /// warning (<see cref="KokoroLexicon"/>). Every voice, British ones too, is read with the American English dictionary.
 /// </summary>
-public sealed class KokoroSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, SpeechWorkerClient worker, ILogger<KokoroSpeechEngine> logger)
+public sealed class KokoroSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, SpeechWorkerClient worker, Core.Text.IEnglishNumbers numbers,
+    ILogger<KokoroSpeechEngine> logger)
     : SherpaSpeechEngineBase(installer, tools, worker, SpeechModels.Kokoro, logger)
 {
     /// <summary>The English voices of the v1.0 voice table (speaker id, name), the suggested one first.</summary>
@@ -47,7 +48,7 @@ public sealed class KokoroSpeechEngine(ISpeechModelInstaller installer, IToolLoc
             ? sid
             : EnglishVoices[0].Id;
         var speed = (float)Math.Clamp(request.Speed, ProfileLimits.SpeedMin, ProfileLimits.SpeedMax);
-        return new SpeechWorkerRequest(EnglishNumbers.Spell(request.Text), "en", speaker, speed, 1, Path.GetFullPath(request.OutputWav));
+        return new SpeechWorkerRequest(numbers.Spell(request.Text), "en", speaker, speed, 1, Path.GetFullPath(request.OutputWav));
     }
 
     /// <summary>"af_heart" → "Heart (American, female)".</summary>

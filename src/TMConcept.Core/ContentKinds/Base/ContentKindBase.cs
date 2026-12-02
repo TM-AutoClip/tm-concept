@@ -28,7 +28,7 @@ public abstract class ContentKindBase : IContentKind
     /// <inheritdoc />
     public string Fragment(PromptPart part, string language)
     {
-        var code = ContentKindKeys.EnglishOnly.Contains(part) ? "en" : language == Profiles.ContentLanguages.Turkish ? "tr" : "en";
+        var code = ContentKindKeys.EnglishOnly.Contains(part) ? Profiles.ContentLanguages.English : Profiles.OutputLanguages.Of(language).PromptLanguage;
         var words = Words(code);
         var lines = ContentKindKeys.Parts.TryGetValue(part, out var keys)
             ? keys.Select(k => words.GetValueOrDefault(k, string.Empty)).Where(l => l.Length > 0)

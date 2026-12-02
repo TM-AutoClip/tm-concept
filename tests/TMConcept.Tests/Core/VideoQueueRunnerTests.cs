@@ -37,7 +37,7 @@ public sealed class VideoQueueRunnerTests
     }
 
     private static Task<QueueRunResult> Run(Script script, CountingTimeProvider clock, Func<bool> night, CancellationToken token = default) =>
-        new VideoQueueRunner(clock, NullLogger<VideoQueueRunner>.Instance).RunAsync(script.NextAsync, (i, t) => script.ProduceAsync(i, t, clock), night, token);
+        new VideoQueueRunner(clock, NullLogger<VideoQueueRunner>.Instance, new TMConcept.Core.Models.MemoryShortfallScope()).RunAsync(script.NextAsync, (i, t) => script.ProduceAsync(i, t, clock), night, token);
 
     /// <summary>Moves the clock by the night gap each time the runner waits, until it ends.</summary>
     private static async Task<QueueRunResult> DriveAsync(Task<QueueRunResult> run, CountingTimeProvider clock)
@@ -64,11 +64,11 @@ public sealed class VideoQueueRunnerTests
         var clock = new CountingTimeProvider();
         var logger = new EventLogger();
         var night = new Script(QueueItemOutcome.Failed, QueueItemOutcome.Failed, QueueItemOutcome.Failed);
-        var run = new VideoQueueRunner(clock, logger).RunAsync(night.NextAsync, (i, t) => night.ProduceAsync(i, t, clock), () => true,
+        var run = new VideoQueueRunner(clock, logger, new TMConcept.Core.Models.MemoryShortfallScope()).RunAsync(night.NextAsync, (i, t) => night.ProduceAsync(i, t, clock), () => true,
             TestContext.Current.CancellationToken);
         (await DriveAsync(run, clock)).End.ShouldBe(QueueRunEnd.FailuresInRow);
         var day = new Script(QueueItemOutcome.Failed);
-        (await new VideoQueueRunner(clock, logger).RunAsync(day.NextAsync, (i, t) => day.ProduceAsync(i, t, clock), () => false,
+        (await new VideoQueueRunner(clock, logger, new TMConcept.Core.Models.MemoryShortfallScope()).RunAsync(day.NextAsync, (i, t) => day.ProduceAsync(i, t, clock), () => false,
             TestContext.Current.CancellationToken)).End.ShouldBe(QueueRunEnd.Failed);
 
         var loud = logger.Entries.Where(e => e.Level >= LogLevel.Warning).ToList();

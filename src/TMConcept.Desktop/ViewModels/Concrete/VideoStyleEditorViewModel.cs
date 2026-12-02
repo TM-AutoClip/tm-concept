@@ -20,6 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class VideoStyleEditorViewModel : ObservableObject
 {
     private readonly IStyleResolver _styles;
+    private readonly IContentLanguageProvider _languages;
     private readonly VideoStyle _source;
     private readonly Localizer _text;
     private bool _filling;
@@ -30,11 +31,13 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
     /// longer the template's (the video page's model choice holds them per profile); 28 Nov 2026: nor are the drawing style, the motion and the
     /// finishing layer (the video page's look, per profile). Since S1 a template has no such fields at all (<see cref="VideoStyle"/>).
     /// </summary>
-    public VideoStyleEditorViewModel(VideoStyle source, bool isNew, Localizer text, IStyleResolver styles, IReadOnlyList<SavedPalette>? saved = null)
+    public VideoStyleEditorViewModel(VideoStyle source, bool isNew, Localizer text, IStyleResolver styles, IContentLanguageProvider languages,
+        IReadOnlyList<SavedPalette>? saved = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(styles);
+        _languages = languages ?? throw new ArgumentNullException(nameof(languages));
         _source = VideoStyleRules.Copy(source);
         _styles = styles;
         _text = text;
@@ -570,15 +573,13 @@ public sealed partial class VideoStyleEditorViewModel : ObservableObject
         PreviewTitleVertical = anchor.Row switch { 0 => VerticalAlignment.Top, 2 => VerticalAlignment.Bottom, _ => VerticalAlignment.Center };
         PreviewTitleBoxAlignment = style == Core.Styles.TitleStyle.Band ? HorizontalAlignment.Stretch : PreviewTitleHorizontal;
         ClosingOn = (ClosingPlacement)Closing.Value != ClosingPlacement.Off;
-        var closing = _styles.Closing(ToStyle().Identity, InterfaceContentLanguage());
+        var closing = _styles.Closing(ToStyle().Identity, _languages.ForInterface(_text.Language));
         ClosingPreview = closing is null ? string.Empty : _text.Format("styles.closing.preview", closing.Sentence, closing.Label);
     }
 
-    private string InterfaceContentLanguage() => _text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English;
-
     private List<NumberChoice> PhraseChoices(ClosingPlatform platform)
     {
-        var table = VideoStyleRules.ClosingFor(InterfaceContentLanguage()) ?? ClosingPhrases.All[0];
+        var table = VideoStyleRules.ClosingFor(_languages.ForInterface(_text.Language)) ?? ClosingPhrases.All[0];
         var follow = VideoStyleRules.Wording(platform) == ClosingWording.Follow;
         return table.Lines.Select(l => new NumberChoice((int)l.Phrase, follow ? l.Follow : l.Subscribe)).ToList();
     }

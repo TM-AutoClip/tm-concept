@@ -7,7 +7,7 @@ namespace TMConcept.Core.Music;
 /// <see cref="IMusicGenerators"/> over the catalog, the registered generators and the step resolver (an online model's key the same way as a
 /// step's: the newest working one of its provider).
 /// </summary>
-public sealed class MusicGenerators(IModelCatalog catalog, IEnumerable<IAudioGenerator> generators, StepModelResolver resolver) : IMusicGenerators
+public sealed class MusicGenerators(IModelCatalog catalog, IEnumerable<IAudioGenerator> generators, IStepModelResolver resolver) : IMusicGenerators
 {
     private readonly IReadOnlyList<IAudioGenerator> _generators = generators.ToList();
 

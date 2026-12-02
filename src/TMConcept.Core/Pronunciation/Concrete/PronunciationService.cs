@@ -10,7 +10,8 @@ namespace TMConcept.Core.Pronunciation;
 /// normalizer when it has one (<see cref="ISpeechTextNormalizer"/>: Turkish numbers, dates, abbreviations, units; suffixes agreed with the
 /// spoken form); subtitles and the narration file keep the original text.
 /// </summary>
-public sealed class PronunciationService(IPronunciationStore store, IEnumerable<ISpeechTextNormalizer> normalizers, ILogger<PronunciationService> logger)
+public sealed class PronunciationService(IPronunciationStore store, IEnumerable<ISpeechTextNormalizer> normalizers, IBuiltInPronunciations builtIn,
+    ILogger<PronunciationService> logger) : IPronunciationService
 {
     private readonly IReadOnlyList<ISpeechTextNormalizer> _normalizers = normalizers.ToList();
 
@@ -23,7 +24,7 @@ public sealed class PronunciationService(IPronunciationStore store, IEnumerable<
         var culture = OutputLanguages.Of(language).Culture;
         var own = (await store.ListAsync(language, cancellationToken).ConfigureAwait(false)).Select(Own).ToList();
         var taken = own.Select(r => Key(r, culture)).ToHashSet(StringComparer.Ordinal);
-        return [.. own, .. BuiltInPronunciations.Of(language).Where(r => !taken.Contains(Key(r, culture)))];
+        return [.. own, .. builtIn.Of(language).Where(r => !taken.Contains(Key(r, culture)))];
     }
 
     /// <summary>The text the voice gets for a narration in <paramref name="language"/>.</summary>

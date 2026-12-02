@@ -6,7 +6,7 @@ namespace TMConcept.Core.Documents;
 /// Pages <see cref="From"/>–<see cref="To"/> of a PDF (1-based, both included; 0.1.24): what an add reads, or what a concept run uses. Written
 /// as "120-180", "120" (one page), "120-" (to the end) or "-50" (from the start); empty or "all" means every page (no range).
 /// </summary>
-public sealed record DocumentPageRange(int From, int To)
+public sealed record DocumentPageRange(int From, int To) : IDocumentPageRange
 {
     /// <summary>Pages in the range.</summary>
     public int Count => To - From + 1;

@@ -4,7 +4,7 @@ namespace TMConcept.Core.Research;
 /// What one research run is asked for: the subject, the profile's language (concepts are written in it, sources may be in any), extra
 /// languages the user wants read ("fr, de"; empty = only what the subject suggests), the user's own addresses and the limits.
 /// </summary>
-public sealed record ResearchRequest(string Subject, string Language)
+public sealed record ResearchRequest(string Subject, string Language) : IResearchRequest
 {
     /// <summary>Languages the user added.</summary>
     public IReadOnlyList<string> ExtraLanguages { get; init; } = [];

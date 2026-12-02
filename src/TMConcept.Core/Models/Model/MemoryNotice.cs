@@ -4,7 +4,7 @@ namespace TMConcept.Core.Models;
 /// <param name="Kind">What happened.</param>
 /// <param name="ModelName">The model's display name.</param>
 /// <param name="ModelKey">The model's key (provider/id), to tell repeated lines apart.</param>
-public sealed record MemoryNotice(MemoryNoticeKind Kind, string ModelName, string ModelKey)
+public sealed record MemoryNotice(MemoryNoticeKind Kind, string ModelName, string ModelKey) : IMemoryNotice
 {
     /// <summary>The reading's number (<see cref="MemoryNoticeKind.Measuring"/>), from 1.</summary>
     public int Step { get; init; }

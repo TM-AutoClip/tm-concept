@@ -22,7 +22,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// video code model (<see cref="SceneFixer"/>) and makes a new version where only the noted scenes change (KURALLAR 12); its estimate is
 /// shown and confirmed first (a local voice and local images cost nothing).
 /// </summary>
-public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixer fixer, StepModelResolver resolver, SpeechService speech,
+public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixer fixer, IStepModelResolver resolver, ISpeechService speech,
     IConfirmDialog confirm, INotifier notifier, IActivityLog activity, Localizer text, ProductionProgressViewModel progress, IAppPaths paths,
     ITimeNotesStore timeNotes, ILogger<TimeNotesViewModel> logger)
     : ObservableObject
@@ -241,7 +241,7 @@ public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixe
         }
         catch (ModelNotReadyException ex)
         {
-            logger.LogWarning("Fix not started: the {Step} step has no {Missing}", ex.Step, ex.Missing);
+            logger.LogWarning("Fix not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
             Status = text["notes.models"];
             return;
         }

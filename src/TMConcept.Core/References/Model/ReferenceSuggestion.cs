@@ -9,4 +9,4 @@ namespace TMConcept.Core.References;
 /// (changes every 10 s, camera share, ease family), the transition energy of that tempo and a palette made from its main colour (taken only
 /// when the user agrees; null when it has no colour).
 /// </summary>
-public sealed record ReferenceSuggestion(NarrationTempo Tempo, TempoTarget Target, TransitionEnergy Energy, VideoPalette? Palette);
+public sealed record ReferenceSuggestion(NarrationTempo Tempo, TempoTarget Target, TransitionEnergy Energy, VideoPalette? Palette) : IReferenceSuggestion;

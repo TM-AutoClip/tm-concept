@@ -37,7 +37,7 @@ public sealed class OneCardPipelineTests
             Kind = EndpointKind.Ollama,
             Models = [new EndpointModel { Id = "qwen3:8b", ContextTokens = 16384, MaxOutputTokens = 8192, JsonSchema = true }],
         };
-        await h.Get<EndpointRegistry>().SaveAsync(endpoint, None);
+        await h.Get<IEndpointRegistry>().SaveAsync(endpoint, None);
 
         var catalog = h.Get<IModelCatalog>();
         var directory = h.Get<IModelDirectory>();

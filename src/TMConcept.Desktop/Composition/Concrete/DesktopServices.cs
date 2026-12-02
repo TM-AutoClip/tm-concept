@@ -186,6 +186,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Plans.IPlanRule, Core.Plans.TempoTargetRule>();
         services.AddSingleton<Core.Plans.IPlanReader, Core.Plans.PlanReader>();
         new VideoPathModule().Register(services); // code layout 2: the video path's parts and services
+        new CoreServicesModule().Register(services); // code layout 3: the rest of Core's services (deletes, documents, former statics)
         services.AddSingleton<Core.Plans.IPlanPrompt, Core.Plans.PlanPrompt>();
         services.AddSingleton<Core.Plans.IScenePlanner, Core.Plans.ScenePlanner>();
 
@@ -295,10 +296,6 @@ public static class DesktopServices
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.CodeRenderVideoStep>();
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.QualityVideoStep>();
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.SaveVideoStep>();
-        // 0.1.28: deleting something deletes everything it generated, for good (files first, the record after).
-        services.AddSingleton<Core.Deletion.VideoDeletion>();
-        services.AddSingleton<Core.Deletion.ConceptDeletion>();
-        services.AddSingleton<Core.Deletion.ProfileDeletion>();
         services.AddSingleton<Core.Videos.IVideoQueueRunner, Core.Videos.VideoQueueRunner>();
         services.AddSingleton<Core.Videos.ISceneNarrator, Core.Videos.SceneNarrator>();
         services.AddSingleton<Core.Videos.IVideoRemaker, Core.Videos.VideoRemaker>();
@@ -320,7 +317,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.SupertonicSpeechEngine>();
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.KokoroSpeechEngine>();
         services.AddSingleton<Core.Speech.IVoiceSampleConverter, Engines.Media.FfmpegVoiceSampleConverter>();
-        services.AddSingleton<Core.Speech.VoiceSampleLibrary>();
+        services.AddSingleton<Core.Speech.IVoiceSampleLibrary, Core.Speech.VoiceSampleLibrary>();
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.PocketSpeechEngine>();
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.ChatterboxSpeechEngine>();
 
@@ -331,7 +328,7 @@ public static class DesktopServices
         {
             services.AddSingleton<Core.Speech.ISpeechEngine>(s => new Speech.Python.PythonSpeechEngine(voice, s.GetRequiredService<Speech.Python.PythonLayout>(),
                 s.GetRequiredService<Speech.Python.PythonInstaller>(), s.GetRequiredService<Speech.Python.PythonModelStore>(),
-                s.GetRequiredService<Speech.Python.PythonWorkerClient>(), s.GetRequiredService<Core.Speech.VoiceSampleLibrary>(),
+                s.GetRequiredService<Speech.Python.PythonWorkerClient>(), s.GetRequiredService<Core.Speech.IVoiceSampleLibrary>(),
                 s.GetRequiredService<Core.Hardware.IGpuInfo>(), s.GetRequiredService<ILogger<Speech.Python.PythonSpeechEngine>>()));
         }
 
@@ -344,10 +341,10 @@ public static class DesktopServices
         services.AddSingleton<Core.Speech.ISpeechEngine, Providers.Speech.ElevenLabsSpeechEngine>();
         // 0.1.47 (C6, H4): the voices of the user's ElevenLabs account, read when a key is saved and when a voice picker shows them.
         services.AddSingleton<Core.Speech.IAccountVoiceSource, Providers.Speech.ElevenLabsVoiceSource>();
-        services.AddSingleton<Core.Speech.AccountVoiceLibrary>();
+        services.AddSingleton<Core.Speech.IAccountVoiceLibrary, Core.Speech.AccountVoiceLibrary>();
         services.AddSingleton<Core.Pronunciation.ISpeechTextNormalizer, Core.Pronunciation.TurkishSpeechTextNormalizer>();
-        services.AddSingleton<Core.Pronunciation.PronunciationService>();
-        services.AddSingleton<Core.Speech.SpeechService>();
+        services.AddSingleton<Core.Pronunciation.IPronunciationService, Core.Pronunciation.PronunciationService>();
+        services.AddSingleton<Core.Speech.ISpeechService, Core.Speech.SpeechService>();
         services.AddSingleton<Core.Images.IImageEngine, Providers.Images.FalImageEngine>();
         services.AddSingleton<Core.Images.IImageEngine, Providers.Images.OpenAIImageEngine>();
         services.AddSingleton<Core.Images.IImageEngine, Providers.Images.ZaiImageEngine>();
@@ -402,8 +399,8 @@ public static class DesktopServices
         // folder; never the user's Ollama. The program and every model are components (downloaded only after a confirmation); the server
         // starts on the first use and ends with the app; its models take the graphics card like every local model.
         services.AddSingleton(new Core.AppOllama.AppOllamaLayout(Path.Combine(paths.ToolsDirectory, "ollama-models"), Path.Combine(paths.ToolsDirectory, "ollama-home")));
-        services.AddSingleton<Core.AppOllama.AppModelStore>();
-        services.AddSingleton<Core.AppOllama.AppModelRegistry>();
+        services.AddSingleton<Core.AppOllama.IAppModelStore, Core.AppOllama.AppModelStore>();
+        services.AddSingleton<Core.AppOllama.IAppModelRegistry, Core.AppOllama.AppModelRegistry>();
         services.AddSingleton<Engines.AppOllama.AppOllamaComponent>();
         services.AddSingleton<Core.AppOllama.IAppOllamaRuntime>(s => s.GetRequiredService<Engines.AppOllama.AppOllamaComponent>());
         services.AddSingleton<Core.Components.IComponentSource, Engines.AppOllama.AppOllamaComponentSource>();
@@ -416,7 +413,7 @@ public static class DesktopServices
         services.AddSingleton<Core.Components.IInstallRecord>(s => new Components.InstallRecordFile(paths, Logging.AppIdentity.ShortVersion,
             s.GetRequiredService<TimeProvider>(), s.GetRequiredService<ILogger<Components.InstallRecordFile>>()));
         services.AddSingleton<Core.Components.IInstallJournal, Components.InstallJournalFile>();
-        services.AddSingleton<Core.Components.ComponentPlanner>();
+        services.AddSingleton<Core.Components.IComponentPlanner, Core.Components.ComponentPlanner>();
         services.AddSingleton<Components.ComponentInstallFlow>();
         services.AddSingleton<Components.IModelStartGate, Components.ModelStartGate>();
         // S3 (B11): every set of terms asked once, in their order, through the gate only; the answers in one set (AppSettings.AcceptedLicenses).
@@ -464,12 +461,6 @@ public static class DesktopServices
         services.AddSingleton<Core.Components.IComponentSource, TMConcept.Documents.Embeddings.E5ComponentSource>();
         services.AddSingleton<Core.Documents.IPassageRanker, Core.Documents.Bm25Ranker>();
         services.AddSingleton<Core.Documents.IPassageRanker, Core.Documents.CosineRanker>();
-        services.AddSingleton<Core.Documents.PassageRetriever>();
-        services.AddSingleton<Core.Documents.DocumentGrounder>();
-        services.AddSingleton<Core.Documents.DocumentLibrary>();
-        services.AddSingleton<Core.Documents.DocumentTopicFinder>();
-        services.AddSingleton<Core.Documents.DocumentTextReader>();
-        services.AddSingleton<Core.Documents.DocumentDigester>();
 
         // 0.1.25: the local OCR of scanned pages (an optional component) and its image decoder.
         services.AddSingleton<TMConcept.Documents.Ocr.IPageImageDecoder, Documents.SkiaPageImageDecoder>();
@@ -496,7 +487,7 @@ public static class DesktopServices
     private static void AddResearch(IServiceCollection services)
     {
         services.AddSingleton<IConceptSource, Core.Research.ResearchConceptSource>();
-        services.AddSingleton<Core.Research.ResearchRun>();
+        services.AddSingleton<Core.Research.IResearchRun, Core.Research.ResearchRun>();
         services.AddSingleton<TMConcept.Documents.Web.IReadableText, TMConcept.Documents.Web.ReadableText>();
         services.AddSingleton<TMConcept.Documents.Web.WebPageFetcher>();
         services.AddSingleton<TMConcept.Documents.Web.WikipediaFetcher>();
@@ -756,7 +747,7 @@ public static class DesktopServices
             return null;
         }
 
-        var resolver = services.GetRequiredService<StepModelResolver>();
+        var resolver = services.GetRequiredService<IStepModelResolver>();
         var choice = await resolver.ChoiceAsync(Core.Pipeline.PipelineSteps.Concepts, profile.Id, cancellationToken).ConfigureAwait(false);
         if (StepModelResolver.IsOff(choice))
         {

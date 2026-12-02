@@ -24,7 +24,7 @@ public sealed class AppOllamaModelTests : IDisposable
         Store = new AppModelStore(new AppOllamaLayout(Path.Combine(_folder, "ollama-models"), Path.Combine(_folder, "ollama-home")));
     }
 
-    private AppModelStore Store { get; }
+    private IAppModelStore Store { get; }
 
     public void Dispose()
     {
@@ -229,7 +229,7 @@ public sealed class AppOllamaModelTests : IDisposable
     {
         var api = new FakeAppOllamaApi();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
-            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
+            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         AppModelFiles.Write(Store, "gemma4:e4b-it-qat", "weights");
         var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
         var source = new AppOllamaModelSource(registry, server, api, new FakeCardInfo(8 * GiB), NullLogger<AppOllamaModelSource>.Instance);
@@ -260,7 +260,7 @@ public sealed class AppOllamaModelTests : IDisposable
     {
         var api = new FakeAppOllamaApi { UnloadWorks = false };
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
-            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
+            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         var info = AppModelCatalog.Models[0];
         var model = new AppOllamaLocalModel(AppModelRegistry.Entry(info), info, server, api, onCard: true, NullLogger.Instance);
 
@@ -294,7 +294,7 @@ public sealed class AppOllamaModelTests : IDisposable
         api.OnPull = tag => AppModelFiles.Write(Store, tag, "weights");
         var launcher = new FakeAppOllamaLauncher();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), launcher, api,
-            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
+            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         var registry = new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance);
         var component = new AppModelComponent(info, Store, registry, new FakeAppOllamaRuntime(), server, api, NullLogger<AppModelComponent>.Instance);
         var planner = new ComponentPlanner([new ListSource(component)], NullLogger<ComponentPlanner>.Instance, new Fakes.FakeInstallRecord(),
@@ -336,7 +336,7 @@ public sealed class AppOllamaModelTests : IDisposable
         var info = AppModelAdvisor.Find("qwen3.5:2b-q4_K_M")!;
         var api = new FakeAppOllamaApi();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
-            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
+            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         var component = new AppModelComponent(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(), server,
             api, NullLogger<AppModelComponent>.Instance);
 
@@ -351,7 +351,7 @@ public sealed class AppOllamaModelTests : IDisposable
         var api = new FakeAppOllamaApi();
         var info = AppModelAdvisor.Find("qwen3.5:2b-q4_K_M")!;
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
-            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
+            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         var component = new AppModelComponent(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(), server,
             api, NullLogger<AppModelComponent>.Instance);
 
@@ -360,7 +360,7 @@ public sealed class AppOllamaModelTests : IDisposable
 
         var notInstalled = new AppModelComponent(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(ready: false),
             new AppOllamaServer(new FakeAppOllamaRuntime(ready: false), new FakeAppOllamaLauncher(), api, new AppOllamaLayout(_folder, _folder), TimeProvider.System,
-                NullLogger<AppOllamaServer>.Instance), api, NullLogger<AppModelComponent>.Instance);
+                new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance), api, NullLogger<AppModelComponent>.Instance);
         (await Should.ThrowAsync<ToolInstallException>(() => notInstalled.InstallAsync(null, CancellationToken.None))).Code.ShouldBe("ollama");
     }
 
@@ -375,7 +375,7 @@ public sealed class AppOllamaModelTests : IDisposable
         var pinned = "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(registryManifest));
         var api = new FakeAppOllamaApi();
         using var server = new AppOllamaServer(new FakeAppOllamaRuntime(), new FakeAppOllamaLauncher(), api,
-            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, NullLogger<AppOllamaServer>.Instance);
+            new AppOllamaLayout(Path.Combine(_folder, "m"), Path.Combine(_folder, "h")), TimeProvider.System, new AppOllamaPorts(), NullLogger<AppOllamaServer>.Instance);
         AppModelComponent Component(string digest) => new(info, Store, new AppModelRegistry(Store, NullLogger<AppModelRegistry>.Instance), new FakeAppOllamaRuntime(),
             server, api, NullLogger<AppModelComponent>.Instance) { ManifestDigest = digest };
 

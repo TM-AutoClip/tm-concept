@@ -48,13 +48,13 @@ public sealed class NarrationSilenceTests : IDisposable
         var file = Clip("a", -900, 2000, -1450, 1500, -850);
         var before = WaveFile.DurationMs(file);
 
-        var after = NarrationSilence.Trim(file);
+        var after = new NarrationSilence().Trim(file);
 
         after.ShouldNotBeNull();
-        var gaps = NarrationSilence.Gaps(file);
+        var gaps = new NarrationSilence().Gaps(file);
         gaps[0].ShouldBeLessThanOrEqualTo(NarrationGaps.LeadKeepMs + NarrationGaps.WindowMs);
         gaps[^1].ShouldBeLessThanOrEqualTo(NarrationGaps.TailKeepMs + NarrationGaps.WindowMs);
-        NarrationSilence.LongestGapMs(file).ShouldBeLessThanOrEqualTo(NarrationGaps.MaxPauseMs + NarrationGaps.WindowMs);
+        new NarrationSilence().LongestGapMs(file).ShouldBeLessThanOrEqualTo(NarrationGaps.MaxPauseMs + NarrationGaps.WindowMs);
         after!.Value.ShouldBe(WaveFile.DurationMs(file));
         (before - after.Value).ShouldBeGreaterThan(2_000, "about 0.84 + 1.0 + 0.65 s of dead air go");
         after.Value.ShouldBeGreaterThanOrEqualTo(3_500, "the spoken 3.5 s stay whole");
@@ -66,7 +66,7 @@ public sealed class NarrationSilenceTests : IDisposable
         var file = Clip("b", 1000, -200, 1000);
         var before = WaveFile.DurationMs(file);
 
-        NarrationSilence.Trim(file).ShouldBe(before, "a 0.2 s comma pause and no edges: nothing to cut");
+        new NarrationSilence().Trim(file).ShouldBe(before, "a 0.2 s comma pause and no edges: nothing to cut");
     }
 
     [Fact]
@@ -75,9 +75,9 @@ public sealed class NarrationSilenceTests : IDisposable
         // 0.1.62: a 0.45 s pause (the old limit) is now too long; it becomes 0.25 s.
         var file = Clip("b2", 1000, -450, 1000);
 
-        NarrationSilence.Trim(file).ShouldNotBeNull();
+        new NarrationSilence().Trim(file).ShouldNotBeNull();
 
-        var gaps = NarrationSilence.Gaps(file);
+        var gaps = new NarrationSilence().Gaps(file);
         gaps.Count.ShouldBe(3);
         gaps[1].ShouldBeInRange(NarrationGaps.MaxPauseMs - NarrationGaps.WindowMs, NarrationGaps.MaxPauseMs + NarrationGaps.WindowMs);
     }
@@ -88,7 +88,7 @@ public sealed class NarrationSilenceTests : IDisposable
         // A tone that starts and stops at full loudness on the first and last sample, and a long pause cut in its middle.
         var file = Clip("f", 500, -1000, 500);
 
-        NarrationSilence.Trim(file).ShouldNotBeNull();
+        new NarrationSilence().Trim(file).ShouldNotBeNull();
 
         var (samples, rate) = WaveFile.ReadMonoPcm16(file);
         var fade = rate * NarrationGaps.FadeMs / 1000;
@@ -105,9 +105,9 @@ public sealed class NarrationSilenceTests : IDisposable
     public void TrimmingTwiceChangesNothing()
     {
         var file = Clip("c", -700, 800, -1200, 800, -700);
-        var once = NarrationSilence.Trim(file);
+        var once = new NarrationSilence().Trim(file);
 
-        NarrationSilence.Trim(file).ShouldBe(once);
+        new NarrationSilence().Trim(file).ShouldBe(once);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class NarrationSilenceTests : IDisposable
     {
         var file = Clip("d", -3000);
 
-        NarrationSilence.Trim(file).ShouldBe(NarrationGaps.MaxPauseMs);
+        new NarrationSilence().Trim(file).ShouldBe(NarrationGaps.MaxPauseMs);
     }
 
     [Fact]
@@ -132,9 +132,9 @@ public sealed class NarrationSilenceTests : IDisposable
         BitConverter.GetBytes((short)8).CopyTo(format, 14);
         WaveFile.Write(file, format, new byte[8000]);
 
-        NarrationSilence.Trim(file).ShouldBeNull();
+        new NarrationSilence().Trim(file).ShouldBeNull();
         WaveFile.DurationMs(file).ShouldBe(1000);
-        NarrationSilence.Gaps(file).ShouldBeEmpty();
+        new NarrationSilence().Gaps(file).ShouldBeEmpty();
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class NarrationSilenceTests : IDisposable
         };
         foreach (var clip in clips)
         {
-            NarrationSilence.Trim(clip).ShouldNotBeNull();
+            new NarrationSilence().Trim(clip).ShouldNotBeNull();
         }
 
         var input = RenderInputBuilder.Build("t", "tr",
@@ -170,10 +170,10 @@ public sealed class NarrationSilenceTests : IDisposable
         // What a viewer hears at every scene change: the tail of one clip and the lead of the next.
         for (var i = 0; i < clips.Length; i++)
         {
-            NarrationSilence.LongestGapMs(clips[i]).ShouldBeLessThanOrEqualTo(NarrationGaps.MaxPauseMs + NarrationGaps.WindowMs);
+            new NarrationSilence().LongestGapMs(clips[i]).ShouldBeLessThanOrEqualTo(NarrationGaps.MaxPauseMs + NarrationGaps.WindowMs);
             if (i > 0)
             {
-                (NarrationSilence.Gaps(clips[i - 1])[^1] + NarrationSilence.Gaps(clips[i])[0])
+                (new NarrationSilence().Gaps(clips[i - 1])[^1] + new NarrationSilence().Gaps(clips[i])[0])
                     .ShouldBeLessThanOrEqualTo(NarrationGaps.MaxPauseMs, "the pause at a scene change is short too");
             }
         }

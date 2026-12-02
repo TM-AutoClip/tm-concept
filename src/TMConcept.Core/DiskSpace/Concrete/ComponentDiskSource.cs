@@ -7,7 +7,7 @@ namespace TMConcept.Core.DiskSpace;
 /// weights whose program was removed are listed as incomplete, so they can be removed). The system's own copy of a program is not the app's
 /// space and is not listed.
 /// </summary>
-public sealed class ComponentDiskSource(ComponentPlanner planner) : IDiskItemSource
+public sealed class ComponentDiskSource(IComponentPlanner planner) : IDiskItemSource
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<IDiskItem>> ListAsync(UsageMap usage, CancellationToken cancellationToken)

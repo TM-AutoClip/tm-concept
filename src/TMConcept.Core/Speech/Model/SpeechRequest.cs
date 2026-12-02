@@ -7,4 +7,4 @@ namespace TMConcept.Core.Speech;
 /// (0.1.35, <see cref="SpeechDeliveries"/>; empty = the voice's own), which only Gemini and ElevenLabs v3/v4 act on.
 /// </summary>
 public sealed record SpeechRequest(string Text, string Language, string Voice, double Speed, string OutputWav, ResolvedModel? Online = null, string Emotion = "",
-    string Instructions = "");
+    string Instructions = "") : ISpeechRequest;

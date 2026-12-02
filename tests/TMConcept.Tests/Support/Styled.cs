@@ -186,7 +186,7 @@ internal static class Styled
         var costs = new TMConcept.Core.Costs.CostCalculator();
         var code = new VideoCodeCost(costs, CodePrompt);
         var plans = new PlanPartsCost(costs, PlanPrompt, Lengths);
-        List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans), new ImagePromptsCostLine(costs, Frames, ImageContext), new SceneImagesCostLine(),
+        List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans), new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder()), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {

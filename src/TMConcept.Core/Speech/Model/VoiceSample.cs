@@ -4,7 +4,7 @@ namespace TMConcept.Core.Speech;
 /// A voice sample the user added for a voice that copies a voice (Pocket TTS): their own recording, turned into mono 16-bit 24 kHz WAV and kept
 /// in the encrypted database (never as a file in the library). Cloning is the user's own responsibility (no consent step, rule 8).
 /// </summary>
-public sealed class VoiceSample
+public sealed class VoiceSample : IVoiceSample
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

@@ -103,7 +103,7 @@ public sealed class ModelNotesTests
             models.Count.ShouldBeGreaterThan(10);
             foreach (var model in models)
             {
-                var engine = h.Get<SpeechService>().EngineOf(model);
+                var engine = h.Get<ISpeechService>().EngineOf(model);
                 var lines = notes.Lines(model, ModelFactLookup.For(model, model.Capabilities.HasFlag(ModelCapability.Speech) ? engine : null, 8L << 30, false));
                 lines.ShouldNotBeEmpty();
                 foreach (var line in lines)
@@ -142,7 +142,7 @@ public sealed class ModelNotesTests
     {
         using var h = new DesktopHarness();
         var text = Turkish();
-        var speech = h.Get<SpeechService>();
+        var speech = h.Get<ISpeechService>();
         var voices = h.Get<IModelCatalog>().All.Where(m => m.Provider == ModelProviders.Local && m.Capabilities.HasFlag(ModelCapability.Speech)).ToList();
         var entries = voices.Select(m => (m, ModelFactLookup.For(m, speech.EngineOf(m), 6L << 30, false))).ToList();
         var chatterbox = voices.Single(m => m.Id == SpeechEngines.Chatterbox);

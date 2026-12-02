@@ -70,13 +70,13 @@ public sealed class LocalModelTests
     [Fact]
     public void NumbersAreSpelledOutForAnEnglishVoice()
     {
-        EnglishNumbers.Spell("In 672 about 1,500 ships, 3.5 % of them.").ShouldBe(
+        new TMConcept.Core.Text.EnglishNumbers().Spell("In 672 about 1,500 ships, 3.5 % of them.").ShouldBe(
             "In six hundred seventy two about one thousand five hundred ships, three point five percent of them.");
-        EnglishNumbers.Spell("Mehmed II took it in 1453; by the 1990s, the 21st and 3rd were 80's tales.").ShouldBe(
+        new TMConcept.Core.Text.EnglishNumbers().Spell("Mehmed II took it in 1453; by the 1990s, the 21st and 3rd were 80's tales.").ShouldBe(
             "Mehmed II took it in fourteen fifty three; by the nineteen nineties, the twenty first and third were eighties tales.");
-        EnglishNumbers.Spell("1905, 1500 and 2026, 5km").ShouldBe("nineteen oh five, fifteen hundred and two thousand twenty six, fivekm");
-        EnglishNumbers.Words(2_000_017).ShouldBe("two million seventeen");
-        EnglishNumbers.Read("1234567890123").ShouldBe("one two three four five six seven eight nine zero one two three");
+        new TMConcept.Core.Text.EnglishNumbers().Spell("1905, 1500 and 2026, 5km").ShouldBe("nineteen oh five, fifteen hundred and two thousand twenty six, fivekm");
+        new TMConcept.Core.Text.EnglishNumbers().Words(2_000_017).ShouldBe("two million seventeen");
+        new TMConcept.Core.Text.EnglishNumbers().Read("1234567890123").ShouldBe("one two three four five six seven eight nine zero one two three");
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class LocalModelTests
         ];
         for (var n = 0; n <= 2100; n++)
         {
-            foreach (var word in EnglishNumbers.Spell(n.ToString(System.Globalization.CultureInfo.InvariantCulture)).Split(' '))
+            foreach (var word in new TMConcept.Core.Text.EnglishNumbers().Spell(n.ToString(System.Globalization.CultureInfo.InvariantCulture)).Split(' '))
             {
                 vocabulary.ShouldContain(word, $"{n} is spelled with \"{word}\"");
             }
@@ -125,7 +125,7 @@ public sealed class LocalModelTests
         await FirstRunTests.CreateAsync(h);
         var choice = new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = SpeechEngines.Kokoro };
 
-        var refused = await Should.ThrowAsync<SpeechException>(() => h.Get<SpeechService>().SetupAsync(choice, ContentLanguages.Turkish, CancellationToken.None));
+        var refused = await Should.ThrowAsync<SpeechException>(() => h.Get<ISpeechService>().SetupAsync(choice, ContentLanguages.Turkish, CancellationToken.None));
 
         refused.Code.ShouldBe("language");
     }
@@ -171,6 +171,13 @@ public sealed class LocalModelTests
         {
             var method = typeof(TEngine).GetMethod("Request", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             var engine = (TEngine)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TEngine));
+            // 0.1.86 (code layout 3): the number speller is a service the engine is given; the uninitialized engine gets the real one.
+            foreach (var field in typeof(TEngine).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Where(f => f.FieldType == typeof(TMConcept.Core.Text.IEnglishNumbers)))
+            {
+                field.SetValue(engine, new TMConcept.Core.Text.EnglishNumbers());
+            }
+
             return (SpeechWorkerRequest)method.Invoke(engine, [request])!;
         }
     }

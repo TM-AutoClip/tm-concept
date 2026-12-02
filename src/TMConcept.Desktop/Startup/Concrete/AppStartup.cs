@@ -309,7 +309,7 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, Localize
 
         // What is on the computer (a Node.js on the PATH counts as installed only once it was looked at): in the background, before the
         // first page reads a status (the pages wait for the same look themselves).
-        var components = services.GetRequiredService<Core.Components.ComponentPlanner>();
+        var components = services.GetRequiredService<Core.Components.IComponentPlanner>();
         _ = Task.Run(async () =>
         {
             try

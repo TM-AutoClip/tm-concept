@@ -11,7 +11,7 @@ namespace TMConcept.Core.Documents;
 /// numbers are dropped; each topic keeps the ids of those documents and up to <see cref="KeywordsMax"/> search words (in the documents'
 /// language; an answer without them is still read).
 /// </summary>
-public static class DocumentTopicParser
+public sealed class DocumentTopicParser : IDocumentTopicParser
 {
     /// <summary>Search words kept of one topic, at most.</summary>
     public const int KeywordsMax = 5;
@@ -20,7 +20,7 @@ public static class DocumentTopicParser
     public const int KeywordMax = 60;
 
     /// <summary>The topics of <paramref name="answer"/>; null when it holds no topic list at all (not readable).</summary>
-    public static IReadOnlyList<DocumentTopic>? Parse(string? answer, DocumentGrounding grounding, int count)
+    public IReadOnlyList<DocumentTopic>? Parse(string? answer, DocumentGrounding grounding, int count)
     {
         ArgumentNullException.ThrowIfNull(grounding);
         var node = ModelJson.TryParse(answer);

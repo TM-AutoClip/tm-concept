@@ -12,7 +12,7 @@ namespace TMConcept.Core.Speech;
 /// only the fixed list is offered) and says so as a warning, which also reaches the activity panel.
 /// </summary>
 public sealed class AccountVoiceLibrary(IAccountVoiceCache cache, IEnumerable<IAccountVoiceSource> sources, IApiKeyStore keys, TimeProvider clock,
-    ILogger<AccountVoiceLibrary> logger)
+    ILogger<AccountVoiceLibrary> logger) : IAccountVoiceLibrary
 {
     /// <summary>How old the last read may be before a shown picker reads the account again by itself.</summary>
     public static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(10);

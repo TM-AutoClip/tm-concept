@@ -15,7 +15,7 @@ namespace TMConcept.Speech.Python;
 /// free memory itself and uses the processor when it is short. A voice that copies a voice gets the user's sample as a work file per request.
 /// </summary>
 public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, PythonInstaller installer, PythonModelStore models, PythonWorkerClient worker,
-    VoiceSampleLibrary samples, IGpuInfo gpu, ILogger<PythonSpeechEngine> logger) : ISpeechEngine
+    IVoiceSampleLibrary samples, IGpuInfo gpu, ILogger<PythonSpeechEngine> logger) : ISpeechEngine
 {
     /// <summary>The voice.</summary>
     public PythonVoice Voice { get; } = voice;

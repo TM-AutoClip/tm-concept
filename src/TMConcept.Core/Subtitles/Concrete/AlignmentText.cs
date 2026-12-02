@@ -7,10 +7,10 @@ namespace TMConcept.Core.Subtitles;
 /// one letter (İ, I, ı and i are all "i"), so "İSTANBUL", "Istanbul" and "istanbul", or "IŞIK" and "ışık", are the same word whatever the
 /// language and whatever culture the computer runs with; only letters and digits stay (punctuation and spaces carry no sound).
 /// </summary>
-public static class AlignmentText
+public sealed class AlignmentText : IAlignmentText
 {
     /// <summary>The compared form of one word (empty when it has no letter or digit: "—", "…").</summary>
-    public static string Fold(string word)
+    public string Fold(string word)
     {
         ArgumentNullException.ThrowIfNull(word);
         var text = new StringBuilder(word.Length);

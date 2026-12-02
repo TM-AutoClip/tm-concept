@@ -9,7 +9,7 @@ namespace TMConcept.Core.Music;
 /// template's narration tempo gives a calm cinematic bed. The piece is without words by default (it lies under the narration) and asks to stay
 /// out of the voice's way. Pure.
 /// </summary>
-public static class MusicPromptBuilder
+public sealed class MusicPromptBuilder : IMusicPromptBuilder
 {
     /// <summary>The mood without hints.</summary>
     public const string DefaultMood = "calm";
@@ -18,7 +18,7 @@ public static class MusicPromptBuilder
     public const string DefaultStyle = "cinematic";
 
     /// <summary>The prompt for <paramref name="seconds"/> of music.</summary>
-    public static string Build(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo, bool instrumental, int seconds)
+    public string Build(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo, bool instrumental, int seconds)
     {
         ArgumentNullException.ThrowIfNull(hints);
         var (mood, style, pace) = Choose(hints, tempo);
@@ -29,7 +29,7 @@ public static class MusicPromptBuilder
     }
 
     /// <summary>The tempo the prompt asks for (<see cref="MusicTags.Tempos"/>), as beats per minute for the local model's plan.</summary>
-    public static int Bpm(string pace) => pace switch
+    public int Bpm(string pace) => pace switch
     {
         MusicTags.Slow => 72,
         MusicTags.Fast => 132,
@@ -37,7 +37,7 @@ public static class MusicPromptBuilder
     };
 
     /// <summary>The mood, style and tempo of the hints (each the most asked known word; the defaults without one).</summary>
-    public static (string Mood, string Style, string Tempo) Choose(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo)
+    public (string Mood, string Style, string Tempo) Choose(IReadOnlyList<MusicHint?> hints, ITempoProfile tempo)
     {
         ArgumentNullException.ThrowIfNull(hints);
         ArgumentNullException.ThrowIfNull(tempo);
@@ -48,7 +48,7 @@ public static class MusicPromptBuilder
         return (mood, style, pace);
     }
 
-    private static string? Most(IEnumerable<string> words, IReadOnlyList<string> known) =>
+    private string? Most(IEnumerable<string> words, IReadOnlyList<string> known) =>
         words.Select(w => w.Trim().ToLowerInvariant())
             .Select((w, i) => (Word: w, Index: i))
             .Where(p => known.Contains(p.Word))

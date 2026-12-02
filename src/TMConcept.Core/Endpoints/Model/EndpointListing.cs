@@ -8,4 +8,4 @@ namespace TMConcept.Core.Endpoints;
 /// <paramref name="Version"/> its version when it says one.
 /// </summary>
 public sealed record EndpointListing(bool Ok, string Code, string Detail, IReadOnlyList<ListedModel> Models, EndpointKind Kind = EndpointKind.Generic,
-    string Address = "", string Version = "");
+    string Address = "", string Version = "") : IEndpointListing;

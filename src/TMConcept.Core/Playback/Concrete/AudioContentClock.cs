@@ -6,7 +6,7 @@ namespace TMConcept.Core.Playback;
 /// bytes − the padding inside them. Without this the picture is drawn about 300 ms before its sound (the silence at the start counts as
 /// time).
 /// </summary>
-public sealed class AudioContentClock
+public sealed class AudioContentClock : IAudioContentClock
 {
     private readonly Lock _lock = new();
     private readonly List<(long Start, long Length)> _paddings = [];

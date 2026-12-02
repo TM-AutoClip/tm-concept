@@ -11,7 +11,8 @@ namespace TMConcept.Core.Documents;
 /// a page of text out; the price from the model's price table, a rough time), and the run the calls are charged to
 /// (<see cref="RunKind.DocumentText"/>: the month's spending counts it, also after a cancel or a stop).
 /// </summary>
-public sealed class DocumentTextReader(IChatClientFactory chats, ICostCalculator costs, IRunStore runs, TimeProvider clock, ILogger<DocumentTextReader> logger)
+public sealed class DocumentTextReader(IChatClientFactory chats, ICostCalculator costs, IRunStore runs, TimeProvider clock,
+    ILogger<DocumentTextReader> logger) : IDocumentTextReader
 {
     /// <summary>Prompt tokens a page image is counted as (providers bill a full page scan at about 1,000–1,800 tokens).</summary>
     public const int ImageTokensPerPage = 1_600;

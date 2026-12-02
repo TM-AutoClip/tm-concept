@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Endpoints;
 
 /// <summary>A model of a <see cref="LocalEndpoint"/> with the limits the user confirmed (a local server rarely reports them all).</summary>
-public sealed class EndpointModel
+public sealed class EndpointModel : IEndpointModel
 {
     /// <summary>Model id sent to the server (as its <c>/models</c> list names it).</summary>
     public string Id { get; set; } = string.Empty;

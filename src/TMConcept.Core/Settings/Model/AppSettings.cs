@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Settings;
 
 /// <summary>Settings kept in the encrypted database (one JSON document).</summary>
-public sealed class AppSettings
+public sealed class AppSettings : IAppSettings
 {
     /// <summary>Interface language (<c>en</c> / <c>tr</c>).</summary>
     public string Language { get; set; } = "en";

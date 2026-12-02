@@ -16,7 +16,7 @@ namespace TMConcept.Core.Videos;
 /// concept's scenes (the placeholders of the text are read: pauses and speed for the voice, transitions for the scenes), the work folder,
 /// the background music copied and read, the template's spoken closing added to the last scene.
 /// </summary>
-public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver resolver, IEnumerable<IImageEngine> images, IVideoAssembler assembler,
+public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver resolver, IEnumerable<IImageEngine> images, IVideoAssembler assembler,
     Styles.IStyleResolver styles, Scenes.ISceneFormat format, Frames.IFrameShapeCatalog frames, ILogger<PrepareVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
@@ -63,7 +63,7 @@ public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver res
             }
             catch (ModelNotReadyException ex)
             {
-                logger.LogError(LogEvents.OnScreen, "The image model is not ready (no {Missing}); the video is stopped", ex.Missing);
+                logger.LogError(LogEvents.OnScreen, "The image model is not ready (no {Missing}); the video is stopped", ex.MissingName);
                 throw new VideoException(ex.Message, ex) { Code = "images" };
             }
 
@@ -130,7 +130,7 @@ public sealed class PrepareVideoStep(SpeechService speech, StepModelResolver res
             }
             catch (ModelNotReadyException ex)
             {
-                logger.LogWarning(LogEvents.OnScreen, "The quality check model is not ready (no {Missing}); the video is made without the check", ex.Missing);
+                logger.LogWarning(LogEvents.OnScreen, "The quality check model is not ready (no {Missing}); the video is made without the check", ex.MissingName);
             }
         }
         else

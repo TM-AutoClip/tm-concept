@@ -131,7 +131,7 @@ public sealed class MusicVideoTests
         File.Delete(style.Music.File);
         var remaker = h.Get<IVideoRemaker>();
         var source = remaker.Load(first);
-        var setup = await h.Get<SpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
+        var setup = await h.Get<ISpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
             ContentLanguages.English, CancellationToken.None);
         var second = await remaker.RevoiceAsync(new RevoiceJob(source, profile, source.Texts, setup), null, CancellationToken.None);
 

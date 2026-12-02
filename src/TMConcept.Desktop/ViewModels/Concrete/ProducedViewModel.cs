@@ -26,7 +26,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// same rule: the first frame that is not black), so the player and the list do not show a black area.
 /// </summary>
 public sealed partial class ProducedViewModel(AppSession session, IVideoStore videos, IConceptStore concepts, Videos.VideoRows rows, Videos.VideoFiles files,
-    Core.Deletion.VideoDeletion deletion, IConfirmDialog confirm, ConceptEvents events, Concepts.ConceptActions actions, IActivityLog activity, PlayerViewModel player,
+    Core.Deletion.IVideoDeletion deletion, IConfirmDialog confirm, ConceptEvents events, Concepts.ConceptActions actions, IActivityLog activity, PlayerViewModel player,
     IMediaTools media, Localizer text, VersionEditorViewModel editor, TimeNotesViewModel notes, Core.Runs.IRunStore runs, IVersionTrimmer trimmer,
     ILogger<ProducedViewModel> logger)
     : PageViewModelBase

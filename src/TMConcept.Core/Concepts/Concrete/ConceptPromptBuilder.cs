@@ -175,7 +175,7 @@ public static partial class ConceptPromptBuilder
     public static ConceptPrompt BuildDocumentTopics(DocumentTopicPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var code = input.Language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English;
+        var code = OutputLanguages.Of(input.Language).PromptLanguage;
         var (words, template, _) = Template(code, "topics-documents", string.Empty);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -198,7 +198,7 @@ public static partial class ConceptPromptBuilder
     /// holds them together). It goes into the log of every documents run.
     /// </summary>
     public static string DocumentPromptVersion(string language) =>
-        Template(language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English, "concepts-documents").Words.GetValueOrDefault("version", "?");
+        Template(OutputLanguages.Of(language).PromptLanguage, "concepts-documents").Words.GetValueOrDefault("version", "?");
 
     /// <summary>
     /// The content kind's lines of a prompt, each on its own line under the CONTENT TYPE heading (0.1.72); none = null, so the heading's line is
@@ -258,14 +258,14 @@ public static partial class ConceptPromptBuilder
     public static ConceptPrompt BuildTopics(TopicPromptInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var code = input.Language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English;
+        var code = OutputLanguages.Of(input.Language).PromptLanguage;
         var guide = input.Guide ?? PromptGuide.None;
         var (words, template, used) = Template(code, "topics", guide.TemplateSuffix);
         var video = OutputLanguages.Of(input.Profile.ContentLanguage);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
-            ["video_language"] = code == ContentLanguages.Turkish ? video.Turkish : video.English,
+            ["video_language"] = OutputLanguages.NameIn(video, code),
             ["format"] = words[guide.Frame.Key],
             ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, guide.Length),
@@ -320,7 +320,7 @@ public static partial class ConceptPromptBuilder
         {
             ["concept"] = PromptText.Data(profile.ConceptText, ProfileLimits.ConceptTextMax),
             // The output language by name in the prompt's language; the user's « » texts may be in another one (the language rule).
-            ["language"] = language.PromptLanguage == ContentLanguages.Turkish ? language.Turkish : language.English,
+            ["language"] = OutputLanguages.NameIn(language, language.PromptLanguage),
             ["part"] = language.PartWord,
             ["format"] = words[guide.Frame.Key],
             ["seconds"] = profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),

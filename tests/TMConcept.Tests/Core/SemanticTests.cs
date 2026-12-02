@@ -22,7 +22,7 @@ public sealed class SemanticTests
     [InlineData(new float[] { 0, 1, 0 }, "New")]
     public void CosineBands(float[] candidate, string expected)
     {
-        var result = SemanticCheck.Check(candidate, [(Earlier, new float[] { 1, 0, 0 })]);
+        var result = new SemanticCheck().Check(candidate, [(Earlier, new float[] { 1, 0, 0 })]);
 
         result.Kind.ToString().ShouldBe(expected);
     }
@@ -32,7 +32,7 @@ public sealed class SemanticTests
     {
         float[] vector = [0.5f, -1.25f, 3e-5f];
 
-        SemanticCheck.FromBytes(SemanticCheck.ToBytes(vector)).ShouldBe(vector);
+        new SemanticCheck().FromBytes(new SemanticCheck().ToBytes(vector)).ShouldBe(vector);
     }
 
     [Fact]

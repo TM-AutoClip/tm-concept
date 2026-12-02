@@ -31,7 +31,6 @@ public sealed class ModelDirectoryTests
 
         var local = directory.Get(EndpointCodes.Catalog(here)[0]).ShouldBeAssignableTo<ILocalModel>()!;
         local.Device.ShouldBe(ModelDevice.Gpu);
-        local.IsLocal.ShouldBeTrue();
         directory.Get(EndpointCodes.Catalog(here)[0]).ShouldBeSameAs(local, "one object per model for the run");
         await local.UnloadAsync(CancellationToken.None);
         control.Unloaded.ShouldBe(["Ollama qwen3:8b"]);

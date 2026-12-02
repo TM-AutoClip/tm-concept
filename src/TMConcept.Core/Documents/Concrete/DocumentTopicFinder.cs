@@ -21,9 +21,9 @@ namespace TMConcept.Core.Documents;
 /// (<see cref="DocumentDigester"/>, <paramref name="digest"/> of <see cref="FindAsync"/>) the topics are looked for in the notes on every
 /// passage of the chosen pages instead of the passages that fit the call. 0.1.72: the profile's content kind adds its topic lines.
 /// </summary>
-public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemorySource memory, ITopicHistorySource topicHistory,
+public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemorySource memory, ITopicHistorySource topicHistory,
     IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry,
-    ILogger<DocumentTopicFinder> logger)
+    IDocumentTopicParser topicParser, Profiles.IContentLanguageProvider languages, ILogger<DocumentTopicFinder> logger) : IDocumentTopicFinder
 {
     /// <summary>The asked number of topics kept within <see cref="DocumentLimits.TopicCountMin"/>–<see cref="DocumentLimits.TopicCountMax"/>.</summary>
     public static int Clamp(int count) => Math.Clamp(count, DocumentLimits.TopicCountMin, DocumentLimits.TopicCountMax);
@@ -100,7 +100,7 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
                     text = ex.PartialText;
                 }
 
-                return new JsonAttempt<IReadOnlyList<DocumentTopic>>(DocumentTopicParser.Parse(text, grounding, count), text);
+                return new JsonAttempt<IReadOnlyList<DocumentTopic>>(topicParser.Parse(text, grounding, count), text);
             }, logger, cancellationToken).ConfigureAwait(false);
             var earlier = (await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false)).Blocked;
             var fresh = topics.Where(t => !earlier.Contains(TurkishFold.Fold(t.Text))).ToList();
@@ -141,7 +141,7 @@ public sealed class DocumentTopicFinder(DocumentGrounder grounder, IPromptMemory
     {
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         // Review of 0.1.72: the content kind's topic lines (examples, hooks) reach the documents' topics too.
-        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, language == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English);
+        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, languages.PromptLanguage(language));
         var input = new DocumentTopicPromptInput(profile, past, subject ?? string.Empty, DocumentGrounding.Empty, count, language, guide);
         var bare = ConceptPromptBuilder.BuildDocumentTopics(input);
         var promptTokens = costs.Tokens(bare.System + bare.User, language);

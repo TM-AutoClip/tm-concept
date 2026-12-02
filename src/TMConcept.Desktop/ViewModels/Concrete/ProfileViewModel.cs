@@ -28,9 +28,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// with the same checks and photo copy as Save (<see cref="CreateFromChannelAsync"/>), so the profile being edited is never written over.
 /// </summary>
 public sealed partial class ProfileViewModel(AppSession session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, FileDialogs dialogs,
-    IConfirmDialog confirm, IActivityLog activity, Localizer text, ILogger<ProfileViewModel> logger, IBackupService backup,
-    Core.Deletion.ProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
-    IChannelInspirationDialog inspiration)
+    IConfirmDialog confirm, IActivityLog activity, Localizer text, Core.Templates.ITemplateApplier templateApplier, ILogger<ProfileViewModel> logger, IBackupService backup,
+    Core.Deletion.IProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
+    IChannelInspirationDialog inspiration, IContentLanguageProvider languages, Core.Deletion.ILibraryPruner pruner)
     : PageViewModelBase
 {
     /// <summary>The channel photo's folder under the profile's library folder.</summary>
@@ -149,7 +149,7 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
     public void StartNew()
     {
         LoadTemplates();
-        _editing = new Profile { ContentLanguage = text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English };
+        _editing = new Profile { ContentLanguage = languages.ForInterface(text.Language) };
         IsNew = true;
         Fill(_editing);
         HasProfile = true;
@@ -219,7 +219,7 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
         }
 
         var draft = new Profile { ContentLanguage = Language?.Value ?? ContentLanguages.English };
-        TemplateApplier.Apply(SelectedTemplate.Template, draft);
+        templateApplier.Apply(SelectedTemplate.Template, draft);
         Name = draft.Name;
         ConceptText = draft.ConceptText;
         ContentKind = KindOption(draft.ContentKind);
@@ -527,12 +527,12 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
 
     private void LoadTemplates()
     {
-        var language = text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English;
+        var language = languages.ForInterface(text.Language);
         var selected = SelectedTemplate?.Template.Id;
         Templates.Clear();
         foreach (var template in templates.All)
         {
-            Templates.Add(new TemplateOption(template, TemplateApplier.Pick(template.Category, language) + " → " + TemplateApplier.Pick(template.Name, language)));
+            Templates.Add(new TemplateOption(template, templateApplier.Pick(template.Category, language) + " → " + templateApplier.Pick(template.Name, language)));
         }
 
         SelectedTemplate = Templates.FirstOrDefault(t => t.Template.Id == selected);
@@ -643,7 +643,7 @@ public sealed partial class ProfileViewModel(AppSession session, IProfileStore p
             }
 
             // 0.1.76 (plan L9): the photo folder it emptied (a renamed profile's old one) and an emptied profile folder above it go too.
-            Core.Deletion.LibraryPruner.Prune([file], paths.LibraryDirectory);
+            pruner.Prune([file], paths.LibraryDirectory);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -56,7 +56,7 @@ public sealed class LocalModelListTests
 
         // The look runs in the background (0.1.40): the rows are loaded again when it found the server.
         await picker.LocalServersLooked;
-        var server = h.Get<EndpointRegistry>().All.ShouldHaveSingleItem();
+        var server = h.Get<IEndpointRegistry>().All.ShouldHaveSingleItem();
         server.Name.ShouldBe("Ollama");
         server.Kind.ShouldBe(EndpointKind.Ollama);
         server.Models.Select(m => m.Id).ShouldBe(["llama3.2:3b", "gemma3:4b"]);
@@ -68,9 +68,9 @@ public sealed class LocalModelListTests
         await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
         await picker.LocalServersLooked;
         probe.Detections.ShouldBe(1);
-        (await h.Get<LocalServerSync>().SyncAsync(force: true, None)).ShouldBe(0);
+        (await h.Get<ILocalServerSync>().SyncAsync(force: true, None)).ShouldBe(0);
         probe.Detections.ShouldBe(2);
-        h.Get<EndpointRegistry>().All.Count.ShouldBe(1);
+        h.Get<IEndpointRegistry>().All.Count.ShouldBe(1);
     }
 
     [AvaloniaFact]
@@ -100,7 +100,7 @@ public sealed class LocalModelListTests
         list.ShouldContain("gemma3:4b");
         list.IndexOf(AppOllamaDefaults.Name, StringComparison.Ordinal).ShouldBeLessThan(list.IndexOf("gemma3:4b", StringComparison.Ordinal),
             "the program comes first in the same list");
-        h.Get<AppModelRegistry>().Installed.ShouldBeEmpty();
+        h.Get<IAppModelRegistry>().Installed.ShouldBeEmpty();
     }
 
     [AvaloniaFact]

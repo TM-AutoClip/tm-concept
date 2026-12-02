@@ -8,14 +8,14 @@ namespace TMConcept.Core.Speech;
 /// goes, its edges stay, so no word is touched). Every cut fades out and in over <see cref="NarrationGaps.FadeMs"/> (0.1.62). Loudness is the RMS of <see cref="NarrationGaps.WindowMs"/> windows over every channel.
 /// Reads 16-bit PCM and 32-bit float WAV files (what the voices write); another format is left as it is (<see cref="Trim"/> says so).
 /// </summary>
-public static class NarrationSilence
+public sealed class NarrationSilence : INarrationSilence
 {
     /// <summary>
     /// Trims <paramref name="path"/> in place. Returns the new length in milliseconds, or <c>null</c> when the format is not one this reads (the
     /// file is unchanged then). A clip that is silence only keeps one <see cref="NarrationGaps.MaxPauseMs"/> of it. The file is always written
     /// again: its edges fade in and out even when nothing is cut.
     /// </summary>
-    public static long? Trim(string path)
+    public long? Trim(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var (format, data) = WaveFile.Read(path);
@@ -42,13 +42,13 @@ public static class NarrationSilence
     }
 
     /// <summary>The longest silence anywhere in the clip, in milliseconds (0 for an unknown format): what a listener hears as a gap.</summary>
-    public static long LongestGapMs(string path) => Gaps(path).DefaultIfEmpty(0).Max();
+    public long LongestGapMs(string path) => Gaps(path).DefaultIfEmpty(0).Max();
 
     /// <summary>
     /// The silences of a clip in milliseconds, in order: the one before the first word first, the one after the last word last (each 0 when
     /// there is none). Empty for an unknown format.
     /// </summary>
-    public static IReadOnlyList<long> Gaps(string path)
+    public IReadOnlyList<long> Gaps(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var (format, data) = WaveFile.Read(path);
@@ -87,7 +87,7 @@ public static class NarrationSilence
     /// background music ducks under them (0.1.44, <see cref="Media.MusicEnvelope"/>). <c>null</c> for a format this does not read; empty for
     /// a clip that is silence only.
     /// </summary>
-    public static IReadOnlyList<Media.NarrationSpan>? Spoken(string path)
+    public IReadOnlyList<Media.NarrationSpan>? Spoken(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var (format, data) = WaveFile.Read(path);
@@ -117,7 +117,7 @@ public static class NarrationSilence
     }
 
     /// <summary>The byte ranges kept: every loud window, and of each silent run only its allowed margins.</summary>
-    private static List<(int Start, int Length)> Keep(bool[] windows, int windowBytes, int total)
+    private List<(int Start, int Length)> Keep(bool[] windows, int windowBytes, int total)
     {
         var lead = Count(NarrationGaps.LeadKeepMs);
         var tail = Count(NarrationGaps.TailKeepMs);
@@ -165,13 +165,13 @@ public static class NarrationSilence
         return ranges.Where(r => r.Length > 0).ToList();
     }
 
-    private static int Count(int milliseconds) => milliseconds / NarrationGaps.WindowMs;
+    private int Count(int milliseconds) => milliseconds / NarrationGaps.WindowMs;
 
     /// <summary>
     /// A linear fade in over the first and out over the last <see cref="NarrationGaps.FadeMs"/> of <paramref name="range"/> (whole frames; a
     /// range shorter than two fades fades over its halves). Applying it again only lowers the already quiet edges a little more.
     /// </summary>
-    private static void Fade(Span<byte> range, SampleLayout layout)
+    private void Fade(Span<byte> range, SampleLayout layout)
     {
         var frameBytes = layout.Channels * layout.SampleBytes;
         var frames = range.Length / frameBytes;
@@ -189,7 +189,7 @@ public static class NarrationSilence
     }
 
     /// <summary>Whether each window is silent (the last, shorter window is measured too).</summary>
-    private static bool[] Windows(byte[] data, SampleLayout layout)
+    private bool[] Windows(byte[] data, SampleLayout layout)
     {
         var windowBytes = layout.WindowBytes();
         var count = (data.Length + windowBytes - 1) / windowBytes;
@@ -213,7 +213,7 @@ public static class NarrationSilence
     }
 
     /// <summary>The sample layout of an fmt chunk this reads; <c>null</c> for anything but 16-bit PCM and 32-bit float.</summary>
-    private static SampleLayout? Layout(byte[] format)
+    private SampleLayout? Layout(byte[] format)
     {
         if (format.Length < 16)
         {

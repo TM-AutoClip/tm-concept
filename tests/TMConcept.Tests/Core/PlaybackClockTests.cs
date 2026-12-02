@@ -71,18 +71,18 @@ public sealed class PlaybackClockTests
     [InlineData(1_000, 1_050, FrameDecision.Show)]
     [InlineData(1_000, 1_061, FrameDecision.Drop)]
     public void AFrameIsShownOnTimeWaitsWhenEarlyAndIsDroppedWhenLate(double frameMs, double clockMs, FrameDecision expected) =>
-        FrameScheduler.Decide(frameMs, clockMs, 1000.0 / 30).ShouldBe(expected);
+        new FrameScheduler().Decide(frameMs, clockMs, 1000.0 / 30).ShouldBe(expected);
 
     [Fact]
     public void FrameTimesSizeAndRate()
     {
-        FrameScheduler.FrameTime(1_000, 30, 30).ShouldBe(2_000, 0.001);
-        FrameScheduler.Size(1080, 1920).ShouldBe((404, 720));
-        FrameScheduler.Size(1920, 1080).ShouldBe((720, 404));
-        FrameScheduler.Size(320, 240).ShouldBe((320, 240));
-        FrameScheduler.Fps(60).ShouldBe(30);
-        FrameScheduler.Fps(24).ShouldBe(24);
-        FrameScheduler.Fps(0).ShouldBe(30);
+        new FrameScheduler().FrameTime(1_000, 30, 30).ShouldBe(2_000, 0.001);
+        new FrameScheduler().Size(1080, 1920).ShouldBe((404, 720));
+        new FrameScheduler().Size(1920, 1080).ShouldBe((720, 404));
+        new FrameScheduler().Size(320, 240).ShouldBe((320, 240));
+        new FrameScheduler().Fps(60).ShouldBe(30);
+        new FrameScheduler().Fps(24).ShouldBe(24);
+        new FrameScheduler().Fps(0).ShouldBe(30);
     }
 
     [Fact]

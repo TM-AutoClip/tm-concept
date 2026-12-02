@@ -7,7 +7,7 @@ namespace TMConcept.Core.Documents;
 /// 0.1.78: the pages and the recognizer have no default; a caller that reads no scans says so (null).
 /// </summary>
 public sealed record DocumentReadOptions(DocumentPageRange? Pages, IPageTextRecognizer? Recognizer, IProgress<DocumentProgress>? Progress = null,
-    string Name = "")
+    string Name = "") : IDocumentReadOptions
 {
     /// <summary>The kept pages of the file (null = none are kept or reused).</summary>
     public IPageTextMemory? Memory { get; init; }

@@ -35,9 +35,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// a key right there (tested; only a working key is kept), then ONE confirmation lists every download and the install runs with progress.
 /// Anything declined, missing, unavailable or failed stops the process before anything is paid for, with the reason on the page and in the log.
 /// </summary>
-public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepModelStore steps, StepModelResolver resolver, IEnumerable<IVideoEngine> engines,
-    SpeechService speech, VoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Catalog.IHardwareSnapshotProvider hardware, IAppPaths paths,
-    ShellLauncher shell, Localizer text, ILogger<StepPickerViewModel> logger, LocalServerSync localServers, AccountVoiceLibrary accountVoices, IModelListOrder order,
+public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepModelStore steps, IStepModelResolver resolver, IEnumerable<IVideoEngine> engines,
+    ISpeechService speech, IVoiceSampleLibrary voiceSamples, ComponentInstallFlow installs, IModelStartGate gate, IApiKeyDialog keyDialog, Catalog.IHardwareSnapshotProvider hardware, IAppPaths paths,
+    ShellLauncher shell, Localizer text, ILogger<StepPickerViewModel> logger, ILocalServerSync localServers, IAccountVoiceLibrary accountVoices, IModelListOrder order,
     Catalog.IModelOptionFactory options) : ObservableObject
 {
     /// <summary>The "saved" mark of a row whose saved choice is not offered any more: never equal to a row's key, so it is saved again.</summary>
@@ -703,7 +703,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         // Never replaced on its own (0.1.17): the saved model stays chosen, shown as unavailable with the reason, and is saved back unchanged.
         stale = false;
         var known = catalog.All.FirstOrDefault(m => m.Provider == choice!.Provider && m.Id == choice.Model);
-        var reason = text[Catalog.ModelOriginLooks.Of(ModelOrigins.Of(choice!.Provider)).UnavailableKey
+        var reason = text[Catalog.ModelOriginLooks.Of(new ProviderCode(choice!.Provider).Origin).UnavailableKey
             ?? (known is not null ? "models.unavailable.language" : "models.unavailable.catalog")];
         var unavailable = new StepOption(StepOptionKind.Unavailable, null, text.Format("models.unavailable.label", known?.Name ?? choice.Model), Clone(choice));
         row.Options.Insert(1, unavailable);

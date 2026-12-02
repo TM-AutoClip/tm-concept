@@ -7,7 +7,7 @@ namespace TMConcept.Core.References;
 /// shift.
 /// </summary>
 public sealed record ReferenceFrameSeries(double Fps, IReadOnlyList<double> Change, IReadOnlyList<double> CutShare, IReadOnlyList<double> Correlation,
-    IReadOnlyList<double> ShiftX, IReadOnlyList<double> ShiftY, IReadOnlyList<bool> Moved)
+    IReadOnlyList<double> ShiftX, IReadOnlyList<double> ShiftY, IReadOnlyList<bool> Moved) : IReferenceFrameSeries
 {
     /// <summary>Frames read.</summary>
     public int Count => Change.Count;

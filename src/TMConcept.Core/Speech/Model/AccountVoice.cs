@@ -5,4 +5,4 @@ namespace TMConcept.Core.Speech;
 /// name, the provider's category ("premade", "cloned", "professional", "generated"…) and the languages the provider says it speaks
 /// (two-letter codes; empty = the provider says nothing about its language).
 /// </summary>
-public sealed record AccountVoice(string Id, string Name, string Category, IReadOnlyList<string> Languages);
+public sealed record AccountVoice(string Id, string Name, string Category, IReadOnlyList<string> Languages) : IAccountVoice;

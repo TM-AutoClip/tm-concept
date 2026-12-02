@@ -7,7 +7,7 @@ namespace TMConcept.Core.Speech;
 /// <param name="Channels">Channels, interleaved.</param>
 /// <param name="SampleBytes">Bytes of one sample of one channel.</param>
 /// <param name="Float">32-bit float samples (else 16-bit PCM).</param>
-public sealed record SampleLayout(int Rate, int Channels, int SampleBytes, bool Float)
+public sealed record SampleLayout(int Rate, int Channels, int SampleBytes, bool Float) : ISampleLayout
 {
     /// <summary>Bytes of one <see cref="NarrationGaps.WindowMs"/> window (whole frames, at least one).</summary>
     public int WindowBytes() => Math.Max(1, Rate * NarrationGaps.WindowMs / 1000) * Channels * SampleBytes;

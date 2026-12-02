@@ -20,7 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store, IVideoPaletteStore palettes, Localizer text, IConfirmDialog confirm,
     IActivityLog activity, Components.ComponentInstallFlow installs, Core.Subtitles.IWordRecognizer wordRecognizer,
-    IChoiceProblems<VideoStyle> checks, IStyleResolver styles, ILogger<VideoStylesSettingsViewModel> logger)
+    IChoiceProblems<VideoStyle> checks, IStyleResolver styles, Core.Profiles.IContentLanguageProvider languages, ILogger<VideoStylesSettingsViewModel> logger)
     : SettingsSectionBase
 {
     private bool _loading;
@@ -426,7 +426,7 @@ public sealed partial class VideoStylesSettingsViewModel(IVideoStyleStore store,
         Status = text.Format("styles.own.deleted", palette.Name);
     }
 
-    private VideoStyleEditorViewModel NewEditor(VideoStyle style, bool isNew) => new(style, isNew, text, styles, _saved);
+    private VideoStyleEditorViewModel NewEditor(VideoStyle style, bool isNew) => new(style, isNew, text, styles, languages, _saved);
 
     private string NewName()
     {

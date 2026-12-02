@@ -7,7 +7,7 @@ namespace TMConcept.Core.Research;
 /// (<see cref="FetchTool"/> with the address in <see cref="FetchArgument"/>). Their answers are data like any web page. Nothing is started
 /// before the user confirmed the warning that a third-party server runs with their rights (<see cref="Confirmed"/>).
 /// </summary>
-public sealed class McpServerSettings
+public sealed class McpServerSettings : IMcpServerSettings
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

@@ -6,7 +6,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Catalog;
 
 /// <inheritdoc cref="IModelOptionFactory" />
-public sealed class ModelOptionFactory(IEnumerable<IModelFit> fits, SpeechService speech, IApiKeyDialog keyDialog, Localizer text,
+public sealed class ModelOptionFactory(IEnumerable<IModelFit> fits, ISpeechService speech, IApiKeyDialog keyDialog, Localizer text,
     Engines.Images.ILocalImageCatalog images) : IModelOptionFactory
 {
     private readonly IReadOnlyList<IModelFit> _fits = fits.ToList();

@@ -12,10 +12,13 @@ namespace TMConcept.Desktop.ViewModels;
 /// music file missing or unreadable, an empty pronunciation dictionary) can be fixed or skipped on purpose ("Skip": a skipped music gap makes
 /// the video without its music). Skips last while the app runs and are forgotten with the profile.
 /// </summary>
-public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs.IApiKeyDialog keys) : ObservableObject
+public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs.IApiKeyDialog keys, IProductionChecklist rules) : ObservableObject
 {
     private readonly HashSet<string> _skipped = new(StringComparer.Ordinal);
     private Func<GapRowViewModel, Task>? _fix;
+
+    /// <summary>The rules of the list (code layout 3: a service; the video page asks them through this page part).</summary>
+    public IProductionChecklist Rules => rules;
 
     /// <summary>The gaps still shown (skipped optional ones are not).</summary>
     public ObservableCollection<GapRowViewModel> Rows { get; } = [];
@@ -23,7 +26,7 @@ public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs
     /// <summary>Every gap of the last check (skipped ones included).</summary>
     public IReadOnlyList<ProductionGap> Gaps { get; private set; } = [];
 
-    /// <summary>The keys of the skipped gaps (<see cref="ProductionChecklist.Key"/>).</summary>
+    /// <summary>The keys of the skipped gaps (<see cref="IProductionChecklist.Key"/>).</summary>
     public IReadOnlySet<string> Skipped => _skipped;
 
     /// <summary>A required gap is open: "Produce" is off.</summary>
@@ -46,7 +49,7 @@ public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs
         ArgumentNullException.ThrowIfNull(gaps);
         Gaps = gaps;
         Rows.Clear();
-        foreach (var gap in ProductionChecklist.Open(gaps, _skipped))
+        foreach (var gap in rules.Open(gaps, _skipped))
         {
             var detail = gap.Code == ProductionGaps.Key ? keys.ProviderName(gap.Detail) : gap.Detail;
             Rows.Add(new GapRowViewModel(gap, text.Format("video.gap." + gap.Code, detail), text.Has("video.gap." + gap.Code + ".fix")
@@ -54,7 +57,7 @@ public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs
                 : string.Empty));
         }
 
-        Blocks = ProductionChecklist.Blocks(gaps);
+        Blocks = rules.Blocks(gaps);
         HasRows = Rows.Count > 0;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -68,7 +71,7 @@ public sealed partial class ProductionChecklistViewModel(Localizer text, Dialogs
             return;
         }
 
-        _skipped.Add(ProductionChecklist.Key(row.Gap));
+        _skipped.Add(rules.Key(row.Gap));
         Apply(Gaps);
     }
 

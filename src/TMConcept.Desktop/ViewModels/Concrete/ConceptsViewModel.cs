@@ -52,7 +52,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptsViewModel(AppSession session, ConceptActions actions, ConceptEvents events, Localizer text,
         ConceptSettingsViewModel settings, ConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
-        EndpointRegistry endpoints, AppModelRegistry appModels, Core.Scenes.ISceneFormat format)
+        IEndpointRegistry endpoints, IAppModelRegistry appModels, Core.Scenes.ISceneFormat format)
     {
         _format = format;
         ArgumentNullException.ThrowIfNull(endpoints);

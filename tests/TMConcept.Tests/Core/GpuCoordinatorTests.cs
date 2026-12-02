@@ -105,7 +105,7 @@ public sealed class GpuCoordinatorTests
         var clock = new CountingTimeProvider();
         var probe = new FakeVramProbe(new VramReading(6 * GiB, (long)(4.3 * GiB), true, "PDH"));
         var waiter = new MemoryWaiter(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance, Fakes.FakeShortfallHandler.Nobody,
-            new Fakes.FakeMemoryNotices());
+            new Fakes.FakeMemoryNotices(), new MemoryShortfallScope());
         var gpu = new GpuCoordinator(TestModelDirectory.Of([]), probe, waiter, clock, NullLogger<GpuCoordinator>.Instance, [], new Fakes.FakeSystemMemory(null),
             new Fakes.FakeMemoryNotices());
         await (await gpu.AcquireAsync(new FakeLocalModel("f5-tts"), null, CancellationToken.None)).DisposeAsync();

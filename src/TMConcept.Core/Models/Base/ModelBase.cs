@@ -26,9 +26,6 @@ public abstract class ModelBase : IModel
     public ModelCapability Capabilities => Catalog.Capabilities;
 
     /// <inheritdoc />
-    public abstract bool IsLocal { get; }
-
-    /// <inheritdoc />
     public string Key => KeyOf(Catalog);
 
     /// <summary>"provider/id" of a catalog entry.</summary>

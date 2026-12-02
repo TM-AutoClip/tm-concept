@@ -358,7 +358,7 @@ public sealed class RemoteCatalogTests
         (await updater.UpdateAsync(force: true, CancellationToken.None)).ShouldBeTrue();
 
         // The 1b model was pulled (its manifest is on disk); the next file lists neither.
-        var manifest = h.Get<AppModelStore>().ManifestPath("remote-only9:1b-q4_K_M");
+        var manifest = h.Get<IAppModelStore>().ManifestPath("remote-only9:1b-q4_K_M");
         Directory.CreateDirectory(Path.GetDirectoryName(manifest)!);
         File.WriteAllText(manifest, "{}");
         server.Body = Json(CloudOnly("gpt-test-b"));

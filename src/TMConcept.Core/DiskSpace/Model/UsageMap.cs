@@ -4,7 +4,7 @@ namespace TMConcept.Core.DiskSpace;
 /// Every component something needs, with who needs it (<see cref="IComponentUsage"/>): the saved step choices of all profiles and the app's
 /// own needs, closed over the components' dependencies.
 /// </summary>
-public sealed record UsageMap(IReadOnlyDictionary<string, IReadOnlyList<DiskUse>> Uses)
+public sealed record UsageMap(IReadOnlyDictionary<string, IReadOnlyList<DiskUse>> Uses) : IUsageMap
 {
     /// <summary>Nothing is used (no profile has a choice yet and the app needs nothing).</summary>
     public static UsageMap Empty { get; } = new(new Dictionary<string, IReadOnlyList<DiskUse>>(StringComparer.Ordinal));

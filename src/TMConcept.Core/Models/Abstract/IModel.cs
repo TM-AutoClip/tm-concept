@@ -24,9 +24,6 @@ public interface IModel
     /// <summary>What it can do (chat, image, speech, embedding…).</summary>
     ModelCapability Capabilities { get; }
 
-    /// <summary>Whether it runs on this computer (<see cref="ILocalModel"/>).</summary>
-    bool IsLocal { get; }
-
     /// <summary>"provider/id": the same model has the same key (the coordinator compares models by it).</summary>
     string Key { get; }
 }

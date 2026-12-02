@@ -13,9 +13,6 @@ public abstract class LocalModelBase(CatalogModel catalog) : ModelBase(catalog),
     private volatile bool _loaded;
 
     /// <inheritdoc />
-    public sealed override bool IsLocal => true;
-
-    /// <inheritdoc />
     public abstract ModelDevice Device { get; }
 
     /// <inheritdoc />

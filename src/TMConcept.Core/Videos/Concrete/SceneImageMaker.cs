@@ -23,7 +23,8 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClientFactory chats, ICostCalculator costs, IGpuCoordinator gpu,
     IQualityStep quality, Styles.IDrawStyleCatalog styles, Frames.IFrameShapeCatalog frames, IImagePromptContext imageContext,
-    IJsonAnswerRetry retry, IVideoWorkLayout layout, IPlaceholderImage placeholder, ILogger<SceneImageMaker> logger) : ISceneImageMaker
+    IJsonAnswerRetry retry, IVideoWorkLayout layout, IPlaceholderImage placeholder, Images.IImagePromptBuilder imagePrompts,
+    ILogger<SceneImageMaker> logger) : ISceneImageMaker
 {
     /// <inheritdoc />
     public Task<(List<string> Names, IReadOnlyList<string> Prompts, SceneImageSet? Set)> MakeAsync(VideoRun run, CancellationToken cancellationToken)
@@ -93,7 +94,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
             if (music && File.Exists(musicFile))
             {
-                run.MusicHint = ImagePromptBuilder.ReadMusic(await File.ReadAllTextAsync(musicFile, cancellationToken).ConfigureAwait(false));
+                run.MusicHint = imagePrompts.ReadMusic(await File.ReadAllTextAsync(musicFile, cancellationToken).ConfigureAwait(false));
             }
         }
         else
@@ -112,7 +113,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             }
 
             // F14 (0.1.50): the recurring character, described once, goes into every prompt the same way (and is kept for the character sheet).
-            prompts = ImagePromptBuilder.WithCharacter(made, described);
+            prompts = imagePrompts.WithCharacter(made, described);
             if (character)
             {
                 await File.WriteAllTextAsync(Path.Combine(cache, CharacterFile), described, cancellationToken).ConfigureAwait(false);
@@ -308,7 +309,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
     /// <summary>
     /// The scene image prompts from the video code model (one model less to choose), one per scene with its number (20 Nov 2026). An answer
     /// without one readable prompt is asked again as it was (at most twice, <see cref="JsonAnswerRetry"/>); an answer that does not fit the
-    /// scenes (<see cref="ImagePromptBuilder.Check"/>: the count, a scene without a prompt, a wrong number, an empty prompt) gets ONE repair
+    /// scenes (<see cref="Images.IImagePromptBuilder.Check"/>: the count, a scene without a prompt, a wrong number, an empty prompt) gets ONE repair
     /// request with those findings, and when that does not fit either the video stops with them ("images"). A cut-off answer keeps its
     /// complete items and goes to the same check. Every call is paid and counted. 0.1.32: a video whose look has no style
     /// (<see cref="Styles.DrawStyle.Auto"/>) lets this call choose one; the second value is the chosen preset's key or the model's own words
@@ -325,8 +326,8 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         {
             try
             {
-                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: ImagePromptBuilder.Schema(choose, character, extras.Music),
-                    MaxOutputTokens: ImagePromptBuilder.OutputTokens(visuals.Count),
+                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: imagePrompts.Schema(choose, character, extras.Music),
+                    MaxOutputTokens: imagePrompts.OutputTokens(visuals.Count),
                     Effort: promptModel.Effort), token).ConfigureAwait(false);
                 steps.Spend(new VideoCost
                 {
@@ -357,35 +358,35 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         var first = await retry.RunAsync("Scene image prompts", async (_, token) =>
         {
-            var text = await AskAsync(ImagePromptBuilder.User(job.Profile.Name, visuals, drawStyle, character, frame, extras), token).ConfigureAwait(false);
-            return new JsonAttempt<string[]>(ImagePromptBuilder.Read(text).Count > 0 ? [text] : null, text);
+            var text = await AskAsync(imagePrompts.User(job.Profile.Name, visuals, drawStyle, character, frame, extras), token).ConfigureAwait(false);
+            return new JsonAttempt<string[]>(imagePrompts.Read(text).Count > 0 ? [text] : null, text);
         }, logger, cancellationToken).ConfigureAwait(false);
-        var items = ImagePromptBuilder.Read(first[0]);
+        var items = imagePrompts.Read(first[0]);
         var style = choose ? StyleWords(first[0]) : string.Empty;
-        var described = character ? ImagePromptBuilder.ReadCharacter(first[0]) : string.Empty;
-        var hint = extras.Music ? ImagePromptBuilder.ReadMusic(first[0]) : null;
-        var problems = ImagePromptBuilder.Check(items, visuals.Count);
+        var described = character ? imagePrompts.ReadCharacter(first[0]) : string.Empty;
+        var hint = extras.Music ? imagePrompts.ReadMusic(first[0]) : null;
+        var problems = imagePrompts.Check(items, visuals.Count);
         if (problems.Count > 0)
         {
             logger.LogWarning("The image prompts do not fit the {Count} scenes ({Problems}); asking for one repair", visuals.Count, string.Join("; ", problems));
-            var repaired = await AskAsync(ImagePromptBuilder.Repair(job.Profile.Name, visuals, drawStyle, problems, character, frame, extras), cancellationToken).ConfigureAwait(false);
-            if (extras.Music && ImagePromptBuilder.ReadMusic(repaired) is { } repairedMusic)
+            var repaired = await AskAsync(imagePrompts.Repair(job.Profile.Name, visuals, drawStyle, problems, character, frame, extras), cancellationToken).ConfigureAwait(false);
+            if (extras.Music && imagePrompts.ReadMusic(repaired) is { } repairedMusic)
             {
                 hint = repairedMusic;
             }
 
-            items = ImagePromptBuilder.Read(repaired);
+            items = imagePrompts.Read(repaired);
             if (choose && StyleWords(repaired) is { Length: > 0 } again)
             {
                 style = again;
             }
 
-            if (character && ImagePromptBuilder.ReadCharacter(repaired) is { Length: > 0 } person)
+            if (character && imagePrompts.ReadCharacter(repaired) is { Length: > 0 } person)
             {
                 described = person;
             }
 
-            problems = ImagePromptBuilder.Check(items, visuals.Count);
+            problems = imagePrompts.Check(items, visuals.Count);
             if (problems.Count > 0)
             {
                 logger.LogError(LogEvents.OnScreen, "The image prompts still do not fit the scenes after the repair ({Problems}); the video is stopped",
@@ -396,13 +397,13 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         logger.LogInformation("Scene image prompts: {Count}, one per scene{Character}", items.Count,
             described.Length > 0 ? ", with a recurring character" : string.Empty);
-        return (ImagePromptBuilder.Prompts(items, visuals.Count), style, described, hint);
+        return (imagePrompts.Prompts(items, visuals.Count), style, described, hint);
     }
 
     /// <summary>The style an answer chose: a preset's key, or the model's own words.</summary>
     private string StyleWords(string answer)
     {
-        var (preset, words) = ImagePromptBuilder.ReadStyle(answer);
+        var (preset, words) = imagePrompts.ReadStyle(answer);
         return preset is { } chosen ? styles.Of(chosen).Key : words;
     }
 

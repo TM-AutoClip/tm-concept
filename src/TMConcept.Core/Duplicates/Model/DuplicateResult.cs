@@ -3,7 +3,7 @@ using System.Globalization;
 namespace TMConcept.Core.Duplicates;
 
 /// <summary>The heaviest match of a concept against the earlier ones.</summary>
-public sealed record DuplicateResult(DuplicateKind Kind, double Similarity, Guid? OtherId, int OtherNumber, string OtherTitle)
+public sealed record DuplicateResult(DuplicateKind Kind, double Similarity, Guid? OtherId, int OtherNumber, string OtherTitle) : IDuplicateResult
 {
     /// <summary>No match.</summary>
     public static DuplicateResult None { get; } = new(DuplicateKind.New, 0, null, 0, string.Empty);

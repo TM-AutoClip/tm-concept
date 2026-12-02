@@ -229,7 +229,7 @@ public sealed class MusicLibraryTests
     public void ALibraryTrackAsksForCreditAndACc0TrackDoesNot()
     {
         var track = new MusicCatalog().Shipped.Tracks[0];
-        var entry = MusicAssetEntries.Track(track, "x.mp3");
+        var entry = new MusicAssetEntries().Track(track, "x.mp3");
 
         entry.License.ShouldBe("CC BY 4.0");
         entry.Artist.ShouldBe("Kevin MacLeod");
@@ -237,9 +237,9 @@ public sealed class MusicLibraryTests
         new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(entry).ShouldBeTrue();
         new AssetLedger(NullLogger<AssetLedger>.Instance).AttributionText([entry]).ShouldContain(track.Title);
 
-        var shared = MusicAssetEntries.Track(new MusicTrack { Title = "S", License = "CC BY-SA 4.0", Attribution = "\"S\" by A" }, "s.mp3");
+        var shared = new MusicAssetEntries().Track(new MusicTrack { Title = "S", License = "CC BY-SA 4.0", Attribution = "\"S\" by A" }, "s.mp3");
         new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(shared).ShouldBeTrue();
-        var free = MusicAssetEntries.Track(new MusicTrack { Title = "F", License = "CC0 1.0" }, "f.mp3");
+        var free = new MusicAssetEntries().Track(new MusicTrack { Title = "F", License = "CC0 1.0" }, "f.mp3");
         new AssetLedger(NullLogger<AssetLedger>.Instance).NeedsAttribution(free).ShouldBeFalse();
         MusicLicenses.AsksCredit("CC0 1.0").ShouldBeFalse();
     }

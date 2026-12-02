@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Diagnostics;
 
 /// <summary>A running step of <see cref="StepTimer.Step"/>: disposing it (once) writes the step's line.</summary>
-public sealed class StepScope : IDisposable
+public sealed class StepScope : IStepScope
 {
     private readonly StepTimer _owner;
     private readonly string _name;

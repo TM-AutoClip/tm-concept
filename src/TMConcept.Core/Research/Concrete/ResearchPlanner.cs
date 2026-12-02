@@ -10,10 +10,10 @@ namespace TMConcept.Core.Research;
 /// (Wikipedia, Wikidata) gets one query per searched language, any other backend one query in the profile's language; the addresses
 /// backend gets the user's addresses.
 /// </summary>
-public static class ResearchPlanner
+public sealed class ResearchPlanner : IResearchPlanner
 {
     /// <summary>The plan of <paramref name="request"/> over <paramref name="backends"/>.</summary>
-    public static ResearchPlan Plan(ResearchRequest request, IReadOnlyList<IResearchBackend> backends)
+    public ResearchPlan Plan(ResearchRequest request, IReadOnlyList<IResearchBackend> backends)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(backends);
@@ -54,7 +54,7 @@ public static class ResearchPlanner
     /// <paramref name="extra"/> ones, then the subject's (<see cref="ResearchLanguageHints"/>, in the table's order), each once, at most
     /// <see cref="ResearchLimits.LanguagesMax"/>.
     /// </summary>
-    public static IReadOnlyList<string> Languages(string subject, string language, IReadOnlyList<string> extra)
+    public IReadOnlyList<string> Languages(string subject, string language, IReadOnlyList<string> extra)
     {
         ArgumentNullException.ThrowIfNull(extra);
         var result = new List<string>();
@@ -86,7 +86,7 @@ public static class ResearchPlanner
     /// Turkish version is read instead of it) and the ones not searched directly (its Greek version is a source of its own). A searched
     /// language that is less preferred is left out: the run never reads a Turkish hit's English version.
     /// </summary>
-    public static IReadOnlyList<string> LinkLanguages(IReadOnlyList<string> languages, int searched, string language)
+    public IReadOnlyList<string> LinkLanguages(IReadOnlyList<string> languages, int searched, string language)
     {
         ArgumentNullException.ThrowIfNull(languages);
         var at = languages.ToList().IndexOf(language);
@@ -94,14 +94,14 @@ public static class ResearchPlanner
     }
 
     /// <summary>The languages the words of <paramref name="subject"/> point at, in the table's order.</summary>
-    public static IReadOnlyList<string> Hinted(string subject)
+    public IReadOnlyList<string> Hinted(string subject)
     {
         var folded = TurkishFold.Fold(subject);
         var words = folded.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return ResearchLanguageHints.Table.Where(entry => entry.Words.Any(hint => Matches(folded, words, hint))).Select(entry => entry.Language).ToList();
     }
 
-    private static bool Matches(string folded, string[] words, string hint) => hint.EndsWith('*')
+    private bool Matches(string folded, string[] words, string hint) => hint.EndsWith('*')
         ? words.Any(w => w.StartsWith(hint[..^1], StringComparison.Ordinal))
         : hint.Contains(' ', StringComparison.Ordinal)
             ? (" " + folded + " ").Contains(" " + hint + " ", StringComparison.Ordinal)

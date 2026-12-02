@@ -229,8 +229,8 @@ public sealed class KeysAndModelsTests
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "openai", Label = "old", Secret = "fake-good-key-0123456789" }, CancellationToken.None);
         var model = h.Get<IModelCatalog>().All.First(m => m.Provider == "openai" && m.Capabilities.HasFlag(ModelCapability.Chat));
 
-        (await h.Get<StepModelResolver>().ProvidersWithoutWorkingKeyAsync([model], CancellationToken.None)).ShouldBeEmpty();
-        (await h.Get<StepModelResolver>().ProvidersWithoutWorkingKeyAsync([model], CancellationToken.None)).ShouldBeEmpty();
+        (await h.Get<IStepModelResolver>().ProvidersWithoutWorkingKeyAsync([model], CancellationToken.None)).ShouldBeEmpty();
+        (await h.Get<IStepModelResolver>().ProvidersWithoutWorkingKeyAsync([model], CancellationToken.None)).ShouldBeEmpty();
 
         fake.Requests.Count.ShouldBe(1, "a key that passed is not tested again");
         (await h.Get<IApiKeyStore>().ListAsync("openai", CancellationToken.None)).Single().LastOkAtUtc.ShouldNotBeNull();

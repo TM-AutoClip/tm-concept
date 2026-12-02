@@ -9,10 +9,18 @@ namespace TMConcept.Core.Deletion;
 /// The common part of deleting something the user made (0.1.28): everything it generated goes with it, for good, and nothing is left
 /// behind. Files first, the record after: a record never goes before its own files, so a file that cannot be removed (in use, no access)
 /// keeps its record, the reason is reported and a second try finishes it. A file another record still uses (two profiles whose names give
-/// the same library folder share it) is never removed. Emptied library folders go too (<see cref="LibraryPruner"/>).
+/// the same library folder share it) is never removed. Emptied library folders go too (<see cref="ILibraryPruner"/>). <typeparamref name="TOwner"/> names
+/// what is deleted (code layout 3: the contract <see cref="IOwnerDeletion{TOwner}"/>).
 /// </summary>
-public abstract class OwnerDeletionBase(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILogger logger)
+public abstract class OwnerDeletionBase<TOwner>(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner,
+    ILogger logger) : IOwnerDeletion<TOwner>
 {
+    /// <inheritdoc />
+    public abstract Task<DeletionPlan> PlanAsync(TOwner owner, CancellationToken cancellationToken);
+
+    /// <inheritdoc />
+    public abstract Task<DeletionResult> DeleteAsync(TOwner owner, CancellationToken cancellationToken);
+
     /// <summary>The app's paths.</summary>
     protected IAppPaths Paths { get; } = paths;
 
@@ -43,7 +51,7 @@ public abstract class OwnerDeletionBase(IAppPaths paths, IFolderDiscard discard,
     /// Deletes the files of each of <paramref name="targets"/> and then its record (a video whose files failed keeps its record);
     /// <paramref name="all"/> is every video record (for the shared check). Returns whether every one went.
     /// </summary>
-    protected async Task<bool> DeleteVideosAsync(IReadOnlyCollection<VideoRecord> targets, IReadOnlyCollection<VideoRecord> all, DeletionTally tally,
+    protected async Task<bool> DeleteVideosAsync(IReadOnlyCollection<VideoRecord> targets, IReadOnlyCollection<VideoRecord> all, IDeletionTally tally,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(targets);
@@ -71,7 +79,7 @@ public abstract class OwnerDeletionBase(IAppPaths paths, IFolderDiscard discard,
     /// Deletes each existing path for good (its size counts as freed), then the library folders that became empty. A failure is reported in
     /// <paramref name="tally"/> and the others go on. Returns whether every one went.
     /// </summary>
-    protected async Task<bool> RemoveAsync(IReadOnlyList<string> targets, DeletionTally tally, CancellationToken cancellationToken)
+    protected async Task<bool> RemoveAsync(IReadOnlyList<string> targets, IDeletionTally tally, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(targets);
         ArgumentNullException.ThrowIfNull(tally);
@@ -92,7 +100,7 @@ public abstract class OwnerDeletionBase(IAppPaths paths, IFolderDiscard discard,
             }
         }
 
-        LibraryPruner.Prune(targets, Paths.LibraryDirectory);
+        pruner.Prune(targets, Paths.LibraryDirectory);
         return complete;
     }
 
@@ -124,7 +132,7 @@ public abstract class OwnerDeletionBase(IAppPaths paths, IFolderDiscard discard,
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>The result of a finished delete.</summary>
-    protected static DeletionResult Result(DeletionTally tally)
+    protected static DeletionResult Result(IDeletionTally tally)
     {
         ArgumentNullException.ThrowIfNull(tally);
         return new DeletionResult(tally.Deleted, tally.Freed, tally.Failed);

@@ -6,4 +6,4 @@ namespace TMConcept.Core.AppOllama;
 /// </summary>
 /// <param name="ModelsDirectory">The models folder (<c>&lt;tools&gt;/ollama-models</c>): <c>manifests/</c> and <c>blobs/</c>.</param>
 /// <param name="HomeDirectory">The home folder of its server (<c>&lt;tools&gt;/ollama-home</c>).</param>
-public sealed record AppOllamaLayout(string ModelsDirectory, string HomeDirectory);
+public sealed record AppOllamaLayout(string ModelsDirectory, string HomeDirectory) : IAppOllamaLayout;

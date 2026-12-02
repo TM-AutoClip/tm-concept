@@ -250,7 +250,7 @@ public sealed class DocumentPageTests
         await PrepareAsync(h);
         var page = await PageAsync(h);
         await page.Documents.Library.AddFilesAsync([Write(h, "walls.txt", "Walls."), Write(h, "trade.txt", "Silk.")]);
-        var library = h.Get<DocumentLibrary>();
+        var library = h.Get<IDocumentLibrary>();
         Directory.CreateDirectory(library.Folder);
         File.WriteAllText(Path.Combine(library.Folder, "orphan.part"), "left by an interrupted add");
         File.SetLastWriteTimeUtc(Path.Combine(library.Folder, "orphan.part"), DateTime.UtcNow.AddHours(-2));
@@ -355,7 +355,7 @@ public sealed class DocumentPageTests
         profiles.ConceptText = "History.";
         await profiles.SaveAsync();
         var id = h.Get<AppSession>().Profile!.Id;
-        var library = h.Get<DocumentLibrary>();
+        var library = h.Get<IDocumentLibrary>();
         await library.AddFileAsync(id, Write(h, "walls.txt", "The walls held."), null, None);
         var folder = Path.Combine(library.Folder, id.ToString("N"));
         Directory.GetFiles(folder).ShouldHaveSingleItem();

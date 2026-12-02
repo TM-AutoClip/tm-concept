@@ -10,4 +10,4 @@ namespace TMConcept.Core.Chat;
 /// screen: sent, thinking, writing, done (<see cref="ChatProgress"/>).
 /// </summary>
 public sealed record ChatRequest(string System, string User, bool CacheSystem = false, JsonObject? Schema = null, int MaxOutputTokens = 16000,
-    string Effort = "", IReadOnlyList<ImagePart>? Images = null, bool Stream = false, IProgress<ChatProgress>? Progress = null);
+    string Effort = "", IReadOnlyList<ImagePart>? Images = null, bool Stream = false, IProgress<ChatProgress>? Progress = null) : IChatRequest;

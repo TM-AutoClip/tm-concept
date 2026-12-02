@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using TMConcept.Core.Endpoints;
 using TMConcept.Core.Keys;
 using TMConcept.Core.Providers;
 
@@ -8,79 +7,66 @@ namespace TMConcept.Core.Models;
 
 /// <summary>
 /// Finds the model and key of a step: a page's explicit choice when given, otherwise the profile's saved choice (the last one used on the
-/// page). A paid model is never picked automatically: no choice means <see cref="ModelNotReadyException"/> (or, for an optional step,
-/// "off"). A local model needs no key; neither does a model of a user-added local server (its optional token comes with the endpoint, see
-/// <see cref="EndpointRegistry"/>). Of several keys of a provider, the chosen one is used, else one that passed its test. A provider used
-/// through a sign-in (0.1.47, <see cref="IProviderSignIn"/>: "Sign in with Google" for Google Cloud) counts as having a working key while
-/// signed in, and the sign-in comes before its API keys (a reversible choice: signing out brings the key back into use).
+/// page). A paid model is never picked automatically: no choice means <see cref="MissingReason.Model"/> (or, for an optional step, "off"),
+/// and no other model is ever put in place of the chosen one. The key comes from the source of the model's origin
+/// (<see cref="IOriginKeySource"/>, code layout 3, 0.1.86: one class per origin instead of an if-chain here): a local model and a model of the
+/// app's Ollama copy need none, a user-added local server's optional token comes with its endpoint (<see cref="IEndpointRegistry"/>), and an
+/// online provider uses its sign-in (0.1.47, <see cref="IProviderSignIn"/>) before its API keys, of which the chosen one, else one that passed
+/// its test.
 /// </summary>
 public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, IModelCatalog catalog, IEnumerable<IProvider> providers,
-    EndpointRegistry endpoints, TimeProvider clock, ILogger<StepModelResolver> logger, IEnumerable<IProviderSignIn> signIns)
+    IEnumerable<IOriginKeySource> sources, IProviderSignIns signIns, TimeProvider clock, ILogger<StepModelResolver> logger) : IStepModelResolver
 {
     private readonly IReadOnlyList<IProvider> _providers = providers.ToList();
-    private readonly IReadOnlyList<IProviderSignIn> _signIns = signIns.ToList();
+    private readonly IReadOnlyDictionary<ModelOrigin, IOriginKeySource> _sources = sources.ToDictionary(s => s.Origin);
 
-    /// <summary>The profile's saved choice of a step (also an explicit "off"); null = none, or no profile.</summary>
+    /// <inheritdoc />
     public async Task<StepModelChoice?> ChoiceAsync(string step, Guid? profileId, CancellationToken cancellationToken) =>
         profileId is { } profile ? await steps.GetAsync(step, profile, cancellationToken).ConfigureAwait(false) : null;
 
-    /// <summary>Resolves the step for a profile (its saved choice).</summary>
+    /// <inheritdoc />
     public async Task<ResolvedModel> ResolveForAsync(string step, Guid? profileId, CancellationToken cancellationToken) =>
         await ResolveAsync(step, await ChoiceAsync(step, profileId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
 
-    /// <summary>An optional step for a profile: null when it is off or not set; a set model that is not ready still throws.</summary>
+    /// <inheritdoc />
     public async Task<ResolvedModel?> ResolveOptionalAsync(string step, Guid? profileId, CancellationToken cancellationToken)
     {
         var choice = await ChoiceAsync(step, profileId, cancellationToken).ConfigureAwait(false);
         return IsOff(choice) ? null : await ResolveAsync(step, choice, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Resolves a choice (a page's own one, or a saved one); none or "off" = not ready.</summary>
+    /// <inheritdoc />
     public async Task<ResolvedModel> ResolveAsync(string step, StepModelChoice? choice, CancellationToken cancellationToken)
+    {
+        var outcome = await TryResolveAsync(step, choice, cancellationToken).ConfigureAwait(false);
+        return outcome.Model ?? throw new ModelNotReadyException(outcome.Detail) { Step = step, Missing = outcome.Missing };
+    }
+
+    /// <inheritdoc />
+    public async Task<ResolveOutcome> TryResolveAsync(string step, StepModelChoice? choice, CancellationToken cancellationToken)
     {
         if (IsOff(choice))
         {
-            throw new ModelNotReadyException($"No model is chosen for the step '{step}'.") { Step = step, Missing = "model" };
+            return new ResolveOutcome(null, MissingReason.Model, $"No model is chosen for the step '{step}'.");
         }
 
-        var model = catalog.Find(choice!.Provider, choice.Model)
-            ?? throw new ModelNotReadyException($"The model '{choice.Provider}/{choice.Model}' is not in the catalog.") { Step = step, Missing = "unknown" };
+        if (catalog.Find(choice!.Provider, choice.Model) is not { } model)
+        {
+            return new ResolveOutcome(null, MissingReason.Unknown, $"The model '{choice.Provider}/{choice.Model}' is not in the catalog.");
+        }
+
         var options = Options(choice, out var damaged);
         if (damaged)
         {
             logger.LogWarning("The saved options of the step {Step} are damaged; the defaults are used", step);
         }
 
-        if (model.Origin == ModelOrigin.Local)
-        {
-            return new ResolvedModel(model, new ApiKey { Provider = ModelProviders.Local, Label = ModelProviders.Local }, options.Effort);
-        }
-
-        if (model.Origin == ModelOrigin.AppOllama)
-        {
-            // The app's own Ollama copy: no key, no token, no effort levels; its name is the label a run keeps.
-            return new ResolvedModel(model, new ApiKey { Provider = ModelProviders.AppOllama, Label = AppOllama.AppOllamaDefaults.Name }, string.Empty);
-        }
-
-        if (EndpointCodes.TryId(model.Provider, out var endpointId))
-        {
-            // A local server: no API key row; the synthetic key carries the endpoint's optional token (empty = no header) and its name as
-            // the label a run keeps. No effort levels on a local server.
-            var endpoint = endpoints.Find(endpointId)
-                ?? throw new ModelNotReadyException($"The local server of '{choice.Model}' was deleted.") { Step = step, Missing = "unknown" };
-            return new ResolvedModel(model, new ApiKey { Provider = model.Provider, Label = endpoint.Name, Secret = endpoint.Token }, string.Empty);
-        }
-
-        if (await SignedInAsync(model.Provider, cancellationToken).ConfigureAwait(false) is { } signIn)
-        {
-            // No key row: the engine of the provider authorizes with the sign-in itself; the label names it in the run.
-            return new ResolvedModel(model, new ApiKey { Provider = model.Provider, Label = signIn.Label }, options.Effort);
-        }
-
-        var all = await keys.ListAsync(model.Provider, cancellationToken).ConfigureAwait(false);
-        var key = all.FirstOrDefault(k => k.Id == choice.KeyId) ?? all.Where(k => k.LastOkAtUtc is not null).MaxBy(k => k.LastOkAtUtc) ?? all.FirstOrDefault()
-            ?? throw new ModelNotReadyException($"There is no API key for '{model.Provider}'.") { Step = step, Missing = "key" };
-        return new ResolvedModel(model, key, options.Effort);
+        // Every origin a catalog model can have has its source (the app's container registers one per origin; a missing one is a wiring
+        // error that names the origin, never a silent fallback to another origin's rule).
+        var source = _sources.TryGetValue(model.Origin, out var found)
+            ? found
+            : throw new InvalidOperationException($"No key source is registered for the model origin {model.Origin}.");
+        return await source.ResolveAsync(step, choice, model, options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -104,7 +90,7 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
         return missing;
     }
 
-    /// <summary>Whether the provider has a free key test (false: its keys are saved untested and checked at their first use).</summary>
+    /// <inheritdoc />
     public bool CanTest(string provider) => _providers.FirstOrDefault(p => p.Code == provider)?.CanTest ?? false;
 
     /// <summary>
@@ -118,7 +104,7 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
         foreach (var provider in models.Where(m => NeedsKey(m.Provider)).Select(m => m.Provider).Distinct(StringComparer.Ordinal))
         {
             if ((await keys.ListAsync(provider, cancellationToken).ConfigureAwait(false)).Count == 0
-                && await SignedInAsync(provider, cancellationToken).ConfigureAwait(false) is null)
+                && await signIns.SignedInAsync(provider, cancellationToken).ConfigureAwait(false) is null)
             {
                 missing.Add(provider);
             }
@@ -127,22 +113,9 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
         return missing;
     }
 
-    private async Task<IProviderSignIn?> SignedInAsync(string provider, CancellationToken cancellationToken)
-    {
-        foreach (var signIn in _signIns.Where(s => s.Provider == provider))
-        {
-            if (await signIn.IsSignedInAsync(cancellationToken).ConfigureAwait(false))
-            {
-                return signIn;
-            }
-        }
-
-        return null;
-    }
-
     private async Task<bool> HasWorkingKeyAsync(string provider, CancellationToken cancellationToken)
     {
-        if (await SignedInAsync(provider, cancellationToken).ConfigureAwait(false) is not null)
+        if (await signIns.SignedInAsync(provider, cancellationToken).ConfigureAwait(false) is not null)
         {
             logger.LogInformation("Key gate: {Provider} is used through its sign-in", provider);
             return true;
@@ -190,10 +163,10 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
     /// Whether models of <paramref name="provider"/> need an API key (not the app's own local models, not its own Ollama copy's, not a local
     /// server's).
     /// </summary>
-    public static bool NeedsKey(string provider) => !ModelOrigins.Of(provider).RunsHere();
+    public static bool NeedsKey(string provider) => !new ProviderCode(provider).RunsHere;
 
     /// <summary>Whether a choice means "no model": none saved, an empty model, or an explicit off.</summary>
-    public static bool IsOff(StepModelChoice? choice) => choice is null || ModelOrigins.Of(choice.Provider) == ModelOrigin.Off || choice.Model.Length == 0;
+    public static bool IsOff(StepModelChoice? choice) => choice is null || new ProviderCode(choice.Provider).Origin == ModelOrigin.Off || choice.Model.Length == 0;
 
     /// <summary>The options of a choice (defaults when the JSON is empty or damaged, or there is no choice).</summary>
     public static StepOptions Options(StepModelChoice? choice) => choice is null ? new StepOptions() : Options(choice, out _);

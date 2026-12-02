@@ -56,7 +56,7 @@ public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMus
         }
         catch (MusicGenerationException ex) when (ex.InnerException is ModelNotReadyException missing)
         {
-            logger.LogError(Activity.LogEvents.OnScreen, "The music model {Model} is not ready (no {Missing}); the video is stopped", model.Name, missing.Missing);
+            logger.LogError(Activity.LogEvents.OnScreen, "The music model {Model} is not ready (no {Missing}); the video is stopped", model.Name, missing.MissingName);
             throw new VideoException(ex.Message, missing) { Code = "music" };
         }
         catch (MusicGenerationException ex)

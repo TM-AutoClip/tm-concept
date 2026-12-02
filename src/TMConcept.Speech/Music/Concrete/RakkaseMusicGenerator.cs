@@ -19,7 +19,8 @@ namespace TMConcept.Speech.Music;
 /// for its final record) and ACE-Step turns its own bars off when its output is not a terminal, so the screen shows an indeterminate bar with
 /// the time so far, like an online model.
 /// </summary>
-public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLayout layout, IProcessRunner runner, ILogger<RakkaseMusicGenerator> logger)
+public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLayout layout, IProcessRunner runner,
+    Core.Music.IMusicPromptBuilder musicPrompts, ILogger<RakkaseMusicGenerator> logger)
     : AudioGeneratorBase
 {
     /// <summary>The catalog id of the model.</summary>
@@ -40,18 +41,19 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
 
     /// <summary>
     /// The plan of one piece (rakkase's plan file). Every field rakkase's check requires is written: a request without a tempo (the music page
-    /// without a reference sound) asks for the medium tempo of the video's prompts.
+    /// without a reference sound) asks for the medium tempo of the video's prompts (<paramref name="prompts"/>).
     /// </summary>
-    public static string Plan(MusicGenerationRequest request)
+    public static string Plan(MusicGenerationRequest request, Core.Music.IMusicPromptBuilder prompts)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(prompts);
         var part = new JsonObject
         {
             ["ad"] = RakkasePins.RunName,
             ["caption"] = Caption(request.Prompt),
             ["sure"] = Math.Clamp(request.Seconds, MusicGenerationRules.MinSeconds, RakkasePlanRules.MaxSeconds),
             ["tohum"] = request.Seed,
-            ["bpm"] = Math.Clamp(request.Bpm ?? MusicPromptBuilder.Bpm(MusicTags.Medium), RakkasePlanRules.MinBpm, RakkasePlanRules.MaxBpm),
+            ["bpm"] = Math.Clamp(request.Bpm ?? prompts.Bpm(MusicTags.Medium), RakkasePlanRules.MinBpm, RakkasePlanRules.MaxBpm),
             ["ton"] = RakkasePlanRules.AnyKey,
             ["olcu"] = RakkasePlanRules.Meter,
         };
@@ -97,7 +99,7 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
 
         Directory.CreateDirectory(request.OutputFolder);
         var plan = Path.Combine(request.OutputFolder, "plan.json");
-        await File.WriteAllTextAsync(plan, Plan(request), cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(plan, Plan(request, musicPrompts), cancellationToken).ConfigureAwait(false);
         var output = Path.Combine(request.OutputFolder, "out");
         var before = Directory.Exists(layout.Productions) ? Directory.EnumerateDirectories(layout.Productions).ToHashSet(StringComparer.Ordinal) : [];
         Directory.CreateDirectory(layout.Home);

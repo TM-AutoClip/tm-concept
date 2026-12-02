@@ -22,7 +22,8 @@ namespace TMConcept.Core.Concepts;
 /// developer, 10 Nov 2026), and an edit the user cancels or throws away leaves no wish behind.
 /// </summary>
 public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, IChatClientFactory chats, ICostCalculator costs,
-    TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, ILogger<ConceptEditor> logger) : IConceptEditor
+    TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, IConceptOutputBudget outputBudget,
+    IConceptResponseParser responseParser, Profiles.IContentLanguageProvider languages, ILogger<ConceptEditor> logger) : IConceptEditor
 {
     /// <summary>The estimate of one edit of <paramref name="concept"/> (its content read) with <paramref name="model"/> at <paramref name="effort"/>.</summary>
     public Task<CostEstimate> EstimateAsync(Profile profile, Concept concept, string instruction, CatalogModel model, string effort,
@@ -61,7 +62,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
             EstimateMaxUsd = estimate.MaxUsd,
             StartedAtUtc = clock.GetUtcNow(),
         };
-        var maxTokens = ConceptOutputBudget.MaxOutputTokens(model.Model);
+        var maxTokens = outputBudget.MaxOutputTokens(model.Model);
         logger.LogInformation("AI edit of concept #{Number} with {Provider}/{Model}, max_tokens {MaxTokens}, effort {Effort}", concept.Number,
             model.Model.Provider, model.Model.Id, maxTokens, model.Effort.Length > 0 ? model.Effort : "automatic");
         // An answer without a readable concept is asked again (the same request, at most twice; JsonAnswerRetry), every attempt counted.
@@ -79,7 +80,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
                 run.CachedTokens += answer.Usage.CacheRead;
                 run.CacheWriteTokens += answer.Usage.CacheWrite;
                 run.OutputTokens += answer.Usage.Output;
-                var read = ConceptResponseParser.Parse(answer.Text);
+                var read = responseParser.Parse(answer.Text);
                 foreach (var problem in read.Problems)
                 {
                     logger.LogWarning("AI edit of concept #{Number}: {Problem}", concept.Number, problem);
@@ -137,10 +138,10 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
     /// </summary>
     private (long Low, long High) OutputRange(Profile profile, Concept concept, CatalogModel model, string effort)
     {
-        var visible = Math.Max(ConceptOutputBudget.TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds),
+        var visible = Math.Max(outputBudget.TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds),
             costs.Tokens(concept.Title + concept.Summary + concept.Content, profile.ContentLanguage));
-        var (low, high) = ConceptOutputBudget.ThinkingShare(model, effort ?? string.Empty);
-        var roof = ConceptOutputBudget.MaxOutputTokens(model);
+        var (low, high) = outputBudget.ThinkingShare(model, effort ?? string.Empty);
+        var roof = outputBudget.MaxOutputTokens(model);
         return ((long)Math.Min(visible * low, roof), (long)Math.Min(visible * high, roof));
     }
 
@@ -149,7 +150,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(concept);
         return ConceptPromptBuilder.BuildEdit(new ConceptEditPromptInput(profile, concept.Title, concept.Summary, concept.Content, instruction ?? string.Empty,
-            guidance.For(profile, model, ContentKinds.PromptPart.Concept, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage)));
+            guidance.For(profile, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage))));
     }
 
     /// <summary>

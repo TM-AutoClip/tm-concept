@@ -9,10 +9,10 @@ namespace TMConcept.Core.Text;
 /// c/ç follow the last sound (voiceless → t, ç); (3) every a/e follows two-way harmony and every ı/i/u/ü four-way harmony with the vowel
 /// before it (o/ö of "-yor" stay). <see cref="Attach"/> also softens the number word "dört" before a vowel ("dördü").
 /// </summary>
-public static class TurkishHarmony
+public sealed class TurkishHarmony(ITurkishLetters letters) : ITurkishHarmony
 {
     /// <summary>The suffix agreed with <paramref name="stem"/> (in lower case).</summary>
-    public static string Suffix(string stem, string suffix)
+    public string Suffix(string stem, string suffix)
     {
         ArgumentNullException.ThrowIfNull(stem);
         ArgumentNullException.ThrowIfNull(suffix);
@@ -21,9 +21,9 @@ public static class TurkishHarmony
             return suffix;
         }
 
-        var lastLetter = TurkishLetters.LastLetter(stem);
-        var text = Buffer(TurkishLetters.Lower(suffix), lastLetter is { } l && TurkishLetters.IsVowel(l));
-        var previousVowel = TurkishLetters.LastVowel(stem) ?? 'e';
+        var lastLetter = letters.LastLetter(stem);
+        var text = Buffer(letters.Lower(suffix), lastLetter is { } l && letters.IsVowel(l));
+        var previousVowel = letters.LastVowel(stem) ?? 'e';
         var previousLetter = lastLetter ?? 'a';
         var builder = new StringBuilder(text.Length);
         for (var i = 0; i < text.Length; i++)
@@ -31,22 +31,22 @@ public static class TurkishHarmony
             var c = text[i];
             if (i == 0 && c is 'd' or 't')
             {
-                c = TurkishLetters.IsVoiceless(previousLetter) ? 't' : 'd';
+                c = letters.IsVoiceless(previousLetter) ? 't' : 'd';
             }
             else if (i == 0 && c is 'c' or 'ç')
             {
-                c = TurkishLetters.IsVoiceless(previousLetter) ? 'ç' : 'c';
+                c = letters.IsVoiceless(previousLetter) ? 'ç' : 'c';
             }
             else if (c is 'a' or 'e')
             {
-                c = TurkishLetters.TwoWay(previousVowel);
+                c = letters.TwoWay(previousVowel);
             }
             else if (c is 'ı' or 'i' or 'u' or 'ü')
             {
-                c = TurkishLetters.FourWay(previousVowel);
+                c = letters.FourWay(previousVowel);
             }
 
-            if (TurkishLetters.IsVowel(c))
+            if (letters.IsVowel(c))
             {
                 previousVowel = c;
             }
@@ -59,7 +59,7 @@ public static class TurkishHarmony
     }
 
     /// <summary>The stem with the agreed suffix joined to it (no apostrophe): "Gugıl" + "'ın" → "Gugılın", "dört" + "ü" → "dördü".</summary>
-    public static string Attach(string stem, string suffix)
+    public string Attach(string stem, string suffix)
     {
         ArgumentNullException.ThrowIfNull(stem);
         ArgumentNullException.ThrowIfNull(suffix);
@@ -69,7 +69,7 @@ public static class TurkishHarmony
         }
 
         var agreed = Suffix(stem, suffix);
-        if (agreed.Length > 0 && TurkishLetters.IsVowel(agreed[0]) && TurkishLetters.Lower(stem).EndsWith("dört", StringComparison.Ordinal)
+        if (agreed.Length > 0 && letters.IsVowel(agreed[0]) && letters.Lower(stem).EndsWith("dört", StringComparison.Ordinal)
             && (stem.Length == 4 || !char.IsLetter(stem[^5])))
         {
             stem = stem[..^1] + "d";
@@ -78,11 +78,11 @@ public static class TurkishHarmony
         return stem + agreed;
     }
 
-    private static string Buffer(string suffix, bool stemEndsWithVowel)
+    private string Buffer(string suffix, bool stemEndsWithVowel)
     {
         if (stemEndsWithVowel)
         {
-            if (!TurkishLetters.IsVowel(suffix[0]))
+            if (!letters.IsVowel(suffix[0]))
             {
                 return suffix;
             }
@@ -91,11 +91,11 @@ public static class TurkishHarmony
             return (suffix.Length == 2 && suffix[1] == 'n' ? "n" : "y") + suffix;
         }
 
-        if (suffix.Length > 1 && suffix[0] == 'y' && TurkishLetters.IsVowel(suffix[1]))
+        if (suffix.Length > 1 && suffix[0] == 'y' && letters.IsVowel(suffix[1]))
         {
             return suffix[1..];
         }
 
-        return suffix.Length > 2 && suffix[0] == 'n' && TurkishLetters.IsVowel(suffix[1]) && suffix[2] == 'n' ? suffix[1..] : suffix;
+        return suffix.Length > 2 && suffix[0] == 'n' && letters.IsVowel(suffix[1]) && suffix[2] == 'n' ? suffix[1..] : suffix;
     }
 }

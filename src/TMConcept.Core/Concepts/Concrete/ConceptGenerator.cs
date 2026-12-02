@@ -16,12 +16,12 @@ namespace TMConcept.Core.Concepts;
 /// <summary>
 /// Concept generation. Estimate (no network): prompt tokens from the text; output = count × the profile's measured average ± 15 % (the
 /// measured tokens already include thinking), or before the first run count × the size expected from the target length × the thinking
-/// share of the chosen effort (<see cref="ConceptOutputBudget.ThinkingShare"/>); a batch never costs more output than its max_tokens.
+/// share of the chosen effort (<see cref="IConceptOutputBudget.ThinkingShare"/>); a batch never costs more output than its max_tokens.
 /// Generate: batches as large as fit the batch's max_tokens at the high end of that output (<see cref="BatchSizeAsync"/>, 20 at most; 0.1.7
 /// sent 20 whatever the length and effort, so a long Turkish profile at effort high was cut off after about eight); before every batch the profile's past is read again (<see cref="IPromptMemorySource"/>; so a batch also avoids the
 /// concepts of the previous batches; it is in the user part, so the cached system part stays the same for the whole run), the answer is parsed, the local
 /// duplicate check throws away duplicates and marks similar ones, the batch is saved at once and the run row is updated with the exact
-/// cost. Every batch asks for <see cref="ConceptOutputBudget.MaxOutputTokens"/> (the model's limit, at most 64 000) and logs it. A batch
+/// cost. Every batch asks for <see cref="IConceptOutputBudget.MaxOutputTokens"/> (the model's limit, at most 64 000) and logs it. A batch
 /// cut off at max_tokens keeps every complete concept before the cut (they were paid for) and then ends the run with "truncated"; no
 /// extra batch is started on its own (the page asks the user, with the estimate, before paying again). Cancel or an error keeps the finished batches. No automatic extra batch is made for thrown-away duplicates: the result
 /// tells how many are missing. What is written comes from the <see cref="ConceptBrief"/> alone (0.1.13): a <see cref="TopicBrief"/> gives
@@ -44,7 +44,8 @@ namespace TMConcept.Core.Concepts;
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, ICostCalculator costs,
     IPromptMemorySource memory, IEmbeddingStore embeddings, IEmbeddingService embedder, IEnumerable<IConceptSource> sources, TimeProvider clock,
     Scenes.ISceneFormat format, IPromptGuidance guidance, ITopicHistorySource topicHistory, IConceptTypeCatalog conceptTypes, IInterestReader interest,
-    IJsonAnswerRetry retry, ILogger<ConceptGenerator> logger) : IConceptGenerator
+    IJsonAnswerRetry retry, Duplicates.ISemanticCheck semanticCheck, Duplicates.IDuplicateCheck duplicateCheck,
+    IConceptOutputBudget outputBudget, IConceptResponseParser responseParser, Profiles.IContentLanguageProvider languages, ILogger<ConceptGenerator> logger) : IConceptGenerator
 {
     private readonly List<ConceptEmbedding> _pendingEmbeddings = [];
     private readonly IReadOnlyList<IConceptSource> _sources = [.. sources];
@@ -76,7 +77,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var source = SourceOf(brief);
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         var (perConcept, band) = await OutputPerConceptAsync(profile, model, effort, cancellationToken).ConfigureAwait(false);
-        var roof = ConceptOutputBudget.MaxOutputTokens(model);
+        var roof = outputBudget.MaxOutputTokens(model);
         var total = CostEstimate.Zero;
         var first = true;
         var offset = 0;
@@ -84,7 +85,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var guide = Guide(profile, model);
         var types = Types(profile, brief);
         var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
-        var planned = source.BatchSize(brief, model, Math.Min(ConceptOutputBudget.BatchSize(roof, high), guide.MaxConceptsPerCall), high);
+        var planned = source.BatchSize(brief, model, Math.Min(outputBudget.BatchSize(roof, high), guide.MaxConceptsPerCall), high);
         while (offset < count)
         {
             var asked = Math.Min(planned, count - offset);
@@ -126,7 +127,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
             return (CostEstimate.Zero, backfill);
         }
 
-        var tokens = (count + backfill) * (long)Math.Ceiling(EmbeddingTokensPerConcept * Profiles.OutputLanguages.Of(profile.ContentLanguage).EmbeddingTokenFactor);
+        var tokens = (count + backfill) * (long)Math.Ceiling(EmbeddingTokensPerConcept * languages.Of(profile.ContentLanguage).EmbeddingTokenFactor);
         var usd = tokens * model.InputUsd / 1_000_000m;
         return (new CostEstimate(usd, usd, tokens, 0, 0), backfill);
     }
@@ -140,16 +141,16 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(model);
         var (perConcept, band) = await OutputPerConceptAsync(profile, model, effort, cancellationToken).ConfigureAwait(false);
-        return Math.Min(ConceptOutputBudget.BatchSize(ConceptOutputBudget.MaxOutputTokens(model), perConcept * band.High), Guide(profile, model).MaxConceptsPerCall);
+        return Math.Min(outputBudget.BatchSize(outputBudget.MaxOutputTokens(model), perConcept * band.High), Guide(profile, model).MaxConceptsPerCall);
     }
 
     /// <summary>The content kind's lines and the prompt mode of the concept prompts of <paramref name="model"/> (0.1.72).</summary>
     private PromptGuide Guide(Profile profile, Models.CatalogModel model) =>
-        guidance.For(profile, model, ContentKinds.PromptPart.Concept, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage);
+        guidance.For(profile, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage));
 
     /// <summary>The concept types of a run's prompts in the profile's prompt language, with the brief's chosen type (release 3).</summary>
     private ConceptTypeGuide Types(Profile profile, ConceptBrief brief) =>
-        conceptTypes.Guide(brief.ConceptType, OutputLanguages.Of(profile.ContentLanguage).PromptLanguage);
+        conceptTypes.Guide(brief.ConceptType, languages.PromptLanguage(profile.ContentLanguage));
 
     /// <summary>
     /// The type kept with a concept: the brief's chosen type, otherwise the one the model answered when it is a known type (an unknown answer is
@@ -230,7 +231,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var errorDetail = string.Empty;
         var semanticSkipped = 0;
         var scenesMissing = 0;
-        var label = ConceptResponseParser.SceneLabel(profile.ContentLanguage);
+        var label = responseParser.SceneLabel(profile.ContentLanguage);
         var guide = Guide(profile, request.Model.Model);
         var types = Types(profile, brief);
         var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
@@ -280,7 +281,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 IProgress<ChatProgress>? call = live is null
                     ? null
                     : new ForwardProgress<ChatProgress>(p => live.Report(new ConceptCallProgress(batchNumber, sizes.Count, batchSize, p,
-                        Math.Min(batchSize, ConceptResponseParser.CompleteCount(p.Text)))));
+                        Math.Min(batchSize, responseParser.CompleteCount(p.Text)))));
 
                 // An answer without one readable concept is asked again (the same request, at most twice; JsonAnswerRetry). Every attempt is
                 // charged to the run. A cut-off answer is not asked again: its complete concepts are kept and the run ends after this batch.
@@ -316,7 +317,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         throw;
                     }
 
-                    var read = ConceptResponseParser.Parse(answer, label);
+                    var read = responseParser.Parse(answer, label);
                     problems += read.Problems.Count;
                     foreach (var problem in read.Problems)
                     {
@@ -353,7 +354,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 bool Soft(Guid candidate, Guid other) => (topics.Soft(other) && !thisRun.Contains(other))
                     || (topicOf.TryGetValue(candidate, out var mine) && topicOf.TryGetValue(other, out var theirs) && mine == theirs);
                 var verdicts = request.LocalCheck
-                    ? DuplicateCheck.Sift(batchCandidates.Select(c => c.Subject), subjects, profile.ContentLanguage, Soft)
+                    ? duplicateCheck.Sift(batchCandidates.Select(c => c.Subject), subjects, profile.ContentLanguage, Soft)
                     : batchCandidates.Select(c => new DuplicateVerdict(c.Subject, DuplicateResult.None)).ToList();
                 var semantic = await SemanticAsync(request, run, verdicts, subjects, Soft, cancellationToken).ConfigureAwait(false);
                 verdicts = semantic.Verdicts;
@@ -521,7 +522,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         if (answer is not null)
         {
             var sent = failing.Select(f => concepts[f.Index]).ToList();
-            var pairs = ConceptRepairMatch.Match(sent, ConceptResponseParser.Parse(answer, label).Concepts);
+            var pairs = ConceptRepairMatch.Match(sent, responseParser.Parse(answer, label).Concepts);
             var unmatched = 0;
             for (var i = 0; i < failing.Count; i++)
             {
@@ -582,7 +583,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
     {
         var bare = ConceptPromptBuilder.Build(input);
         var language = input.Profile.ContentLanguage;
-        var roof = ConceptOutputBudget.MaxOutputTokens(model);
+        var roof = outputBudget.MaxOutputTokens(model);
         var request = new ConceptSourceRequest(input.Profile, brief, model, offset, input.Count, costs.Tokens(bare.System, language) + costs.Tokens(bare.User, language),
             (long)Math.Ceiling(input.Count * perConceptHigh), roof, estimate, used);
         var batch = await source.PrepareAsync(request, cancellationToken).ConfigureAwait(false);
@@ -621,7 +622,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var average = await runs.AverageConceptOutputTokensAsync(profile.Id, cancellationToken).ConfigureAwait(false);
         return average > 0
             ? (average, MeasuredBand)
-            : (ConceptOutputBudget.TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds), ConceptOutputBudget.ThinkingShare(model, effort ?? string.Empty));
+            : (outputBudget.TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds), outputBudget.ThinkingShare(model, effort ?? string.Empty));
     }
 
     /// <summary>
@@ -641,10 +642,10 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         {
             var stored = await embeddings.ListAsync(request.Profile.Id, model.Model.Id, cancellationToken).ConfigureAwait(false);
             var byId = history.ToDictionary(h => h.Id);
-            var pool = stored.Where(e => byId.ContainsKey(e.ConceptId)).Select(e => (Subject: byId[e.ConceptId], Vector: SemanticCheck.FromBytes(e.Vector))).ToList();
+            var pool = stored.Where(e => byId.ContainsKey(e.ConceptId)).Select(e => (Subject: byId[e.ConceptId], Vector: semanticCheck.FromBytes(e.Vector))).ToList();
             await BackfillAsync(request, run, model, history, pool, cancellationToken).ConfigureAwait(false);
             var candidates = verdicts.Where(v => v.Result.Accepted).ToList();
-            var result = await embedder.EmbedAsync(model, candidates.Select(v => SemanticCheck.Text(v.Subject.Title, v.Subject.Summary)).ToList(), cancellationToken)
+            var result = await embedder.EmbedAsync(model, candidates.Select(v => semanticCheck.Text(v.Subject.Title, v.Subject.Summary)).ToList(), cancellationToken)
                 .ConfigureAwait(false);
             run.ActualUsd += result.Tokens * model.Model.InputUsd / 1_000_000m;
             var output = new List<DuplicateVerdict>();
@@ -660,11 +661,10 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
 
                 var vector = result.Vectors[index++];
                 // The hard and the soft earlier concepts are weighed apart: a duplicate of a made video is never hidden behind a retryable one.
-                var semantic = SemanticCheck.Check(vector, pool, other => soft(verdict.Subject.Id, other));
+                var semantic = semanticCheck.Check(vector, pool, other => soft(verdict.Subject.Id, other));
 
                 var chosen = semantic.Kind == DuplicateKind.Duplicate || (semantic.Kind == DuplicateKind.Similar && verdict.Result.Kind == DuplicateKind.New)
-                    ? semantic
-                    : verdict.Result;
+                    ? semantic : verdict.Result;
                 output.Add(verdict with { Result = chosen });
                 if (chosen.Accepted)
                 {
@@ -675,7 +675,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         ProfileId = request.Profile.Id,
                         Model = model.Model.Id,
                         Dimensions = vector.Length,
-                        Vector = SemanticCheck.ToBytes(vector),
+                        Vector = semanticCheck.ToBytes(vector),
                     });
                 }
             }
@@ -705,7 +705,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
             return;
         }
 
-        var result = await embedder.EmbedAsync(model, missing.Select(h => SemanticCheck.Text(h.Title, h.Summary)).ToList(), cancellationToken).ConfigureAwait(false);
+        var result = await embedder.EmbedAsync(model, missing.Select(h => semanticCheck.Text(h.Title, h.Summary)).ToList(), cancellationToken).ConfigureAwait(false);
         run.ActualUsd += result.Tokens * model.Model.InputUsd / 1_000_000m;
         var rows = new List<ConceptEmbedding>();
         for (var i = 0; i < missing.Count; i++)
@@ -717,7 +717,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                 ProfileId = request.Profile.Id,
                 Model = model.Model.Id,
                 Dimensions = result.Vectors[i].Length,
-                Vector = SemanticCheck.ToBytes(result.Vectors[i]),
+                Vector = semanticCheck.ToBytes(result.Vectors[i]),
             });
         }
 

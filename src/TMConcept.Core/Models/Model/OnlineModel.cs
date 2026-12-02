@@ -4,8 +4,5 @@ namespace TMConcept.Core.Models;
 public sealed class OnlineModel(CatalogModel catalog, bool needsKey) : ModelBase(catalog), IOnlineModel
 {
     /// <inheritdoc />
-    public override bool IsLocal => false;
-
-    /// <inheritdoc />
     public bool NeedsKey { get; } = needsKey;
 }

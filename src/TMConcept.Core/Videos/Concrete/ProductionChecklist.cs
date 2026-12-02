@@ -7,10 +7,10 @@ namespace TMConcept.Core.Videos;
 /// and can be fixed or skipped (optional), as is a template whose quality mode reviews without a quality check model (0.1.50). A skipped music gap makes the video without its music; the others change nothing. With the
 /// defaults (a template, a code model with a key, a voice) only the pronunciation suggestion may show, and nothing is turned off.
 /// </summary>
-public static class ProductionChecklist
+public sealed class ProductionChecklist : IProductionChecklist
 {
     /// <summary>The gaps of <paramref name="facts"/>, required ones first.</summary>
-    public static IReadOnlyList<ProductionGap> Gaps(ChecklistFacts facts)
+    public IReadOnlyList<ProductionGap> Gaps(ChecklistFacts facts)
     {
         ArgumentNullException.ThrowIfNull(facts);
         var gaps = new List<ProductionGap>();
@@ -53,14 +53,14 @@ public static class ProductionChecklist
     }
 
     /// <summary>"Produce" is off: a required gap is open (optional ones never turn it off, skipped or not).</summary>
-    public static bool Blocks(IReadOnlyList<ProductionGap> gaps)
+    public bool Blocks(IReadOnlyList<ProductionGap> gaps)
     {
         ArgumentNullException.ThrowIfNull(gaps);
         return gaps.Any(g => g.Kind == GapKind.Required);
     }
 
     /// <summary>The gaps still shown: required ones always, optional ones until they are skipped (by code).</summary>
-    public static IReadOnlyList<ProductionGap> Open(IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped)
+    public IReadOnlyList<ProductionGap> Open(IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped)
     {
         ArgumentNullException.ThrowIfNull(gaps);
         ArgumentNullException.ThrowIfNull(skipped);
@@ -68,7 +68,7 @@ public static class ProductionChecklist
     }
 
     /// <summary>The key a skip is kept under (the code, with the detail when there is one).</summary>
-    public static string Key(ProductionGap gap)
+    public string Key(ProductionGap gap)
     {
         ArgumentNullException.ThrowIfNull(gap);
         return gap.Detail.Length == 0 ? gap.Code : gap.Code + ":" + gap.Detail;
@@ -79,7 +79,7 @@ public static class ProductionChecklist
     /// template keeps its file). True when the snapshot was changed. Only a source whose music is the user's own file has such a gap (S2:
     /// <see cref="Music.IMusicSourceHandler.UserFile"/>).
     /// </summary>
-    public static bool WithoutMusic(Styles.IMusicSettings? snapshot, IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped, Music.IMusicSourceCatalog sources)
+    public bool WithoutMusic(Styles.IMusicSettings? snapshot, IReadOnlyList<ProductionGap> gaps, IReadOnlySet<string> skipped, Music.IMusicSourceCatalog sources)
     {
         ArgumentNullException.ThrowIfNull(gaps);
         ArgumentNullException.ThrowIfNull(skipped);

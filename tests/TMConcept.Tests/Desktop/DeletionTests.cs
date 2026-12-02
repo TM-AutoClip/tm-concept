@@ -36,7 +36,7 @@ public sealed class DeletionTests
         var profile = await ProfileAsync(h, "Byzantium");
         var v1 = await VideoAsync(h, profile, "Byzantium/2026-11-05-1-greek-fire/v1");
         var v2 = await VideoAsync(h, profile, "Byzantium/2026-11-05-1-greek-fire/v2");
-        var deletion = h.Get<VideoDeletion>();
+        var deletion = h.Get<IVideoDeletion>();
 
         (await deletion.PlanAsync([v1.Id], None)).ShouldBe(new DeletionPlan(0, 1, 0, 16 + 4));
         var first = await deletion.DeleteAsync([v1.Id], None);
@@ -62,7 +62,7 @@ public sealed class DeletionTests
         var video = await VideoAsync(h, profile, "Byzantium/greek-fire/v1");
         discard.FailWhen = p => p == Full(h, video.Folder);
 
-        var result = await h.Get<VideoDeletion>().DeleteAsync([video.Id], None);
+        var result = await h.Get<IVideoDeletion>().DeleteAsync([video.Id], None);
 
         result.Complete.ShouldBeFalse();
         result.Failed.ShouldHaveSingleItem().Reason.ShouldContain("being used by another process");
@@ -70,7 +70,7 @@ public sealed class DeletionTests
         Directory.Exists(Full(h, video.Folder)).ShouldBeTrue();
 
         discard.FailWhen = _ => false;
-        (await h.Get<VideoDeletion>().DeleteAsync([video.Id], None)).Complete.ShouldBeTrue();
+        (await h.Get<IVideoDeletion>().DeleteAsync([video.Id], None)).Complete.ShouldBeTrue();
         (await h.Get<IVideoStore>().GetAsync(video.Id, None)).ShouldBeNull();
     }
 
@@ -87,7 +87,7 @@ public sealed class DeletionTests
         Put(images, "1.png", 30);
         var keptImages = h.Get<IVideoWorkLayout>().SceneImageFolder(kept.Id);
         Put(keptImages, "1.png", 30);
-        var deletion = h.Get<ConceptDeletion>();
+        var deletion = h.Get<IConceptDeletion>();
 
         (await deletion.PlanAsync([trashed.Id, kept.Id], None)).ShouldBe(new DeletionPlan(1, 1, 0, 20 + 30), "only a concept in the trash counts");
         var result = await deletion.DeleteAsync([trashed.Id, kept.Id], None);
@@ -118,11 +118,11 @@ public sealed class DeletionTests
         var theirs = await VideoAsync(h, other, "History/walls/v1");
         var images = h.Get<IVideoWorkLayout>().SceneImageFolder(concept.Id);
         Put(images, "1.png", 30);
-        var documents = h.Get<DocumentLibrary>();
+        var documents = h.Get<IDocumentLibrary>();
         var source = Path.Combine(h.Paths.DataDirectory, "walls.txt");
         File.WriteAllText(source, "The walls held.");
         await documents.AddFileAsync(mine.Id, source, null, None);
-        var deletion = h.Get<ProfileDeletion>();
+        var deletion = h.Get<IProfileDeletion>();
 
         var plan = await deletion.PlanAsync(mine.Id, None);
         (plan.Concepts, plan.Videos, plan.Documents).ShouldBe((1, 1, 1));
@@ -266,7 +266,7 @@ public sealed class DeletionTests
         Put(cache, SpeechService.VoiceTag("kokoro:af_heart") + "-cccc.wav", 5);
         Put(Path.Combine(h.Paths.WorkDirectory, "listen"), "voice-sample.wav", 5);
 
-        await h.Get<VoiceSampleLibrary>().DeleteAsync(sample.Id, None);
+        await h.Get<IVoiceSampleLibrary>().DeleteAsync(sample.Id, None);
 
         Directory.GetFiles(cache).Select(Path.GetFileName).ShouldBe([SpeechService.VoiceTag("kokoro:af_heart") + "-cccc.wav"]);
         File.Exists(Path.Combine(h.Paths.WorkDirectory, "listen", "voice-sample.wav")).ShouldBeFalse();
@@ -318,7 +318,7 @@ public sealed class DeletionTests
         var profile = await ProfileAsync(h, "Byzantium");
         var first = await VideoAsync(h, profile, "Byzantium/greek-fire/v1");
         var second = await VideoAsync(h, profile, "Byzantium/greek-fire/v1", write: false);
-        var deletion = h.Get<VideoDeletion>();
+        var deletion = h.Get<IVideoDeletion>();
         var file = Path.Combine(Full(h, first.Folder), VideoFolders.VideoFile);
 
         (await deletion.PlanAsync([first.Id], None)).Bytes.ShouldBe(0, "the files are the other record's too");
@@ -339,7 +339,7 @@ public sealed class DeletionTests
         using var h = await HarnessAsync(discard);
         var profile = await ProfileAsync(h, "Byzantium");
         var video = await VideoAsync(h, profile, "Byzantium/greek-fire/v1");
-        var documents = h.Get<DocumentLibrary>();
+        var documents = h.Get<IDocumentLibrary>();
         var source = Path.Combine(h.Paths.DataDirectory, "walls.txt");
         File.WriteAllText(source, "The walls held.");
         await documents.AddFileAsync(profile.Id, source, null, None);
@@ -347,7 +347,7 @@ public sealed class DeletionTests
         Directory.Exists(copies).ShouldBeTrue();
         discard.FailWhen = p => p == Full(h, video.Folder);
 
-        var result = await h.Get<ProfileDeletion>().DeleteAsync(profile.Id, None);
+        var result = await h.Get<IProfileDeletion>().DeleteAsync(profile.Id, None);
 
         result.Complete.ShouldBeFalse();
         (await h.Get<IProfileStore>().GetAsync(profile.Id, None)).ShouldNotBeNull();
@@ -355,7 +355,7 @@ public sealed class DeletionTests
         (await documents.ListAsync(profile.Id, None)).ShouldHaveSingleItem();
 
         discard.FailWhen = _ => false;
-        (await h.Get<ProfileDeletion>().DeleteAsync(profile.Id, None)).Complete.ShouldBeTrue();
+        (await h.Get<IProfileDeletion>().DeleteAsync(profile.Id, None)).Complete.ShouldBeTrue();
         Directory.Exists(copies).ShouldBeFalse("a second try finishes it");
     }
 

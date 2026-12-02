@@ -14,7 +14,7 @@ namespace TMConcept.Desktop.Components;
 /// finished are kept and not downloaded again. Declined = they leave the journal and are installed when a step needs them; failed or
 /// cancelled = they stay and the next start goes on.
 /// </summary>
-public sealed class InstallResume(ComponentPlanner planner, ComponentInstallFlow flow, IComponentWorkGate gate, IActivityLog activity, Localizer text,
+public sealed class InstallResume(IComponentPlanner planner, ComponentInstallFlow flow, IComponentWorkGate gate, IActivityLog activity, Localizer text,
     ILogger<InstallResume> logger)
 {
     /// <summary>The text of what the install confirmation says a cancel means here.</summary>

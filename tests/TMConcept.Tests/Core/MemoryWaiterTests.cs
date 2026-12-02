@@ -14,8 +14,12 @@ public sealed class MemoryWaiterTests
 
     private static readonly IModel Model = new FakeLocalModel("z-image-turbo");
 
+    // 0.1.86 (code layout 3): the night mode's scope is a service; the waiters and the tests share this one.
+    private static readonly MemoryShortfallScope Scope = new();
+
     private static MemoryWaiter Waiter(CountingTimeProvider clock, IMemoryShortfallHandler? handler, IMemoryNotices? notices = null) =>
-        new(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance, handler ?? Fakes.FakeShortfallHandler.Nobody, notices ?? new Fakes.FakeMemoryNotices());
+        new(clock, MemoryWaitOptions.Default, NullLogger<MemoryWaiter>.Instance, handler ?? Fakes.FakeShortfallHandler.Nobody, notices ?? new Fakes.FakeMemoryNotices(),
+            Scope);
 
     [Fact]
     public async Task AfterAnUnloadItMeasuresAt3sAnd5Point5sThenAsks()
@@ -122,7 +126,7 @@ public sealed class MemoryWaiterTests
         var notices = new Fakes.FakeMemoryNotices();
         var night = true;
         Task waiting;
-        using (MemoryShortfallScope.Begin(() => night))
+        using (Scope.Begin(() => night))
         {
             waiting = Waiter(clock, handler, notices).WaitAsync(Model, null, _ => Task.FromResult<MemoryShortfall?>(Short), CancellationToken.None);
         }
@@ -134,7 +138,7 @@ public sealed class MemoryWaiterTests
         error.Message.ShouldContain("Z-Image Turbo");
         handler.Asked.ShouldBeEmpty();
         notices.Kinds[^1].ShouldBe(MemoryNoticeKind.Failed);
-        MemoryShortfallScope.IsUnattended.ShouldBeFalse("the scope ended");
+        Scope.IsUnattended.ShouldBeFalse("the scope ended");
     }
 
     [Fact]
@@ -145,7 +149,7 @@ public sealed class MemoryWaiterTests
         var handler = new Fakes.FakeShortfallHandler(MemoryShortfallChoice.Retry);
         var night = false;
         Task waiting;
-        using (MemoryShortfallScope.Begin(() => night))
+        using (Scope.Begin(() => night))
         {
             waiting = Waiter(clock, handler).WaitAsync(Model, null, _ => Task.FromResult<MemoryShortfall?>(Short), CancellationToken.None);
         }

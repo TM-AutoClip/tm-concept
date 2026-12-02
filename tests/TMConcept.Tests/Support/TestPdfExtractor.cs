@@ -11,5 +11,5 @@ namespace TMConcept.Tests;
 internal static class TestPdfExtractor
 {
     public static PdfExtractor TextOnly() =>
-        new(new FakePdfPageRenderer { Ready = false }, new FakePageImageEncoder(), NullLogger<PdfExtractor>.Instance);
+        new(new FakePdfPageRenderer { Ready = false }, new FakePageImageEncoder(), new TMConcept.Core.Documents.PageTextQuality(), NullLogger<PdfExtractor>.Instance);
 }

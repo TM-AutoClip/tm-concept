@@ -19,7 +19,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// <see cref="IConceptTypeCatalog"/>, "Let the AI choose" first): it replaced the old "Structure" focus line and goes with every source's brief,
 /// not into the FOCUS line.
 /// </summary>
-public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, Localizer text, StepPickerViewModel picker) : ObservableObject
+public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, Localizer text, StepPickerViewModel picker,
+    IContentLanguageProvider languages) : ObservableObject
 {
     private FocusRowViewModel? _typeRow;
     private bool _loading;
@@ -87,7 +88,7 @@ public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConcep
         _loading = true;
         try
         {
-            var language = profile?.ContentLanguage ?? (text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English);
+            var language = languages.Of(profile, text.Language);
             await Picker.LoadAsync(profile?.Id, language, PipelineSteps.ConceptPage).ConfigureAwait(true);
             if (newProfile || FocusRows.Count == 0)
             {

@@ -80,18 +80,18 @@ public sealed class DrawStyleCatalogTests
     [Fact]
     public void ATemplateWithoutAStyleAsksTheImagePromptStepToChooseOne()
     {
-        var auto = ImagePromptBuilder.User("Byzantium", ["a map"], DrawStyle.Auto);
+        var auto = new ImagePromptBuilder().User("Byzantium", ["a map"], DrawStyle.Auto);
         auto.ShouldContain("No illustration style was chosen");
         auto.ShouldContain("pencil-sketch");
         auto.ShouldNotContain("auto,");
-        ImagePromptBuilder.Schema(chooseStyle: true)["required"]!.ToJsonString().ShouldContain("style");
-        ImagePromptBuilder.Schema()["required"]!.ToJsonString().ShouldNotContain("style");
+        new ImagePromptBuilder().Schema(chooseStyle: true)["required"]!.ToJsonString().ShouldContain("style");
+        new ImagePromptBuilder().Schema()["required"]!.ToJsonString().ShouldNotContain("style");
 
-        ImagePromptBuilder.ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"blueprint"}""").Preset.ShouldBe(DrawStyle.Blueprint);
-        var own = ImagePromptBuilder.ReadStyle("""{"prompts":[],"style":"woodcut print with bold black ink"}""");
+        new ImagePromptBuilder().ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"blueprint"}""").Preset.ShouldBe(DrawStyle.Blueprint);
+        var own = new ImagePromptBuilder().ReadStyle("""{"prompts":[],"style":"woodcut print with bold black ink"}""");
         own.Preset.ShouldBeNull();
         own.Words.ShouldBe("woodcut print with bold black ink");
-        ImagePromptBuilder.ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
+        new ImagePromptBuilder().ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
         ImagePromptBuilder.Version.ShouldBe("5", "kept prompts of the format before are made again");
     }
 

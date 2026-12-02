@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Duplicates;
 
 /// <summary>Comparison features of one concept, computed once (a large history is compared fast).</summary>
-public sealed class DuplicateFeatures
+public sealed class DuplicateFeatures : IDuplicateFeatures
 {
     /// <summary>The concept.</summary>
     public required DuplicateSubject Subject { get; init; }

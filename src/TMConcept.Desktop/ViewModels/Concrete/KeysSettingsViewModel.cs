@@ -23,7 +23,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> providers, IApiKeyStore keys, IConfirmDialog confirm, ShellLauncher shell,
     Localizer text, TimeProvider clock, EndpointEditorViewModel endpoint, ILogger<KeysSettingsViewModel> logger, GoogleSignInViewModel google,
-    AccountVoiceLibrary accountVoices) : SettingsSectionBase
+    IAccountVoiceLibrary accountVoices) : SettingsSectionBase
 {
     /// <inheritdoc />
     public override string TitleKey => "settings.keys";

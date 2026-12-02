@@ -11,7 +11,7 @@ namespace TMConcept.Documents.Embeddings;
 public sealed class OnnxTextEncoder : ITextEncoder
 {
     private readonly InferenceSession _session;
-    private readonly UnigramTokenizer _tokenizer;
+    private readonly IUnigramTokenizer _tokenizer;
 
     /// <summary>Loads <paramref name="modelFile"/> and <paramref name="tokenizerFile"/>; texts are cut at <paramref name="maxTokens"/>.</summary>
     public OnnxTextEncoder(string modelFile, string tokenizerFile, int maxTokens)

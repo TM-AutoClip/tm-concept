@@ -4,7 +4,7 @@ namespace TMConcept.Core.Profiles;
 /// A profile = a channel: what kind of videos it makes, in which language and format. Its models (voice, images, engine…) are step
 /// choices kept next to it (<see cref="Models.IStepModelStore"/>): the last models used on each page.
 /// </summary>
-public sealed class Profile
+public sealed class Profile : IProfile
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

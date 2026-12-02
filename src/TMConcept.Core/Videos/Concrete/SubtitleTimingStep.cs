@@ -18,7 +18,8 @@ namespace TMConcept.Core.Videos;
 /// <see cref="VideoWarnings.SubtitleEstimated"/>; a sentence heard poorly gives <see cref="VideoWarnings.SubtitleListen"/>. Neither stops
 /// the video: the subtitles are there either way.
 /// </summary>
-public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<SubtitleTimingStep> logger) : ISubtitleTimingStep
+public sealed class SubtitleTimingStep(IWordRecognizer recognizer, IWordAligner aligner, IPauseGrouper grouper, ILogger<SubtitleTimingStep> logger)
+    : ISubtitleTimingStep
 {
     /// <summary>Whether the words will be heard (whisper.cpp installed and usable here).</summary>
     public bool Hears => recognizer.Supported && recognizer.Ready;
@@ -62,7 +63,7 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<Subti
                 var from = source.StartMs - sceneStart;
                 var to = from + source.DurationMs;
                 var part = heard.Where(w => (w.StartMs + w.EndMs) / 2 >= from && (w.StartMs + w.EndMs) / 2 < to).ToList();
-                var aligned = WordAligner.Align(source.Text, part, from, to);
+                var aligned = aligner.Align(source.Text, part, from, to);
                 if (aligned is null)
                 {
                     logger.LogWarning("Scene {Scene}: a part of {Ms} ms is too long to align; its subtitles keep estimated times", scene.Number,
@@ -75,7 +76,7 @@ public sealed class SubtitleTimingStep(IWordRecognizer recognizer, ILogger<Subti
                 var shifted = aligned.Select(s => s with { Words = s.Words.Select(w => w with { StartMs = w.StartMs + sceneStart, EndMs = w.EndMs + sceneStart }).ToList() })
                     .ToList();
                 sentences.AddRange(shifted);
-                cues.AddRange(PauseGrouper.Group(shifted.SelectMany(s => s.Words).ToList(), language, lineLength, source.StartMs,
+                cues.AddRange(grouper.Group(shifted.SelectMany(s => s.Words).ToList(), language, lineLength, source.StartMs,
                     source.StartMs + source.DurationMs));
             }
         }

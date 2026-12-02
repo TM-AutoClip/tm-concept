@@ -232,10 +232,10 @@ public sealed partial class LongVideoTests
         var code = new TMConcept.Providers.Catalog.EmbeddedModelCatalog().Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
         var image = new CatalogModel { Provider = "fal", Id = "test-image", Name = "test-image", ImageUsd = 0.01m };
         var wide = Profile(900);
-        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext);
+        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder());
 
         var estimate = Only(line).Estimate([Concept(50, wide)], wide, null, code, image, null, true);
-        estimate.OutputTokensMax.ShouldBe(TMConcept.Core.Images.ImagePromptBuilder.OutputTokens(50));
+        estimate.OutputTokensMax.ShouldBe(new TMConcept.Core.Images.ImagePromptBuilder().OutputTokens(50));
         estimate.OutputTokensMax.ShouldBe(12500);
         estimate.OutputTokensMin.ShouldBe(VideoCostEstimator.PromptTokensPerScene * 50 / 2);
     }
@@ -254,7 +254,7 @@ public sealed partial class LongVideoTests
         };
     }
 
-    private static int ImagePromptBuilderTokens(int scenes) => TMConcept.Core.Images.ImagePromptBuilder.OutputTokens(scenes);
+    private static int ImagePromptBuilderTokens(int scenes) => new TMConcept.Core.Images.ImagePromptBuilder().OutputTokens(scenes);
 
     private static void SceneLimitsHoldTheScenes(int target)
     {

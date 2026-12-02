@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Documents;
 
 /// <summary>One passage of a document's text (table <c>document_chunks</c>; deleted with its document).</summary>
-public sealed class DocumentChunk
+public sealed class DocumentChunk : IDocumentChunk
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

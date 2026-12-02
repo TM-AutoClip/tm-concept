@@ -9,7 +9,8 @@ namespace TMConcept.Core.Music;
 /// downloaded), or chosen by each video's concept from its scene plan's music hints. A picked track is copied into the work folder when the
 /// video starts; a library chosen by the concept is only checked to be installed (the music step chooses after the scene plan).
 /// </summary>
-public sealed class LibraryMusicSource(IMusicLibrary library, IMusicFileCopier copier, ILogger<LibraryMusicSource> logger) : MusicSourceHandlerBase
+public sealed class LibraryMusicSource(IMusicLibrary library, IMusicFileCopier copier, IMusicAssetEntries assetEntries,
+    ILogger<LibraryMusicSource> logger) : MusicSourceHandlerBase
 {
     /// <inheritdoc />
     public override MusicSource Source => MusicSource.Library;
@@ -44,7 +45,7 @@ public sealed class LibraryMusicSource(IMusicLibrary library, IMusicFileCopier c
                 throw new VideoException("The music library is not installed: " + picked.Title) { Code = "music" };
             }
 
-            return await copier.CopyAsync(file, MusicAssetEntries.Track(picked, file), "the template's track", work, cancellationToken).ConfigureAwait(false);
+            return await copier.CopyAsync(file, assetEntries.Track(picked, file), "the template's track", work, cancellationToken).ConfigureAwait(false);
         }
 
         if (!library.Ready)

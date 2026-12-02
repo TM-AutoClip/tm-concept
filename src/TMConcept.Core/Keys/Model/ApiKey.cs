@@ -5,7 +5,7 @@ namespace TMConcept.Core.Keys;
 /// keys), never in logs or errors; it is sent only to its own
 /// provider's fixed address. A provider can have several keys with different labels.
 /// </summary>
-public sealed class ApiKey
+public sealed class ApiKey : IApiKey
 {
     /// <summary>Id.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

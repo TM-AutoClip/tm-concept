@@ -5,7 +5,7 @@ namespace TMConcept.Core.Research;
 /// backend, the user's addresses (no search). <see cref="LinkLanguages"/>: the other read languages whose versions of the found articles
 /// the run can use (a backend with language links asks only for these).
 /// </summary>
-public sealed record ResearchQuery(string Text, string Language, int MaxHits)
+public sealed record ResearchQuery(string Text, string Language, int MaxHits) : IResearchQuery
 {
     /// <summary>The addresses the user gave (only the addresses backend reads them).</summary>
     public IReadOnlyList<string> Urls { get; init; } = [];

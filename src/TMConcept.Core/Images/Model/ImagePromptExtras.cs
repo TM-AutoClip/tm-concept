@@ -8,7 +8,8 @@ namespace TMConcept.Core.Images;
 /// (period, objects, accuracy); <see cref="Look"/> is the kind's suggested look, used only when the video has no illustration style, so a
 /// template's style is never contradicted.
 /// </summary>
-public sealed record ImagePromptExtras(IReadOnlyList<string> Narration, string Channel, string Kind, string Palette, bool Music, string Look = "")
+public sealed record ImagePromptExtras(IReadOnlyList<string> Narration, string Channel, string Kind, string Palette, bool Music,
+    string Look = "") : IImagePromptExtras
 {
     /// <summary>Nothing beyond the on-screen lines (the prompt as before 0.1.72).</summary>
     public static ImagePromptExtras None { get; } = new([], string.Empty, string.Empty, string.Empty, false);

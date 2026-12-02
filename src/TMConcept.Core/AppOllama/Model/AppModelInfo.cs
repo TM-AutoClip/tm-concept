@@ -21,4 +21,4 @@ namespace TMConcept.Core.AppOllama;
 /// <param name="LicenseUrl">Where the license is.</param>
 /// <param name="SourceUrl">The Ollama library page the tag and its size were read from.</param>
 public sealed record AppModelInfo(string Tag, string Name, string Family, long Bytes, long ContextTokens, long TrainedContextTokens, long KvBytesPerToken,
-    bool Vision, bool CanThink, string License, LicenseUse LicenseUse, string LicenseUrl, string SourceUrl);
+    bool Vision, bool CanThink, string License, LicenseUse LicenseUse, string LicenseUrl, string SourceUrl) : IAppModelInfo;

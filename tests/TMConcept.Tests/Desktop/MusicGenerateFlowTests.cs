@@ -30,7 +30,7 @@ public sealed class MusicGenerateFlowTests
         s.AddSingleton<IComponentSource>(new FakeComponents(environment, weights, new FakeComponent(ComponentCodes.Ffmpeg, ready: true)));
         s.RemoveAll<IMusicGenerators>();
         s.AddSingleton<IMusicGenerators>(sp => new InstalledWhenComponentsAre(new MusicGenerators(sp.GetRequiredService<IModelCatalog>(), [],
-            sp.GetRequiredService<StepModelResolver>()), generator, environment, weights));
+            sp.GetRequiredService<IStepModelResolver>()), generator, environment, weights));
         if (keys is not null)
         {
             s.AddSingleton<IApiKeyDialog>(sp => keys(sp.GetRequiredService<IApiKeyStore>()));

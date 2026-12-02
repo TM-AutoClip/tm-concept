@@ -17,9 +17,9 @@ namespace TMConcept.Desktop.DiskSpace;
 /// recycle bin; the page asked first with the size and "cannot be undone"). A row that fails is listed with its reason (logged as an error,
 /// shown by the page); the others go on. Library folders a removal emptied are removed too (<see cref="Core.Deletion.LibraryPruner"/>).
 /// </summary>
-public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponentUsage usage, ComponentPlanner planner, AppSession session,
+public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponentUsage usage, IComponentPlanner planner, AppSession session,
     Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IGpuCoordinator gpu, IFolderDiscard discard, AppPaths paths, Localizer text, Engines.Engines.SampleRender sample, Core.AppOllama.IAppOllamaServer appOllama,
-    Core.Documents.DocumentLibrary documents, ILogger<DiskCleaner> logger) : IDiskCleaner
+    Core.Documents.IDocumentLibrary documents, Core.Deletion.ILibraryPruner pruner, ILogger<DiskCleaner> logger) : IDiskCleaner
 {
     /// <inheritdoc />
     public async Task<DiskReport> ReportAsync(CancellationToken cancellationToken)
@@ -88,7 +88,7 @@ public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponent
         }
 
         // Emptied library folders (a concept folder whose last version folder went, a profile folder) go too.
-        Core.Deletion.LibraryPruner.Prune(chosen.SelectMany(i => i.Paths), paths.LibraryDirectory);
+        pruner.Prune(chosen.SelectMany(i => i.Paths), paths.LibraryDirectory);
         logger.LogInformation("Storage: {Removed} removed ({Megabytes} MB), {Failed} failed", removed.Count, removed.Sum(i => i.Bytes) >> 20, failed.Count);
         return new DiskRemoval(false, removed, failed);
     }

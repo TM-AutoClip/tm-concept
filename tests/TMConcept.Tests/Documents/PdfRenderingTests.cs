@@ -35,7 +35,7 @@ public sealed class PdfRenderingTests
     [InlineData("\u0001\u0002\u0003\u0004abc\u0005", false)]
     [InlineData("Ankara'nın kalesi � bir köşede.", true)]
     public void AUsableTextLayerHasLettersAndFewUnreadableCharacters(string text, bool usable) =>
-        PageTextQuality.Usable(text).ShouldBe(usable);
+        new PageTextQuality().Usable(text).ShouldBe(usable);
 
     [Fact]
     public async Task PagesWithoutUsableTextAreDrawnWholeAndTextPagesNever()
@@ -231,7 +231,7 @@ public sealed class PdfRenderingTests
         Should.Throw<InvalidDataException>(() => new TMConcept.Desktop.Documents.SkiaPageImageEncoder().Encode(new RenderedPage(10, 10, new byte[8])));
     }
 
-    private static PdfExtractor Extractor(FakePdfPageRenderer renderer) => new(renderer, new FakePageImageEncoder(), NullLogger<PdfExtractor>.Instance);
+    private static PdfExtractor Extractor(FakePdfPageRenderer renderer) => new(renderer, new FakePageImageEncoder(), new TMConcept.Core.Documents.PageTextQuality(), NullLogger<PdfExtractor>.Instance);
 
     private const int Text = 0;
     private const int Image = 1;

@@ -53,12 +53,13 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly AppSession _session;
     private readonly IConceptStore _concepts;
     private readonly IConceptBoard _board;
+    private readonly IContentLanguageProvider _languages;
     private readonly IMusicFileCheck _musicFiles;
     private readonly IQueueStore _queue;
     private readonly IProfileStore _profiles;
     private readonly IVideoPipeline _pipeline;
     private readonly IReadOnlyList<IVideoEngine> _engines;
-    private readonly StepModelResolver _resolver;
+    private readonly IStepModelResolver _resolver;
     private readonly Core.Media.IMediaTools _media;
     private readonly IVideoCostEstimator _estimator;
     private readonly ConceptActions _actions;
@@ -74,7 +75,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly Core.Paths.IAppPaths _paths;
     private readonly WindowHost _host;
     private readonly Dictionary<Guid, Concept> _queued = [];
-    private readonly Core.Pronunciation.IPronunciationStore _pronunciations;
+    private readonly Core.Pronunciation.IPronunciationService _pronunciations;
     private readonly IReadOnlyList<IVideoChoiceSection> _sections;
     private readonly IVideoSettingsProvider _settings;
     private readonly Core.Music.IMusicSourceCatalog _musicSources;
@@ -91,14 +92,15 @@ public sealed partial class VideoViewModel : PageViewModelBase
 
     /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
     public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, IVideoPipeline pipeline,
-        IEnumerable<IVideoEngine> engines, StepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
+        IEnumerable<IVideoEngine> engines, IStepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
         ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player, IConceptBoard board,
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
         Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
-        Core.Pronunciation.IPronunciationStore pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
-        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, IMusicFileCheck musicFiles, ILogger<VideoViewModel> logger)
+        Core.Pronunciation.IPronunciationService pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
+        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, IMusicFileCheck musicFiles, IContentLanguageProvider languages, ILogger<VideoViewModel> logger)
     {
         _board = board;
+        _languages = languages;
         _musicFiles = musicFiles;
         _format = format;
         _steps = steps;
@@ -687,22 +689,20 @@ public sealed partial class VideoViewModel : PageViewModelBase
             var (exists, readable) = ownMusic && file.Length > 0 ? await _musicFiles.CheckAsync(file, CancellationToken.None).ConfigureAwait(true) : (false, null);
 
             var voice = Picker.Model(PipelineSteps.Speech) is not null;
-            var dictionaryEmpty = voice && Core.Pronunciation.BuiltInPronunciations.Of(language).Count == 0
-                && (await _pronunciations.ListAsync(language, CancellationToken.None).ConfigureAwait(true)).Count == 0;
+            // The built-in words and the user's own, together (code layout 3: the pronunciation service gives both).
+            var dictionaryEmpty = voice && (await _pronunciations.RulesAsync(language, CancellationToken.None).ConfigureAwait(true)).Count == 0;
             if (mine != _check)
             {
                 return;
             }
 
-            Checklist.Apply(ProductionChecklist.Gaps(new ChecklistFacts
+            Checklist.Apply(Checklist.Rules.Gaps(new ChecklistFacts
             {
                 Template = style is not null,
                 CodeModel = Picker.Model(PipelineSteps.VideoCode) is not null,
                 ProvidersWithoutKey = withoutKey,
                 Voice = voice,
-                OwnMusic = ownMusic,
-                MusicExists = exists,
-                MusicReadable = readable,
+                OwnMusic = ownMusic, MusicExists = exists, MusicReadable = readable,
                 PronunciationEmpty = dictionaryEmpty,
                 QualityWithoutReviewer = QualityRules.Reviews(style) && Picker.Model(PipelineSteps.QualityCheck) is null,
             }));
@@ -836,7 +836,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         try
         {
             var profile = _session.Profile;
-            var language = profile?.ContentLanguage ?? (_text.Language == "tr" ? ContentLanguages.Turkish : ContentLanguages.English);
+            var language = _languages.Of(profile, _text.Language);
             await Picker.LoadAsync(profile?.Id, language, _steps.Page).ConfigureAwait(true);
             foreach (var section in _sections)
             {
@@ -972,7 +972,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             }
 
             var options = new VideoOptions { Settings = settings, Subtitles = settings.Subtitles };
-            if (ProductionChecklist.WithoutMusic(settings, Checklist.Gaps, Checklist.Skipped, _musicSources))
+            if (Checklist.Rules.WithoutMusic(settings, Checklist.Gaps, Checklist.Skipped, _musicSources))
             {
                 _logger.LogInformation("The template's music file was skipped on purpose; this video is made without music");
             }
@@ -989,8 +989,8 @@ public sealed partial class VideoViewModel : PageViewModelBase
             }
             catch (ModelNotReadyException ex)
             {
-                _logger.LogWarning("Video not started: the {Step} step has no {Missing}", ex.Step, ex.Missing);
-                FailedBeforeStart(row, ex.Missing == "key" ? _text.Format("concepts.no_key", choice?.Provider ?? string.Empty) : _text["video.no_model"]);
+                _logger.LogWarning("Video not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
+                FailedBeforeStart(row, ex.Missing == MissingReason.Key ? _text.Format("concepts.no_key", choice?.Provider ?? string.Empty) : _text["video.no_model"]);
                 return outcome;
             }
 
@@ -1008,7 +1008,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             {
                 // Night mode is read when a memory shortfall happens (ticked meanwhile: nobody is asked, the video fails).
                 VideoRecord record;
-                using (MemoryShortfallScope.Begin(() => NightMode))
+                using (_runner.Unattended(() => NightMode))
                 {
                     Review.VideoTitle = concept.Title;
                     record = await _pipeline.RunAsync(new VideoJob(concept, profile, options, model) { Review = Review }, progress.Reporter, cancellationToken)

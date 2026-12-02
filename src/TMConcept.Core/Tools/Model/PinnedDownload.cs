@@ -6,4 +6,4 @@ namespace TMConcept.Core.Tools;
 /// </summary>
 /// <param name="File">The file (<see cref="ToolArchive.ExecutablePath"/> names it in a log or progress line).</param>
 /// <param name="Target">Its full path on this computer.</param>
-public sealed record PinnedDownload(ToolArchive File, string Target);
+public sealed record PinnedDownload(ToolArchive File, string Target) : IPinnedDownload;

@@ -4,7 +4,7 @@ namespace TMConcept.Core.Templates;
 /// A ready channel template (embedded file <c>Templates/&lt;category&gt;/&lt;id&gt;.json</c>, read-only). "Apply template" copies its texts
 /// into a profile; the template itself never changes and a later template change never changes a profile.
 /// </summary>
-public sealed class ChannelTemplate
+public sealed class ChannelTemplate : IChannelTemplate
 {
     /// <summary>Id ("history.byzantine").</summary>
     public string Id { get; set; } = string.Empty;

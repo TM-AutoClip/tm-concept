@@ -49,7 +49,7 @@ public sealed class EndpointSettingsTests
             Token = token,
             Models = [new EndpointModel { Id = "bonsai-27b", ContextTokens = 32768, MaxOutputTokens = 8192 }],
         };
-        await h.Get<EndpointRegistry>().SaveAsync(endpoint, None);
+        await h.Get<IEndpointRegistry>().SaveAsync(endpoint, None);
         return endpoint;
     }
 
@@ -95,7 +95,7 @@ public sealed class EndpointSettingsTests
         editor.Failed.ShouldBeFalse(editor.Status);
         editor.Models.ShouldBeEmpty();
         editor.Token.ShouldBeEmpty();
-        var saved = h.Get<EndpointRegistry>().All.Single();
+        var saved = h.Get<IEndpointRegistry>().All.Single();
         saved.BaseUrl.ShouldBe(server.BaseUrl);
         saved.Token.ShouldBe(Token);
         saved.Models.Select(m => (m.Id, m.MaxOutputTokens, m.JsonSchema)).ShouldBe([("bonsai-27b", 6000, true), ("typed-model", 4096, false)]);
@@ -115,7 +115,7 @@ public sealed class EndpointSettingsTests
         editor.Models[0].MaxOutputTokens = 24000;
         await editor.SaveAsync();
         editor.Editing.ShouldBeFalse();
-        var edited = h.Get<EndpointRegistry>().All.Single();
+        var edited = h.Get<IEndpointRegistry>().All.Single();
         (edited.Id, edited.CreatedAtUtc, edited.Token).ShouldBe((saved.Id, saved.CreatedAtUtc, Token));
         edited.Models[0].MaxOutputTokens.ShouldBe(24000);
         h.Get<IModelCatalog>().Find(EndpointCodes.For(saved.Id), "bonsai-27b")!.MaxOutputTokens.ShouldBe(24000);
@@ -133,10 +133,10 @@ public sealed class EndpointSettingsTests
         // Delete asks first; a declined one keeps it.
         confirm.Answers.Enqueue(false);
         await editor.DeleteAsync(row);
-        h.Get<EndpointRegistry>().All.Count.ShouldBe(1);
+        h.Get<IEndpointRegistry>().All.Count.ShouldBe(1);
         await editor.DeleteAsync(row);
         confirm.Asked.ShouldBe([text["keys.endpoint.delete.title"], text["keys.endpoint.delete.title"]]);
-        h.Get<EndpointRegistry>().All.ShouldBeEmpty();
+        h.Get<IEndpointRegistry>().All.ShouldBeEmpty();
         editor.Saved.ShouldBeEmpty();
         (await h.Get<IEndpointStore>().ListAsync(None)).ShouldBeEmpty();
         h.Get<IModelCatalog>().Find(EndpointCodes.For(saved.Id), "typed-model").ShouldBeNull();
@@ -213,7 +213,7 @@ public sealed class EndpointSettingsTests
         await FirstRunTests.CreateAsync(h);
         var endpoint = await SaveAsync(h, server);
         var code = EndpointCodes.For(endpoint.Id);
-        var resolver = h.Get<StepModelResolver>();
+        var resolver = h.Get<IStepModelResolver>();
         var choice = new StepModelChoice { Step = PipelineSteps.Topics, Provider = code, Model = "bonsai-27b", OptionsJson = """{"Effort":"high"}""" };
 
         var resolved = await resolver.ResolveAsync(PipelineSteps.Topics, choice, None);
@@ -244,9 +244,9 @@ public sealed class EndpointSettingsTests
         (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Topics, profile.Id, None))!.Provider.ShouldBe(code);
 
         // Deleted: the saved choice is not ready any more; the picker shows it as unavailable and keeps it (0.1.17).
-        await h.Get<EndpointRegistry>().DeleteAsync(endpoint.Id, None);
+        await h.Get<IEndpointRegistry>().DeleteAsync(endpoint.Id, None);
         var missing = await Should.ThrowAsync<ModelNotReadyException>(() => resolver.ResolveForAsync(PipelineSteps.Topics, profile.Id, None));
-        missing.Missing.ShouldBe("unknown");
+        missing.Missing.ShouldBe(MissingReason.Unknown);
         await page.ActivateAsync();
         picker.Row(PipelineSteps.Topics)!.Selected!.Model.ShouldBeNull();
         picker.Row(PipelineSteps.Topics)!.Selected!.Kind.ShouldBe(StepOptionKind.Unavailable);
@@ -265,7 +265,7 @@ public sealed class EndpointSettingsTests
         var profile = new Profile { Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history." };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         var choice = new StepModelChoice { Step = PipelineSteps.Topics, Provider = EndpointCodes.For(endpoint.Id), Model = "bonsai-27b" };
-        var model = await h.Get<StepModelResolver>().ResolveAsync(PipelineSteps.Topics, choice, None);
+        var model = await h.Get<IStepModelResolver>().ResolveAsync(PipelineSteps.Topics, choice, None);
 
         var result = await h.Get<ITopicSuggester>().SuggestAsync(profile, model, string.Empty, 10, "en", null, None);
 

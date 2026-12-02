@@ -5,7 +5,7 @@ namespace TMConcept.Core.Speech;
 /// previous one best, added at a fixed step of the output). For the voices that have no speed of their own (<see cref="ISpeechEngine.HandlesSpeed"/>):
 /// before 0.1.24 the speed chosen for them was silently dropped. Mono samples in [-1, 1]; a speed of 1 returns the samples unchanged.
 /// </summary>
-public static class WaveTempo
+public sealed class WaveTempo : IWaveTempo
 {
     /// <summary>A speed closer to 1 than this is left as it is.</summary>
     public const double Tolerance = 0.005;
@@ -14,7 +14,7 @@ public static class WaveTempo
     /// Speaks <paramref name="wav"/> (a mono 16-bit PCM file) at <paramref name="speed"/> times its speed, in place; returns its new length in
     /// milliseconds. <see cref="InvalidDataException"/> when the file is not mono 16-bit PCM.
     /// </summary>
-    public static long Apply(string wav, double speed)
+    public long Apply(string wav, double speed)
     {
         var (samples, rate) = WaveFile.ReadMonoPcm16(wav);
         if (Math.Abs(speed - 1) < Tolerance || samples.Length == 0)
@@ -28,7 +28,7 @@ public static class WaveTempo
     }
 
     /// <summary>The samples at <paramref name="speed"/> times their speed (about <c>length / speed</c> samples), at the same pitch.</summary>
-    public static float[] Stretch(ReadOnlySpan<float> input, int sampleRate, double speed)
+    public float[] Stretch(ReadOnlySpan<float> input, int sampleRate, double speed)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(speed);
@@ -80,7 +80,7 @@ public static class WaveTempo
     /// The input position within <paramref name="search"/> of <paramref name="nominal"/> whose next <paramref name="length"/> samples are most
     /// like those at <paramref name="natural"/> (where the previous window would have continued).
     /// </summary>
-    private static int Best(ReadOnlySpan<float> input, int natural, int nominal, int search, int length)
+    private int Best(ReadOnlySpan<float> input, int natural, int nominal, int search, int length)
     {
         var best = nominal;
         var bestScore = double.NegativeInfinity;

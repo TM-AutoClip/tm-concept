@@ -29,6 +29,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     private readonly IMediaPlayback _playback;
     private readonly IToolLocator _tools;
+    private readonly IFrameScheduler _frames;
     private readonly Localizer _text;
     private readonly ILogger<PlayerViewModel> _logger;
     private readonly DispatcherTimer _timer;
@@ -43,9 +44,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _seek;
 
     /// <summary>Creates.</summary>
-    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, Localizer text, ILogger<PlayerViewModel> logger)
+    public PlayerViewModel(IMediaPlayback playback, IToolLocator tools, Localizer text, IFrameScheduler frames, ILogger<PlayerViewModel> logger)
     {
         _playback = playback;
+        _frames = frames;
         _tools = tools;
         _text = text;
         _logger = logger;
@@ -134,8 +136,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var (w, h) = FrameScheduler.Size(width, height);
-        _source = new PlaybackSource(ffmpeg, file, w, h, FrameScheduler.Fps(fps), DurationMs > 0 ? (long)DurationMs : long.MaxValue / 4);
+        var (w, h) = _frames.Size(width, height);
+        _source = new PlaybackSource(ffmpeg, file, w, h, _frames.Fps(fps), DurationMs > 0 ? (long)DurationMs : long.MaxValue / 4);
         _playback.Open(_source);
         _playback.Volume = Volume / 100;
         HasVideo = true;

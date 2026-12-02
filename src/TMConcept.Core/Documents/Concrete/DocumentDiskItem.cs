@@ -8,7 +8,7 @@ namespace TMConcept.Core.Documents;
 /// deleted for good first). Removable
 /// also when its copy is already gone (the record and passages still take room in the database).
 /// </summary>
-public sealed class DocumentDiskItem(SourceDocument document, string profileName, DocumentLibrary library, long bytes, string path)
+public sealed class DocumentDiskItem(SourceDocument document, string profileName, IDocumentLibrary library, long bytes, string path)
     : DiskItemBase(KeyOf(document.Id), document.Title, DiskArea.Documents, DiskItemState.Used, bytes, [path])
 {
     /// <summary>The document.</summary>

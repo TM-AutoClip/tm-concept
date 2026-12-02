@@ -7,7 +7,7 @@ namespace TMConcept.Core.References;
 /// (<see cref="PaletteClusters"/>) are the main colours. The sample is thinned evenly when it is full, so a long video needs no more memory
 /// than a short one. Pure arithmetic.
 /// </summary>
-public sealed class ReferenceColorReader
+public sealed class ReferenceColorReader : IReferenceColorReader
 {
     private const int Pixels = ReferenceLimits.ColorWidth * ReferenceLimits.ColorHeight;
 

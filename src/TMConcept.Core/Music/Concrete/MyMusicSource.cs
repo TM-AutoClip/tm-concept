@@ -8,7 +8,7 @@ namespace TMConcept.Core.Music;
 /// A piece of the user's own collection ("Müziklerim", 0.1.54: made on the "Müzik üret" page or added there): it needs its file; the file is
 /// copied into the work folder when the video starts.
 /// </summary>
-public sealed class MyMusicSource(IMusicFileCopier copier, ILogger<MyMusicSource> logger) : MusicSourceHandlerBase
+public sealed class MyMusicSource(IMusicFileCopier copier, IMusicAssetEntries assetEntries, ILogger<MyMusicSource> logger) : MusicSourceHandlerBase
 {
     /// <inheritdoc />
     public override MusicSource Source => MusicSource.MyMusic;
@@ -36,7 +36,7 @@ public sealed class MyMusicSource(IMusicFileCopier copier, ILogger<MyMusicSource
             throw new VideoException("No piece of My music is chosen.") { Code = "music" };
         }
 
-        return await copier.CopyAsync(mine.File, MusicAssetEntries.Track(mine, mine.File), "my music", work, cancellationToken).ConfigureAwait(false);
+        return await copier.CopyAsync(mine.File, assetEntries.Track(mine, mine.File), "my music", work, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

@@ -19,11 +19,14 @@ namespace TMConcept.Core.Profiles;
 /// <param name="StopWords">Filler words the word duplicate check leaves out, folded (lower case, without diacritics).</param>
 /// <param name="Sample">The sentence the "Listen" button speaks.</param>
 public sealed record OutputLanguage(string Code, string Native, string Turkish, string English, double WordsPerSecond, double CharactersPerWord,
-    double CharactersPerToken, double EmbeddingTokenFactor, string PartWord, IReadOnlyList<string> StopWords, string Sample)
+    double CharactersPerToken, double EmbeddingTokenFactor, string PartWord, IReadOnlyList<string> StopWords, string Sample) : IOutputLanguage
 {
     /// <summary>The culture of the language (its upper and lower case: Turkish "I" / "ı" and "İ" / "i").</summary>
     public CultureInfo Culture => CultureInfo.GetCultureInfo(Code);
 
-    /// <summary>The language of the model prompts for this output language: Turkish for Turkish videos, English for every other one.</summary>
-    public string PromptLanguage => Code == ContentLanguages.Turkish ? ContentLanguages.Turkish : ContentLanguages.English;
+    /// <summary>
+    /// The language of the model prompts for this output language: its own when the app has prompts in it (<see cref="ContentLanguages.PromptLanguages"/>:
+    /// Turkish and English), English for every other one (code layout 3: the one fallback, read from the list, not a branch on "tr").
+    /// </summary>
+    public string PromptLanguage => ContentLanguages.PromptLanguages.Contains(Code, StringComparer.Ordinal) ? Code : ContentLanguages.English;
 }

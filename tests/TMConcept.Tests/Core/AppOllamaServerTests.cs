@@ -23,7 +23,8 @@ public sealed class AppOllamaServerTests : IDisposable
     }
 
     private AppOllamaServer Server(FakeAppOllamaLauncher launcher, FakeAppOllamaApi? api = null, FakeAppOllamaRuntime? runtime = null) =>
-        new(runtime ?? new FakeAppOllamaRuntime(), launcher, api ?? new FakeAppOllamaApi(), Layout, TimeProvider.System, NullLogger<AppOllamaServer>.Instance)
+        new(runtime ?? new FakeAppOllamaRuntime(), launcher, api ?? new FakeAppOllamaApi(), Layout, TimeProvider.System, new AppOllamaPorts(),
+            NullLogger<AppOllamaServer>.Instance)
         {
             StartTimeout = TimeSpan.FromSeconds(2),
             StartPoll = TimeSpan.FromMilliseconds(10),
@@ -75,13 +76,13 @@ public sealed class AppOllamaServerTests : IDisposable
     {
         // Every port of the range is taken: the system's free port is asked, and 11434 is refused even then.
         var asked = new Queue<int>([AppOllamaDefaults.UserOllamaPort, AppOllamaDefaults.UserOllamaPort, 40_555]);
-        AppOllamaPorts.Choose(_ => false, asked.Dequeue).ShouldBe(40_555);
+        new AppOllamaPorts().Choose(_ => false, asked.Dequeue).ShouldBe(40_555);
 
         // A range that runs over 11434 skips it.
-        AppOllamaPorts.Choose(p => true, () => 40_000, preferred: AppOllamaDefaults.UserOllamaPort).ShouldBe(AppOllamaDefaults.UserOllamaPort + 1);
-        AppOllamaPorts.Allowed(AppOllamaDefaults.UserOllamaPort).ShouldBeFalse();
+        new AppOllamaPorts().Choose(p => true, () => 40_000, preferred: AppOllamaDefaults.UserOllamaPort).ShouldBe(AppOllamaDefaults.UserOllamaPort + 1);
+        new AppOllamaPorts().Allowed(AppOllamaDefaults.UserOllamaPort).ShouldBeFalse();
         Should.Throw<ArgumentOutOfRangeException>(() => AppOllamaEnvironment.For(Layout, AppOllamaDefaults.UserOllamaPort));
-        Should.Throw<InvalidOperationException>(() => AppOllamaPorts.Choose(_ => false, () => AppOllamaDefaults.UserOllamaPort));
+        Should.Throw<InvalidOperationException>(() => new AppOllamaPorts().Choose(_ => false, () => AppOllamaDefaults.UserOllamaPort));
     }
 
     [Fact]

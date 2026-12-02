@@ -81,7 +81,7 @@ public sealed class OutputLanguageTests
         var text = new string('a', 260);
         costs.Tokens(text, ContentLanguages.Turkish).ShouldBe(100);
         costs.Tokens(text, ContentLanguages.Polish).ShouldBeGreaterThan(costs.Tokens(text, ContentLanguages.English));
-        ConceptOutputBudget.TokensPerConcept(ContentLanguages.German, 60).ShouldBeGreaterThan(ConceptOutputBudget.TokensPerConcept(ContentLanguages.English, 60));
+        new ConceptOutputBudget().TokensPerConcept(ContentLanguages.German, 60).ShouldBeGreaterThan(new ConceptOutputBudget().TokensPerConcept(ContentLanguages.English, 60));
         VideoCostEstimator.Milliseconds("eins zwei drei vier fünf sechs sieben acht neun zehn elf", ContentLanguages.German).ShouldBe(5000);
     }
 
@@ -98,15 +98,15 @@ public sealed class OutputLanguageTests
     {
         static DuplicateSubject S(string title) => new(Guid.NewGuid(), 1, title, string.Empty);
 
-        DuplicateCheck.Sift([S("Der Nika-Aufstand — Teil 3")], [S("Der Nika-Aufstand — Teil 2")], ContentLanguages.German).Single().Result.Kind
+        new DuplicateCheck().Sift([S("Der Nika-Aufstand — Teil 3")], [S("Der Nika-Aufstand — Teil 2")], ContentLanguages.German).Single().Result.Kind
             .ShouldBe(DuplicateKind.Continuation);
-        DuplicateCheck.Sift([S("La caída de Constantinopla — Parte 2")], [S("La caída de Constantinopla, parte 2")], ContentLanguages.Spanish).Single()
+        new DuplicateCheck().Sift([S("La caída de Constantinopla — Parte 2")], [S("La caída de Constantinopla, parte 2")], ContentLanguages.Spanish).Single()
             .Result.Kind.ShouldBe(DuplicateKind.Duplicate);
-        DuplicateCheck.SplitPart("Падение Константинополя — Часть 4").ShouldBe(("Падение Константинополя", 4));
-        DuplicateCheck.SplitPart("Napoléon Bonaparte 3").Part.ShouldBe(0, "\"parte\" inside a name is no part word");
+        new DuplicateCheck().SplitPart("Падение Константинополя — Часть 4").ShouldBe(("Падение Константинополя", 4));
+        new DuplicateCheck().SplitPart("Napoléon Bonaparte 3").Part.ShouldBe(0, "\"parte\" inside a name is no part word");
 
         // German filler words do not count: only "Konstantinopel" and "Fall" are left on both sides.
-        var german = DuplicateCheck.Features(S("Der Fall von Konstantinopel"), ContentLanguages.German);
+        var german = new DuplicateCheck().Features(S("Der Fall von Konstantinopel"), ContentLanguages.German);
         german.Words.ShouldBe(["fall", "konsta"], ignoreOrder: true);
     }
 

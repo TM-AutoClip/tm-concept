@@ -26,7 +26,7 @@ public sealed class TemplateTests
         var source = new EmbeddedTemplateSource();
         var template = source.Find("technology.modern")!;
         var profile = new Profile { ContentLanguage = ContentLanguages.Turkish, ConceptCounter = 3 };
-        TemplateApplier.Apply(template, profile);
+        new TemplateApplier().Apply(template, profile);
         profile.Name.ShouldBe("İçinde Ne Var?");
         profile.TargetSeconds.ShouldBe(60);
         profile.ConceptCounter.ShouldBe(3);

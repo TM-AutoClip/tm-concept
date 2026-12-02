@@ -10,7 +10,8 @@ namespace TMConcept.Core.Documents;
 /// keyword search alone picks the passages (the documents stay usable). An estimate (the price line, typed into at every key) never reads
 /// the passages: <see cref="EstimateTokensAsync"/> charges the budget, or less when the chosen documents are shorter.
 /// </summary>
-public sealed class DocumentGrounder(IDocumentStore store, IDocumentEmbedder embedder, PassageRetriever retriever, ILogger<DocumentGrounder> logger)
+public sealed class DocumentGrounder(IDocumentStore store, IDocumentEmbedder embedder, IPassageRetriever retriever,
+    ILogger<DocumentGrounder> logger) : IDocumentGrounder
 {
     /// <summary>The ready documents of <paramref name="profileId"/> among <paramref name="chosen"/> (empty = all ready ones), in the list's order.</summary>
     public async Task<IReadOnlyList<SourceDocument>> ReadyAsync(Guid profileId, IReadOnlyCollection<Guid> chosen, CancellationToken cancellationToken)

@@ -30,7 +30,7 @@ namespace TMConcept.Core.Videos;
 /// S5 of the code layout report (B19, 29 Nov 2026): each step is its own class (<see cref="IVideoStep"/>, from DI, run by its order on one
 /// <see cref="VideoRun"/>); this class reads the profile's choices, builds the run's plan from the steps' rows and guards the run.
 /// </summary>
-public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, StepModelResolver resolver, IVideoAssembler assembler,
+public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, IStepModelResolver resolver, IVideoAssembler assembler,
     IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, IVideoWorkLayout layout, ILogger<VideoPipeline> logger) : IVideoPipeline
 {
     /// <summary>Work folders of runs older than this are removed by <see cref="CleanWork"/>.</summary>

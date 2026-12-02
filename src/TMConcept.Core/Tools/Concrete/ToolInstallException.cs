@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Tools;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace TMConcept.Core.Tools;
 /// network: "tls" (the secure connection could not be set up), "dns" (the server's name was not found), "connection" (refused, reset or
 /// ended early), "timeout" (no data arrived for a while)). <see cref="Detail"/> is the inner reason as the system said it (shown on screen).
 /// </summary>
-public sealed class ToolInstallException : Exception
+public sealed class ToolInstallException : ConceptException
 {
     /// <summary>Creates.</summary>
     public ToolInstallException()

@@ -18,7 +18,7 @@ public sealed class ModelDirectory : IModelDirectory
     private readonly ConcurrentDictionary<string, bool> _stale = new(StringComparer.Ordinal);
 
     /// <summary>Creates; <paramref name="registry"/> makes the server models be made again after every change of the saved servers.</summary>
-    public ModelDirectory(IEnumerable<ILocalModelSource> sources, EndpointRegistry registry)
+    public ModelDirectory(IEnumerable<ILocalModelSource> sources, IEndpointRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
         _sources = sources.ToList();

@@ -6,7 +6,7 @@ namespace TMConcept.Core.Speech;
 /// ease family of the camera (<paramref name="Eases"/>, the first is the default) and whether the plan rules check them
 /// (<paramref name="Checked"/>: natural is the tempo every plan before 0.1.42 was made for, so it is only asked for, never checked).
 /// </summary>
-public sealed record TempoTarget(double BeatsPer10Seconds, double CameraShare, IReadOnlyList<string> Eases, bool Checked)
+public sealed record TempoTarget(double BeatsPer10Seconds, double CameraShare, IReadOnlyList<string> Eases, bool Checked) : ITempoTarget
 {
     /// <summary>The ease of a camera move whose plan names none or an unknown one.</summary>
     public string DefaultEase => Eases[0];

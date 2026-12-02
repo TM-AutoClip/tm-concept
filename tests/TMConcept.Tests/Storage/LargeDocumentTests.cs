@@ -114,7 +114,7 @@ public sealed class LargeDocumentTests
         var card = 12L * 1024 * 1024 * 1024;
         var onCard = ModelSpeed.For(Small, card);
         var onProcessor = ModelSpeed.For(Small, 0);
-        (onCard.Local, onCard.OnGraphicsCard, onProcessor.OnGraphicsCard).ShouldBe((true, true, false));
+        (onCard.Provider.RunsHere, onCard.OnGraphicsCard, onProcessor.OnGraphicsCard).ShouldBe((true, true, false));
         onCard.OutputTokensPerSecond.ShouldBeGreaterThan(onProcessor.OutputTokensPerSecond * 5);
         var local = ModelSpeed.Estimate(Small, 0, 10, new CostEstimate(0, 0, 10_000, 1_000, 2_000));
         (local.Cost.MaxUsd, local.Local).ShouldBe((0m, true));

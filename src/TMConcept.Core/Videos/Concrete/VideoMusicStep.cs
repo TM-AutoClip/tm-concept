@@ -24,7 +24,8 @@ namespace TMConcept.Core.Videos;
 /// S2 (28 Nov 2026): what a source needs before the start is its handler's (<see cref="IMusicSourceHandler.PrepareAsync"/>, one class per
 /// <see cref="MusicSource"/>, nothing here branches on the source); the piece is made by the <see cref="IMusicProducer"/> the music page uses too.
 /// </summary>
-public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
+public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Music.IMusicAssetEntries assetEntries,
+    Music.IMusicPromptBuilder musicPrompts, Speech.INarrationSilence silence, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
     IMusicProducer producer, IMusicFileCopier copier, ITempoCatalog tempos, IAssetLedger ledger, IMusicMatcher matcher)
     : IVideoMusicStep
 {
@@ -54,7 +55,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         if ((keptVersion is null ? null : VideoAssembler.KeptMusic(keptVersion)) is { } kept)
         {
             var keptEntry = (await ledger.ReadAsync(keptVersion!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
-            return await copier.CopyAsync(kept, keptEntry ?? MusicAssetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
+            return await copier.CopyAsync(kept, keptEntry ?? assetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
         }
 
         return await handler.PrepareAsync(music, work, cancellationToken).ConfigureAwait(false);
@@ -155,13 +156,13 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         double videoSeconds, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
     {
         var seconds = producer.Estimate(model.Model, videoSeconds).Seconds;
-        var (_, _, pace) = MusicPromptBuilder.Choose(hints, tempo);
-        var prompt = MusicPromptBuilder.Build(hints, tempo, settings.Instrumental, seconds);
+        var (_, _, pace) = musicPrompts.Choose(hints, tempo);
+        var prompt = musicPrompts.Build(hints, tempo, settings.Instrumental, seconds);
         var folder = Path.Combine(work, MusicGenerationRules.WorkFolder);
         Directory.CreateDirectory(folder);
         logger.LogInformation("Music generation: {Model}, {Seconds} s, {Pace}, {Words} (prompt: {Prompt})", ModelBase.KeyOf(model.Model), seconds, pace,
             settings.Instrumental ? "instrumental" : "with words", prompt);
-        var request = new MusicGenerationRequest(model, prompt, seconds, MusicPromptBuilder.Bpm(pace), settings.Instrumental, folder,
+        var request = new MusicGenerationRequest(model, prompt, seconds, musicPrompts.Bpm(pace), settings.Instrumental, folder,
             MusicGenerationRules.DefaultSeed) { Progress = progress };
         GeneratedMusic made;
         try
@@ -182,7 +183,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         }
 
         logger.LogInformation("Music made by {Model} ({Usd} USD{Exact})", model.Model.Name, made.Usd, made.Exact ? string.Empty : ", estimated");
-        return await copier.CopyAsync(made.File, MusicAssetEntries.Generated(model.Model), "made for this video", work, cancellationToken).ConfigureAwait(false);
+        return await copier.CopyAsync(made.File, assetEntries.Generated(model.Model), "made for this video", work, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The spending of generated music as the video's <see cref="Pipeline.PipelineSteps.Music"/> cost line (0.1.46).</summary>
@@ -205,7 +206,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         logger.LogInformation("Library music chosen by the concept: {Title} (score {Score}{Nearest}; hints {Hints})", choice.Track.Title, choice.Score,
             choice.Nearest ? ", nearest style" : string.Empty, hints.Count(h => h is not null));
         var file = library.FileOf(choice.Track)!;
-        return await copier.CopyAsync(file, MusicAssetEntries.Track(choice.Track, file), "chosen by the concept", work, cancellationToken).ConfigureAwait(false);
+        return await copier.CopyAsync(file, assetEntries.Track(choice.Track, file), "chosen by the concept", work, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Moves the scene changes inside the music onto its beats; returns how many moved.</summary>
@@ -235,7 +236,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, ILo
         long spokenEnd;
         try
         {
-            spokenEnd = NarrationSilence.Spoken(clip.File) is { Count: > 0 } spoken ? spoken[^1].EndMs : clip.DurationMs;
+            spokenEnd = silence.Spoken(clip.File) is { Count: > 0 } spoken ? spoken[^1].EndMs : clip.DurationMs;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
         {

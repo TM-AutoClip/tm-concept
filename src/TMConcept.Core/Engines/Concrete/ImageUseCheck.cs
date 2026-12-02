@@ -12,13 +12,13 @@ namespace TMConcept.Core.Engines;
 /// finding costs a repair, and the frame check after the render (<see cref="Videos.FrameCheck"/>) still sees what is really shown. The
 /// engine's way and its hint are the engine's own (<see cref="IEngineDialect.ShowsPicture"/>, <see cref="IEngineDialect.ImageUseHint"/>, S7).
 /// </summary>
-public static partial class ImageUseCheck
+public sealed partial class ImageUseCheck : IImageUseCheck
 {
     /// <summary>The start of the finding (the repair prompt names its fix by it).</summary>
     public const string FindingStart = "Scene images are never shown";
 
     /// <summary>The finding when <paramref name="input"/> has scene images and <paramref name="code"/> does not show them; null otherwise.</summary>
-    public static string? Finding(IEngineDialect engine, string? code, RenderInput input)
+    public string? Finding(IEngineDialect engine, string? code, RenderInput input)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(input);
@@ -34,7 +34,7 @@ public static partial class ImageUseCheck
     /// Whether <paramref name="code"/> reads the scene image and has the engine's way of showing a picture, or hands the scenes to the
     /// engine's tested templates that show every image themselves (<see cref="IEngineDialect.ShowsImagesItself"/>, Three.js strict mode).
     /// </summary>
-    public static bool Shows(IEngineDialect engine, string code)
+    public bool Shows(IEngineDialect engine, string code)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(code);

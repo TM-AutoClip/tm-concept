@@ -39,6 +39,7 @@ public sealed class PdfExtractor : DocumentExtractorBase
 
     private readonly IPdfPageRenderer _renderer;
     private readonly IPageImageEncoder _encoder;
+    private readonly Core.Documents.IPageTextQuality _quality;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -46,13 +47,15 @@ public sealed class PdfExtractor : DocumentExtractorBase
     /// constructor, every service required: the parameterless one (PdfPig only) let the container fall back to it silently when the renderer's
     /// registration was missing, and scanned pages stopped being drawn. A renderer that cannot draw says so with <see cref="IPdfPageRenderer.Ready"/>.
     /// </summary>
-    public PdfExtractor(IPdfPageRenderer renderer, IPageImageEncoder encoder, ILogger<PdfExtractor> logger)
+    public PdfExtractor(IPdfPageRenderer renderer, IPageImageEncoder encoder, Core.Documents.IPageTextQuality quality, ILogger<PdfExtractor> logger)
     {
         ArgumentNullException.ThrowIfNull(renderer);
         ArgumentNullException.ThrowIfNull(encoder);
+        ArgumentNullException.ThrowIfNull(quality);
         ArgumentNullException.ThrowIfNull(logger);
         _renderer = renderer;
         _encoder = encoder;
+        _quality = quality;
         _logger = logger;
     }
 
@@ -332,7 +335,7 @@ public sealed class PdfExtractor : DocumentExtractorBase
     });
 
     /// <summary>The page's text layer in reading order (empty when it has none, or none that can be used: <see cref="PageTextQuality"/>).</summary>
-    private static string PageText(Page page)
+    private string PageText(Page page)
     {
         var text = ContentOrderTextExtractor.GetText(page);
         if (string.IsNullOrWhiteSpace(text))
@@ -340,7 +343,7 @@ public sealed class PdfExtractor : DocumentExtractorBase
             text = page.Text;
         }
 
-        return PageTextQuality.Usable(text) ? text : string.Empty;
+        return _quality.Usable(text) ? text : string.Empty;
     }
 
     /// <summary>The file opened by the renderer; null (logged) when it cannot open it.</summary>

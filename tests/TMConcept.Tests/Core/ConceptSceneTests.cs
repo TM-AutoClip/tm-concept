@@ -82,12 +82,12 @@ public sealed class ConceptSceneTests
               {"ekranda":"","seslendirme":""}]}]}
             """;
 
-        var concept = ConceptResponseParser.Parse(answer, ConceptResponseParser.SceneLabel(ContentLanguages.Turkish)).Concepts.ShouldHaveSingleItem();
+        var concept = new ConceptResponseParser().Parse(answer, new ConceptResponseParser().SceneLabel(ContentLanguages.Turkish)).Concepts.ShouldHaveSingleItem();
 
         concept.Content.ShouldBe("[ekranda: Kara surları (harita)]\nSurlar bin yıl dayandı.\n[ekranda: ]\nSonra top geldi.",
             "brackets of the model become round ones; a scene with nothing is dropped");
-        ConceptResponseParser.SceneLabel(ContentLanguages.German).ShouldBe("on screen");
-        ConceptResponseParser.Parse("""{"konseptler":[{"baslik":"A","ozet":"s","icerik":"[x]\nHello"}]}""").Concepts.Single().Content
+        new ConceptResponseParser().SceneLabel(ContentLanguages.German).ShouldBe("on screen");
+        new ConceptResponseParser().Parse("""{"konseptler":[{"baslik":"A","ozet":"s","icerik":"[x]\nHello"}]}""").Concepts.Single().Content
             .ShouldBe("[x]\nHello", "an AI edit still answers with its free text");
     }
 

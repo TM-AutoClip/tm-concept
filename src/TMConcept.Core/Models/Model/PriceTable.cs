@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Models;
 
 /// <summary>A dated set of prices from one source (<see cref="PriceSources"/>): the repository's prices file has this shape too.</summary>
-public sealed class PriceTable
+public sealed class PriceTable : IPriceTable
 {
     /// <summary>Format version of the file (<see cref="CurrentSchema"/>).</summary>
     public int Schema { get; set; } = CurrentSchema;

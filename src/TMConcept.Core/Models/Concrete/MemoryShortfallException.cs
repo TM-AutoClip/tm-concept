@@ -1,10 +1,12 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Models;
 
 /// <summary>
 /// A local model's memory was still not free after the readings and nobody was asked (night mode, <see cref="MemoryShortfallScope"/>, or no
 /// one to ask): this use of the model fails like any other error (a video's error in night mode). <see cref="Shortfall"/> has the figures.
 /// </summary>
-public sealed class MemoryShortfallException : InvalidOperationException
+public sealed class MemoryShortfallException : InvalidOperationException, IAppError
 {
     /// <summary>Creates.</summary>
     public MemoryShortfallException()

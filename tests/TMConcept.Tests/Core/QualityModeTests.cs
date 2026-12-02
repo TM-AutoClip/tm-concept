@@ -625,7 +625,7 @@ public sealed class QualityModeTests : IDisposable
     public void TheCharacterIsAddedToEveryPromptOnce()
     {
         IReadOnlyList<string> prompts = ["a map of the city", "a narrator points at ships ", "burning water"];
-        var once = ImagePromptBuilder.WithCharacter(prompts, "A stick figure in a red coat, round head, black lines.");
+        var once = new ImagePromptBuilder().WithCharacter(prompts, "A stick figure in a red coat, round head, black lines.");
         once.Count.ShouldBe(3);
         foreach (var prompt in once)
         {
@@ -633,31 +633,31 @@ public sealed class QualityModeTests : IDisposable
             prompt.ShouldEndWith("A stick figure in a red coat, round head, black lines.");
         }
 
-        ImagePromptBuilder.WithCharacter(once, "A stick figure in a red coat, round head, black lines").ShouldBe(once, "a kept prompt is not given it twice");
-        ImagePromptBuilder.WithCharacter(prompts, "  ").ShouldBe(prompts, "no character, the prompts as they were");
+        new ImagePromptBuilder().WithCharacter(once, "A stick figure in a red coat, round head, black lines").ShouldBe(once, "a kept prompt is not given it twice");
+        new ImagePromptBuilder().WithCharacter(prompts, "  ").ShouldBe(prompts, "no character, the prompts as they were");
     }
 
     [Fact]
     public void TheCharacterIsAskedOnlyWhenTheModeReviews()
     {
-        ImagePromptBuilder.User("C", ["a"], DrawStyle.Auto).ShouldBe(ImagePromptBuilder.User("C", ["a"], DrawStyle.Auto, character: false));
-        ImagePromptBuilder.User("C", ["a"]).ShouldNotContain("\"character\"");
-        ImagePromptBuilder.User("C", ["a"], null, character: true).ShouldContain("\"character\"");
-        ImagePromptBuilder.Schema().ToJsonString().ShouldNotContain("character");
-        ImagePromptBuilder.Schema(false, true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"character\"]");
-        ImagePromptBuilder.Schema(true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"style\"]", "the style schema is as before");
-        ImagePromptBuilder.ReadCharacter("{\"prompts\":[],\"character\":\"  a red\\ncoat  \"}").ShouldBe("a red coat");
-        ImagePromptBuilder.ReadCharacter("{\"prompts\":[]}").ShouldBeEmpty();
+        new ImagePromptBuilder().User("C", ["a"], DrawStyle.Auto).ShouldBe(new ImagePromptBuilder().User("C", ["a"], DrawStyle.Auto, character: false));
+        new ImagePromptBuilder().User("C", ["a"]).ShouldNotContain("\"character\"");
+        new ImagePromptBuilder().User("C", ["a"], null, character: true).ShouldContain("\"character\"");
+        new ImagePromptBuilder().Schema().ToJsonString().ShouldNotContain("character");
+        new ImagePromptBuilder().Schema(false, true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"character\"]");
+        new ImagePromptBuilder().Schema(true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"style\"]", "the style schema is as before");
+        new ImagePromptBuilder().ReadCharacter("{\"prompts\":[],\"character\":\"  a red\\ncoat  \"}").ShouldBe("a red coat");
+        new ImagePromptBuilder().ReadCharacter("{\"prompts\":[]}").ShouldBeEmpty();
     }
 
     [Fact]
     public void AReviewingTemplateWithoutAReviewerIsAnOptionalGap()
     {
         var facts = new ChecklistFacts { Template = true, CodeModel = true, Voice = true, QualityWithoutReviewer = true };
-        var gap = ProductionChecklist.Gaps(facts).ShouldHaveSingleItem();
+        var gap = new ProductionChecklist().Gaps(facts).ShouldHaveSingleItem();
         gap.Code.ShouldBe(ProductionGaps.QualityReviewer);
         gap.Kind.ShouldBe(GapKind.Optional);
-        ProductionChecklist.Blocks([gap]).ShouldBeFalse();
-        ProductionChecklist.Gaps(new ChecklistFacts { Template = true, CodeModel = true, Voice = true }).ShouldBeEmpty();
+        new ProductionChecklist().Blocks([gap]).ShouldBeFalse();
+        new ProductionChecklist().Gaps(new ChecklistFacts { Template = true, CodeModel = true, Voice = true }).ShouldBeEmpty();
     }
 }

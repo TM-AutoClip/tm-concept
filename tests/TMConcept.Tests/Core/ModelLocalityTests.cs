@@ -18,7 +18,7 @@ public sealed class ModelLocalityTests
 
         server.RunsHere.ShouldBeTrue();
         server.Origin.ShouldBe(ModelOrigin.Endpoint);
-        ModelSpeed.For(server, 0).Local.ShouldBeTrue("the user's own Ollama / LM Studio is not an online model");
+        ModelSpeed.For(server, 0).Provider.RunsHere.ShouldBeTrue("the user's own Ollama / LM Studio is not an online model");
         ModelSpeed.For(server, 0).LatencySeconds.ShouldBe(2);
         StepModelResolver.NeedsKey(server.Provider).ShouldBeFalse();
     }
@@ -33,8 +33,8 @@ public sealed class ModelLocalityTests
     public void OnlyTheAppsOwnModelsItsOllamaAndLocalServersRunHere(string? provider, ModelOrigin origin, bool here)
     {
         // S3 (B10): the provider text is read once as an origin; every decision uses the origin.
-        ModelOrigins.Of(provider).ShouldBe(origin);
-        ModelOrigins.Of(provider).RunsHere().ShouldBe(here);
+        new ProviderCode(provider).Origin.ShouldBe(origin);
+        new ProviderCode(provider).RunsHere.ShouldBe(here);
     }
 
     [Fact]

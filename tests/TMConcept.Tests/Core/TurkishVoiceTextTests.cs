@@ -12,7 +12,7 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed class TurkishVoiceTextTests
 {
-    private static readonly TurkishSpeechTextNormalizer Normalizer = new();
+    private static readonly TurkishSpeechTextNormalizer Normalizer = TurkishText.Normalizer();
 
     [Theory]
     [InlineData("Şifrelerin gerçek hikâyesi", "Şifrelerin gerçek hikayesi")]
@@ -56,7 +56,7 @@ public sealed class TurkishVoiceTextTests
     [Fact]
     public void PlainVowelsLeavesOtherTurkishLettersAlone()
     {
-        TurkishSpeechTextNormalizer.PlainVowels("çğıöşü ÇĞİÖŞÜ").ShouldBe("çğıöşü ÇĞİÖŞÜ");
+        Normalizer.PlainVowels("çğıöşü ÇĞİÖŞÜ").ShouldBe("çğıöşü ÇĞİÖŞÜ");
     }
 
     [Theory]

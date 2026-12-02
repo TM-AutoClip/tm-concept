@@ -68,7 +68,7 @@ public sealed class PronunciationSettingsTests
         section.NewWord = "!GOOGLE";
         await section.AddWordAsync();
         section.Words.Where(w => w.Own).Select(w => w.Shown).ShouldBe(["!GOOGLE"], "an own word saved under another spelling replaces the old one");
-        (await h.Get<PronunciationService>().PrepareAsync("GOOGLE ve Google", ContentLanguages.Turkish, CancellationToken.None))
+        (await h.Get<IPronunciationService>().PrepareAsync("GOOGLE ve Google", ContentLanguages.Turkish, CancellationToken.None))
             .ShouldBe("Guugıl ve Gugıl");
     }
 
@@ -88,7 +88,7 @@ public sealed class PronunciationSettingsTests
 
         voice.Spoken.ShouldBe(["Haralt bin altmış altıda öldü."], "the unsaved word and the Turkish rules apply");
         launcher.Paths.Single().ShouldEndWith("pronunciation.wav");
-        (await h.Get<PronunciationService>().RulesAsync(ContentLanguages.Turkish, CancellationToken.None)).ShouldNotContain(r => r.Word == "Harald");
+        (await h.Get<IPronunciationService>().RulesAsync(ContentLanguages.Turkish, CancellationToken.None)).ShouldNotContain(r => r.Word == "Harald");
     }
 
     [AvaloniaFact]

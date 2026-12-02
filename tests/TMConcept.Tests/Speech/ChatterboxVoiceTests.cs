@@ -48,7 +48,7 @@ public sealed class ChatterboxVoiceTests
     {
         var file = Path.Combine(h.Paths.DataDirectory, "me.wav");
         File.WriteAllBytes(file, [1, 2, 3]);
-        return (await h.Get<VoiceSampleLibrary>().ImportAsync(file, "Me", CancellationToken.None)).Sample!;
+        return (await h.Get<IVoiceSampleLibrary>().ImportAsync(file, "Me", CancellationToken.None)).Sample!;
     }
 
     [AvaloniaFact]
@@ -105,7 +105,7 @@ public sealed class ChatterboxVoiceTests
         await FirstRunTests.CreateAsync(h);
         var engine = h.Get<IEnumerable<ISpeechEngine>>().OfType<ChatterboxSpeechEngine>().Single();
 
-        var component = h.Get<ComponentPlanner>().Find(ComponentCodes.VoicePrefix + SpeechEngines.Chatterbox)!;
+        var component = h.Get<IComponentPlanner>().Find(ComponentCodes.VoicePrefix + SpeechEngines.Chatterbox)!;
 
         component.DependsOn.ShouldBe([ComponentCodes.SpeechRuntime]);
         component.Downloads().Single().ShouldBe(new ComponentDownload("Chatterbox Multilingual V3 " + ChatterboxModel.Version, "huggingface.co",

@@ -84,7 +84,7 @@ public sealed class VersionTests
         source.Texts.ShouldBe(["In 672 the city was under siege.", "A strange fire burned on the water."]);
         voice.Requests.Clear();
 
-        var setup = await h.Get<SpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
+        var setup = await h.Get<ISpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
             ContentLanguages.English, CancellationToken.None);
         var second = await remaker.RevoiceAsync(new RevoiceJob(source, profile,
             ["In 672 the city was besieged. [pause 2 s] The walls held for months.", "[slow] A strange fire [hard cut] burned on the water."], setup),
@@ -187,7 +187,7 @@ public sealed class VersionTests
         remaker.Load(first).Input.Scenes[0].Caption.ShouldBe("In 672 the city was under siege.", "the kept input has the real narration");
 
         // A new voice: the kept code is rendered again with no captions in its input, nothing burned in, the .srt follows the new text.
-        var setup = await h.Get<SpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
+        var setup = await h.Get<ISpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
             ContentLanguages.English, CancellationToken.None);
         var second = await remaker.RevoiceAsync(new RevoiceJob(remaker.Load(first), profile, ["The walls held for months.", "A strange fire burned."], setup),
             null, CancellationToken.None);

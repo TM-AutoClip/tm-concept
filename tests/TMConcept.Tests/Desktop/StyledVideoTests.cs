@@ -284,7 +284,7 @@ public sealed class StyledVideoTests
         source.Texts[^1].ShouldEndWith("Don't forget to follow!");
         voice.Requests.Clear();
 
-        var setup = await h.Get<SpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
+        var setup = await h.Get<ISpeechService>().SetupAsync(new StepModelChoice { Step = PipelineSteps.Speech, Provider = ModelProviders.Local, Model = voice.Code },
             ContentLanguages.English, CancellationToken.None);
         var second = await remaker.RevoiceAsync(new RevoiceJob(source, profile, source.Texts, setup), null, CancellationToken.None);
 

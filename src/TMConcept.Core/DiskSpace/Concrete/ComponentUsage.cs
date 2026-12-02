@@ -14,7 +14,7 @@ namespace TMConcept.Core.DiskSpace;
 /// needs nothing. A profile with documents (0.1.21) needs the documents' meaning model (<paramref name="documentEmbedder"/>), so "Clean up
 /// unused" does not take it while documents use it.
 /// </summary>
-public sealed class ComponentUsage(IProfileStore profiles, IStepModelStore steps, IModelCatalog catalog, ComponentPlanner planner,
+public sealed class ComponentUsage(IProfileStore profiles, IStepModelStore steps, IModelCatalog catalog, IComponentPlanner planner,
     IDocumentStore documents, IDocumentEmbedder documentEmbedder) : IComponentUsage
 {
     /// <summary>

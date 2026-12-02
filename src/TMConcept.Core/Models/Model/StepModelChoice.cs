@@ -5,7 +5,7 @@ namespace TMConcept.Core.Models;
 /// model is never chosen automatically). Provider <see cref="ModelProviders.Off"/> = the step is turned off (no images, a silent video, no
 /// semantic check).
 /// </summary>
-public sealed class StepModelChoice
+public sealed class StepModelChoice : IStepModelChoice
 {
     /// <summary>Step code.</summary>
     public string Step { get; set; } = string.Empty;

@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Duplicates;
 
 /// <summary>The embedding vector of a concept's title and summary (only when the semantic check is on). Deleted with the concept.</summary>
-public sealed class ConceptEmbedding
+public sealed class ConceptEmbedding : IConceptEmbedding
 {
     /// <summary>Concept.</summary>
     public Guid ConceptId { get; set; }

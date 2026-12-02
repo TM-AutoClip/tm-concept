@@ -10,11 +10,11 @@ namespace TMConcept.Core.Documents;
 /// context gets a lower answer limit and, when even that leaves no room, fewer concepts per call), counted on the safe side for any script
 /// (<see cref="PassageTokens"/>). Whether the model is online or local only changes the numbers.
 /// </summary>
-public abstract class GroundedConceptSourceBase<TBrief>(DocumentGrounder grounder, ICostCalculator costs) : ConceptSourceBase<TBrief>
+public abstract class GroundedConceptSourceBase<TBrief>(IDocumentGrounder grounder, ICostCalculator costs) : ConceptSourceBase<TBrief>
     where TBrief : ConceptBrief
 {
     /// <summary>Picks the passages.</summary>
-    protected DocumentGrounder Grounder { get; } = grounder;
+    protected IDocumentGrounder Grounder { get; } = grounder;
 
     /// <summary>Counts tokens.</summary>
     protected ICostCalculator Costs { get; } = costs;

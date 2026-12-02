@@ -10,13 +10,13 @@ namespace TMConcept.Core.Concepts;
 /// 180 s Turkish script is about 2.5× a 75 s one; release 4: a 15-minute one about 5× a 180 s one, so its batches get smaller by themselves)
 /// and <see cref="ThinkingShare"/> feed the estimate.
 /// </summary>
-public static class ConceptOutputBudget
+public sealed class ConceptOutputBudget : IConceptOutputBudget
 {
     /// <summary>Largest max_tokens asked for one batch (thinking included; the developer's decision: always 64 000, lowered to the model's limit).</summary>
     public const int Ceiling = 64_000;
 
     /// <summary>Expected visible output tokens of one concept.</summary>
-    public static long TokensPerConcept(string language, int seconds)
+    public long TokensPerConcept(string language, int seconds)
     {
         var rates = OutputLanguages.Of(language);
         var words = ConceptPromptBuilder.Words(language, Math.Clamp(seconds, ProfileLimits.SecondsMin, ProfileLimits.SecondsMax));
@@ -25,7 +25,7 @@ public static class ConceptOutputBudget
     }
 
     /// <summary>max_tokens of a batch with <paramref name="model"/>: <see cref="Ceiling"/>, or the model's limit when it is smaller.</summary>
-    public static int MaxOutputTokens(Models.CatalogModel model)
+    public int MaxOutputTokens(Models.CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return model.MaxOutputTokens > 0 ? Math.Min(Ceiling, model.MaxOutputTokens) : Ceiling;
@@ -35,7 +35,7 @@ public static class ConceptOutputBudget
     /// Concepts per batch: as many as fit <paramref name="maxTokens"/> when each takes <paramref name="perConceptHigh"/> output tokens (the
     /// high end, thinking included), at least 1 and at most <see cref="ConceptLimits.BatchSize"/>.
     /// </summary>
-    public static int BatchSize(int maxTokens, double perConceptHigh) =>
+    public int BatchSize(int maxTokens, double perConceptHigh) =>
         perConceptHigh <= 0 ? ConceptLimits.BatchSize : (int)Math.Clamp(Math.Floor(maxTokens / perConceptHigh), 1, ConceptLimits.BatchSize);
 
     /// <summary>
@@ -43,7 +43,7 @@ public static class ConceptOutputBudget
     /// thinks little or not at all. "Automatic" (empty) counts as high: that is the default of the Claude models. Measured on 8 Nov 2026:
     /// Sonnet 5.5 at high spent about 4–6× the visible text.
     /// </summary>
-    public static (double Low, double High) ThinkingShare(Models.CatalogModel model, string effort)
+    public (double Low, double High) ThinkingShare(Models.CatalogModel model, string effort)
     {
         ArgumentNullException.ThrowIfNull(model);
         if (model.Efforts.Count == 0)

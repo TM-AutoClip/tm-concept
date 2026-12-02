@@ -8,7 +8,8 @@ namespace TMConcept.Core.Endpoints;
 /// The local models of the user-added servers: a server whose address is this computer (localhost, 127.x, ::1) gives an
 /// <see cref="EndpointLocalModel"/>; one on another computer is an online model for this app (it takes no card here).
 /// </summary>
-public sealed class EndpointModelSource(EndpointRegistry registry, IEnumerable<IEndpointModelControl> controls, ILogger<EndpointModelSource> logger) : ILocalModelSource
+public sealed class EndpointModelSource(IEndpointRegistry registry, IEnumerable<IEndpointModelControl> controls,
+    ILogger<EndpointModelSource> logger) : ILocalModelSource
 {
     private readonly IReadOnlyList<IEndpointModelControl> _controls = controls.ToList();
 

@@ -1,10 +1,12 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Documents;
 
 /// <summary>
 /// Text extraction stopped: <see cref="DocumentLimits.RecognitionFailuresInARowMax"/> pages failed in a row (the last failure is the inner
 /// exception), or a failure that every further page would repeat (the key, the balance).
 /// </summary>
-public sealed class PageRecognitionStoppedException : Exception
+public sealed class PageRecognitionStoppedException : ConceptException
 {
     /// <summary>Creates it.</summary>
     public PageRecognitionStoppedException()

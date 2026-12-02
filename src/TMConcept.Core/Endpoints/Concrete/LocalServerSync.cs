@@ -9,7 +9,7 @@ namespace TMConcept.Core.Endpoints;
 /// with every model it lists, so its installed models are offered in every text step like a hand-added server's (free, no key). A server
 /// that is saved already is left as the user set it. Nothing is downloaded and nothing is sent but the servers' own model lists.
 /// </summary>
-public sealed class LocalServerSync(EndpointRegistry endpoints, IEndpointProbe probe, TimeProvider clock, ILogger<LocalServerSync> logger)
+public sealed class LocalServerSync(IEndpointRegistry endpoints, IEndpointProbe probe, TimeProvider clock, ILogger<LocalServerSync> logger) : ILocalServerSync
 {
     /// <summary>The shortest time between two looks.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);

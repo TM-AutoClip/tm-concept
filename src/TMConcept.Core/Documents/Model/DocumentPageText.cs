@@ -6,7 +6,7 @@ namespace TMConcept.Core.Documents;
 /// (<see cref="FileSha256"/>, the SHA-256 of the whole PDF), so another page range of the same file, a later add after a cancel and a read of
 /// the missing pages reuse it instead of reading again; deleted with the last document of that file in the profile, or with the profile.
 /// </summary>
-public sealed class DocumentPageText
+public sealed class DocumentPageText : IDocumentPageText
 {
     /// <summary>The profile.</summary>
     public Guid ProfileId { get; set; }

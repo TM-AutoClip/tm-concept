@@ -17,7 +17,7 @@ namespace TMConcept.Core.Components;
 /// is ready. <see cref="ClearUnfinishedAsync"/> deletes the files of what a closed app left unfinished, so its next install starts clean.
 /// </summary>
 public sealed class ComponentPlanner(IEnumerable<IComponentSource> sources, ILogger<ComponentPlanner> logger, IInstallRecord record,
-    IInstallJournal journal, DiskSpace.IKeepingWipe wipe, Paths.IAppPaths paths)
+    IInstallJournal journal, DiskSpace.IKeepingWipe wipe, Paths.IAppPaths paths) : IComponentPlanner
 {
     private readonly IReadOnlyList<IComponentSource> _sources = [.. sources];
     private readonly SemaphoreSlim _gate = new(1, 1);

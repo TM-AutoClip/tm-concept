@@ -5,7 +5,7 @@ namespace TMConcept.Core.Keys;
 /// desktop OAuth client). The client secret and the refresh token live in the encrypted database next to the keys and travel in a backup
 /// only when the keys are ticked; they are never logged. The short-lived access token is kept in memory only.
 /// </summary>
-public sealed class SignInRecord
+public sealed class SignInRecord : ISignInRecord
 {
     /// <summary>Provider code ("google-cloud").</summary>
     public string Provider { get; set; } = string.Empty;

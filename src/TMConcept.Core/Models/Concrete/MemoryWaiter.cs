@@ -14,7 +14,7 @@ namespace TMConcept.Core.Models;
 /// unload (a run of images measures before every picture; a reading that finds enough at once says nothing).
 /// </summary>
 public sealed class MemoryWaiter(TimeProvider clock, MemoryWaitOptions options, ILogger<MemoryWaiter> logger, IMemoryShortfallHandler handler,
-    IMemoryNotices notices) : IMemoryWaiter
+    IMemoryNotices notices, IMemoryShortfallScope scope) : IMemoryWaiter
 {
     /// <summary>The readings before the user is asked.</summary>
     public const int Readings = 2;
@@ -49,7 +49,7 @@ public sealed class MemoryWaiter(TimeProvider clock, MemoryWaitOptions options, 
         shortfall = await measure(cancellationToken).ConfigureAwait(false);
         while (shortfall is not null)
         {
-            if (!handler.Attended || MemoryShortfallScope.IsUnattended)
+            if (!handler.Attended || scope.IsUnattended)
             {
                 // Night mode: nobody is at the computer; the video fails and the queue goes on (or stops after three failures in a row).
                 logger.LogError(LogEvents.OnScreen, "{Model}: not enough memory after {Readings} readings; nobody is asked (night mode): {Figures}", model.Key,

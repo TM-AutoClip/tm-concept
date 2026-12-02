@@ -11,7 +11,7 @@ namespace TMConcept.Core.Research;
 /// never the rest of the profile's library: a brief without documents (nothing fetched yet) can only be priced, and then charges the whole
 /// passage budget. It knows of no other source and adds to the same list as they do.
 /// </summary>
-public sealed class ResearchConceptSource(DocumentGrounder grounder, ICostCalculator costs) : GroundedConceptSourceBase<ResearchBrief>(grounder, costs)
+public sealed class ResearchConceptSource(IDocumentGrounder grounder, ICostCalculator costs) : GroundedConceptSourceBase<ResearchBrief>(grounder, costs)
 {
     /// <inheritdoc />
     public override ConceptSourceKind Kind => ConceptSourceKind.Research;

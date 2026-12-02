@@ -20,8 +20,8 @@ namespace TMConcept.Core.Documents;
 /// gives the calls and the estimate from the documents' stored lengths (nothing is read). The calls are a run of their own
 /// (<see cref="RunKind.DocumentDigest"/>), charged as they come, so a canceled or failed run still counts what it paid.
 /// </summary>
-public sealed class DocumentDigester(IDocumentStore store, DocumentGrounder grounder, IChatClientFactory chats, ICostCalculator costs, IRunStore runs,
-    TimeProvider clock, ILogger<DocumentDigester> logger)
+public sealed class DocumentDigester(IDocumentStore store, IDocumentGrounder grounder, IChatClientFactory chats, ICostCalculator costs, IRunStore runs,
+    TimeProvider clock, ILogger<DocumentDigester> logger) : IDocumentDigester
 {
     /// <summary>Prompt tokens of a summary or merge call besides its passages or notes.</summary>
     public const int PromptTokens = 350;

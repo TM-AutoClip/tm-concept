@@ -8,4 +8,4 @@ namespace TMConcept.Core.Documents;
 /// (review of 0.1.72): the content kind's topic lines, as "Suggest topics" gets them; null = none.
 /// </summary>
 public sealed record DocumentTopicPromptInput(Profile Profile, PromptMemory Memory, string Subject, DocumentGrounding Grounding, int Count, string Language,
-    PromptStyles.PromptGuide? Guide = null);
+    PromptStyles.PromptGuide? Guide = null) : IDocumentTopicPromptInput;

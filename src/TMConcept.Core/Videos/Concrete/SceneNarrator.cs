@@ -17,7 +17,7 @@ namespace TMConcept.Core.Videos;
 /// silence (<see cref="NarrationPacing"/>), so the picture changes after a breath. Each sentence is a span of the clip, so the subtitles
 /// follow it exactly. A user's pause placeholder is added as written, on top of the sentence silence.
 /// </summary>
-public sealed class SceneNarrator(SpeechService speech, ILogger<SceneNarrator> logger) : ISceneNarrator
+public sealed class SceneNarrator(ISpeechService speech, ILogger<SceneNarrator> logger) : ISceneNarrator
 {
     /// <summary>
     /// The clip of scene <paramref name="number"/> (null when the script says nothing and has no pause). Each part's cost goes to

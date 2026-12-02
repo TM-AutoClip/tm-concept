@@ -16,15 +16,15 @@ namespace TMConcept.Providers.Catalog;
 public sealed class MergedModelCatalog : IModelCatalog
 {
     private readonly EmbeddedModelCatalog _embedded;
-    private readonly EndpointRegistry _endpoints;
-    private readonly AppModelRegistry _appModels;
+    private readonly IEndpointRegistry _endpoints;
+    private readonly IAppModelRegistry _appModels;
     private volatile IReadOnlyList<CatalogModel> _local = [];
 
     /// <summary>
     /// Merges <paramref name="embedded"/> with the models of <paramref name="endpoints"/> and of <paramref name="appModels"/> and
     /// follows their changes.
     /// </summary>
-    public MergedModelCatalog(EmbeddedModelCatalog embedded, EndpointRegistry endpoints, AppModelRegistry appModels)
+    public MergedModelCatalog(EmbeddedModelCatalog embedded, IEndpointRegistry endpoints, IAppModelRegistry appModels)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(appModels);
@@ -44,7 +44,7 @@ public sealed class MergedModelCatalog : IModelCatalog
 
     /// <inheritdoc />
     public CatalogModel? Find(string provider, string id) =>
-        ModelOrigins.Of(provider) is ModelOrigin.Endpoint or ModelOrigin.AppOllama ? _local.FirstOrDefault(m => m.Provider == provider && m.Id == id) : _embedded.Find(provider, id);
+        new ProviderCode(provider).Origin is ModelOrigin.Endpoint or ModelOrigin.AppOllama ? _local.FirstOrDefault(m => m.Provider == provider && m.Id == id) : _embedded.Find(provider, id);
 
     /// <inheritdoc />
     public CatalogModel? BuiltIn(string provider, string id) => _embedded.BuiltIn(provider, id);

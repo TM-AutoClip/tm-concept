@@ -7,8 +7,19 @@ namespace TMConcept.Core.Models;
 /// provider (prices dated by <see cref="PricedOn"/>), with prices updated from <see cref="PriceSource"/>. Local models (provider
 /// <see cref="ModelProviders.Local"/>) are free and name the components they need (<see cref="Requires"/>).
 /// </summary>
-public sealed class CatalogModel
+public sealed class CatalogModel : ICatalogModel
 {
+    /// <summary>
+    /// Where the model runs, read from <see cref="Provider"/> (S3, B10): decisions use this, never the provider text. Not stored: the catalog
+    /// files and the database keep only the provider code.
+    /// </summary>
+    [JsonIgnore]
+    public ModelOrigin Origin => new ProviderCode(Provider).Origin;
+
+    /// <summary>The model runs on this computer or a server of the user (free, no key); not stored.</summary>
+    [JsonIgnore]
+    public bool RunsHere => new ProviderCode(Provider).RunsHere;
+
     /// <summary>Provider code.</summary>
     public string Provider { get; set; } = string.Empty;
 

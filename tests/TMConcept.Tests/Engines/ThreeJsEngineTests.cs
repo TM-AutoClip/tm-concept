@@ -168,10 +168,10 @@ public sealed class ThreeJsEngineTests
     {
         var input = RenderInputBuilder.Build("T", "en", [new RenderSceneSource("ships", "One.", "scene-1.png", 2000)], 1080, 1920, 30);
 
-        ImageUseCheck.Finding(Styled.ThreeJs, "TM3.video({ seed: 1, scenes: [] });", input).ShouldBeNull();
-        ImageUseCheck.Finding(Styled.ThreeJs, "layer.add(TM3.imagePlane(scene.image));", input).ShouldBeNull();
-        ImageUseCheck.Finding(Styled.ThreeJs, "window.renderFrame = function (t) { };", input).ShouldNotBeNull().ShouldContain("TM3.imagePlane(scene.image)");
-        ImageUseCheck.Finding(Styled.ThreeJs, "TM3.video({ seed: 1, scenes: [] });\nwindow.renderFrame = function (t) { };", input).ShouldNotBeNull(
+        new ImageUseCheck().Finding(Styled.ThreeJs, "TM3.video({ seed: 1, scenes: [] });", input).ShouldBeNull();
+        new ImageUseCheck().Finding(Styled.ThreeJs, "layer.add(TM3.imagePlane(scene.image));", input).ShouldBeNull();
+        new ImageUseCheck().Finding(Styled.ThreeJs, "window.renderFrame = function (t) { };", input).ShouldNotBeNull().ShouldContain("TM3.imagePlane(scene.image)");
+        new ImageUseCheck().Finding(Styled.ThreeJs, "TM3.video({ seed: 1, scenes: [] });\nwindow.renderFrame = function (t) { };", input).ShouldNotBeNull(
             "a template call next to code of its own may override what the templates draw");
     }
 

@@ -4,7 +4,7 @@ namespace TMConcept.Core.Duplicates;
 /// Layer 3 (optional): cosine similarity of title + summary vectors, computed locally with a plain loop. ≥ 0.90 duplicate, 0.82–0.90 similar
 /// (starting values; tuned on real lists).
 /// </summary>
-public static class SemanticCheck
+public sealed class SemanticCheck : ISemanticCheck
 {
     /// <summary>Duplicate from this cosine.</summary>
     public const double Duplicate = 0.90;
@@ -13,10 +13,10 @@ public static class SemanticCheck
     public const double Similar = 0.82;
 
     /// <summary>The text that is embedded.</summary>
-    public static string Text(string title, string summary) => (title ?? string.Empty).Trim() + ". " + (summary ?? string.Empty).Trim();
+    public string Text(string title, string summary) => (title ?? string.Empty).Trim() + ". " + (summary ?? string.Empty).Trim();
 
     /// <summary>Cosine similarity.</summary>
-    public static double Cosine(float[] a, float[] b)
+    public double Cosine(float[] a, float[] b)
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
@@ -37,7 +37,7 @@ public static class SemanticCheck
     }
 
     /// <summary>The closest earlier concept as a duplicate result (New when below the similar band).</summary>
-    public static DuplicateResult Check(float[] candidate, IEnumerable<(DuplicateSubject Subject, float[] Vector)> earlier)
+    public DuplicateResult Check(float[] candidate, IEnumerable<(DuplicateSubject Subject, float[] Vector)> earlier)
     {
         ArgumentNullException.ThrowIfNull(earlier);
         var best = (Subject: (DuplicateSubject?)null, Score: 0.0);
@@ -64,7 +64,7 @@ public static class SemanticCheck
     /// earlier concepts are weighed apart (as <see cref="DuplicateCheck.Check(DuplicateFeatures, IReadOnlyCollection{DuplicateFeatures}, Func{Guid, bool})"/>),
     /// so a duplicate of a concept whose video was made is never hidden behind a closer retryable one.
     /// </summary>
-    public static DuplicateResult Check(float[] candidate, IReadOnlyCollection<(DuplicateSubject Subject, float[] Vector)> earlier, Func<Guid, bool> soft)
+    public DuplicateResult Check(float[] candidate, IReadOnlyCollection<(DuplicateSubject Subject, float[] Vector)> earlier, Func<Guid, bool> soft)
     {
         ArgumentNullException.ThrowIfNull(earlier);
         ArgumentNullException.ThrowIfNull(soft);
@@ -73,7 +73,7 @@ public static class SemanticCheck
     }
 
     /// <summary>Vector → bytes (little-endian floats).</summary>
-    public static byte[] ToBytes(float[] vector)
+    public byte[] ToBytes(float[] vector)
     {
         ArgumentNullException.ThrowIfNull(vector);
         var bytes = new byte[vector.Length * sizeof(float)];
@@ -82,7 +82,7 @@ public static class SemanticCheck
     }
 
     /// <summary>Bytes → vector.</summary>
-    public static float[] FromBytes(byte[] bytes)
+    public float[] FromBytes(byte[] bytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         var vector = new float[bytes.Length / sizeof(float)];

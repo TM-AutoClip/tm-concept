@@ -4,7 +4,7 @@ namespace TMConcept.Core.Models;
 /// New prices of one catalog model (USD per one million tokens unless noted). A missing value keeps the built-in one; a price for a model
 /// that is not in the catalog is ignored (prices never add models: what a model can do comes only with the app).
 /// </summary>
-public sealed class ModelPrice
+public sealed class ModelPrice : IModelPrice
 {
     /// <summary>Provider code.</summary>
     public string Provider { get; set; } = string.Empty;

@@ -15,7 +15,7 @@ namespace TMConcept.Core.Research;
 /// (what was saved stays, and the caller learns which documents it added even then, so it can take them away again). Keys and fetched text
 /// never go into the log: only backend ids, hosts and counts.
 /// </summary>
-public sealed class ResearchRun(DocumentLibrary library, ILogger<ResearchRun> logger)
+public sealed class ResearchRun(IDocumentLibrary library, IResearchPlanner planner, ILogger<ResearchRun> logger) : IResearchRun
 {
     /// <summary>The id of the addresses backend (the user's own addresses are always picked first).</summary>
     public const string UrlBackendId = "url";
@@ -26,7 +26,7 @@ public sealed class ResearchRun(DocumentLibrary library, ILogger<ResearchRun> lo
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(backends);
-        var plan = ResearchPlanner.Plan(request, backends);
+        var plan = planner.Plan(request, backends);
         var byId = backends.ToDictionary(b => b.Id, StringComparer.Ordinal);
         var answers = new IReadOnlyList<ResearchHit>[plan.Queries.Count];
         var failures = new ConcurrentQueue<(int Order, ResearchFailure Failure)>();

@@ -189,7 +189,7 @@ public sealed class MusicEnvelopeTests : IDisposable
 
         WaveFile.WritePcm16(file, samples.ToArray(), Rate);
 
-        var spoken = NarrationSilence.Spoken(file).ShouldNotBeNull();
+        var spoken = new NarrationSilence().Spoken(file).ShouldNotBeNull();
 
         spoken.Count.ShouldBe(2);
         spoken[0].StartMs.ShouldBeInRange(190, 210);

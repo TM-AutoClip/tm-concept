@@ -9,7 +9,7 @@ namespace TMConcept.Core.AppOllama;
 /// <param name="Total">Bytes of that layer (0 = not said).</param>
 /// <param name="Completed">Bytes of that layer received so far (0 = not said).</param>
 /// <param name="Error">The error Ollama sent (empty = none).</param>
-public sealed record AppModelPullProgress(string Status, string Digest, long Total, long Completed, string Error = "")
+public sealed record AppModelPullProgress(string Status, string Digest, long Total, long Completed, string Error = "") : IAppModelPullProgress
 {
     /// <summary>Whether this is the closing <c>success</c> line.</summary>
     public bool Success => string.Equals(Status, "success", StringComparison.Ordinal);

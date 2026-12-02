@@ -7,7 +7,7 @@ namespace TMConcept.Core.Markers;
 /// whatever the interface language is) and a short hint for the list; what the program does with it is one of <see cref="PauseMs"/>,
 /// <see cref="Speed"/> and <see cref="Transition"/>.
 /// </summary>
-public sealed record Marker(string Id, MarkerKind Kind, LocalizedText Token, LocalizedText Hint)
+public sealed record Marker(string Id, MarkerKind Kind, LocalizedText Token, LocalizedText Hint) : IMarker
 {
     /// <summary>Silence after the text before it (narration; 0 = none).</summary>
     public int PauseMs { get; init; }

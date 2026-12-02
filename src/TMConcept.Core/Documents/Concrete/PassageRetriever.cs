@@ -13,7 +13,7 @@ namespace TMConcept.Core.Documents;
 /// line. The chosen passages go to the prompt in document and passage order; the documents are numbered by their best passage (the most
 /// relevant document is [1]).
 /// </summary>
-public sealed class PassageRetriever(IEnumerable<IPassageRanker> rankers)
+public sealed class PassageRetriever(IEnumerable<IPassageRanker> rankers) : IPassageRetriever
 {
     private const double FusionK = 60;
     private readonly IReadOnlyList<IPassageRanker> _rankers = [.. rankers];

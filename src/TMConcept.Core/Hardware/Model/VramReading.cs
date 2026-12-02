@@ -7,7 +7,7 @@ namespace TMConcept.Core.Hardware;
 /// <param name="FreeBytes">Free now: the smallest figure of the sources that could be read, or the estimate of <see cref="Estimate"/>.</param>
 /// <param name="Measured">Whether a source measured it (false: <see cref="Estimate"/>).</param>
 /// <param name="Source">Which source gave <see cref="FreeBytes"/> ("PDH", "DXGI budget", "sysfs", "nvidia-smi", "estimate", "none"), for the log.</param>
-public sealed record VramReading(long TotalBytes, long FreeBytes, bool Measured, string Source)
+public sealed record VramReading(long TotalBytes, long FreeBytes, bool Measured, string Source) : IVramReading
 {
     /// <summary>No graphics card (or its memory unknown).</summary>
     public static VramReading None { get; } = new(0, 0, false, "none");

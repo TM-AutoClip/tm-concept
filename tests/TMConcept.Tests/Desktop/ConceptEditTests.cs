@@ -137,7 +137,7 @@ public sealed class ConceptEditTests
         other.ProfileId = profile.Id;
         await h.Get<IConceptStore>().AddAsync([other], CancellationToken.None);
         await h.Get<IConceptStore>().SetStatusAsync([other.Id], ConceptStatus.Produced, CancellationToken.None);
-        await h.Get<IEmbeddingStore>().SaveAsync([new ConceptEmbedding { ConceptId = concept.Id, ProfileId = profile.Id, Model = "m", Dimensions = 2, Vector = SemanticCheck.ToBytes([1f, 0f]) }],
+        await h.Get<IEmbeddingStore>().SaveAsync([new ConceptEmbedding { ConceptId = concept.Id, ProfileId = profile.Id, Model = "m", Dimensions = 2, Vector = new SemanticCheck().ToBytes([1f, 0f]) }],
             CancellationToken.None);
         var text = h.Get<Localizer>();
         var page = await PageAsync(h);
@@ -168,7 +168,7 @@ public sealed class ConceptEditTests
         request.Stream.ShouldBeTrue();
         request.Progress.ShouldNotBeNull();
         request.Effort.ShouldBe(page.Settings.Picker.Row(TMConcept.Core.Pipeline.PipelineSteps.Concepts)!.Effort?.Value ?? string.Empty);
-        request.MaxOutputTokens.ShouldBe(ConceptOutputBudget.MaxOutputTokens(fake.Models.Single()));
+        request.MaxOutputTokens.ShouldBe(new ConceptOutputBudget().MaxOutputTokens(fake.Models.Single()));
 
         // The result opens in the editor first; nothing is saved yet.
         var run = await RunOfAsync(h);

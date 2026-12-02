@@ -11,14 +11,14 @@ namespace TMConcept.Core.Subtitles;
 /// <see cref="CaptionTiming.LeadMs"/> before its first word and ends at the earlier of <see cref="CaptionTiming.GapMs"/> before the next group
 /// and <see cref="CaptionTiming.TailMs"/> after its last word (never past <c>endMs</c>).
 /// </summary>
-public static class PauseGrouper
+public sealed class PauseGrouper(IAlignmentText folding) : IPauseGrouper
 {
     /// <summary>
     /// The cues of <paramref name="words"/> (in order; <paramref name="language"/> chooses the conjunctions), each at most two lines of
     /// <paramref name="lineLength"/> characters, each carrying its words' times (<see cref="SubtitleCue.Words"/>). No cue ends after
     /// <paramref name="endMs"/> or starts before <paramref name="startMs"/>.
     /// </summary>
-    public static IReadOnlyList<SubtitleCue> Group(IReadOnlyList<TimedWord> words, string language, int lineLength, long startMs, long endMs)
+    public IReadOnlyList<SubtitleCue> Group(IReadOnlyList<TimedWord> words, string language, int lineLength, long startMs, long endMs)
     {
         ArgumentNullException.ThrowIfNull(words);
         ArgumentOutOfRangeException.ThrowIfLessThan(lineLength, 1);
@@ -59,7 +59,7 @@ public static class PauseGrouper
     }
 
     /// <summary>Whether <paramref name="next"/> starts a new group after <paramref name="group"/>.</summary>
-    private static bool Breaks(List<TimedWord> group, TimedWord next, IReadOnlySet<string> conjunctions, int lineLength)
+    private bool Breaks(List<TimedWord> group, TimedWord next, IReadOnlySet<string> conjunctions, int lineLength)
     {
         var last = group[^1];
         var gap = next.StartMs - last.EndMs;
@@ -79,17 +79,17 @@ public static class PauseGrouper
         }
 
         return (EndsClause(last.Text) && gap >= CaptionTiming.CommaPauseMs)
-            || conjunctions.Contains(AlignmentText.Fold(next.Text))
+            || conjunctions.Contains(folding.Fold(next.Text))
             || group.Count >= CaptionTiming.MaxWords
             || next.EndMs - group[0].StartMs > CaptionTiming.MaxMs;
     }
 
     /// <summary>
-    /// Words that start a new clause (in the form of <see cref="AlignmentText.Fold"/>; the narration's language decides which list): a group
+    /// Words that start a new clause (in the form of <see cref="IAlignmentText.Fold"/>; the narration's language decides which list): a group
     /// breaks before them once it is long enough. Only the two languages of the app's interface for now; any other language breaks without
     /// them.
     /// </summary>
-    public static IReadOnlySet<string> Conjunctions(string language) => (language ?? string.Empty).ToUpperInvariant() switch
+    public IReadOnlySet<string> Conjunctions(string language) => (language ?? string.Empty).ToUpperInvariant() switch
     {
         var l when l.StartsWith("TR", StringComparison.Ordinal) => Turkish,
         var l when l.StartsWith("EN", StringComparison.Ordinal) => English,
@@ -108,16 +108,16 @@ public static class PauseGrouper
 
     private static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.Ordinal);
 
-    private static long In(List<TimedWord> group, long startMs) => Math.Max(startMs, group[0].StartMs - CaptionTiming.LeadMs);
+    private long In(List<TimedWord> group, long startMs) => Math.Max(startMs, group[0].StartMs - CaptionTiming.LeadMs);
 
-    private static bool EndsClause(string word)
+    private bool EndsClause(string word)
     {
         var end = word.TrimEnd('"', '\'', '»', '«', '”', '“', '’', ')', ']', '›');
         return end.Length > 0 && end[^1] == ',';
     }
 
     /// <summary>The words wrapped into lines of at most <paramref name="lineLength"/> characters (a longer word keeps a line of its own).</summary>
-    internal static List<string> Lines(IEnumerable<string> words, int lineLength)
+    internal List<string> Lines(IEnumerable<string> words, int lineLength)
     {
         var lines = new List<string>();
         var line = new StringBuilder();

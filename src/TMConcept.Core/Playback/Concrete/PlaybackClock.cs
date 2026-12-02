@@ -6,7 +6,7 @@ namespace TMConcept.Core.Playback;
 /// wall clock (a video longer than its sound does not freeze). Without sound it is the wall clock. <see cref="Freeze"/> stops it
 /// (pause); a new <see cref="Start"/> begins at any position (play, seek). Thread-safe: the picture thread reads it.
 /// </summary>
-public sealed class PlaybackClock(TimeProvider time)
+public sealed class PlaybackClock(TimeProvider time) : IPlaybackClock
 {
     private readonly Lock _lock = new();
     private long _startMs;

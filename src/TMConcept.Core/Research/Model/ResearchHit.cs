@@ -7,7 +7,7 @@ namespace TMConcept.Core.Research;
 /// <see cref="InlineText"/>: the text itself when the backend gave it with the hit (an MCP tool), so nothing more is fetched.
 /// <see cref="Rank"/>: its place in its backend's answer (0 = first).
 /// </summary>
-public sealed record ResearchHit(string BackendId, string Title, string Url, string Language)
+public sealed record ResearchHit(string BackendId, string Title, string Url, string Language) : IResearchHit
 {
     /// <summary>A short description (shown, never sent to the model).</summary>
     public string Snippet { get; init; } = string.Empty;

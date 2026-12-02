@@ -4,7 +4,7 @@ namespace TMConcept.Core.Documents;
 /// The text read from a document: its title (empty = the file name), its pieces in order, its pages (of a page range: the pages read) and
 /// the pages left without text.
 /// </summary>
-public sealed record ExtractedDocument(string Title, IReadOnlyList<ExtractedSection> Sections, int Pages = 0, int PagesWithoutText = 0)
+public sealed record ExtractedDocument(string Title, IReadOnlyList<ExtractedSection> Sections, int Pages = 0, int PagesWithoutText = 0) : IExtractedDocument
 {
     /// <summary>Pages without a text layer whose text a text-extraction model read (0.1.24).</summary>
     public int PagesRecognized { get; init; }

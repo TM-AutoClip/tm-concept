@@ -4,7 +4,7 @@ using TMConcept.Core.Engines;
 namespace TMConcept.Core.Models;
 
 /// <summary>Options of a step's model (stored as JSON in the step choice).</summary>
-public sealed class StepOptions
+public sealed class StepOptions : IStepOptions
 {
     /// <summary>The engine of a code step whose options name none (S7: one place, the step picker keeps a choice only when it differs).</summary>
     public const EngineKind DefaultEngine = EngineKind.HyperFrames;

@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Documents;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace TMConcept.Core.Documents;
 /// or not what its name says), <c>not_found</c> (no such page or article), <c>not_text</c> (the address is not a page, a text or a PDF),
 /// <c>network</c> (the address could not be reached; <see cref="Detail"/> holds the system's reason).
 /// </summary>
-public sealed class DocumentRejectedException : Exception
+public sealed class DocumentRejectedException : ConceptException
 {
     /// <summary>Creates it.</summary>
     public DocumentRejectedException(string code, string message, string detail = "", Exception? inner = null)

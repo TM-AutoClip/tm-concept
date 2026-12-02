@@ -13,7 +13,7 @@ namespace TMConcept.Tests.Core;
 public sealed class TurkishSpeechTextTests
 {
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr");
-    private static readonly TurkishSpeechTextNormalizer Normalizer = new();
+    private static readonly TurkishSpeechTextNormalizer Normalizer = TurkishText.Normalizer();
 
     private static string N(string text) => Normalizer.Normalize(text);
 
@@ -132,26 +132,26 @@ public sealed class TurkishSpeechTextTests
     [InlineData("dört", "ü", "dördü")]
     [InlineData("üç", "de", "üçte")]
     [InlineData("te be me me", "de", "te be me mede")]
-    public void SuffixesAgreeWithTheSpokenStem(string stem, string suffix, string joined) => TurkishHarmony.Attach(stem, suffix).ShouldBe(joined);
+    public void SuffixesAgreeWithTheSpokenStem(string stem, string suffix, string joined) => new TMConcept.Core.Text.TurkishHarmony(new TMConcept.Core.Text.TurkishLetters()).Attach(stem, suffix).ShouldBe(joined);
 
     [Fact]
     public void NumberWordsAndOrdinalsFollowTurkishRules()
     {
-        TurkishNumbers.Cardinal(101).ShouldBe("yüz bir");
-        TurkishNumbers.Cardinal(1_001_000).ShouldBe("bir milyon bin");
-        TurkishNumbers.Cardinal(-42).ShouldBe("eksi kırk iki");
-        TurkishNumbers.Ordinal(4).ShouldBe("dördüncü");
-        TurkishNumbers.Ordinal(6).ShouldBe("altıncı");
-        TurkishNumbers.Ordinal(9).ShouldBe("dokuzuncu");
-        TurkishNumbers.Ordinal(20).ShouldBe("yirminci");
-        TurkishNumbers.Ordinal(1000).ShouldBe("bininci");
-        TurkishNumbers.Cardinal(new string('9', 19)).Split(' ').Length.ShouldBe(19, "a very long number is read digit by digit");
-        RomanNumerals.TryParse("MCMXIV", out var year).ShouldBeTrue();
+        new TurkishNumbers(new TurkishLetters()).Cardinal(101).ShouldBe("yüz bir");
+        new TurkishNumbers(new TurkishLetters()).Cardinal(1_001_000).ShouldBe("bir milyon bin");
+        new TurkishNumbers(new TurkishLetters()).Cardinal(-42).ShouldBe("eksi kırk iki");
+        new TurkishNumbers(new TurkishLetters()).Ordinal(4).ShouldBe("dördüncü");
+        new TurkishNumbers(new TurkishLetters()).Ordinal(6).ShouldBe("altıncı");
+        new TurkishNumbers(new TurkishLetters()).Ordinal(9).ShouldBe("dokuzuncu");
+        new TurkishNumbers(new TurkishLetters()).Ordinal(20).ShouldBe("yirminci");
+        new TurkishNumbers(new TurkishLetters()).Ordinal(1000).ShouldBe("bininci");
+        new TurkishNumbers(new TurkishLetters()).Cardinal(new string('9', 19)).Split(' ').Length.ShouldBe(19, "a very long number is read digit by digit");
+        new TMConcept.Core.Text.RomanNumerals().TryParse("MCMXIV", out var year).ShouldBeTrue();
         year.ShouldBe(1914);
-        RomanNumerals.TryParse("IIII", out _).ShouldBeFalse();
-        TurkishSpeechTextNormalizer.IsPronounceable("NATO").ShouldBeTrue();
-        TurkishSpeechTextNormalizer.IsPronounceable("HTML").ShouldBeFalse();
-        TurkishSpeechTextNormalizer.Spell("ĞW").ShouldBe("yumuşak ge çift ve");
+        new TMConcept.Core.Text.RomanNumerals().TryParse("IIII", out _).ShouldBeFalse();
+        Normalizer.IsPronounceable("NATO").ShouldBeTrue();
+        Normalizer.IsPronounceable("HTML").ShouldBeFalse();
+        Normalizer.Spell("ĞW").ShouldBe("yumuşak ge çift ve");
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class TurkishSpeechTextTests
     [Fact]
     public void TheListFormatHasCategoriesAndExactWords()
     {
-        var rules = BuiltInPronunciations.Parse("# c\n## Tech\nGoogle=Gugıl\n!IT=Ay Ti\n## Places\nNew York = Nüyork\n!=x\n");
+        var rules = new BuiltInPronunciations().Parse("# c\n## Tech\nGoogle=Gugıl\n!IT=Ay Ti\n## Places\nNew York = Nüyork\n!=x\n");
 
         rules.Select(r => (r.Word, r.Spoken, r.ExactCase, r.Category)).ShouldBe(
         [
@@ -184,7 +184,7 @@ public sealed class TurkishSpeechTextTests
     [Fact]
     public void TheBuiltInTurkishListIsLargeCleanAndReadsTheDevelopersExamples()
     {
-        var rules = BuiltInPronunciations.Of(ContentLanguages.Turkish);
+        var rules = new BuiltInPronunciations().Of(ContentLanguages.Turkish);
 
         rules.Count.ShouldBeGreaterThan(400);
         rules.Select(r => PronunciationService.Key(r, Turkish)).ShouldBeUnique();

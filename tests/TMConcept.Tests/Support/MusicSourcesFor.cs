@@ -23,11 +23,11 @@ internal static class MusicSourcesFor
         return new MusicSourceCatalog(
         [
             new OffMusicSource(),
-            new MyMusicSource(copier, NullLogger<MyMusicSource>.Instance),
-            new LibraryMusicSource(library ?? new NoLibrary(), copier, NullLogger<LibraryMusicSource>.Instance),
+            new MyMusicSource(copier, new MusicAssetEntries(), NullLogger<MyMusicSource>.Instance),
+            new LibraryMusicSource(library ?? new NoLibrary(), copier, new MusicAssetEntries(), NullLogger<LibraryMusicSource>.Instance),
             new LocalGeneratedMusicSource(models, producer, NullLogger<LocalGeneratedMusicSource>.Instance),
             new OnlineGeneratedMusicSource(models, producer, NullLogger<OnlineGeneratedMusicSource>.Instance),
-            new OwnFileMusicSource(copier),
+            new OwnFileMusicSource(copier, new MusicAssetEntries()),
         ]);
     }
 

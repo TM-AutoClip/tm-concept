@@ -1,7 +1,9 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Engines;
 
 /// <summary>An engine failed: <see cref="Code"/> is "check" (the code was rejected), "missing" (not installed) or "render".</summary>
-public sealed class EngineException : Exception
+public sealed class EngineException : ConceptException
 {
     /// <summary>Creates.</summary>
     public EngineException()

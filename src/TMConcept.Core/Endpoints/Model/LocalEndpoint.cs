@@ -8,7 +8,7 @@ namespace TMConcept.Core.Endpoints;
 /// <c>endpoint:&lt;id&gt;</c>, see <see cref="EndpointCodes"/>). Kept in the encrypted database as a settings row; the optional token is kept
 /// apart (never in the endpoint's own JSON) so a backup without keys holds no token, and it is never logged.
 /// </summary>
-public sealed class LocalEndpoint
+public sealed class LocalEndpoint : ILocalEndpoint
 {
     /// <summary>Stable id (part of the provider code of its models, so step choices keep pointing at it).</summary>
     public Guid Id { get; set; } = Guid.NewGuid();

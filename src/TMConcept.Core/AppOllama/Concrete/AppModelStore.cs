@@ -11,7 +11,7 @@ namespace TMConcept.Core.AppOllama;
 /// model takes its manifest and only the blobs no other model uses (<see cref="OwnedPaths"/>). Only a well-formed tag is ever turned into a
 /// path, so a tag can never point outside the models folder.
 /// </summary>
-public sealed partial class AppModelStore(AppOllamaLayout layout)
+public sealed partial class AppModelStore(AppOllamaLayout layout) : IAppModelStore
 {
     /// <summary>What Ollama puts in the name of a layer it is still receiving (<c>sha256-…-partial</c>, <c>sha256-…-partial-0</c>).</summary>
     public const string PartialMarker = "-partial";

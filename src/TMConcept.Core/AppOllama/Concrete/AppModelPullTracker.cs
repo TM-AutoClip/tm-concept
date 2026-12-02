@@ -8,7 +8,7 @@ namespace TMConcept.Core.AppOllama;
 /// (the catalogue's size, or the layers' own totals when they say more), with "1.2 / 6.1 GB" as the text. A layer Ollama already had (a
 /// resumed pull) counts as received at once. Not thread-safe: one pull reports in order.
 /// </summary>
-public sealed class AppModelPullTracker(long expectedBytes)
+public sealed class AppModelPullTracker(long expectedBytes) : IAppModelPullTracker
 {
     private readonly Dictionary<string, (long Total, long Completed)> _layers = new(StringComparer.Ordinal);
 

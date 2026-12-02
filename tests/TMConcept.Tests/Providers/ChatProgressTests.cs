@@ -171,9 +171,9 @@ public sealed class ChatProgressTests
     [Fact]
     public void TheCompleteConceptsOfAnAnswerStillArrivingAreCounted()
     {
-        ConceptResponseParser.CompleteCount("""{"konseptler":[{"baslik":"a","icerik":"x {y}"},{"baslik":"b","ic""").ShouldBe(1);
-        ConceptResponseParser.CompleteCount("""{"konseptler":[""").ShouldBe(0);
-        ConceptResponseParser.CompleteCount(string.Empty).ShouldBe(0);
-        ConceptResponseParser.CompleteCount(FakeChat.Json(["one", "two", "three"])).ShouldBe(3);
+        new ConceptResponseParser().CompleteCount("""{"konseptler":[{"baslik":"a","icerik":"x {y}"},{"baslik":"b","ic""").ShouldBe(1);
+        new ConceptResponseParser().CompleteCount("""{"konseptler":[""").ShouldBe(0);
+        new ConceptResponseParser().CompleteCount(string.Empty).ShouldBe(0);
+        new ConceptResponseParser().CompleteCount(FakeChat.Json(["one", "two", "three"])).ShouldBe(3);
     }
 }

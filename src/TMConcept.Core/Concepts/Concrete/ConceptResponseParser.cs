@@ -14,7 +14,7 @@ namespace TMConcept.Core.Concepts;
 /// and the storage stay as they were. An item without the list (an AI edit) still gives its <c>icerik</c>. Square brackets inside a scene's
 /// text become round ones: only the program writes scene lines.
 /// </summary>
-public static class ConceptResponseParser
+public sealed class ConceptResponseParser : IConceptResponseParser
 {
     private static readonly string[] ListKeys = ["konseptler", "concepts"];
     private static readonly string[] TitleKeys = ["baslik", "title"];
@@ -27,14 +27,14 @@ public static class ConceptResponseParser
     private static readonly string[] NarrationKeys = ["seslendirme", "narration"];
 
     /// <summary>The label of the scene lines the program writes for a video in <paramref name="language"/> (the prompt's language).</summary>
-    public static string SceneLabel(string language) =>
+    public string SceneLabel(string language) =>
         Profiles.OutputLanguages.Of(language).PromptLanguage == Profiles.ContentLanguages.Turkish ? "ekranda" : "on screen";
 
     /// <summary>Parses with the English scene label.</summary>
-    public static ConceptParseResult Parse(string? answer) => Parse(answer, "on screen");
+    public ConceptParseResult Parse(string? answer) => Parse(answer, "on screen");
 
     /// <summary>Parses; scene lists become text with <paramref name="sceneLabel"/> lines.</summary>
-    public static ConceptParseResult Parse(string? answer, string sceneLabel)
+    public ConceptParseResult Parse(string? answer, string sceneLabel)
     {
         var problems = new List<string>();
         var text = Chat.ModelJson.StripThinking(answer).Replace("\0", string.Empty, StringComparison.Ordinal);
@@ -83,7 +83,7 @@ public static class ConceptResponseParser
     /// How many items of the list are complete so far in an answer that is still arriving (their closing brace came; not checked further).
     /// For the progress on the screen ("2 of 5 ready"); <see cref="Parse"/> decides what is kept.
     /// </summary>
-    public static int CompleteCount(string? answer)
+    public int CompleteCount(string? answer)
     {
         var text = answer ?? string.Empty;
         var start = ArrayStart(text);
@@ -91,7 +91,7 @@ public static class ConceptResponseParser
     }
 
     /// <summary>One item: as written, or after <see cref="Chat.ModelJson.Repair"/> (raw line breaks in the content, a trailing comma).</summary>
-    private static JsonDocument Document(string json)
+    private JsonDocument Document(string json)
     {
         try
         {
@@ -105,10 +105,10 @@ public static class ConceptResponseParser
 
     private static readonly JsonDocumentOptions Lenient = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
-    private static string TextClean(string? value, int max, bool oneLine) =>
+    private string TextClean(string? value, int max, bool oneLine) =>
         oneLine ? Text.TextClean.OneLine(value, max) : Text.TextClean.Clean(value, max);
 
-    private static string? Read(JsonElement root, string[] keys)
+    private string? Read(JsonElement root, string[] keys)
     {
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -130,7 +130,7 @@ public static class ConceptResponseParser
     /// The stored text of an item's scene list (null when it has none): "[label: on screen]" and the narration under it, scene after scene;
     /// a scene with neither is skipped.
     /// </summary>
-    private static string? SceneText(JsonElement root, string label)
+    private string? SceneText(JsonElement root, string label)
     {
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -168,10 +168,10 @@ public static class ConceptResponseParser
         return null;
     }
 
-    private static string Unbracket(string text) => text.Replace('[', '(').Replace(']', ')');
+    private string Unbracket(string text) => text.Replace('[', '(').Replace(']', ')');
 
     /// <summary>The whole numbers of the first of <paramref name="keys"/> that is a list (other items skipped); none = empty.</summary>
-    private static List<int> Numbers(JsonElement root, string[] keys)
+    private List<int> Numbers(JsonElement root, string[] keys)
     {
         var numbers = new List<int>();
         if (root.ValueKind != JsonValueKind.Object)
@@ -199,7 +199,7 @@ public static class ConceptResponseParser
     }
 
     /// <summary>Index of the '[' that opens the concept list (after the list key; or the first '[' of a bare array).</summary>
-    private static int ArrayStart(string text)
+    private int ArrayStart(string text)
     {
         foreach (var key in ListKeys)
         {
@@ -220,7 +220,7 @@ public static class ConceptResponseParser
     }
 
     /// <summary>The complete <c>{…}</c> objects directly inside the array; <c>complete</c> is false when the array never closed.</summary>
-    private static (List<string> Objects, bool Complete) TopLevelObjects(string text, int arrayStart)
+    private (List<string> Objects, bool Complete) TopLevelObjects(string text, int arrayStart)
     {
         var objects = new List<string>();
         var depth = 0;

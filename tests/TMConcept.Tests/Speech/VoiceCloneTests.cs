@@ -71,7 +71,7 @@ public sealed class VoiceCloneTests
         var converter = new FakeConverter();
         using var h = Harness(converter);
         await FirstRunTests.CreateAsync(h);
-        var library = h.Get<VoiceSampleLibrary>();
+        var library = h.Get<IVoiceSampleLibrary>();
         var file = Recording(h);
 
         (await library.ImportAsync(file, " ", CancellationToken.None)).Problem.ShouldBe("name");
@@ -141,7 +141,7 @@ public sealed class VoiceCloneTests
         var converter = new FakeConverter();
         using var h = Harness(converter);
         await FirstRunTests.CreateAsync(h);
-        var library = h.Get<VoiceSampleLibrary>();
+        var library = h.Get<IVoiceSampleLibrary>();
         var sample = (await library.ImportAsync(Recording(h), "Me", CancellationToken.None)).Sample!;
         var engine = h.Get<IEnumerable<ISpeechEngine>>().OfType<PocketSpeechEngine>().Single();
         var probe = new PocketProbe(engine);
@@ -177,7 +177,7 @@ public sealed class VoiceCloneTests
         using var h = new DesktopHarness();
         await FirstRunTests.CreateAsync(h);
 
-        var pocket = h.Get<ComponentPlanner>().Find(ComponentCodes.VoicePrefix + SpeechEngines.Pocket)!;
+        var pocket = h.Get<IComponentPlanner>().Find(ComponentCodes.VoicePrefix + SpeechEngines.Pocket)!;
 
         pocket.DependsOn.ShouldBe([ComponentCodes.SpeechRuntime]);
         pocket.Downloads().Single().ShouldBe(new TMConcept.Core.Components.ComponentDownload("Pocket TTS int8-2026-01-26", "github.com", 98_336_520));

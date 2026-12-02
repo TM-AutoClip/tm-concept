@@ -8,7 +8,7 @@ namespace TMConcept.Core.Interest;
 /// prompt lines are left out).
 /// </summary>
 public sealed record ChannelInterest(IReadOnlyList<InterestTheme> Themes, IReadOnlyList<InterestTheme> LowThemes, IReadOnlyList<StyleShare> Styles,
-    IReadOnlyList<string> LowStyles, int ExplorePercent)
+    IReadOnlyList<string> LowStyles, int ExplorePercent) : IChannelInterest
 {
     /// <summary>No interest known (a new profile).</summary>
     public static ChannelInterest Empty { get; } = new([], [], [], [], 100);

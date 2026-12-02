@@ -347,7 +347,7 @@ public sealed class VersionChangeTests
             Directory.CreateDirectory(unused.Folder);
             File.WriteAllText(Path.Combine(unused.Folder, "w.bin"), "other");
             used.Replaced = [root, h.Paths.DatabaseFile, h.Paths.KeyFile, h.Paths.DataDirectory];
-            var planner = h.Get<ComponentPlanner>();
+            var planner = h.Get<IComponentPlanner>();
 
             await planner.InstallAsync(await planner.PlanAsync([used.Code], CancellationToken.None), null, CancellationToken.None);
 
@@ -415,7 +415,7 @@ public sealed class VersionChangeTests
         var (h, used, unused, _, _, _) = Setup(UpdateChoice.Update);
         using (h)
         {
-            var planner = h.Get<ComponentPlanner>();
+            var planner = h.Get<IComponentPlanner>();
             var plan = await planner.PlanAsync([unused.Code], CancellationToken.None);
 
             await planner.InstallAsync(plan, null, CancellationToken.None);

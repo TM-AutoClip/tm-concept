@@ -15,7 +15,7 @@ namespace TMConcept.Engines.Recognition;
 /// the processor's threads; never the graphics card (the processor build). The work files are removed afterwards.
 /// </summary>
 public sealed class WhisperCppRecognizer(IToolInstaller tools, Media.IFfmpeg ffmpeg, RecognizerModelStore store, IAppPaths paths, IProcessRunner runner,
-    ILogger<WhisperCppRecognizer> logger) : IWordRecognizer
+    Core.Subtitles.IWhisperJson whisperJson, ILogger<WhisperCppRecognizer> logger) : IWordRecognizer
 {
     private readonly SemaphoreSlim _one = new(1, 1);
 
@@ -58,7 +58,7 @@ public sealed class WhisperCppRecognizer(IToolInstaller tools, Media.IFfmpeg ffm
                 throw new InvalidOperationException("whisper.cpp ended with code " + result.ExitCode + ": " + ChildOutput.Summary(result.LastLines));
             }
 
-            var words = WhisperJson.Words(await File.ReadAllTextAsync(json, cancellationToken).ConfigureAwait(false));
+            var words = whisperJson.Words(await File.ReadAllTextAsync(json, cancellationToken).ConfigureAwait(false));
             logger.LogInformation("whisper.cpp heard {Count} words in {Seconds:0.0} s", words.Count, watch.Elapsed.TotalSeconds);
             return words;
         }

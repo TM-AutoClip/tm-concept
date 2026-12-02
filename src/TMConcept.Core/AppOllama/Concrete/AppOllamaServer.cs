@@ -14,7 +14,7 @@ namespace TMConcept.Core.AppOllama;
 /// port must never be taken for the app's own). One start or stop at a time.
 /// </summary>
 public sealed class AppOllamaServer(IAppOllamaRuntime runtime, IAppOllamaLauncher launcher, IAppOllamaApi api, AppOllamaLayout layout, TimeProvider clock,
-    ILogger<AppOllamaServer> logger) : IAppOllamaServer, IDisposable
+    IAppOllamaPorts ports, ILogger<AppOllamaServer> logger) : IAppOllamaServer, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private IAppOllamaProcess? _process;
@@ -58,7 +58,7 @@ public sealed class AppOllamaServer(IAppOllamaRuntime runtime, IAppOllamaLaunche
             int port;
             try
             {
-                port = AppOllamaPorts.Choose(launcher.IsPortFree, launcher.AnyFreePort);
+                port = ports.Choose(launcher.IsPortFree, launcher.AnyFreePort);
             }
             catch (InvalidOperationException ex)
             {

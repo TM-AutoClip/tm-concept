@@ -23,9 +23,12 @@ public static class OutputLanguages
     public static bool IsKnown(string? code) => ContentLanguages.All.Contains(code ?? string.Empty, StringComparer.Ordinal);
 
     /// <summary>The name of a language in the interface language (<paramref name="interfaceLanguage"/> "tr" or "en").</summary>
-    public static string NameIn(string? code, string interfaceLanguage)
+    public static string NameIn(string? code, string interfaceLanguage) => NameIn(Of(code), interfaceLanguage);
+
+    /// <summary>The name of <paramref name="language"/> in <paramref name="interfaceLanguage"/> ("tr" or "en"; a prompt's language too).</summary>
+    public static string NameIn(OutputLanguage language, string interfaceLanguage)
     {
-        var language = Of(code);
+        ArgumentNullException.ThrowIfNull(language);
         return interfaceLanguage == ContentLanguages.Turkish ? language.Turkish : language.English;
     }
 

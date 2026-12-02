@@ -6,10 +6,11 @@ namespace TMConcept.Core.Videos;
 /// <summary>
 /// The scene image prompts, written by the video code model when an image model is chosen: from half of
 /// <see cref="VideoCostEstimator.PromptTokensPerScene"/> output tokens per scene to the call's whole budget
-/// (<see cref="ImagePromptBuilder.OutputTokens"/>, review of release 4: the call asks for up to 250 tokens a scene, the estimate counted 120). 0.1.72: the prompt is counted with its context (narration
+/// (<see cref="Images.IImagePromptBuilder.OutputTokens"/>, review of release 4: the call asks for up to 250 tokens a scene, the estimate counted 120). 0.1.72: the prompt is counted with its context (narration
 /// sentences, channel content, kind, palette; <see cref="IImagePromptContext"/>), as the image step sends it.
 /// </summary>
-public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameShapeCatalog frames, IImagePromptContext context) : IVideoCostLine
+public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameShapeCatalog frames, IImagePromptContext context,
+    Images.IImagePromptBuilder imagePrompts) : IVideoCostLine
 {
     /// <inheritdoc />
     public int Order => 300;
@@ -25,10 +26,10 @@ public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameSha
 
         var scenes = input.Scenes;
         var visuals = scenes.Select(s => s.Visual.Length > 0 ? s.Visual : s.Narration).ToList();
-        var prompt = costs.Tokens(ImagePromptBuilder.System + ImagePromptBuilder.User(input.Profile.Name, visuals, input.Style?.DrawStyle,
+        var prompt = costs.Tokens(ImagePromptBuilder.System + imagePrompts.User(input.Profile.Name, visuals, input.Style?.DrawStyle,
             QualityRules.Reviews(input.Style), frames.Of(input.Profile.Format).ImageLine, context.For(input.Profile, scenes, input.Style, music: false)),
             input.Profile.ContentLanguage);
         return costs.EstimateChat(input.Code, prompt, 0, VideoCostEstimator.PromptTokensPerScene * scenes.Count / 2,
-            ImagePromptBuilder.OutputTokens(scenes.Count));
+            imagePrompts.OutputTokens(scenes.Count));
     }
 }

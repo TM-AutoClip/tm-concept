@@ -24,7 +24,7 @@ namespace TMConcept.Core.Videos;
 public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator costs, IMediaTools media, IVideoStore videos, IRunStore runs, IAppPaths paths,
     TimeProvider clock, Plans.IScenePlanner planner, IMotionFrames motion, IVideoMusicStep musicStep, ISubtitleTimingStep subtitleTiming,
     IPlanSheet sheets, IStyleResolver styles, IRenderStyleBuilder renderStyle, IVideoCodePrompt codePrompt, IVideoStyleCheck styleCheck,
-    IStyleOverlay overlay, IAssetLedger ledger, IVideoWorkLayout layout, IVideoCodeRepair codeRepair, ILogger<VideoAssembler> logger) : IVideoAssembler
+    IStyleOverlay overlay, IAssetLedger ledger, IVideoWorkLayout layout, IVideoCodeRepair codeRepair, Speech.INarrationSilence silence, Engines.IImageUseCheck imageUse, ILogger<VideoAssembler> logger) : IVideoAssembler
 {
     /// <summary>The background music step (0.1.44 C3, 0.1.45 C4 + F7 + F8).</summary>
     public IVideoMusicStep Music => musicStep;
@@ -648,7 +648,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     {
         try
         {
-            return NarrationSilence.Spoken(clip.File) ?? [new NarrationSpan(0, clip.DurationMs)];
+            return silence.Spoken(clip.File) ?? [new NarrationSpan(0, clip.DurationMs)];
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
         {
@@ -1042,7 +1042,7 @@ public sealed class VideoAssembler(IChatClientFactory chats, ICostCalculator cos
     /// </summary>
     private EngineRenderRequest Write(IVideoEngine engine, EngineRenderRequest request, IVideoSettings? style)
     {
-        var images = ImageUseCheck.Finding(engine.Dialect, request.Code, request.Input);
+        var images = imageUse.Finding(engine.Dialect, request.Code, request.Input);
         if (style is not null)
         {
             var result = styleCheck.Check(request.Code, style, request.Input.Language);

@@ -28,7 +28,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// </list>
 /// The database, keys, settings, backups and logs are never rows here; library files no record points at are <see cref="LibraryOrphanSource"/>'s.
 /// </summary>
-public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, ComponentPlanner planner, AppModelStore appModels, Localizer text, TimeProvider clock,
+public sealed class LeftoverDiskSource(AppPaths paths, PythonLayout python, IComponentPlanner planner, IAppModelStore appModels, Localizer text, TimeProvider clock,
     Core.Concepts.IConceptStore concepts, Core.Music.IMusicFileUsage music) : IDiskItemSource
 {
     /// <summary>The names an old components folder starts with (next to <c>tools</c>).</summary>

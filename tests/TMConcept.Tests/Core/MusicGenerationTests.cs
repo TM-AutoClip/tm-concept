@@ -136,16 +136,16 @@ public sealed class MusicGenerationTests : IDisposable
         MusicHint Hint(string mood, string style, string tempo) => new() { Mood = mood, Style = style, Tempo = tempo };
         var hints = new MusicHint?[] { Hint("dark", "orchestral", "slow"), null, Hint("tense", "orchestral", "slow"), Hint("dark", "made up words", "fast") };
 
-        var prompt = MusicPromptBuilder.Build(hints, Styled.Tempos.Of(NarrationTempo.Natural), instrumental: true, 30);
+        var prompt = new MusicPromptBuilder().Build(hints, Styled.Tempos.Of(NarrationTempo.Natural), instrumental: true, 30);
 
         prompt.ShouldStartWith("dark orchestral background music");
         prompt.ShouldContain("slow tempo");
         prompt.ShouldContain("about 30 seconds");
         prompt.ShouldContain("no vocals");
         prompt.ShouldNotContain("made up", Case.Insensitive, "only the app's own tag words reach the model");
-        MusicPromptBuilder.Bpm("slow").ShouldBe(72);
+        new MusicPromptBuilder().Bpm("slow").ShouldBe(72);
 
-        var plain = MusicPromptBuilder.Build([], Styled.Tempos.Of(NarrationTempo.Tight), instrumental: true, 30);
+        var plain = new MusicPromptBuilder().Build([], Styled.Tempos.Of(NarrationTempo.Tight), instrumental: true, 30);
         plain.ShouldStartWith(MusicPromptBuilder.DefaultMood + " " + MusicPromptBuilder.DefaultStyle);
         plain.ShouldContain("fast tempo", Case.Sensitive, "without hints the template's tempo decides");
     }
@@ -273,7 +273,7 @@ public sealed class MusicGenerationTests : IDisposable
         }
 
         var clock = new CountingTimeProvider();
-        var run = new VideoQueueRunner(clock, NullLogger<VideoQueueRunner>.Instance)
+        var run = new VideoQueueRunner(clock, NullLogger<VideoQueueRunner>.Instance, new MemoryShortfallScope())
             .RunAsync(_ => Task.FromResult(items.Count > 0 ? items.Dequeue() : null), MakeAsync, () => true, CancellationToken.None);
         while (!run.IsCompleted)
         {
@@ -290,7 +290,7 @@ public sealed class MusicGenerationTests : IDisposable
         // Night mode off: the first failure stops the queue.
         generator.FailFirst = 1;
         items = new Queue<string>(["video 3", "video 4"]);
-        var stopped = await new VideoQueueRunner(clock, NullLogger<VideoQueueRunner>.Instance)
+        var stopped = await new VideoQueueRunner(clock, NullLogger<VideoQueueRunner>.Instance, new MemoryShortfallScope())
             .RunAsync(_ => Task.FromResult(items.Count > 0 ? items.Dequeue() : null), MakeAsync, () => false, CancellationToken.None);
         stopped.End.ShouldBe(QueueRunEnd.Failed);
         items.Count.ShouldBe(1, "video 4 is not made");
@@ -305,7 +305,7 @@ public sealed class MusicGenerationTests : IDisposable
         var version = Path.Combine(_paths.DataDirectory, "library", "v1");
         Directory.CreateDirectory(Path.Combine(version, VideoFolders.Music));
         await File.WriteAllBytesAsync(Path.Combine(version, VideoFolders.Music, "lyria.mp3"), [1, 2, 3], TestContext.Current.CancellationToken);
-        var kept = MusicAssetEntries.Generated(Clip);
+        var kept = new MusicAssetEntries().Generated(Clip);
         kept.File = "lyria.mp3";
         await new AssetLedger(NullLogger<AssetLedger>.Instance).WriteAsync(version, [kept], CancellationToken.None);
         var work = Work();
@@ -326,7 +326,8 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generators = new FakeGenerators(generator);
         var pieces = new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance);
-        return new(new EmptyLibrary(), new UnreadableAudio(), NullLogger<VideoMusicStep>.Instance,
+        return new(new EmptyLibrary(), new UnreadableAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(),
+            NullLogger<VideoMusicStep>.Instance,
             MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), MusicSourcesFor.Producer(generators, pieces),
             new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance), Styled.Tempos,
             new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());

@@ -10,11 +10,11 @@ namespace TMConcept.Core.Deletion;
 /// that was its last version. The other versions stay. A folder that cannot be removed (the player or another program holds a file) keeps
 /// the record and is reported.
 /// </summary>
-public sealed class VideoDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILogger<VideoDeletion> logger)
-    : OwnerDeletionBase(paths, discard, videos, logger)
+public sealed class VideoDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, ILogger<VideoDeletion> logger)
+    : OwnerDeletionBase<IReadOnlyCollection<Guid>>(paths, discard, videos, pruner, logger), IVideoDeletion
 {
     /// <summary>The count and the bytes on disk of <paramref name="ids"/>.</summary>
-    public async Task<DeletionPlan> PlanAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public override async Task<DeletionPlan> PlanAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ids);
         var all = await Videos.AllAsync(cancellationToken).ConfigureAwait(false);
@@ -24,7 +24,7 @@ public sealed class VideoDeletion(IAppPaths paths, IFolderDiscard discard, IVide
     }
 
     /// <summary>Deletes <paramref name="ids"/> (files first, each record after its files).</summary>
-    public async Task<DeletionResult> DeleteAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public override async Task<DeletionResult> DeleteAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ids);
         var all = await Videos.AllAsync(cancellationToken).ConfigureAwait(false);

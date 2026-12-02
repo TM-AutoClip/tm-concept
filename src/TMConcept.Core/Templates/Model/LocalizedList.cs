@@ -1,7 +1,7 @@
 namespace TMConcept.Core.Templates;
 
 /// <summary>A list of texts in every content language.</summary>
-public sealed class LocalizedList
+public sealed class LocalizedList : ILocalizedList
 {
     /// <summary>Turkish.</summary>
     public List<string> Tr { get; set; } = [];

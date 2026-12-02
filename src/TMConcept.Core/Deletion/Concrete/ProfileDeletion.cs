@@ -15,11 +15,12 @@ namespace TMConcept.Core.Deletion;
 /// concepts, and last the profile row (its concepts, queue and the rest go with it in the database). When a file cannot be removed (in use)
 /// the profile row STAYS with its document copies and the failures are reported; a second try finishes it.
 /// </summary>
-public sealed class ProfileDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, IProfileStore profiles, IConceptStore concepts,
-    DocumentLibrary documents, Videos.IVideoWorkLayout layout, ILogger<ProfileDeletion> logger) : OwnerDeletionBase(paths, discard, videos, logger)
+public sealed class ProfileDeletion(IAppPaths paths, IFolderDiscard discard, IVideoStore videos, ILibraryPruner pruner, IProfileStore profiles,
+    IConceptStore concepts, IDocumentLibrary documents, Videos.IVideoWorkLayout layout, ILogger<ProfileDeletion> logger)
+    : OwnerDeletionBase<Guid>(paths, discard, videos, pruner, logger), IProfileDeletion
 {
     /// <summary>What deleting the profile <paramref name="profileId"/> takes: concepts, videos, documents and the bytes on disk.</summary>
-    public async Task<DeletionPlan> PlanAsync(Guid profileId, CancellationToken cancellationToken)
+    public override async Task<DeletionPlan> PlanAsync(Guid profileId, CancellationToken cancellationToken)
     {
         var all = await Videos.AllAsync(cancellationToken).ConfigureAwait(false);
         var theirs = all.Where(v => v.ProfileId == profileId).ToList();
@@ -32,7 +33,7 @@ public sealed class ProfileDeletion(IAppPaths paths, IFolderDiscard discard, IVi
     }
 
     /// <summary>Deletes the profile's files and then the profile; <see cref="DeletionResult.Deleted"/> is 1 when the profile went.</summary>
-    public async Task<DeletionResult> DeleteAsync(Guid profileId, CancellationToken cancellationToken)
+    public override async Task<DeletionResult> DeleteAsync(Guid profileId, CancellationToken cancellationToken)
     {
         var tally = new DeletionTally();
         var all = await Videos.AllAsync(cancellationToken).ConfigureAwait(false);

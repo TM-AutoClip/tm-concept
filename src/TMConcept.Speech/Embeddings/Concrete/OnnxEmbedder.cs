@@ -11,7 +11,7 @@ internal sealed class OnnxEmbedder : IOnnxEmbedder
 {
     private readonly OnnxRuntime _runtime;
     private readonly OnnxRuntime.Session _session;
-    private readonly UnigramTokenizer _tokenizer;
+    private readonly IUnigramTokenizer _tokenizer;
 
     /// <summary>Loads the model of the current folder.</summary>
     public OnnxEmbedder(string libraryFolder, int threads)

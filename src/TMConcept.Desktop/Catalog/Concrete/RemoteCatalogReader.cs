@@ -153,7 +153,7 @@ public sealed partial class RemoteCatalogReader(EmbeddedModelCatalog catalog)
     {
         var where = "provider model " + entry.Provider + "/" + entry.Id;
         var builtIn = catalog.FileModels.Where(m => m.Provider == entry.Provider).ToList();
-        if (ModelOrigins.Of(entry.Provider) is ModelOrigin.Local or ModelOrigin.AppOllama || builtIn.Count == 0)
+        if (new ProviderCode(entry.Provider).Origin is ModelOrigin.Local or ModelOrigin.AppOllama || builtIn.Count == 0)
         {
             throw new RemoteCatalogException(where + ": the provider is not one the app knows");
         }

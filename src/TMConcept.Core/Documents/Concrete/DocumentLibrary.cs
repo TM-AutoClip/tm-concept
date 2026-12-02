@@ -23,7 +23,7 @@ namespace TMConcept.Core.Documents;
 /// of each document are ready or still to read. The kept pages go with the last document of their file, or with the profile.
 /// </summary>
 public sealed class DocumentLibrary(IAppPaths paths, IDocumentStore store, IEnumerable<IDocumentExtractor> extractors, IEnumerable<IDocumentFetcher> fetchers,
-    IDocumentEmbedder embedder, TimeProvider clock, ILogger<DocumentLibrary> logger, IDocumentPageStore pageStore)
+    IDocumentEmbedder embedder, TimeProvider clock, ILogger<DocumentLibrary> logger, IDocumentPageStore pageStore) : IDocumentLibrary
 {
     /// <summary>Passages embedded per model call.</summary>
     public const int EmbedBatch = 16;

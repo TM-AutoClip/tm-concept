@@ -19,7 +19,7 @@ public sealed class WaveTempoTests
     {
         var tone = Tone(220, Rate * 2);
 
-        var stretched = WaveTempo.Stretch(tone, Rate, speed);
+        var stretched = new WaveTempo().Stretch(tone, Rate, speed);
 
         stretched.Length.ShouldBe((int)Math.Round(tone.Length / speed));
         var middle = stretched.AsSpan(Rate / 10, stretched.Length - (Rate / 5));
@@ -32,7 +32,7 @@ public sealed class WaveTempoTests
     {
         var tone = Tone(220, Rate / 2);
 
-        WaveTempo.Stretch(tone, Rate, 1.0).ShouldBe(tone);
+        new WaveTempo().Stretch(tone, Rate, 1.0).ShouldBe(tone);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class WaveTempoTests
         {
             WaveFile.WritePcm16(file, Tone(220, Rate), Rate);
 
-            var length = WaveTempo.Apply(file, 2.0);
+            var length = new WaveTempo().Apply(file, 2.0);
 
             length.ShouldBe(500);
             WaveFile.DurationMs(file).ShouldBe(500);

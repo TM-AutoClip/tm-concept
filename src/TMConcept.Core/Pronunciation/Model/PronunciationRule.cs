@@ -5,7 +5,7 @@ namespace TMConcept.Core.Pronunciation;
 /// <see cref="ExactCase"/>: matched only as written, letter case included ("IT" but not "it"; written "!IT" in a list or by the user).
 /// <see cref="Category"/>: the "##" heading it stands under in the built-in list (empty for the user's words).
 /// </summary>
-public sealed record PronunciationRule(string Word, string Spoken, PronunciationEntry? Entry, bool ExactCase = false, string Category = "")
+public sealed record PronunciationRule(string Word, string Spoken, PronunciationEntry? Entry, bool ExactCase = false, string Category = "") : IPronunciationRule
 {
     /// <summary>The mark in front of a word that is matched only as written.</summary>
     public const char ExactMark = '!';

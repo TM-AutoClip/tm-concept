@@ -11,7 +11,7 @@ namespace TMConcept.Core.AppOllama;
 /// without a key, like a local server's. <see cref="Refresh"/> reads the folder again (after a pull, a removal, and whenever the components
 /// are looked at); <see cref="Changed"/> is raised only when the list changed, so the merged catalog rebuilds.
 /// </summary>
-public sealed class AppModelRegistry(AppModelStore store, ILogger<AppModelRegistry> logger)
+public sealed class AppModelRegistry(IAppModelStore store, ILogger<AppModelRegistry> logger) : IAppModelRegistry
 {
     private readonly Lock _gate = new();
     private IReadOnlyList<CatalogModel> _catalog = [];

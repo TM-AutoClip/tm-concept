@@ -8,7 +8,7 @@ namespace TMConcept.Core.AppOllama;
 /// The local models of the app's own Ollama copy (provider <see cref="ModelProviders.AppOllama"/>): on the graphics card when this computer
 /// has a card of a known maker with a runtime Ollama can use (the CUDA driver or a Vulkan loader), otherwise on the processor.
 /// </summary>
-public sealed class AppOllamaModelSource(AppModelRegistry registry, IAppOllamaServer server, IAppOllamaApi api, IGpuInfo gpu, ILogger<AppOllamaModelSource> logger)
+public sealed class AppOllamaModelSource(IAppModelRegistry registry, IAppOllamaServer server, IAppOllamaApi api, IGpuInfo gpu, ILogger<AppOllamaModelSource> logger)
     : ILocalModelSource
 {
     /// <inheritdoc />

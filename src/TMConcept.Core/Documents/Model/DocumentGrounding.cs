@@ -4,7 +4,7 @@ namespace TMConcept.Core.Documents;
 /// The document passages a concept call is grounded in (picked for the call within the model's context, see <see cref="PassageRetriever"/>):
 /// the documents they come from, numbered, and the passages in the order they are sent.
 /// </summary>
-public sealed record DocumentGrounding(IReadOnlyList<GroundingDocument> Documents, IReadOnlyList<GroundingPassage> Passages)
+public sealed record DocumentGrounding(IReadOnlyList<GroundingDocument> Documents, IReadOnlyList<GroundingPassage> Passages) : IDocumentGrounding
 {
     /// <summary>Whether a search found the passages (false: no query, or nothing matched it, so they were spread over the documents).</summary>
     public bool Matched { get; init; }

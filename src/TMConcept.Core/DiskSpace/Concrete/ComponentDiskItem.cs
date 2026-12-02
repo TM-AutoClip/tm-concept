@@ -7,7 +7,7 @@ namespace TMConcept.Core.DiskSpace;
 /// <see cref="ComponentPlanner.RemoveAsync"/> (one install or removal at a time; the install record forgets it). Clean-up takes it only
 /// when nothing needs it; the full delete takes every component.
 /// </summary>
-public sealed class ComponentDiskItem(IComponent component, ComponentPlanner planner, long bytes, DiskItemState state, IReadOnlyList<DiskUse> usedBy)
+public sealed class ComponentDiskItem(IComponent component, IComponentPlanner planner, long bytes, DiskItemState state, IReadOnlyList<DiskUse> usedBy)
     : DiskItemBase(KeyOf(component.Code), component.Name, AreaOf(component.Code), state, bytes, component.Folders())
 {
     /// <summary>The component.</summary>

@@ -22,7 +22,7 @@ namespace TMConcept.Desktop.Concepts;
 /// on the spending pill, and ends with one report line (the activity log and a notification get it too). The models, the fine-tuning and
 /// the word check come from the page's bar (<see cref="Attach"/>).
 /// </summary>
-public sealed class ConceptRunner(AppSession session, IConceptGenerator generator, StepModelResolver resolver, INotifier notifier, IActivityLog activity,
+public sealed class ConceptRunner(AppSession session, IConceptGenerator generator, IStepModelResolver resolver, INotifier notifier, IActivityLog activity,
     Localizer text, WorkStatus work, SpendingMeter spending, ILogger<ConceptRunner> logger)
 {
     private ConceptSettingsViewModel? _settings;
@@ -167,7 +167,7 @@ public sealed class ConceptRunner(AppSession session, IConceptGenerator generato
         }
         catch (ModelNotReadyException ex)
         {
-            logger.LogWarning("Concept generation not started: the {Step} step has no {Missing}", ex.Step, ex.Missing);
+            logger.LogWarning("Concept generation not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
             Settings.ModelsOpen = true;
             return Refused(text["concepts.no_model"], ActivityLevel.Error);
         }

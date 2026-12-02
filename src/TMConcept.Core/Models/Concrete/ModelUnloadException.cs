@@ -1,3 +1,5 @@
+using TMConcept.Core.Diagnostics;
+
 namespace TMConcept.Core.Models;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace TMConcept.Core.Models;
 /// hold the graphics card. <see cref="IGpuCoordinator"/> keeps it in mind, tries again at the next change of model, and the next model plans
 /// with the free memory measured meanwhile. The message says why.
 /// </summary>
-public sealed class ModelUnloadException : Exception
+public sealed class ModelUnloadException : ConceptException
 {
     /// <summary>Creates.</summary>
     public ModelUnloadException()
