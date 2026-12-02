@@ -6,7 +6,6 @@ using TMConcept.Core.AppOllama;
 using TMConcept.Core.Concepts;
 using TMConcept.Core.Diagnostics;
 using TMConcept.Core.Endpoints;
-using TMConcept.Core.Text;
 using TMConcept.Desktop.Concepts;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Startup;
@@ -30,13 +29,12 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class ConceptsViewModel : PageViewModelBase
 {
     private readonly ICurrentProfile _session;
-    private readonly Core.Scenes.ISceneFormat _format;
+    private readonly IConceptCardLists _lists;
     private readonly IConceptActions _actions;
     private readonly IConceptEvents _events;
     private readonly IAppText _text;
     private readonly ILogger<ConceptsViewModel> _logger;
     private readonly IStepTimer _timer;
-    private readonly List<ConceptCardViewModel> _approved = [];
     private bool _attached;
     private bool _loadedOnce;
     private bool _choosing;
@@ -52,9 +50,9 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptsViewModel(ICurrentProfile session, IConceptActions actions, IConceptEvents events, IAppText text,
         ConceptSettingsViewModel settings, IConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
-        IEndpointRegistry endpoints, IAppModelRegistry appModels, Core.Scenes.ISceneFormat format)
+        IEndpointRegistry endpoints, IAppModelRegistry appModels, IConceptCardLists lists)
     {
-        _format = format;
+        _lists = lists;
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(appModels);
         _timer = timer;
@@ -104,7 +102,11 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
             }
         };
         Detail.Attach(Settings.Picker, this);
-        Runner.BatchSaved += (_, batch) => AddNew(batch.Accepted);
+        Runner.BatchSaved += (_, batch) =>
+        {
+            _lists.AddNew(batch.Accepted);
+            Headers();
+        };
         Runner.Finished += (_, _) => _ = SafeAsync(ReloadAsync);
         Runner.Changed += (_, _) => UpdateWorking();
         Topics.PropertyChanged += (_, e) =>
@@ -159,10 +161,10 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptDetailViewModel Detail { get; }
 
     /// <summary>New concepts, the newest first.</summary>
-    public ObservableCollection<ConceptCardViewModel> NewConcepts { get; } = [];
+    public ObservableCollection<ConceptCardViewModel> NewConcepts => _lists.New;
 
     /// <summary>Approved concepts, the newest first (filtered by the search).</summary>
-    public ObservableCollection<ConceptCardViewModel> Approved { get; } = [];
+    public ObservableCollection<ConceptCardViewModel> Approved => _lists.Approved;
 
     /// <summary>"New (14)".</summary>
     [ObservableProperty]
@@ -390,7 +392,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
 
     partial void OnSearchChanged(string value)
     {
-        Filter();
+        _lists.Filter(value);
         OnPropertyChanged(nameof(EmptyText));
     }
 
@@ -480,21 +482,7 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     /// </summary>
     private void Move(ConceptCardViewModel card, ConceptStatus status, bool selectNext)
     {
-        var from = NewConcepts.Contains(card) ? NewConcepts : Approved.Contains(card) ? Approved : null;
-        var index = from?.IndexOf(card) ?? -1;
-        NewConcepts.Remove(card);
-        _approved.Remove(card);
-        switch (status)
-        {
-            case ConceptStatus.New:
-                NewConcepts.Insert(Place(NewConcepts, card), card);
-                break;
-            case ConceptStatus.Approved:
-                _approved.Insert(Place(_approved, card), card);
-                break;
-        }
-
-        Filter();
+        var (from, index) = _lists.Move(card, status, Search);
         Headers();
         if (!selectNext || from is null)
         {
@@ -503,29 +491,6 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
 
         var next = from.Count == 0 ? null : from[Math.Clamp(index, 0, from.Count - 1)];
         _ = SafeAsync(() => ChooseAsync(next));
-    }
-
-    private void AddNew(IReadOnlyList<Concept> accepted)
-    {
-        foreach (var concept in accepted.Where(c => NewConcepts.All(n => n.Id != c.Id)))
-        {
-            var card = new ConceptCardViewModel(concept, _text, _format);
-            NewConcepts.Insert(Place(NewConcepts, card), card);
-        }
-
-        Headers();
-    }
-
-    /// <summary>Where <paramref name="card"/> goes in <paramref name="list"/> so that it stays in the store's order (the highest number first).</summary>
-    private static int Place(IList<ConceptCardViewModel> list, ConceptCardViewModel card)
-    {
-        var index = 0;
-        while (index < list.Count && list[index].Concept.Number > card.Concept.Number)
-        {
-            index++;
-        }
-
-        return index;
     }
 
     /// <summary>The list rows match the panel's concept (or nothing), without opening anything again.</summary>
@@ -563,32 +528,12 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
             }
         }
 
-        var cards = NewConcepts.Concat(_approved).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
-        if (Detail.Card is { } open)
-        {
-            cards.TryAdd(open.Id, open);
-        }
-
-        ConceptCardViewModel Card(Concept concept)
-        {
-            if (!cards.TryGetValue(concept.Id, out var card))
-            {
-                return new ConceptCardViewModel(concept, _text, _format);
-            }
-
-            card.Concept.Status = concept.Status;
-            return card;
-        }
-
-        Collections.CollectionSync.Apply(NewConcepts, fresh.DistinctBy(c => c.Id).Select(Card).ToList());
+        _lists.Apply(fresh, approved, Detail.Card, Search);
         _listProfile = profile?.Id;
         _listRead = true;
-        _approved.Clear();
-        _approved.AddRange(approved.DistinctBy(c => c.Id).Select(Card));
-        Filter();
         Headers();
         Mark(Detail.Card);
-        if (Detail.Card is { } shown && !NewConcepts.Contains(shown) && !_approved.Contains(shown) && !Detail.Unsaved)
+        if (Detail.Card is { } shown && !_lists.Holds(shown) && !Detail.Unsaved)
         {
             // Queued, produced or deleted on another page: the panel shows its status (read-only) and the list does not hold it any more.
             await Detail.LoadAsync(shown).ConfigureAwait(true);
@@ -619,16 +564,10 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         }
     }
 
-    private void Filter()
-    {
-        var search = TurkishFold.Fold(Search);
-        Collections.CollectionSync.Apply(Approved, _approved.Where(c => search.Length == 0 || TurkishFold.Fold(c.Title).Contains(search, StringComparison.Ordinal)).ToList());
-    }
-
     private void Headers()
     {
         NewHeader = _text.Format("concepts.list.new", NewConcepts.Count);
-        ApprovedHeader = _text.Format("concepts.list.approved", _approved.Count);
+        ApprovedHeader = _text.Format("concepts.list.approved", _lists.ApprovedCount);
         OnPropertyChanged(nameof(EmptyText));
     }
 

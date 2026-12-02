@@ -49,9 +49,9 @@
             </Panel>
           </WrapPanel>
           <StackPanel Name="EditActions" Spacing="6" IsVisible="{Binding IsEditing}">
-            <TextBlock Text="{Binding EditStatus}" Classes="error" IsVisible="{Binding EditStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding Editor.EditStatus}" Classes="error" IsVisible="{Binding Editor.EditStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-              <views:MarkerPicker Target="{Binding #EditBox}" Markers="{Binding Placeholders}" />
+              <views:MarkerPicker Target="{Binding #EditBox}" Markers="{Binding Editor.Placeholders}" />
               <Button Grid.Column="1" Content="{DynamicResource detail.ai_edit}" Command="{Binding AiEditCommand}" ToolTip.Tip="{DynamicResource concepts.ai.tip}" />
               <Button Name="SaveButton" Grid.Column="2" Classes="accent" Content="{DynamicResource common.save}" Command="{Binding SaveEditCommand}" />
               <Button Grid.Column="3" Content="{DynamicResource common.cancel}" Command="{Binding CancelEditCommand}" />
@@ -95,18 +95,18 @@
           <!-- Editing: title, summary, the text (an AI result waits here for Save). -->
           <DockPanel Name="Editor" IsVisible="{Binding IsEditing}">
             <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
-              <TextBlock Name="EditInfoLine" Text="{Binding EditInfo}" Classes="ok small" TextWrapping="Wrap"
-                         IsVisible="{Binding EditInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Name="EditNoticeLine" Text="{Binding EditNotice}" Classes="warning small" TextWrapping="Wrap"
-                         IsVisible="{Binding EditNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Name="EditInfoLine" Text="{Binding Editor.EditInfo}" Classes="ok small" TextWrapping="Wrap"
+                         IsVisible="{Binding Editor.EditInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Name="EditNoticeLine" Text="{Binding Editor.EditNotice}" Classes="warning small" TextWrapping="Wrap"
+                         IsVisible="{Binding Editor.EditNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
                 <TextBlock Text="{DynamicResource concepts.edit.headline}" VerticalAlignment="Center" />
-                <TextBox Name="EditHeadlineBox" Grid.Column="1" Text="{Binding EditHeadline}" MaxLength="{Binding EditHeadlineMax}" />
+                <TextBox Name="EditHeadlineBox" Grid.Column="1" Text="{Binding Editor.EditHeadline}" MaxLength="{Binding Editor.EditHeadlineMax}" />
                 <TextBlock Grid.Row="1" Text="{DynamicResource concepts.edit.summary}" VerticalAlignment="Center" />
-                <TextBox Name="EditSummaryBox" Grid.Row="1" Grid.Column="1" Text="{Binding EditSummary}" TextWrapping="Wrap" MaxLength="{Binding EditSummaryMax}" />
+                <TextBox Name="EditSummaryBox" Grid.Row="1" Grid.Column="1" Text="{Binding Editor.EditSummary}" TextWrapping="Wrap" MaxLength="{Binding Editor.EditSummaryMax}" />
               </Grid>
             </StackPanel>
-            <TextBox Name="EditBox" Text="{Binding EditText}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="{Binding EditMax}"
+            <TextBox Name="EditBox" Text="{Binding Editor.EditText}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="{Binding Editor.EditMax}"
                      VerticalContentAlignment="Top" ToolTip.Tip="{DynamicResource concepts.edit.hint}" />
           </DockPanel>
         </Panel>

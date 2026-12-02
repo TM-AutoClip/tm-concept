@@ -5,7 +5,7 @@ namespace TMConcept.Tests.Desktop;
 
 /// <summary>
 /// The real concept store for the screen-first tests (0.1.80): counts the lists of each status and the single reads, and can hold an
-/// approval's write (<see cref="ApprovalGate"/>) or make it fail (<see cref="ApprovalFailure"/>).
+/// approval's write (<see cref="ApprovalGate"/>) or make it fail (<see cref="ApprovalFailure"/>), and can make the history read fail (<see cref="HistoryFailure"/>).
 /// </summary>
 internal sealed class WatchedConceptStore(IConceptStore inner) : IConceptStore
 {
@@ -16,6 +16,9 @@ internal sealed class WatchedConceptStore(IConceptStore inner) : IConceptStore
 
     /// <summary>When set, an approval's write throws it (nothing is written).</summary>
     public Exception? ApprovalFailure { get; set; }
+
+    /// <summary>When set, a read of the profile's concept history (the look-alike check) throws it.</summary>
+    public Exception? HistoryFailure { get; set; }
 
     public int Gets { get; set; }
 
@@ -58,7 +61,7 @@ internal sealed class WatchedConceptStore(IConceptStore inner) : IConceptStore
     }
 
     public Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, CancellationToken cancellationToken) =>
-        inner.HistoryAsync(profileId, cancellationToken);
+        HistoryFailure is { } failure ? Task.FromException<IReadOnlyList<DuplicateSubject>>(failure) : inner.HistoryAsync(profileId, cancellationToken);
 
     public Task AddAsync(IReadOnlyList<Concept> concepts, CancellationToken cancellationToken) => inner.AddAsync(concepts, cancellationToken);
 

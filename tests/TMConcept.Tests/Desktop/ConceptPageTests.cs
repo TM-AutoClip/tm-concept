@@ -1481,7 +1481,7 @@ public sealed class ConceptPageTests
         var card = page.NewConcepts.Single();
         await page.ChooseAsync(card);
         await page.Detail.EditAsync();
-        page.Detail.EditText = content + "\nMy own line.";
+        page.Detail.Editor.EditText = content + "\nMy own line.";
 
         // "Stay": nothing changes, the edit is kept.
         confirm.Answers.Enqueue(false);
@@ -1489,7 +1489,7 @@ public sealed class ConceptPageTests
         confirm.Messages.Single().ShouldBe(h.Get<IAppText>()["detail.unsaved"]);
         (await h.Get<IConceptStore>().GetAsync(walls.Id, CancellationToken.None))!.Status.ShouldBe(ConceptStatus.New);
         page.Detail.IsEditing.ShouldBeTrue();
-        page.Detail.EditText.ShouldEndWith("My own line.");
+        page.Detail.Editor.EditText.ShouldEndWith("My own line.");
 
         // "Discard": the row's action goes on (the write follows the screen, 0.1.80).
         confirm.Answers.Enqueue(true);
@@ -1572,7 +1572,7 @@ public sealed class ConceptPageTests
         var ships = page.NewConcepts.Single(c => c.Title.EndsWith("Ships", StringComparison.Ordinal));
         await page.ChooseAsync(walls);
         await page.Detail.EditAsync();
-        page.Detail.EditText = content + "\nMy own line.";
+        page.Detail.Editor.EditText = content + "\nMy own line.";
 
         // "Stay": the panel keeps the unsaved text and the list goes back to it.
         confirm.Answers.Enqueue(false);
@@ -1580,13 +1580,13 @@ public sealed class ConceptPageTests
         confirm.Messages.Single().ShouldBe(h.Get<IAppText>()["detail.unsaved"]);
         page.Detail.Card.ShouldBe(walls);
         page.Detail.IsEditing.ShouldBeTrue();
-        page.Detail.EditText.ShouldEndWith("My own line.");
+        page.Detail.Editor.EditText.ShouldEndWith("My own line.");
         page.SelectedNew.ShouldBe(walls);
         (await page.CanLeaveAsync()).ShouldBeTrue("the default answer lets it go");
 
         // Another tab or profile asks the same way.
         await page.Detail.EditAsync();
-        page.Detail.EditText = content + "\nAgain.";
+        page.Detail.Editor.EditText = content + "\nAgain.";
         confirm.Answers.Enqueue(false);
         (await page.CanLeaveAsync()).ShouldBeFalse();
 
@@ -1619,7 +1619,7 @@ public sealed class ConceptPageTests
         await page.ChooseAsync(page.Approved.Single());
         await page.Detail.EditAsync();
         page.Detail.IsEditing.ShouldBeTrue();
-        page.Detail.EditText.ShouldBe(content);
+        page.Detail.Editor.EditText.ShouldBe(content);
         Dispatcher.UIThread.RunJobs();
         var box = Named<TextBox>(view, "EditBox");
         box.IsEffectivelyVisible.ShouldBeTrue();
@@ -1641,9 +1641,9 @@ public sealed class ConceptPageTests
         page.ShowNewList();
         await page.ChooseAsync(page.NewConcepts.Single());
         await page.Detail.EditAsync();
-        page.Detail.EditText = "[on screen: only a picture]";
+        page.Detail.Editor.EditText = "[on screen: only a picture]";
         await page.Detail.SaveEditAsync();
-        page.Detail.EditStatus.ShouldBe(text["concepts.edit.invalid"]);
+        page.Detail.Editor.EditStatus.ShouldBe(text["concepts.edit.invalid"]);
         page.Detail.IsEditing.ShouldBeTrue();
         page.Detail.CancelEdit();
         page.Detail.IsViewing.ShouldBeTrue();

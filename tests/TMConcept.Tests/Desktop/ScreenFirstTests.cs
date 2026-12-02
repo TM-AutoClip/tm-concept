@@ -182,14 +182,14 @@ public sealed class ScreenFirstTests
         await page.ApproveRowAsync(walls);
         page.Detail.Card.ShouldBeSameAs(walls);
         await page.Detail.EditAsync();
-        page.Detail.EditText = Scenes + "\nMy own line.";
+        page.Detail.Editor.EditText = Scenes + "\nMy own line.";
         w.Concepts.ApprovalGate.SetResult();
 
         await UntilAsync(() => page.NewConcepts.Contains(walls));
         page.Status.ShouldContain("the disk is full");
         walls.Concept.Status.ShouldBe(ConceptStatus.New);
         page.Detail.IsEditing.ShouldBeTrue("the editor stays open");
-        page.Detail.EditText.ShouldEndWith("My own line.");
+        page.Detail.Editor.EditText.ShouldEndWith("My own line.");
         page.Detail.Unsaved.ShouldBeTrue();
     }
 

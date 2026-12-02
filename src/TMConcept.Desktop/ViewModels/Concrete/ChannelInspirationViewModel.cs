@@ -10,6 +10,7 @@ using TMConcept.Core.Profiles;
 using TMConcept.Core.Providers;
 using TMConcept.Core.References;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.ProfileForm;
 
 namespace TMConcept.Desktop.ViewModels;
 
@@ -29,18 +30,25 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
     private readonly IChannelInspirationServices _services;
     private readonly IAppText _text;
     private readonly ILogger<ChannelInspirationViewModel> _logger;
+    private readonly IChannelDraftText _draft;
+    private readonly IProfileFormCheck _form;
     private CancellationTokenSource? _work;
     private ChannelInspiration? _inspiration;
     private ResolvedModel? _model;
     private bool _disposed;
 
     /// <summary>Creates.</summary>
-    public ChannelInspirationViewModel(IChannelInspirationServices services, IAppText text, ILogger<ChannelInspirationViewModel> logger)
+    public ChannelInspirationViewModel(IChannelInspirationServices services, IChannelDraftText draft, IProfileFormCheck form, IAppText text,
+        ILogger<ChannelInspirationViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(logger);
         _services = services;
+        _draft = draft;
+        _form = form;
         _text = text;
         _logger = logger;
         Languages = LanguageOptions.For(text);
@@ -241,7 +249,7 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
             return;
         }
 
-        var problem = Validate();
+        var problem = _form.Problem(Name, Language, TargetSeconds, SecondsMax, ConceptText);
         if (problem is not null)
         {
             Status = problem;
@@ -401,51 +409,29 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
     private async Task FillAsync(ChannelInspiration inspiration)
     {
         var facts = inspiration.Facts;
-        var listing = inspiration.Listing;
-        var channel = listing.Name.Length > 0 ? listing.Name : _text["inspire.unnamed"];
-        Name = Cut(_text.Format("inspire.profile.name", channel), ProfileLimits.NameMax);
+        var channel = _draft.ChannelName(inspiration);
+        Name = _draft.ProfileName(channel);
         Language = facts.Language is { } code ? Languages.FirstOrDefault(l => l.Value == code) : null;
         Vertical = facts.Format != VideoFormat.Horizontal;
         TargetSeconds = facts.TargetSeconds ?? 75;
-        ConceptText = NumbersText(inspiration);
+        ConceptText = _draft.Numbers(inspiration);
         PhotoPath = inspiration.PhotoFile;
         UsePhoto = inspiration.PhotoFile is not null;
-        Notes.Add(_text.Format("inspire.note.listed", listing.Videos.Count));
-        Notes.Add(inspiration.Failed > 0
-            ? _text.Format("inspire.note.measured_failed", inspiration.Measured, inspiration.Measured + inspiration.Failed, inspiration.Failed)
-            : _text.Format("inspire.note.measured", inspiration.Measured));
-        if (facts.Language is null)
+        foreach (var note in _draft.Notes(inspiration, FetchPhoto))
         {
-            Notes.Add(_text["inspire.note.language"]);
-        }
-
-        if (facts.Format is null)
-        {
-            Notes.Add(_text["inspire.note.format"]);
-        }
-
-        if (facts.TargetSeconds is null)
-        {
-            Notes.Add(_text["inspire.note.seconds"]);
-        }
-
-        if (FetchPhoto && inspiration.PhotoFile is null)
-        {
-            Notes.Add(_text["inspire.note.no_photo"]);
+            Notes.Add(note);
         }
 
         TemplatePossible = false;
         TemplateWarning = string.Empty;
-        TemplateName = Cut(_text.Format("inspire.template.name", channel), Core.Styles.VideoStyleLimits.NameMax);
+        TemplateName = _draft.TemplateName(channel);
         if (inspiration.Tempo is not { } tempo)
         {
             TemplateWarning = _text["inspire.template.no_samples"];
             return;
         }
 
-        var suggested = _services.Templates.TempoOf(tempo);
-        TemplateSummary = _text.Format("inspire.template.summary", _text["style.tempo." + suggested.ToString().ToLowerInvariant()],
-            tempo.CutsPer10Seconds.ToString("0.#", _text.Culture), Math.Round(tempo.CameraShare * 100).ToString("0", _text.Culture));
+        TemplateSummary = _draft.TemplateSummary(tempo, _services.Templates.TempoOf(tempo));
         bool room;
         try
         {
@@ -496,7 +482,7 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
 
     private async Task<string> TemplateAsync(ReferenceTempoProfile tempo)
     {
-        var name = TemplateName.Trim().Length > 0 ? TemplateName.Trim() : Cut(_text.Format("inspire.template.name", Name.Trim()), Core.Styles.VideoStyleLimits.NameMax);
+        var name = TemplateName.Trim().Length > 0 ? TemplateName.Trim() : _draft.TemplateName(Name.Trim());
         try
         {
             var outcome = await _services.Templates.CreateAsync(_services.Templates.Draft(name, tempo, _services.Clock.GetUtcNow()), CancellationToken.None)
@@ -520,51 +506,6 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
         }
     }
 
-    private string NumbersText(ChannelInspiration inspiration)
-    {
-        var facts = inspiration.Facts;
-        var c = _text.Culture;
-        var lines = new List<string> { _text["inspire.draft.intro"] };
-        if (facts.Format is { } format)
-        {
-            // The text of the shape's key (inspire.draft.vertical / .horizontal; §36: no ternary on the format).
-            lines.Add(_text["inspire.draft." + _services.Frames.Of(format).Key]);
-        }
-
-        if (facts.TargetSeconds is { } seconds)
-        {
-            lines.Add(_text.Format("inspire.draft.seconds", seconds.ToString(c)));
-        }
-
-        if (inspiration.Tempo is { } tempo)
-        {
-            lines.Add(_text.Format("inspire.draft.tempo", tempo.CutsPer10Seconds.ToString("0.#", c), Math.Round(tempo.CameraShare * 100).ToString("0", c)));
-        }
-
-        lines.Add(_text["inspire.draft.todo"]);
-        return string.Join("\n", lines);
-    }
-
-    private string? Validate()
-    {
-        if (Name.Trim().Length == 0 || Name.Trim().Length > ProfileLimits.NameMax)
-        {
-            return _text["profile.invalid.name"];
-        }
-
-        if (Language is null)
-        {
-            return _text["profile.invalid.language"];
-        }
-
-        if (TargetSeconds is null || TargetSeconds < ProfileLimits.SecondsMin || TargetSeconds > SecondsMax)
-        {
-            return _text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, SecondsMax);
-        }
-
-        return ConceptText.Trim().Length == 0 || ConceptText.Length > ProfileLimits.ConceptTextMax ? _text["profile.invalid.concept"] : null;
-    }
-
     private void Show(ChannelProgress progress)
     {
         if (!Busy)
@@ -572,9 +513,7 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
             return;
         }
 
-        var line = progress.Stage == ChannelStages.Sample
-            ? _text.Format("inspire.stage.sample", progress.Index, progress.Count)
-            : _text["inspire.stage." + progress.Stage];
+        var line = _draft.Step(progress);
         if (Steps.Count == 0 || Steps[^1] != line)
         {
             Step(line);
@@ -602,6 +541,4 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
 
         PhotoPath = null;
     }
-
-    private static string Cut(string text, int max) => text.Length <= max ? text : text[..max].TrimEnd();
 }

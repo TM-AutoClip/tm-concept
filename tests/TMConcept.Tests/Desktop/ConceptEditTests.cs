@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using TMConcept.Core.Activity;
 using TMConcept.Core.Chat;
 using TMConcept.Core.Concepts;
 using TMConcept.Core.Duplicates;
@@ -13,6 +14,8 @@ using TMConcept.Desktop.Dialogs;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Startup;
 using TMConcept.Desktop.ViewModels;
+using TMConcept.Storage.Database;
+using TMConcept.Storage.Stores;
 using TMConcept.Tests.Providers;
 
 namespace TMConcept.Tests.Desktop;
@@ -177,11 +180,11 @@ public sealed class ConceptEditTests
         run.ConceptId.ShouldBe(concept.Id, "0.1.25: the edit names its concept, so the video made from it shows what the edit cost");
         detail.IsAiEditing.ShouldBeFalse();
         detail.IsEditing.ShouldBeTrue();
-        detail.EditHeadline.ShouldBe(other.Title);
-        detail.EditText.ShouldStartWith("[on screen: road map from Galata]");
-        detail.EditInfo.ShouldBe(text.Format("concepts.ai.ready", text.Usd(run.ActualUsd)), "the ready line is plain, not a warning");
-        detail.EditNotice.ShouldContain("#" + 2, Case.Sensitive, "the new title looks like concept #2 (made into a video): a note, not a block");
-        detail.EditNotice.ShouldNotContain(text.Usd(run.ActualUsd));
+        detail.Editor.EditHeadline.ShouldBe(other.Title);
+        detail.Editor.EditText.ShouldStartWith("[on screen: road map from Galata]");
+        detail.Editor.EditInfo.ShouldBe(text.Format("concepts.ai.ready", text.Usd(run.ActualUsd)), "the ready line is plain, not a warning");
+        detail.Editor.EditNotice.ShouldContain("#" + 2, Case.Sensitive, "the new title looks like concept #2 (made into a video): a note, not a block");
+        detail.Editor.EditNotice.ShouldNotContain(text.Usd(run.ActualUsd));
         detail.Unsaved.ShouldBeTrue("an AI result always counts as unsaved");
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Title.ShouldBe(concept.Title);
 
@@ -224,6 +227,37 @@ public sealed class ConceptEditTests
         await detail.EditAsync();
         await detail.SaveEditAsync();
         (await h.Get<IConceptWishStore>().ListAsync(profile.Id, 10, CancellationToken.None)).ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task AFailedLookAlikeReadAfterAPaidAiEditIsSaidInTheBox()
+    {
+        var fake = new FakeChat().Answer(_ => One("A shorter Hagia Sophia", "Ships on the marble. Short.", "[on screen: dome]\nThe marble remembers."));
+        WatchedConceptStore? concepts = null;
+        using var h = new DesktopHarness(s =>
+        {
+            s.AddSingleton<IChatClientFactory>(fake);
+            s.AddSingleton<IConceptStore>(p => concepts = new WatchedConceptStore(new ConceptStore(p.GetRequiredService<ConceptDatabase>())));
+        });
+        var (_, concept) = await PrepareAsync(h);
+        var text = h.Get<IAppText>();
+        var page = await PageAsync(h);
+        await page.ChooseAsync(page.NewConcepts.Single());
+        var detail = page.Detail;
+        await detail.AiEditAsync();
+        detail.AiInstruction = "Shorter.";
+        concepts!.HistoryFailure = new IOException("database is locked");
+
+        await detail.SendAiEditAsync();
+
+        (await RunOfAsync(h)).Status.ShouldBe(RunStatus.Succeeded, "the edit itself was paid and done");
+        detail.AiFailed.ShouldBeTrue("the failure is said in red, not lost as a crash");
+        detail.AiStatus.ShouldBe(text.Format("error.generic", "database is locked"));
+        detail.IsAiEditing.ShouldBeTrue("the box stays open");
+        detail.AiRunning.ShouldBeFalse();
+        h.Get<IActivityFeed>().Recent().ShouldContain(e => e.Level == ActivityLevel.Error && e.Text == detail.AiStatus);
+        concepts.HistoryFailure = null;
+        (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Title.ShouldBe(concept.Title, "nothing was saved");
     }
 
     [AvaloniaFact]
@@ -318,8 +352,8 @@ public sealed class ConceptEditTests
         var detail = page.Detail;
 
         await detail.EditAsync();
-        detail.EditHeadline = "My own title";
-        detail.EditText = Content + "\n[pause 2 s] My own line.";
+        detail.Editor.EditHeadline = "My own title";
+        detail.Editor.EditText = Content + "\n[pause 2 s] My own line.";
 
         // AI edit from the editor, then Cancel: back to the editor with the typed text.
         await detail.AiEditAsync();
@@ -327,8 +361,8 @@ public sealed class ConceptEditTests
         detail.Unsaved.ShouldBeTrue("the editor's text waits behind the AI box");
         detail.CancelAiEdit();
         detail.IsEditing.ShouldBeTrue();
-        detail.EditHeadline.ShouldBe("My own title");
-        detail.EditText.ShouldEndWith("My own line.");
+        detail.Editor.EditHeadline.ShouldBe("My own title");
+        detail.Editor.EditText.ShouldEndWith("My own line.");
         (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!.Title.ShouldBe(concept.Title);
     }
 

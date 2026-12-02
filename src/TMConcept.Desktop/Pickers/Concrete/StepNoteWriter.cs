@@ -12,7 +12,7 @@ namespace TMConcept.Desktop.Pickers;
 
 /// <inheritdoc cref="IStepNoteWriter" />
 public sealed class StepNoteWriter(IEnumerable<IVideoEngine> engines, IHardwareSnapshotProvider hardware, IStepModelResolver resolver, IApiKeyDialog keyDialog,
-    IStepRequirements requirements, IAppText text) : StepNoteWriterBase(text)
+    IStepRequirements requirements, Acceleration.IAccelerationNames names, IAppText text) : StepNoteWriterBase(text)
 {
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.ToList();
 
@@ -105,7 +105,7 @@ public sealed class StepNoteWriter(IEnumerable<IVideoEngine> engines, IHardwareS
             return;
         }
 
-        parts.Add(Text.Format("images.memory.ok", shown, choice.Device.Name, Text["settings.image_acceleration." + BackendKey(choice.Backend)]));
+        parts.Add(Text.Format("images.memory.ok", shown, choice.Device.Name, names.Of(choice.Backend)));
         row.NoteIsOk = true;
     }
 
@@ -140,15 +140,4 @@ public sealed class StepNoteWriter(IEnumerable<IVideoEngine> engines, IHardwareS
         parts.Add(Text.Format("speech.memory.ok", shown, card.Name));
         row.NoteIsOk = true;
     }
-
-    /// <summary>
-    /// The language key part of a build (<c>cuda</c>, <c>vulkan</c>, <c>cpu</c>). The same mapping as GeneralSettingsViewModel.BackendKey (a
-    /// known duplicate, moved here unchanged from the picker; it goes to one place with big classes 2, which splits that view model).
-    /// </summary>
-    private static string BackendKey(ImageBackend backend) => backend switch
-    {
-        ImageBackend.Cuda => "cuda",
-        ImageBackend.Vulkan => "vulkan",
-        _ => "cpu",
-    };
 }

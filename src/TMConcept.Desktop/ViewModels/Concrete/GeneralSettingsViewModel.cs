@@ -28,11 +28,12 @@ namespace TMConcept.Desktop.ViewModels;
 /// Text recognition (0.1.27, per computer, shown on Windows): whether the local OCR of scanned pages may use the graphics card when it is free.
 /// </summary>
 public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppText text, IUiPreferences preferences, INotifier notifier,
-    IComponentPlanner components, IToolPlatform platform, Engines.Engines.SampleRender sample, IConfirmDialog confirm, ShellLauncher shell,
+    IComponentPlanner components, Engines.Engines.SampleRender sample, IConfirmDialog confirm, ShellLauncher shell,
     IActivityLog activity, PreferencesImageAcceleration acceleration, Engines.Images.ImageBackendSelector backends, IComponentInstallFlow installs,
     ILogger<GeneralSettingsViewModel> logger, IComponentReinstaller reinstaller, Updates.IAppUpdater updater, IAppUpdateDialog updateDialog,
     DiskSpace.IDiskCleaner cleaner, IWhatsNewCheck whatsNew, Updates.IAppEdition edition, Updates.IEditionInstaller editionInstaller,
-    PreferencesOcrAcceleration ocrAcceleration, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Models.IGpuCoordinator gpu)
+    PreferencesOcrAcceleration ocrAcceleration, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Models.IGpuCoordinator gpu,
+    Acceleration.IAccelerationNames names, IInstalledComponentList installed)
     : SettingsSectionBase
 {
     /// <summary>The "Text recognition" choices (0.1.27).</summary>
@@ -248,20 +249,20 @@ public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppTe
         AccelerationOptions.Clear();
         foreach (var value in Enum.GetValues<ImageAcceleration>())
         {
-            AccelerationOptions.Add(new ChoiceOption(value.ToString(), text[AccelerationKey(value)]));
+            AccelerationOptions.Add(new ChoiceOption(value.ToString(), names.Of(value)));
         }
 
         Acceleration = AccelerationOptions.FirstOrDefault(o => o.Value == acceleration.Value.ToString());
         OcrAccelerationOptions.Clear();
         foreach (var value in Enum.GetValues<OcrAcceleration>())
         {
-            OcrAccelerationOptions.Add(new ChoiceOption(value.ToString(), text[OcrAccelerationKey(value)]));
+            OcrAccelerationOptions.Add(new ChoiceOption(value.ToString(), names.Of(value)));
         }
 
         OcrAccelerationChoice = OcrAccelerationOptions.FirstOrDefault(o => o.Value == ocrAcceleration.Value.ToString());
         _loading = false;
         // The first call looks at the graphics cards (native calls; on Linux maybe a short nvidia-smi run): off the UI thread.
-        AccelerationNote = Detected(await Task.Run(backends.Automatic).ConfigureAwait(true));
+        AccelerationNote = names.Detected(await Task.Run(backends.Automatic).ConfigureAwait(true));
         NotificationsEnabled = session.Settings.NotificationsEnabled;
         NotificationSeconds = session.Settings.NotificationSeconds;
         TopicMaxOutputTokens = Core.Concepts.TopicSuggester.ClampOutput(session.Settings.TopicMaxOutputTokens);
@@ -419,24 +420,7 @@ public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppTe
 
     private async Task RefreshInstalledAsync()
     {
-        // A Node.js on the PATH makes the engines ready only after it was looked at (once per run).
-        await components.RefreshAllAsync(CancellationToken.None).ConfigureAwait(true);
-
-        // Listed by what is on disk, not only what is ready: weights whose program was removed, packages without Node.js or ffmpeg and a
-        // half-finished download still take space and must be removable ("incomplete"). The system's copy of a program shows when ready.
-        var rows = await Task.Run(() => components.All.Select(c =>
-        {
-            var ready = c.Ready;
-            if (c.Folders().Count == 0)
-            {
-                return ready ? new ComponentRowViewModel(c, text["components.system"], false, false) : null;
-            }
-
-            var size = components.Size(c);
-            return ready || size > 0
-                ? new ComponentRowViewModel(c, ComponentInstallFlow.Megabytes(size) + " MB", ready && c is Engines.Components.EngineComponent, !ready)
-                : null;
-        }).OfType<ComponentRowViewModel>().ToList()).ConfigureAwait(true);
+        var (rows, missing) = await installed.ReadAsync().ConfigureAwait(true);
         Installed.Clear();
         foreach (var row in rows)
         {
@@ -444,48 +428,10 @@ public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppTe
         }
 
         NothingInstalled = Installed.Count == 0;
-        // Chrome's libraries matter only once an engine is there (Linux; Windows has none to check).
-        IReadOnlyList<string> missing = Installed.Any(r => r.Component is Engines.Components.EngineComponent && !r.Incomplete)
-            ? await platform.MissingLibrariesAsync(CancellationToken.None).ConfigureAwait(true)
-            : [];
-        MissingLibraries = missing.Count == 0 ? string.Empty : "sudo apt install " + string.Join(' ', missing);
+        MissingLibraries = missing;
     }
 
     private bool _loading;
-
-    /// <summary>The language key of a setting value.</summary>
-    internal static string AccelerationKey(ImageAcceleration value) => value switch
-    {
-        ImageAcceleration.Cuda => "settings.image_acceleration.cuda",
-        ImageAcceleration.Vulkan => "settings.image_acceleration.vulkan",
-        ImageAcceleration.Cpu => "settings.image_acceleration.cpu",
-        _ => "settings.image_acceleration.automatic",
-    };
-
-    /// <summary>The language key of a "Text recognition" value (0.1.27).</summary>
-    internal static string OcrAccelerationKey(OcrAcceleration value) => value == OcrAcceleration.Processor
-        ? "settings.ocr_acceleration.processor"
-        : "settings.ocr_acceleration.automatic";
-
-    /// <summary>The language key of a build.</summary>
-    internal static string BackendKey(ImageBackend backend) => backend switch
-    {
-        ImageBackend.Cuda => "settings.image_acceleration.cuda",
-        ImageBackend.Vulkan => "settings.image_acceleration.vulkan",
-        _ => "settings.image_acceleration.cpu",
-    };
-
-    /// <summary>"Automatic choice on this computer: AMD Radeon RX 7800 XT · 16 GB → Vulkan (AMD, Intel, NVIDIA)".</summary>
-    internal string Detected(ImageBackendChoice choice)
-    {
-        ArgumentNullException.ThrowIfNull(choice);
-        var card = choice.Device is { } device
-            ? device.Name + " · " + (device.VideoMemoryBytes is { } bytes
-                ? Math.Round(bytes / (1024.0 * 1024 * 1024), 1).ToString("0.#", text.Culture) + " GB"
-                : text["settings.image_acceleration.memory_unknown"])
-            : text["settings.image_acceleration.no_card"];
-        return text.Format("settings.image_acceleration.detected", card, text[BackendKey(choice.Backend)]);
-    }
 
     partial void OnOcrAccelerationChoiceChanged(ChoiceOption? value)
     {
@@ -548,7 +494,7 @@ public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppTe
     {
         var choice = await Task.Run(backends.Choose).ConfigureAwait(true);
         logger.LogInformation("Setting changed: image acceleration {Setting}; the local image models use the {Backend} build", chosen, choice.Backend);
-        Status = text.Format("settings.image_acceleration.saved", text[BackendKey(choice.Backend)]);
+        Status = text.Format("settings.image_acceleration.saved", names.Of(choice.Backend));
         var imagesOnDisk = await Task.Run(() => components.All.Any(c => c.Code.StartsWith(ComponentCodes.ImagePrefix, StringComparison.Ordinal) && components.Size(c) > 0))
             .ConfigureAwait(true);
         if (!imagesOnDisk)

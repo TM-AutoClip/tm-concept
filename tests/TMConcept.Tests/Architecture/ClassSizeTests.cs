@@ -10,7 +10,7 @@ namespace TMConcept.Tests.Architecture;
 public sealed class ClassSizeTests
 {
     /// <summary>The most files the baseline may list (0.1.78 review: a new long file cannot come in with its own line); only ever lowered.</summary>
-    public const int Ceiling = 12;
+    public const int Ceiling = 4;
 
     private const string Baseline = "ClassSizeBaseline.txt";
 

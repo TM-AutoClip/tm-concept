@@ -613,8 +613,7 @@ public static class DesktopServices
         services.AddTransient<IdeaSectionViewModel>();
         services.AddTransient<DocumentSectionViewModel>();
         services.AddTransient<ResearchSectionViewModel>();
-        services.AddTransient<DocumentLibraryViewModel>();
-        services.AddTransient<ConceptDetailViewModel>();
+        new PagePartsModule().Register(services); // the library, the detail panel and the other large pages' parts (big classes 2)
         services.AddSingleton<Dialogs.IApiKeyDialog, Dialogs.ApiKeyDialog>();
 
         // Local servers (package B): the form on Settings → API keys that adds them.

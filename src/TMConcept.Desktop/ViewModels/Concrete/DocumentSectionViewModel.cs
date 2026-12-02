@@ -7,7 +7,6 @@ using TMConcept.Core.Activity;
 using TMConcept.Core.Concepts;
 using TMConcept.Core.Costs;
 using TMConcept.Core.Documents;
-using TMConcept.Core.Hardware;
 using TMConcept.Core.Models;
 using TMConcept.Core.Pipeline;
 using TMConcept.Desktop.Concepts;
@@ -34,7 +33,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class DocumentSectionViewModel(ICurrentProfile session, IDocumentTopicFinder finder, IStepModelResolver resolver, IActivityLog activity,
     ICostCalculator costs, IWorkStatus work, ISpendingMeter spending, DocumentLibraryViewModel library, IAppText text, ILogger<DocumentSectionViewModel> logger,
-    TimeProvider clock, IDocumentDigester digester, IVramProbe vram)
+    TimeProvider clock, IDocumentDigester digester, Documents.IDocumentRunEstimates estimates)
     : ConceptSectionBase(text, logger)
 {
     /// <summary>
@@ -47,10 +46,6 @@ public sealed partial class DocumentSectionViewModel(ICurrentProfile session, ID
     private CancellationTokenSource? _typing;
     private CancellationTokenSource? _findCancel;
     private bool _attached;
-    private int _findEstimate;
-    private int _plan;
-    private long? _card;
-    private string _planKey = string.Empty;
 
     /// <summary>"Belgelerim" of the open profile.</summary>
     public DocumentLibraryViewModel Library { get; } = library;
@@ -520,50 +515,11 @@ public sealed partial class DocumentSectionViewModel(ICurrentProfile session, ID
     /// <summary>The plan line (the newest wins): what a press reads, and with "read everything" its calls, price and rough time.</summary>
     private async Task PlanAsync()
     {
-        var mine = ++_plan;
-        if (session.Profile is not { } profile || !_attached || Runner.Settings.Picker.Model(PipelineSteps.Concepts) is not { } model || !Library.HasReady)
+        var model = _attached && session.Profile is not null ? Runner.Settings.Picker.Model(PipelineSteps.Concepts) : null;
+        if (await estimates.PlanAsync(session.Profile, model, Library.HasReady, Pages, ReadAll, Library.Documents.Count, Library.Chosen).ConfigureAwait(true)
+            is { } plan)
         {
-            (Plan, PlanIsError, _planKey) = (string.Empty, false, string.Empty);
-            return;
-        }
-
-        if (!DocumentPageRange.TryParse(Pages, 0, out var pages))
-        {
-            (Plan, PlanIsError, _planKey) = (Text["documents.plan.pages_invalid"], true, string.Empty);
-            return;
-        }
-
-        // Typing a subject changes nothing here: the plan is read again only when what it counts changed (no database read per key).
-        var key = string.Join('|', profile.Id, model.Provider, model.Id, pages, ReadAll, Library.Documents.Count, string.Join(',', Library.Chosen));
-        if (key == _planKey)
-        {
-            return;
-        }
-
-        _planKey = key;
-        try
-        {
-            _card ??= (await vram.MeasureAsync(null, CancellationToken.None).ConfigureAwait(true)).TotalBytes;
-            var plan = await digester.PlanAsync(profile, model, Library.Chosen, pages, _card.Value, CancellationToken.None).ConfigureAwait(true);
-            if (mine != _plan)
-            {
-                return;
-            }
-
-            Plan = ReadAll
-                ? Text.Format("documents.plan.read_all", EstimateText.Tokens(Text, plan.PassageTokens), plan.Calls, plan.MapCalls, plan.ReduceCalls, model.Name,
-                    EstimateText.Line(Text, plan.Estimate))
-                : Text.Format("documents.plan.best", plan.Documents, plan.Pages, EstimateText.Tokens(Text, plan.PassageTokens));
-            PlanIsError = false;
-        }
-        catch (Core.Providers.ProviderException ex)
-        {
-            if (mine == _plan)
-            {
-                (Plan, PlanIsError) = (ProviderErrors.Text(Text, ex.Code), true);
-            }
-
-            _planKey = string.Empty;
+            (Plan, PlanIsError) = plan;
         }
     }
 
@@ -622,39 +578,11 @@ public sealed partial class DocumentSectionViewModel(ICurrentProfile session, ID
 
     private async Task FindEstimateAsync()
     {
-        var mine = ++_findEstimate;
-        if (session.Profile is not { } profile || Runner.Settings.Picker.Model(PipelineSteps.Topics) is not { } model || !Library.HasReady)
+        var model = session.Profile is null ? null : Runner.Settings.Picker.Model(PipelineSteps.Topics);
+        if (await estimates.FindEstimateAsync(session.Profile, model, Library.HasReady, Subject, Library.Chosen, Asked(), PageRange(), ReadAll).ConfigureAwait(true)
+            is { } line)
         {
-            FindEstimate = string.Empty;
-            return;
-        }
-
-        try
-        {
-            // Off the UI thread: it reads and fits the documents' passages.
-            var (subject, chosen, asked, language, pages) = (Subject, Library.Chosen, Asked(), Text.Language, PageRange());
-            var estimate = await Task.Run(() => finder.EstimateAsync(profile, model, subject, chosen, asked, language, CancellationToken.None, pages))
-                .ConfigureAwait(true);
-            if (ReadAll)
-            {
-                // "Read everything" for the topics (0.1.25): the summaries of the topics model come on top of the call.
-                _card ??= (await vram.MeasureAsync(null, CancellationToken.None).ConfigureAwait(true)).TotalBytes;
-                var plan = await digester.PlanAsync(profile, model, chosen, pages, _card.Value, CancellationToken.None).ConfigureAwait(true);
-                estimate = estimate.Plus(plan.Estimate.Cost);
-            }
-
-            if (mine == _findEstimate)
-            {
-                FindEstimate = Text.Format("concepts.estimate.tiny", Text.Usd(estimate.MinUsd), Text.Usd(estimate.MaxUsd));
-            }
-        }
-        catch (Core.Providers.ProviderException ex)
-        {
-            // No room for passages in the model's context, or no ready document: the reason instead of a price.
-            if (mine == _findEstimate)
-            {
-                FindEstimate = ProviderErrors.Text(Text, ex.Code);
-            }
+            FindEstimate = line;
         }
     }
 }

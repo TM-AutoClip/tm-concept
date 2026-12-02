@@ -1,14 +1,13 @@
 using System.Collections.ObjectModel;
-using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Activity;
-using TMConcept.Core.Paths;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Templates;
 using TMConcept.Desktop.Dialogs;
 using TMConcept.Desktop.Localization;
+using TMConcept.Desktop.ProfileForm;
 using TMConcept.Desktop.Startup;
 using TMConcept.Storage.Backup;
 
@@ -27,15 +26,12 @@ namespace TMConcept.Desktop.ViewModels;
 /// public details and measured samples (<see cref="IChannelInspirationDialog"/>); its "Profili oluştur" fills a new profile here and saves it
 /// with the same checks and photo copy as Save (<see cref="CreateFromChannelAsync"/>), so the profile being edited is never written over.
 /// </summary>
-public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileStore profiles, ITemplateSource templates, IAppPaths paths, IFileDialogs dialogs,
+public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileStore profiles, ITemplateSource templates, IFileDialogs dialogs,
     IConfirmDialog confirm, IActivityLog activity, IAppText text, Core.Templates.ITemplateApplier templateApplier, ILogger<ProfileViewModel> logger, IBackupService backup,
     Core.Deletion.IProfileDeletion deletion, Core.ContentKinds.IContentKindCatalog kinds, Core.Frames.IFrameShapeCatalog frames,
-    IChannelInspirationDialog inspiration, IContentLanguageProvider languages, Core.Deletion.ILibraryPruner pruner)
+    IChannelInspirationDialog inspiration, IContentLanguageProvider languages, IChannelPhotoFiles photos, IProfileFormCheck form)
     : PageViewModelBase
 {
-    /// <summary>The channel photo's folder under the profile's library folder.</summary>
-    private const string PhotoFolder = "channel";
-
     private Profile? _editing;
 
     // The channel photo chosen but not saved yet (a file anywhere), and whether Save removes the stored one.
@@ -237,7 +233,7 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
             return;
         }
 
-        var problem = Validate();
+        var problem = form.Problem(Name, Language, TargetSeconds, SecondsMax, ConceptText);
         if (problem is not null)
         {
             Status = problem;
@@ -259,17 +255,17 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         {
             if (_photoSource is not null)
             {
-                _editing.ChannelPhoto = await CopyPhotoAsync(_photoSource, fresh).ConfigureAwait(true);
+                _editing.ChannelPhoto = await photos.CopyAsync(_photoSource, _editing, fresh).ConfigureAwait(true);
             }
             else if (_photoRemoved)
             {
                 _editing.ChannelPhoto = null;
             }
-            else if (PhotoLeftBehind() is { } moved)
+            else if (photos.LeftBehind(_storedPhoto, _editing.Name) is { } moved)
             {
                 // 0.1.76 (plan L9): a renamed profile's photo moves into the new name's folder (copied here, the old copy and its emptied
                 // folder go after the row is written, like a replaced photo's).
-                _editing.ChannelPhoto = await CopyPhotoAsync(moved, fresh).ConfigureAwait(true);
+                _editing.ChannelPhoto = await photos.CopyAsync(moved, _editing, fresh).ConfigureAwait(true);
             }
 
             await profiles.SaveAsync(_editing, CancellationToken.None).ConfigureAwait(true);
@@ -277,7 +273,7 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         catch (Exception ex)
         {
             _editing.ChannelPhoto = _storedPhoto;
-            DeleteCopies(fresh);
+            photos.DeleteCopies(fresh);
             logger.LogError(ex, "Profile could not be saved; nothing was written");
             Status = text.Format("error.generic", ex.Message);
             return;
@@ -288,12 +284,12 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         _storedPhoto = _editing.ChannelPhoto;
         if (oldPhoto is not null && oldPhoto != _storedPhoto)
         {
-            await DeletePhotoFileAsync(oldPhoto, _editing.Id).ConfigureAwait(true);
+            await photos.DeleteOldAsync(oldPhoto, _editing.Id).ConfigureAwait(true);
         }
 
         _photoSource = null;
         _photoRemoved = false;
-        ChannelPhotoPath = StoredPhoto(_editing);
+        ChannelPhotoPath = photos.Stored(_editing);
         var wasNew = IsNew;
         IsNew = false;
         string? failure = null;
@@ -376,7 +372,7 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         ArgumentException.ThrowIfNullOrEmpty(file);
         try
         {
-            _ = ImageSize(file);
+            photos.Check(file);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -487,32 +483,12 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         }
     }
 
-    private string? Validate()
-    {
-        if (Name.Trim().Length == 0 || Name.Trim().Length > ProfileLimits.NameMax)
-        {
-            return text["profile.invalid.name"];
-        }
-
-        if (Language is null)
-        {
-            return text["profile.invalid.language"];
-        }
-
-        if (TargetSeconds is null || TargetSeconds < ProfileLimits.SecondsMin || TargetSeconds > SecondsMax)
-        {
-            return text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, SecondsMax);
-        }
-
-        return ConceptText.Trim().Length == 0 || ConceptText.Length > ProfileLimits.ConceptTextMax ? text["profile.invalid.concept"] : null;
-    }
-
     private void Fill(Profile profile)
     {
         _photoSource = null;
         _photoRemoved = false;
         _storedPhoto = profile.ChannelPhoto;
-        ChannelPhotoPath = StoredPhoto(profile);
+        ChannelPhotoPath = photos.Stored(profile);
         Name = profile.Name;
         Language = Languages.FirstOrDefault(l => l.Value == profile.ContentLanguage) ?? Languages.First(l => l.Value == ContentLanguages.English);
         Vertical = profile.Format == VideoFormat.Vertical;
@@ -536,125 +512,5 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         }
 
         SelectedTemplate = Templates.FirstOrDefault(t => t.Template.Id == selected);
-    }
-
-    /// <summary>The full path of the stored channel photo; <c>null</c> when there is none or its record points outside the library.</summary>
-    private string? StoredPhoto(Profile profile)
-    {
-        if (profile.ChannelPhoto is not { } stored)
-        {
-            return null;
-        }
-
-        try
-        {
-            return LibraryPaths.Resolve(paths.LibraryDirectory, stored);
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogWarning(ex, "The channel photo record points outside the library folder; not shown");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// The stored photo when it lies outside the photo folder of the profile's (new) name: a rename (0.1.76, plan L9; before, the photo stayed
-    /// in the old name's folder for good). Null when there is none, it is missing or it is in place already.
-    /// </summary>
-    private string? PhotoLeftBehind()
-    {
-        if (_storedPhoto is null || _editing is null)
-        {
-            return null;
-        }
-
-        string file;
-        try
-        {
-            file = LibraryPaths.Resolve(paths.LibraryDirectory, _storedPhoto);
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-
-        var folder = Path.Combine(paths.LibraryDirectory, LibraryPaths.SafeName(_editing.Name, "profile"), PhotoFolder);
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        return File.Exists(file) && !string.Equals(Path.GetFullPath(Path.GetDirectoryName(file)!), Path.GetFullPath(folder), comparison) ? file : null;
-    }
-
-    /// <summary>
-    /// Copies the photo <paramref name="source"/> into the profile's photo folder in the library; the stored relative path. A file this call
-    /// creates is added to <paramref name="fresh"/> (one that is already there, the same content under the same name, is left alone and
-    /// not listed: it belongs to the stored row). The copy's name carries the profile's id, so two profiles of the same name never share it
-    /// and deleting one never deletes the other's.
-    /// </summary>
-    private async Task<string> CopyPhotoAsync(string source, List<string> fresh)
-    {
-        var bytes = await File.ReadAllBytesAsync(source).ConfigureAwait(true);
-        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-        var directory = Path.Combine(paths.LibraryDirectory, LibraryPaths.SafeName(_editing!.Name, "profile"), PhotoFolder);
-        Directory.CreateDirectory(directory);
-        var name = _editing.Id.ToString("N") + "-" + hash[..10] + "." + LibraryPaths.SafeName(Path.GetExtension(source).TrimStart('.').ToLowerInvariant(), "png");
-        var target = Path.Combine(directory, name);
-        if (!File.Exists(target))
-        {
-            await File.WriteAllBytesAsync(target, bytes).ConfigureAwait(true);
-            fresh.Add(target);
-        }
-
-        return LibraryPaths.Relative(paths.LibraryDirectory, target);
-    }
-
-    /// <summary>Deletes the copies a failed save made (a failure is logged; the save's own error is what is shown).</summary>
-    private void DeleteCopies(List<string> fresh)
-    {
-        foreach (var file in fresh)
-        {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                logger.LogWarning(ex, "A copy made by a failed profile save could not be deleted");
-            }
-        }
-    }
-
-    /// <summary>
-    /// Deletes a channel photo copy that <paramref name="owner"/> no longer points at, unless another profile still does (a failure is logged
-    /// and shown; the profile is saved).
-    /// </summary>
-    private async Task DeletePhotoFileAsync(string stored, Guid owner)
-    {
-        try
-        {
-            if ((await profiles.ListAsync(CancellationToken.None).ConfigureAwait(true)).Any(p => p.Id != owner && p.ChannelPhoto == stored))
-            {
-                logger.LogInformation("The old channel photo copy is kept: another profile uses it");
-                return;
-            }
-
-            var file = LibraryPaths.Resolve(paths.LibraryDirectory, stored);
-            if (File.Exists(file))
-            {
-                File.Delete(file);
-            }
-
-            // 0.1.76 (plan L9): the photo folder it emptied (a renamed profile's old one) and an emptied profile folder above it go too.
-            pruner.Prune([file], paths.LibraryDirectory);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "The old channel photo copy could not be deleted");
-            activity.Add(ActivityLevel.Warning, text.Format("profile.photo.delete_failed", ex.Message));
-        }
-    }
-
-    private static (int Width, int Height) ImageSize(string file)
-    {
-        using var bitmap = new Avalonia.Media.Imaging.Bitmap(file);
-        return (bitmap.PixelSize.Width, bitmap.PixelSize.Height);
     }
 }

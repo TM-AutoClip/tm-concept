@@ -28,17 +28,13 @@ namespace TMConcept.Desktop.ViewModels;
 /// AI edit. Saving a new title or summary drops its meaning-check vectors and runs the word check against the profile's other concepts:
 /// a look-alike is a yellow note, not a block.
 /// </summary>
-public sealed partial class ConceptDetailViewModel(ICurrentProfile session, IConceptStore concepts, IConceptActions actions, IConceptEditor editor,
-    IStepModelResolver resolver, IActivityLog activity, IConfirmDialog confirm, IWorkStatus work, ISpendingMeter spending,
-    IAppText text, ISceneFormat format, ISceneWarnings warnings, Core.Duplicates.IDuplicateCheck duplicateCheck, ILogger<ConceptDetailViewModel> logger) : ViewModelBase
+public sealed partial class ConceptDetailViewModel(ICurrentProfile session, IConceptStore concepts, IConceptActions actions, IActivityLog activity,
+    IConfirmDialog confirm, IWorkStatus work, ISpendingMeter spending, IAppText text, ISceneWarnings warnings, IConceptDetailText lines, IConceptEditChecks checks, IConceptTextSave save, IConceptAiEditCall aiEdit, IConceptEditorFields editor, ILogger<ConceptDetailViewModel> logger)
+    : ViewModelBase
 {
     private StepPickerViewModel? _picker;
     private object _owner = new();
     private Concept? _aiBase;
-    private string _openedTitle = string.Empty;
-    private string _openedSummary = string.Empty;
-    private string _openedContent = string.Empty;
-    private bool _editFromAi;
     private bool _aiFromEditor;
     private bool _aiEditorWasAi;
     private CancellationTokenSource? _aiCancel;
@@ -92,14 +88,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
     public partial string MetaLine { get; private set; } = string.Empty;
 
     /// <summary>"New", "Approved", "Queued" or "Produced".</summary>
-    public string StatusText => Card?.Concept.Status switch
-    {
-        ConceptStatus.New => text["detail.status.new"],
-        ConceptStatus.Approved => text["detail.status.approved"],
-        ConceptStatus.Queued => text["detail.status.queued"],
-        ConceptStatus.Produced => text["detail.status.produced"],
-        _ => string.Empty,
-    };
+    public string StatusText => lines.Status(Card?.Concept.Status);
 
     /// <summary>The text can be changed (new or approved concepts only).</summary>
     public bool CanEdit => Card?.Concept.Status is ConceptStatus.New or ConceptStatus.Approved;
@@ -111,12 +100,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
     public bool CanUnapprove => Card?.Concept.Status == ConceptStatus.Approved;
 
     /// <summary>Where a read-only concept is changed (empty for an editable one).</summary>
-    public string ReadOnlyNote => Card?.Concept.Status switch
-    {
-        ConceptStatus.Queued => text["detail.queued"],
-        ConceptStatus.Produced => text["detail.produced"],
-        _ => string.Empty,
-    };
+    public string ReadOnlyNote => lines.ReadOnlyNote(Card?.Concept.Status);
 
     /// <summary>The yellow line of a concept whose scenes fail the scene check (empty when they pass).</summary>
     [ObservableProperty]
@@ -126,41 +110,8 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
     [ObservableProperty]
     public partial string Notice { get; set; } = string.Empty;
 
-    /// <summary>The title in the editor.</summary>
-    [ObservableProperty]
-    public partial string EditHeadline { get; set; } = string.Empty;
-
-    /// <summary>The summary in the editor.</summary>
-    [ObservableProperty]
-    public partial string EditSummary { get; set; } = string.Empty;
-
-    /// <summary>The text in the editor.</summary>
-    [ObservableProperty]
-    public partial string EditText { get; set; } = string.Empty;
-
-    /// <summary>Why the text was not saved (red).</summary>
-    [ObservableProperty]
-    public partial string EditStatus { get; set; } = string.Empty;
-
-    /// <summary>A warning in the editor (yellow): the new title looks like another concept.</summary>
-    [ObservableProperty]
-    public partial string EditNotice { get; set; } = string.Empty;
-
-    /// <summary>A plain line in the editor: an AI result is ready (with its cost).</summary>
-    [ObservableProperty]
-    public partial string EditInfo { get; set; } = string.Empty;
-
-    /// <summary>Longest title.</summary>
-    public int EditHeadlineMax => ConceptLimits.TitleHardMax;
-
-    /// <summary>Longest summary.</summary>
-    public int EditSummaryMax => ConceptLimits.SummaryMax;
-
-    /// <summary>Longest concept text.</summary>
-    public int EditMax => ConceptLimits.ContentMax;
-
-    /// <summary>The placeholders of the editor's drop-down.</summary>
-    public IReadOnlyList<MarkerOption> Placeholders => MarkerOptions.For(text);
+    /// <summary>The editor: the title, summary and text being edited and the lines under them.</summary>
+    public IConceptEditorFields Editor { get; } = editor;
 
     /// <summary>What should change (the user's wish).</summary>
     [ObservableProperty]
@@ -195,8 +146,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
     /// <summary>Whether something typed would be lost: the editor's changes (an AI result always counts), a typed wish, a running AI edit.</summary>
     public bool Unsaved => AiRunning
         || (Mode == DetailMode.AiEditing && (AiInstruction.Trim().Length > 0 || _aiFromEditor))
-        || (Mode == DetailMode.Editing && (_editFromAi || !string.Equals(EditHeadline, _openedTitle, StringComparison.Ordinal)
-            || !string.Equals(EditSummary, _openedSummary, StringComparison.Ordinal) || !string.Equals(EditText, _openedContent, StringComparison.Ordinal)));
+        || (Mode == DetailMode.Editing && Editor.Changed);
 
     /// <summary>
     /// Uses the host page's picker (its concept step's model and effort; its key dialog) and names the host as the sender of the changes
@@ -234,7 +184,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
         card.Concept.Status = full.Status;
         card.ShowContent(full.Content);
         SceneWarning = warnings.Line(full.Content, full.Language, session.Profile);
-        MetaLine = Meta(full);
+        MetaLine = lines.Meta(full);
         Notify();
     }
 
@@ -322,70 +272,28 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
             return;
         }
 
-        var content = (EditText ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
-        var title = TextClean.OneLine(EditHeadline, ConceptLimits.TitleHardMax);
-        var summary = TextClean.OneLine(EditSummary, ConceptLimits.SummaryMax);
-        if (title.Length == 0)
+        var (title, summary, content) = checks.Clean(Editor.EditHeadline, Editor.EditSummary, Editor.EditText);
+        if (checks.Problem(title, content) is { } problem)
         {
-            EditStatus = text["concepts.edit.no_title"];
-            return;
-        }
-
-        if (!format.Split(content).IsValid)
-        {
-            EditStatus = text["concepts.edit.invalid"];
+            Editor.EditStatus = problem;
             return;
         }
 
         // A new title or summary: the meaning check's vectors (made from them) are dropped with the save, and the word check looks for a
         // look-alike among the profile's other concepts (only a note).
-        var retitled = !string.Equals(title, card.Concept.Title, StringComparison.Ordinal) || !string.Equals(summary, card.Concept.Summary, StringComparison.Ordinal);
-        try
+        var (error, notice) = await save.SaveAsync(card, title, summary, content, session.Profile, _aiWishes).ConfigureAwait(true);
+        if (error is not null)
         {
-            if (retitled)
-            {
-                await concepts.UpdateTextAsync(card.Id, title, summary, content, CancellationToken.None).ConfigureAwait(true);
-            }
-            else
-            {
-                await concepts.UpdateContentAsync(card.Id, content, CancellationToken.None).ConfigureAwait(true);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // A locked database or a full disk: the editor stays open with the text, the reason is shown under it.
-            logger.LogError(ex, "Saving the edited concept text failed");
-            EditStatus = text.Format("error.generic", ex.Message);
+            Editor.EditStatus = error;
             return;
         }
 
-        card.ShowContent(content);
-        card.Concept.Content = content;
         SceneWarning = warnings.Line(content, card.Concept.Language, session.Profile);
-        var notice = string.Empty;
-        if (retitled)
-        {
-            card.Retitle(title, summary);
-            notice = session.Profile is { } owner ? await LookAlikeAsync(owner, card, title, summary).ConfigureAwait(true) : string.Empty;
-            if (notice.Length > 0)
-            {
-                activity.Add(ActivityLevel.Warning, notice);
-            }
-        }
-
-        activity.Add(ActivityLevel.Info, text.Format("concepts.edit.saved", card.Title), text.Format("concepts.edit.saved", ActivityPlaceholders.Title));
-
-        // The AI edits behind the saved text: their instructions become the profile's wishes for the next concepts.
-        foreach (var wish in _aiWishes)
-        {
-            await editor.KeepWishAsync(card.Concept.ProfileId, wish).ConfigureAwait(true);
-        }
-
         _aiWishes.Clear();
         CloseEditor();
         Mode = DetailMode.Viewing;
         Notice = notice;
-        MetaLine = Meta(card.Concept);
+        MetaLine = lines.Meta(card.Concept);
         Notify();
 
         // Other pages (trash, video) list titles too: the board heard of the new title from the store and told them (0.1.82).
@@ -433,12 +341,10 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
         }
 
         _aiFromEditor = Mode == DetailMode.Editing;
-        _aiEditorWasAi = _aiFromEditor && _editFromAi;
+        _aiEditorWasAi = _aiFromEditor && Editor.FromAi;
         if (_aiFromEditor)
         {
-            full.Title = TextClean.OneLine(EditHeadline, ConceptLimits.TitleHardMax);
-            full.Summary = TextClean.OneLine(EditSummary, ConceptLimits.SummaryMax);
-            full.Content = (EditText ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
+            (full.Title, full.Summary, full.Content) = checks.Clean(Editor.EditHeadline, Editor.EditSummary, Editor.EditText);
         }
         else
         {
@@ -454,14 +360,6 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
         await AiEstimateAsync().ConfigureAwait(true);
     }
 
-    /// <summary>An AI edit that cannot be sent: the reason in red under the box and in the activity panel.</summary>
-    private void AiRefuse(string reason)
-    {
-        AiFailed = true;
-        AiStatus = reason;
-        activity.Add(ActivityLevel.Warning, reason);
-    }
-
     /// <summary>
     /// Sends the AI edit: the concept model is made ready like for a run (key, saved for the profile), then ONE call. Its result opens in
     /// the editor (nothing is saved yet); a failure, a cut-off answer or a cancel keep the box open with the reason and the cost.
@@ -474,24 +372,18 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
             return;
         }
 
-        if (session.Profile is not { } profile)
-        {
-            AiRefuse(text["profile.needed"]);
-            session.AskForProfile();
-            return;
-        }
-
         var instruction = TextClean.Clean(AiInstruction, ConceptLimits.ExtraPromptMax).Trim();
-        if (instruction.Length == 0)
+        var refusal = aiEdit.Refusal(session.Profile, instruction, picker);
+        if (refusal is not null || session.Profile is not { } profile)
         {
+            // Said, not ignored: red under the box; without a profile the profile page opens with a new one.
             AiFailed = true;
-            AiStatus = text["concepts.ai.empty"];
-            return;
-        }
+            AiStatus = refusal ?? string.Empty;
+            if (session.Profile is null)
+            {
+                session.AskForProfile();
+            }
 
-        if (picker.Model(PipelineSteps.Concepts) is null)
-        {
-            AiRefuse(text["concepts.no_model"]);
             return;
         }
 
@@ -504,74 +396,41 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
         _aiCancel = cancel;
         try
         {
-            if (!await picker.PrepareAsync([PipelineSteps.Concepts], "install.purpose.concepts", cancel.Token).ConfigureAwait(true))
+            // The box that asked still waits for the answer: the same profile, the same concept, the box still open.
+            bool Open() => session.Profile?.Id == profile.Id && ReferenceEquals(Card, card) && Mode == DetailMode.AiEditing;
+            var (edited, line, failed) = await aiEdit.RunAsync(profile, concept, card.Title, instruction, picker, AiCall, Open, cancel.Token).ConfigureAwait(true);
+            if (edited is null)
             {
-                AiRefuse(picker.Status.Length > 0 ? picker.Status : text["install.cancelled"]);
+                AiFailed = failed;
+                AiStatus = line;
                 return;
             }
 
-            cancel.Token.ThrowIfCancellationRequested();
-            var model = await resolver.ResolveAsync(PipelineSteps.Concepts, picker.Choice(PipelineSteps.Concepts), CancellationToken.None).ConfigureAwait(true);
-            AiCall.Begin(model.Model.Name);
-            var result = await editor.EditAsync(profile, concept, instruction, model, new Progress<Core.Chat.ChatProgress>(AiCall.Report), cancel.Token)
-                .ConfigureAwait(true);
-            var cost = text.Usd(result.CostUsd);
-            if (cancel.IsCancellationRequested || session.Profile?.Id != profile.Id || !ReferenceEquals(Card, card) || Mode != DetailMode.AiEditing)
+            string lookAlike;
+            try
             {
-                // Canceled, closed or another profile while the answer was coming: it is not opened (the run and its cost are kept).
-                AiStatus = text.Format("concepts.ai.canceled", cost);
-                activity.Add(ActivityLevel.Warning, AiStatus);
+                lookAlike = await checks.LookAlikeAsync(profile, card, edited.Title, edited.Summary).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The look-alike read failed after a paid edit (a locked database, a full disk): said like a failed edit, the box stays open.
+                logger.LogError(ex, "AI edit failed");
+                var failure = text.Format("error.generic", ex.Message);
+                activity.Add(ActivityLevel.Error, failure);
+                AiFailed = true;
+                AiStatus = failure;
                 return;
             }
 
-            if (result.Concept is { } edited)
+            if (!Open())
             {
-                var ready = text.Format("concepts.ai.ready", cost);
-                activity.Add(ActivityLevel.Info, text.Format("concepts.ai.done", card.Title, cost));
-                var lookAlike = await LookAlikeAsync(profile, card, edited.Title, edited.Summary).ConfigureAwait(true);
-                if (session.Profile?.Id != profile.Id || !ReferenceEquals(Card, card) || Mode != DetailMode.AiEditing)
-                {
-                    return;
-                }
-
-                _aiBase = null;
-                _aiFromEditor = false;
-                _aiWishes.Add(instruction);
-                OpenEditor(edited.Title, edited.Summary, edited.Content, ready, lookAlike, fromAi: true);
                 return;
             }
 
-            if (result.ErrorCode == "canceled")
-            {
-                AiStatus = text.Format("concepts.ai.canceled", cost);
-                activity.Add(ActivityLevel.Warning, AiStatus);
-                return;
-            }
-
-            var reason = result.ErrorCode == "parse" ? text["concepts.parse_failed"] : ProviderErrors.Text(text, result.ErrorCode);
-            AiFailed = true;
-            AiStatus = text.Format("concepts.ai.failed", reason, cost);
-            activity.Add(ActivityLevel.Error, AiStatus);
-        }
-        catch (ModelNotReadyException ex)
-        {
-            logger.LogWarning("AI edit not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
-            AiFailed = true;
-            AiStatus = text["concepts.no_model"];
-        }
-        catch (OperationCanceledException)
-        {
-            // Canceled before anything was sent: nothing was paid.
-            AiStatus = text.Format("concepts.ai.canceled", text.Usd(0));
-            activity.Add(ActivityLevel.Warning, AiStatus);
-        }
-        catch (Exception ex)
-        {
-            // A locked database or an unexpected answer: the box stays open with the reason; the concept did not change.
-            logger.LogError(ex, "AI edit failed");
-            AiFailed = true;
-            AiStatus = text.Format("error.generic", ex.Message);
-            activity.Add(ActivityLevel.Error, AiStatus);
+            _aiBase = null;
+            _aiFromEditor = false;
+            _aiWishes.Add(instruction);
+            OpenEditor(edited.Title, edited.Summary, edited.Content, line, lookAlike, fromAi: true);
         }
         finally
         {
@@ -681,26 +540,11 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
         CloseEditor();
     }
 
-    private void CloseEditor()
-    {
-        EditNotice = string.Empty;
-        EditInfo = string.Empty;
-        EditStatus = string.Empty;
-        _editFromAi = false;
-    }
+    private void CloseEditor() => Editor.Close();
 
     private void OpenEditor(string title, string summary, string content, string info, string notice, bool fromAi)
     {
-        EditHeadline = title;
-        EditSummary = summary;
-        EditText = content;
-        _openedTitle = title;
-        _openedSummary = summary;
-        _openedContent = content;
-        _editFromAi = fromAi;
-        EditStatus = string.Empty;
-        EditInfo = info;
-        EditNotice = notice;
+        Editor.Open(title, summary, content, info, notice, fromAi);
         Mode = DetailMode.Editing;
     }
 
@@ -717,31 +561,6 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
         OnPropertyChanged(nameof(ReadOnlyNote));
     }
 
-    /// <summary>"210 words · ~1:24 · 11 Nov" (the words and the length of the narration lines, at the language's speaking rate).</summary>
-    private string Meta(Concept concept)
-    {
-        var words = (concept.Content ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n')
-            .Where(l => l.Trim().Length > 0 && !format.IsSceneLine(l))
-            .Sum(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
-        var seconds = (int)Math.Round(words / OutputLanguages.Of(concept.Language).WordsPerSecond);
-        var length = TimeSpan.FromSeconds(seconds).ToString(@"m\:ss", text.Culture);
-        return text.Format("detail.meta", words, length, concept.CreatedAtUtc.ToLocalTime().ToString("d MMM HH:mm", text.Culture));
-    }
-
-    /// <summary>
-    /// The word check of an edited title and summary against the profile's other concepts (every status, the concept itself left out): the
-    /// note of a look-alike, or empty.
-    /// </summary>
-    private async Task<string> LookAlikeAsync(Profile profile, ConceptCardViewModel card, string title, string summary)
-    {
-        var history = (await concepts.HistoryAsync(profile.Id, CancellationToken.None).ConfigureAwait(true)).Where(h => h.Id != card.Id).ToList();
-        var result = duplicateCheck.Sift([new Core.Duplicates.DuplicateSubject(card.Id, card.Concept.Number, title, summary)], history,
-            profile.ContentLanguage)[0].Result;
-        return result.Kind is Core.Duplicates.DuplicateKind.Duplicate or Core.Duplicates.DuplicateKind.Similar
-            ? "⚠ " + text.Format("concepts.ai.lookalike", result.OtherNumber, result.OtherTitle, Math.Round(result.Similarity * 100))
-            : string.Empty;
-    }
-
     /// <summary>The estimate of one AI edit with the concept model now chosen.</summary>
     private async Task AiEstimateAsync()
     {
@@ -750,15 +569,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
             return;
         }
 
-        if (picker.Model(PipelineSteps.Concepts) is not { } model)
-        {
-            AiPrice = text["concepts.estimate.none"];
-            return;
-        }
-
-        var effort = picker.Row(PipelineSteps.Concepts)?.Effort?.Value ?? string.Empty;
-        var estimate = await editor.EstimateAsync(profile, concept, AiInstruction, model, effort, CancellationToken.None).ConfigureAwait(true);
-        AiPrice = text.Format("concepts.ai.estimate", model.Name, text.Usd(estimate.MinUsd), text.Usd(estimate.MaxUsd));
+        AiPrice = await aiEdit.EstimateAsync(profile, concept, AiInstruction, picker).ConfigureAwait(true);
     }
 
     private void OnAiCall(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
