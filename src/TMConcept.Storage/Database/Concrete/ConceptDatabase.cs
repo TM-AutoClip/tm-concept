@@ -29,6 +29,9 @@ public sealed class ConceptDatabase(IAppPaths paths, DatabaseKey key)
     /// </summary>
     public ISettingsWriteNotice Writes { get; } = new SettingsWriteNotice();
 
+    /// <summary>Told after the concept store wrote (0.1.82): the concept board keeps its memory right for writes it did not make itself.</summary>
+    public Core.Concepts.IConceptWriteNotice ConceptWrites { get; } = new Core.Concepts.ConceptWriteNotice();
+
     /// <summary>Opens the database of this data folder.</summary>
     internal Task<ConceptDbContext> OpenAsync(CancellationToken cancellationToken) =>
         OpenAsync(ConnectionString(paths.DatabaseFile, key.Passphrase()), cancellationToken);

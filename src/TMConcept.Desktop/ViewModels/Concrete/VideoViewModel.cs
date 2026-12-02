@@ -52,6 +52,8 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private readonly IVideoStepSet _steps;
     private readonly AppSession _session;
     private readonly IConceptStore _concepts;
+    private readonly IConceptBoard _board;
+    private readonly IMusicFileCheck _musicFiles;
     private readonly IQueueStore _queue;
     private readonly IProfileStore _profiles;
     private readonly VideoPipeline _pipeline;
@@ -83,16 +85,21 @@ public sealed partial class VideoViewModel : PageViewModelBase
     private bool _attached;
     private bool _loading;
     private bool _choosing;
+    // 0.1.82 (B5): the profile the page read for, and whether a store wrote settings since (read again at the next visit).
+    private Guid? _readFor;
+    private volatile bool _settingsStale;
 
     /// <summary>Creates the page with its models, its detail panel and the shared player.</summary>
     public VideoViewModel(AppSession session, IConceptStore concepts, IQueueStore queue, IProfileStore profiles, VideoPipeline pipeline,
         IEnumerable<IVideoEngine> engines, StepModelResolver resolver, Core.Media.IMediaTools media, IVideoCostEstimator estimator, StepPickerViewModel picker,
-        ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player,
+        ConceptDetailViewModel detail, ConceptActions actions, VideoRows rows, VideoFiles files, PlayerViewModel player, IConceptBoard board,
         Func<ProductionProgressViewModel> progress, ConceptEvents events, INotifier notifier, IVideoQueueRunner runner, IActivityLog activity, Localizer text,
         Core.Paths.IAppPaths paths, WindowHost host, PlanReviewViewModel review, ProductionChecklistViewModel checklist,
         Core.Pronunciation.IPronunciationStore pronunciations, IEnumerable<IVideoChoiceSection> sections, IVideoSettingsProvider settings,
-        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, ILogger<VideoViewModel> logger)
+        Core.Music.IMusicSourceCatalog musicSources, IVideoStepSet steps, Core.Scenes.ISceneFormat format, IMusicFileCheck musicFiles, ILogger<VideoViewModel> logger)
     {
+        _board = board;
+        _musicFiles = musicFiles;
         _format = format;
         _steps = steps;
         _session = session;
@@ -114,7 +121,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
         _activity = activity;
         _text = text;
         _logger = logger;
-
         _paths = paths;
         _host = host;
         Player = player;
@@ -302,14 +308,15 @@ public sealed partial class VideoViewModel : PageViewModelBase
         if (!_attached)
         {
             _attached = true;
-            _events.Changed += async (sender, _) =>
+            _events.Changed += async (sender, change) =>
             {
-                // While hidden only marked (0.1.80, B3a): the page reads everything when it is shown again.
-                if (!ReferenceEquals(sender, this) && !Busy && ReadNowOrMarkStale())
+                // Only approved and queued concepts (0.1.82, B3b); hidden or while the queue runs only marked (0.1.80 B3a, 0.1.82 review).
+                if (!ReferenceEquals(sender, this) && change.Concerns(ConceptStatus.Approved, ConceptStatus.Queued) && ReadNowOrMarkStale(hold: Busy))
                 {
                     await SafeAsync(ReloadAsync).ConfigureAwait(true);
                 }
             };
+            _events.SettingsChanged += (_, _) => _settingsStale = true;
             foreach (var section in _sections)
             {
                 section.Changed += (_, _) => _saves = SaveAfterAsync(_saves, section);
@@ -327,24 +334,35 @@ public sealed partial class VideoViewModel : PageViewModelBase
         // Shown (0.1.80, B3a); the shared player has no notes here (the Produced videos page has them).
         Shown = true;
         Player.Notes = null;
-        if (!Busy)
+        // 0.1.82 (B5): read once per profile, again only after a store wrote settings; the lists only after a change heard while hidden.
+        var fresh = _readFor != _session.Profile?.Id || _settingsStale;
+        if (!Busy && fresh)
         {
+            _readFor = _session.Profile?.Id;
+            _settingsStale = false;
             await LoadModelsAsync().ConfigureAwait(true);
         }
         else
         {
-            // The queue runs with the choices of its start; the lists are read again (a template edited in Settings, a piece made on the
-            // music page), the choices shown stay.
-            foreach (var section in _sections)
+            // Busy or nothing changed: the choices' lists (templates, own music) and the checklist are read again behind the shown page.
+            _ = SafeAsync(async () =>
             {
-                await section.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
-            }
+                foreach (var section in _sections)
+                {
+                    await section.RefreshAsync(CancellationToken.None).ConfigureAwait(true);
+                }
 
-            Follow();
+                Follow();
+                await CheckAsync().ConfigureAwait(true);
+            });
         }
 
-        await ReloadAsync().ConfigureAwait(true);
-        await CheckAsync().ConfigureAwait(true);
+        if (fresh || Stale)
+        {
+            Stale = false;
+            await ReloadAsync().ConfigureAwait(true);
+            await CheckAsync().ConfigureAwait(true);
+        }
     }
 
     /// <inheritdoc />
@@ -354,6 +372,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         {
             LastLine = string.Empty;
             Checklist.Reset();
+            _readFor = _session.Profile?.Id;
             await Detail.LoadAsync(null).ConfigureAwait(true);
             await LoadModelsAsync().ConfigureAwait(true);
             await ReloadAsync().ConfigureAwait(true);
@@ -421,8 +440,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
             ConceptId = card.Id,
             Position = Queue.Count,
         }, CancellationToken.None).ConfigureAwait(true);
-        await _concepts.SetStatusAsync([card.Id], ConceptStatus.Queued, CancellationToken.None).ConfigureAwait(true);
-        _events.Raise(this);
+        await _board.SetStatusAsync([card.Id], ConceptStatus.Queued, this, CancellationToken.None).ConfigureAwait(true);
         await ReloadAsync().ConfigureAwait(true);
     }
 
@@ -436,8 +454,7 @@ public sealed partial class VideoViewModel : PageViewModelBase
         }
 
         await _queue.RemoveAsync(row.Item.Id, CancellationToken.None).ConfigureAwait(true);
-        await _concepts.SetStatusAsync([row.Item.ConceptId], ConceptStatus.Approved, CancellationToken.None).ConfigureAwait(true);
-        _events.Raise(this);
+        await _board.SetStatusAsync([row.Item.ConceptId], ConceptStatus.Approved, this, CancellationToken.None).ConfigureAwait(true);
         await ReloadAsync().ConfigureAwait(true);
     }
 
@@ -665,20 +682,9 @@ public sealed partial class VideoViewModel : PageViewModelBase
             var withoutKey = await _resolver.ProvidersWithoutKeyAsync(chosen, CancellationToken.None).ConfigureAwait(true);
             var ownMusic = style?.Music is { } chosenMusic && _musicSources.Find(chosenMusic.Source) is { UserFile: true };
             var file = style?.Music.File ?? string.Empty;
-            var exists = ownMusic && file.Length > 0 && await Task.Run(() => File.Exists(file)).ConfigureAwait(true);
-            bool? readable = null;
-            if (exists)
-            {
-                try
-                {
-                    readable = await _media.AudioDurationAsync(file, CancellationToken.None).ConfigureAwait(true) is not null;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
-                {
-                    // ffmpeg is not installed yet: the file is read when the video starts (as before).
-                    _logger.LogInformation("The template's music file could not be checked now ({Error})", ex.Message);
-                }
-            }
+
+            // ffprobe once per file and change (0.1.82, B5), off the window's thread.
+            var (exists, readable) = ownMusic && file.Length > 0 ? await _musicFiles.CheckAsync(file, CancellationToken.None).ConfigureAwait(true) : (false, null);
 
             var voice = Picker.Model(PipelineSteps.Speech) is not null;
             var dictionaryEmpty = voice && Core.Pronunciation.BuiltInPronunciations.Of(language).Count == 0
@@ -1105,7 +1111,6 @@ public sealed partial class VideoViewModel : PageViewModelBase
         _activity.Add(ActivityLevel.Info, done, _text.Format("video.done", ActivityPlaceholders.Title, _text.Usd(record.TotalUsd), seconds));
         _notifier.Notify(new AppNotification(problems.Count == 0 ? NotificationKind.Done : NotificationKind.Warning, _text["video.done.title"],
             string.Join("\n", problems.Prepend(done))));
-        _events.Raise(this);
     }
 
     /// <summary>
@@ -1224,14 +1229,9 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return;
         }
 
-        var queued = new List<Concept>();
-        foreach (var row in Queue)
-        {
-            if (await _concepts.GetAsync(row.Item.ConceptId, CancellationToken.None).ConfigureAwait(true) is { } concept)
-            {
-                queued.Add(concept);
-            }
-        }
+        // One read for every queued concept with its text (0.1.82, B3c; it was one read per row), in the queue's order.
+        var texts = (await _concepts.ListAsync(profile.Id, [ConceptStatus.Queued], true, CancellationToken.None).ConfigureAwait(true)).ToDictionary(c => c.Id);
+        var queued = Queue.Select(r => texts.GetValueOrDefault(r.Item.ConceptId)).OfType<Concept>().ToList();
 
         var engine = _engines.FirstOrDefault(e => e.Kind == Picker.Row(PipelineSteps.VideoCode)?.Engine?.Kind);
         var reviewer = Picker.Model(PipelineSteps.QualityCheck);
@@ -1268,8 +1268,8 @@ public sealed partial class VideoViewModel : PageViewModelBase
             return;
         }
 
-        var approved = await _concepts.ListAsync(profile.Id, [ConceptStatus.Approved], false, CancellationToken.None).ConfigureAwait(true);
-        var queued = (await _concepts.ListAsync(profile.Id, [ConceptStatus.Queued], false, CancellationToken.None).ConfigureAwait(true))
+        var approved = await _board.ListAsync(profile.Id, [ConceptStatus.Approved], CancellationToken.None).ConfigureAwait(true);
+        var queued = (await _board.ListAsync(profile.Id, [ConceptStatus.Queued], CancellationToken.None).ConfigureAwait(true))
             .DistinctBy(c => c.Id).ToDictionary(c => c.Id);
         var items = await _queue.ListAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
         var produced = await _rows.LatestAsync(profile.Id, Produced, ProducedMax, CancellationToken.None).ConfigureAwait(true);

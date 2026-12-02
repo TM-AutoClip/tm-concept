@@ -28,6 +28,12 @@
     <Setter Property="FontStyle" Value="Italic" />
     <Setter Property="Foreground" Value="{DynamicResource tm-text-3}" />
   </Style>
+  <!-- A scene line inside the concept detail's one text block (0.1.82, B8): the scene look above, bold so it stands out in the block. -->
+  <Style Selector="Run.scene">
+    <Setter Property="FontStyle" Value="Italic" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource tm-text-3}" />
+  </Style>
   <Style Selector="TextBlock.error">
     <Setter Property="Foreground" Value="{DynamicResource tm-danger}" />
     <Setter Property="TextWrapping" Value="Wrap" />

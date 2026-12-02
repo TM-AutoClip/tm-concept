@@ -37,5 +37,8 @@ public sealed class ProfileChoiceRows(ConceptDatabase database) : IProfileChoice
             var row = new ProfileChoiceRow { ProfileId = profileId, Kind = kind, Json = json };
             await db.UpsertAsync(row, c => c.ProfileId == profileId && c.Kind == kind, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+
+        // No settings notice (0.1.82 review): only the video page's own choice sections write these rows, and its own choice must not
+        // make it, or the concepts page's model bar, read everything again.
     }
 }

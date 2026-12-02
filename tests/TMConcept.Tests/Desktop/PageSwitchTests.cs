@@ -189,19 +189,19 @@ public sealed class PageSwitchTests
         var page = (ConceptsViewModel)shell.Current!;
         var walls = page.NewConcepts.ShouldHaveSingleItem();
 
-        // Another page adds a concept and says so while the concepts page is not shown: nothing is read then.
+        // A concept is added while the concepts page is not shown: the board hears of it (0.1.82), the page is only marked.
         await shell.NavigateAsync<VideoViewModel>();
-        await store.AddAsync([new Concept { ProfileId = profile.Id, Title = "Fleet", Summary = "s", Content = "c", Language = "en" }], None);
         c.Reset();
-        h.Get<ConceptEvents>().Raise(h.Get<VideoViewModel>());
-        c.Concepts.NewLists.ShouldBe(0, "read when the page is shown again");
+        await store.AddAsync([new Concept { ProfileId = profile.Id, Title = "Fleet", Summary = "s", Content = "c", Language = "en" }], None);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        page.NewConcepts.Count.ShouldBe(1, "a hidden page does not change");
 
         // Back: the kept list is there at once, the new concept comes in place and the old row keeps its object.
         await shell.NavigateAsync<ConceptsViewModel>();
         await UntilAsync(() => page.NewConcepts.Count == 2);
         page.NewConcepts.ShouldContain(walls);
         page.NewConcepts[0].Concept.Title.ShouldBe("Fleet", "the newest first");
-        c.Concepts.NewLists.ShouldBe(1);
+        c.Concepts.NewLists.ShouldBe(0, "the board holds it: nothing is read again");
     }
 
     [AvaloniaFact]

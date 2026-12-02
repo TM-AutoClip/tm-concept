@@ -96,10 +96,12 @@ public abstract partial class PageViewModelBase : ObservableObject
 
     /// <summary>
     /// For a page's change handler: true when the page is shown (read now); otherwise the page is marked <see cref="Stale"/> and false.
+    /// <paramref name="hold"/>: the page cannot read now even when shown (the video page while its queue runs): marked and false (0.1.82
+    /// review), so the change is read at the next visit.
     /// </summary>
-    protected bool ReadNowOrMarkStale()
+    protected bool ReadNowOrMarkStale(bool hold = false)
     {
-        if (Shown)
+        if (Shown && !hold)
         {
             return true;
         }

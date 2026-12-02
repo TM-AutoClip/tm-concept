@@ -137,8 +137,8 @@ public sealed partial class ProducedViewModel(AppSession session, IVideoStore vi
                 await ReloadLoggedAsync(always: true).ConfigureAwait(true);
             };
 
-            // A change made elsewhere: read now when shown, otherwise only marked and read when the page is shown again (0.1.80, B3a).
-            events.Changed += async (_, _) => await ReloadLoggedAsync(always: false).ConfigureAwait(true);
+            // A video made, produced again or deleted with its concept (0.1.82, B3b): read now when shown, else only marked (0.1.80, B3a).
+            events.Changed += async (_, change) => await (change.Concerns(ConceptStatus.Produced) || change.Deleted ? ReloadLoggedAsync(always: false) : Task.CompletedTask).ConfigureAwait(true);
         }
 
         return ReloadAsync();

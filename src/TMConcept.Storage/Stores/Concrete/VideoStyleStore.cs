@@ -73,6 +73,9 @@ public sealed class VideoStyleStore(ConceptDatabase database, IChoiceProblems<Vi
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+
+        // The video page reads the templates once per visit with changes (0.1.82, B5): a write tells it.
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />
@@ -82,6 +85,7 @@ public sealed class VideoStyleStore(ConceptDatabase database, IChoiceProblems<Vi
         {
             await db.VideoStyles.Where(s => s.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 
     /// <summary>The template of a row: its JSON, with the id and name of the columns (the columns are the truth).</summary>

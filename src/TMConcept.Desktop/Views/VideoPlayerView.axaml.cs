@@ -11,7 +11,8 @@ namespace TMConcept.Desktop.Views;
 
 /// <summary>
 /// The player area. Space toggles play (not while a note is written: F16, writing stops the video); ⛶ opens the same player in a full-screen window (Esc or ⛶ closes it); the full-screen copy only
-/// closes itself.
+/// closes itself. The video page and the Produced videos page share one player and, since their views stay in the main window (0.1.82, B7),
+/// both views hear its ⛶: only the one on screen opens the full-screen window (0.1.82 review).
 /// </summary>
 public sealed partial class VideoPlayerView : UserControl
 {
@@ -75,6 +76,9 @@ public sealed partial class VideoPlayerView : UserControl
     /// <summary>Whether this view is the full-screen copy (its ⛶ closes its window).</summary>
     public bool InFullscreen { get; set; }
 
+    /// <summary>Whether this view's full-screen window is open.</summary>
+    public bool FullscreenOpen => _fullscreen is not null;
+
     /// <inheritdoc />
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -108,6 +112,12 @@ public sealed partial class VideoPlayerView : UserControl
         if (_fullscreen is not null)
         {
             _fullscreen.Close();
+            return;
+        }
+
+        // A kept page that is not shown (or a player hidden on its page) leaves it to the view on screen.
+        if (!IsEffectivelyVisible)
+        {
             return;
         }
 

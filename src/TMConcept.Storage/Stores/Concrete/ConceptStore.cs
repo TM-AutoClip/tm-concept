@@ -96,6 +96,7 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.ConceptWrites.WroteAdded(concepts);
     }
 
     /// <inheritdoc />
@@ -107,6 +108,7 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
         {
             await db.Concepts.Where(c => c.Id == id).ExecuteUpdateAsync(s => s.SetProperty(c => c.Content, text), cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.ConceptWrites.WroteText(new ConceptTextWrite(id, null, null, text));
     }
 
     /// <inheritdoc />
@@ -130,6 +132,7 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
             await db.Embeddings.Where(e => e.ConceptId == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.ConceptWrites.WroteText(new ConceptTextWrite(id, newTitle, newSummary, text));
     }
 
     /// <inheritdoc />
@@ -155,6 +158,7 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
                 }
             }, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.ConceptWrites.WroteStatus(new ConceptStatusWrite(ids, status, TrashReason.None));
     }
 
     /// <inheritdoc />
@@ -169,19 +173,22 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
                 .SetProperty(c => c.DecidedAtUtc, now)
                 .SetProperty(c => c.TrashReason, reason), cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.ConceptWrites.WroteStatus(new ConceptStatusWrite(ids, ConceptStatus.Trashed, reason));
     }
 
     /// <inheritdoc />
     public async Task<int> DeletePermanentlyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ids);
-        return await database.WriteAsync<int>(async db =>
+        var deleted = await database.WriteAsync<int>(async db =>
         {
             // Secure delete (SQLite3 Multiple Ciphers is built with it; checked whenever a file comes in) overwrites the deleted rows and the
             // pages they free with zeros (DeletedDataTests). The file is not compacted: VACUUM is SQL with no EF Core counterpart (open decision,
             // release notes 0.1.7).
             return await db.Concepts.Where(c => ids.Contains(c.Id) && c.Status == ConceptStatus.Trashed).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.ConceptWrites.WroteDeleted(ids);
+        return deleted;
     }
 
     /// <inheritdoc />

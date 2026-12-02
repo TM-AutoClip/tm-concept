@@ -21,7 +21,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// Deleting <see cref="BackupRules.BulkChange"/> or more takes a backup first. Only checked cards that are visible (not hidden by the
 /// search) are acted on. A storage error is shown and logged, never a crash.
 /// </summary>
-public sealed partial class TrashViewModel(AppSession session, IConceptStore concepts, IConfirmDialog confirm, ConceptEvents events, IActivityLog activity,
+public sealed partial class TrashViewModel(AppSession session, IConceptStore concepts, IConceptBoard board, IConfirmDialog confirm, ConceptEvents events, IActivityLog activity,
     BackupService backup, Core.Deletion.ConceptDeletion deletion, Localizer text, Core.Scenes.ISceneFormat format, ILogger<TrashViewModel> logger)
     : PageViewModelBase
 {
@@ -65,7 +65,7 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
     {
         Attach();
         var profile = session.Profile;
-        var count = profile is null ? 0 : await concepts.CountAsync(profile.Id, ConceptStatus.Trashed, CancellationToken.None).ConfigureAwait(true);
+        var count = profile is null ? 0 : await board.CountAsync(profile.Id, ConceptStatus.Trashed, CancellationToken.None).ConfigureAwait(true);
         if (session.Profile?.Id == profile?.Id && !Shown)
         {
             Badge = count == 0 ? string.Empty : count.ToString(CultureInfo.InvariantCulture);
@@ -91,9 +91,8 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
 
         try
         {
-            await concepts.SetStatusAsync(ids, ConceptStatus.New, CancellationToken.None).ConfigureAwait(true);
+            await board.SetStatusAsync(ids, ConceptStatus.New, this, CancellationToken.None).ConfigureAwait(true);
             activity.Add(ActivityLevel.Info, text.Format("trash.restored", ids.Count));
-            events.Raise(this);
             await ReloadAsync().ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -164,7 +163,7 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
                 activity.Add(ActivityLevel.Error, Status);
             }
 
-            events.Raise(this);
+            // The board heard of the delete from the store and told every page (0.1.82).
             await ReloadAsync().ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -218,9 +217,10 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
         }
 
         _attached = true;
-        events.Changed += async (sender, _) =>
+        events.Changed += async (sender, change) =>
         {
-            if (!ReferenceEquals(sender, this))
+            // Only what goes into or out of the trash (0.1.82, B3b).
+            if (!ReferenceEquals(sender, this) && change.Concerns(ConceptStatus.Trashed))
             {
                 try
                 {
@@ -238,7 +238,7 @@ public sealed partial class TrashViewModel(AppSession session, IConceptStore con
     private async Task ReloadAsync()
     {
         var profile = session.Profile;
-        var list = profile is null ? [] : await concepts.ListAsync(profile.Id, [ConceptStatus.Trashed], false, CancellationToken.None).ConfigureAwait(true);
+        var list = profile is null ? [] : await board.ListAsync(profile.Id, [ConceptStatus.Trashed], CancellationToken.None).ConfigureAwait(true);
         if (session.Profile?.Id != profile?.Id)
         {
             return;

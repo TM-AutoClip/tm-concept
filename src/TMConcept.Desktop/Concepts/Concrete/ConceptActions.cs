@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Activity;
 using TMConcept.Core.Concepts;
@@ -12,13 +11,13 @@ namespace TMConcept.Desktop.Concepts;
 /// <summary>
 /// Every status change of a concept the user makes by hand, in one place for every page (0.1.13; the concept page and the produced page
 /// had their own copies): approve, take back from approved (Approved → New), move to the trash with a reason, and produce again
-/// (Produced → Approved). Each one is saved, written to the activity log and told to the other pages (<see cref="ConceptEvents"/>, with the
-/// page that asked as the sender, so that page does not reload its own change). Approving a concept whose scenes fail
+/// (Produced → Approved). Each one goes through the concept board (0.1.82, <see cref="IConceptBoard"/>: shown on every page at once, with
+/// the page that asked as the sender, and written right behind) and into the activity log. Approving a concept whose scenes fail
 /// <see cref="ISceneWarnings"/> (20 Nov 2026) asks first: an approved concept goes to the video. An approval shows first and writes right
 /// behind it (0.1.80, B2, the developer: no delayed or periodic write; a failed write puts the concept back with the reason on the page and
 /// an Error in the log).
 /// </summary>
-public sealed class ConceptActions(IConceptStore concepts, ConceptEvents events, IActivityLog activity, IConfirmDialog confirm, AppSession session,
+public sealed class ConceptActions(IConceptStore concepts, IConceptBoard board, IActivityLog activity, IConfirmDialog confirm, AppSession session,
     Localizer text, ISceneWarnings warnings, ILogger<ConceptActions> logger, IStepTimer timer, Diagnostics.IFrameProbe frames)
 {
     /// <summary>
@@ -27,40 +26,13 @@ public sealed class ConceptActions(IConceptStore concepts, ConceptEvents events,
     /// </summary>
     public const string ApproveStep = "concepts.approve";
 
-    // How often ListAsync reads at most while approvals start or end.
-    private const int ListTries = 3;
-
-    // The approvals whose write has not ended yet (the screen already shows them approved) and a count that moves whenever one starts or
-    // ends, so a list read meanwhile is read again (ListAsync).
-    private readonly ConcurrentDictionary<Guid, bool> _approving = new();
-    private long _approvals;
-
     /// <summary>The approval writes started so far, done when every one has ended (tests wait for it).</summary>
     internal Task Written { get; private set; } = Task.CompletedTask;
 
-    /// <summary>
-    /// The new and the approved concepts of a profile as the screen shows them (0.1.80, B2): an approval whose write has not ended yet is
-    /// among the approved ones (a reload that read before its write is not the truth); a list read while an approval started or ended is
-    /// read again (a few times at most).
-    /// </summary>
+    /// <summary>The new and the approved concepts of a profile as the screen shows them: from the board (an approval being written is approved).</summary>
     public async Task<(IReadOnlyList<Concept> New, IReadOnlyList<Concept> Approved)> ListAsync(Guid profileId)
     {
-        List<Concept> all;
-        var tries = 0;
-        long seen;
-        do
-        {
-            seen = Interlocked.Read(ref _approvals);
-            all = [.. await concepts.ListAsync(profileId, [ConceptStatus.New], false, CancellationToken.None).ConfigureAwait(true),
-                .. await concepts.ListAsync(profileId, [ConceptStatus.Approved], false, CancellationToken.None).ConfigureAwait(true)];
-        }
-        while (seen != Interlocked.Read(ref _approvals) && ++tries < ListTries);
-
-        foreach (var concept in all.Where(c => _approving.ContainsKey(c.Id)))
-        {
-            concept.Status = ConceptStatus.Approved;
-        }
-
+        var all = await board.ListAsync(profileId, [ConceptStatus.New, ConceptStatus.Approved], CancellationToken.None).ConfigureAwait(true);
         return (all.Where(c => c.Status == ConceptStatus.New).ToList(), all.Where(c => c.Status == ConceptStatus.Approved).ToList());
     }
 
@@ -99,31 +71,30 @@ public sealed class ConceptActions(IConceptStore concepts, ConceptEvents events,
         }
 
         var before = concept.Status;
+        var edit = board.Apply([concept.Id], ConceptStatus.Approved, sender);
         concept.Status = ConceptStatus.Approved;
-        _approving[concept.Id] = true;
-        Interlocked.Increment(ref _approvals);
         try
         {
             await show().ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Showing it failed before the write started (0.1.80, review): the marker that keeps it approved on every reload goes, the
-            // concept is what is saved again and the page says why, as after a failed write.
+            // Showing it failed before the write started (0.1.80, review): the board goes back, the concept is what is saved again and the
+            // page says why, as after a failed write.
             logger.LogError(ex, "An approved concept could not be shown; nothing was written and it went back to {Status}", before);
-            Ended(concept);
+            board.Undo(edit);
             concept.Status = before;
             restore(before, text.Format("concepts.approve.failed", Title(concept), ex.Message));
             return new ApprovalStart(true, Task.FromResult(false));
         }
         catch (OperationCanceledException)
         {
-            Ended(concept);
+            board.Undo(edit);
             concept.Status = before;
             throw;
         }
 
-        var written = WriteApprovalAsync(concept, before, sender, restore);
+        var written = WriteApprovalAsync(concept, before, edit, restore);
         Written = Written.IsCompleted ? written : Task.WhenAll(Written, written);
         await frames.NextFrameAsync().ConfigureAwait(true);
         timer.End(ApproveStep);
@@ -145,7 +116,7 @@ public sealed class ConceptActions(IConceptStore concepts, ConceptEvents events,
             return;
         }
 
-        await concepts.TrashAsync(trashed.Select(c => c.Id).ToList(), reason, CancellationToken.None).ConfigureAwait(true);
+        await board.TrashAsync(trashed.Select(c => c.Id).ToList(), reason, sender, CancellationToken.None).ConfigureAwait(true);
         foreach (var concept in trashed)
         {
             concept.Status = ConceptStatus.Trashed;
@@ -154,7 +125,6 @@ public sealed class ConceptActions(IConceptStore concepts, ConceptEvents events,
         }
 
         logger.LogInformation("{Count} concepts moved to the trash ({Reason})", trashed.Count, reason);
-        events.Raise(sender);
     }
 
     /// <summary>
@@ -178,45 +148,36 @@ public sealed class ConceptActions(IConceptStore concepts, ConceptEvents events,
         return (true, string.Empty);
     }
 
-    private async Task<bool> WriteApprovalAsync(Concept concept, ConceptStatus before, object sender, Action<ConceptStatus, string> restore)
+    private async Task<bool> WriteApprovalAsync(Concept concept, ConceptStatus before, ConceptEdit edit, Action<ConceptStatus, string> restore)
     {
         try
         {
             using (timer.Step("concepts.approve.write", countConnections: true))
             {
-                await concepts.SetStatusAsync([concept.Id], ConceptStatus.Approved, CancellationToken.None).ConfigureAwait(true);
+                await board.WriteAsync(edit, CancellationToken.None).ConfigureAwait(true);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // A locked or full disk, a damaged file: the screen goes back to what is saved, the page says why (no dialog, the developer).
+            // A locked or full disk, a damaged file: the board already went back to what is saved, the page says why (no dialog, the developer).
             logger.LogError(ex, "The approval of a concept could not be saved; it went back to {Status}", before);
-            Ended(concept);
             concept.Status = before;
             restore(before, text.Format("concepts.approve.failed", Title(concept), ex.Message));
             return false;
         }
 
-        Ended(concept);
-
         activity.Add(ActivityLevel.Info, text.Format("concepts.approved.done", Title(concept)), text.Format("concepts.approved.done", ActivityPlaceholders.Title));
-        events.Raise(sender);
         return true;
-    }
-
-    private void Ended(Concept concept)
-    {
-        _approving.TryRemove(concept.Id, out _);
-        Interlocked.Increment(ref _approvals);
     }
 
     private async Task SetAsync(Concept concept, ConceptStatus status, string doneKey, object sender)
     {
         ArgumentNullException.ThrowIfNull(concept);
-        await concepts.SetStatusAsync([concept.Id], status, CancellationToken.None).ConfigureAwait(true);
+        await board.SetStatusAsync([concept.Id], status, sender, CancellationToken.None).ConfigureAwait(true);
+
+        // The board changed its own copy; a concept read from the store (produce again) follows too.
         concept.Status = status;
         activity.Add(ActivityLevel.Info, text.Format(doneKey, Title(concept)), text.Format(doneKey, ActivityPlaceholders.Title));
-        events.Raise(sender);
     }
 
     private static string Title(Concept concept) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"#{concept.Number} {concept.Title}");

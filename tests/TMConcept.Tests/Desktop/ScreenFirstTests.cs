@@ -231,20 +231,19 @@ public sealed class ScreenFirstTests
         await shell.NavigateAsync<VideoViewModel>();
         await shell.NavigateAsync<ConceptsViewModel>();
         trash.Shown.ShouldBeFalse();
-        await AddAsync(h, profile, "Silk", ConceptStatus.Trashed);
         w.Concepts.Reset();
 
-        h.Get<ConceptEvents>().Raise(new object());
+        // Added elsewhere (the store tells the board, 0.1.82): the hidden pages are only marked, the trash counts its badge from memory.
+        await AddAsync(h, profile, "Silk", ConceptStatus.Trashed);
 
         w.Concepts.Lists(ConceptStatus.Trashed).ShouldBe(0, "the hidden trash only marks itself");
         w.Concepts.Lists(ConceptStatus.Queued).ShouldBe(0, "the hidden video page only marks itself");
         await UntilAsync(() => trash.Badge == "2");
+        trash.Items.Count.ShouldBe(1, "the hidden list is not changed");
 
         await shell.NavigateAsync<TrashViewModel>();
-        w.Concepts.Lists(ConceptStatus.Trashed).ShouldBe(1, "read when shown");
-        trash.Items.Count.ShouldBe(2);
-        await shell.NavigateAsync<VideoViewModel>();
-        w.Concepts.Lists(ConceptStatus.Queued).ShouldBe(1);
+        trash.Items.Count.ShouldBe(2, "read when shown, from the board");
+        w.Concepts.Lists(ConceptStatus.Trashed).ShouldBe(0, "the board holds the profile's concepts");
     }
 
     [AvaloniaFact]
@@ -266,8 +265,9 @@ public sealed class ScreenFirstTests
         shell.SelectedProfile = shell.Profiles.Single(p => p.Id == second.Id);
         await UntilAsync(() => page.NewConcepts.Any(c => c.Concept.Title == "Tulips"));
 
-        w.Concepts.Lists(ConceptStatus.Trashed).ShouldBe(0, "the hidden pages are not loaded for the new profile");
-        w.Concepts.Lists(ConceptStatus.Queued).ShouldBe(0);
+        // The open page reads the profile's list once for the board (0.1.82); the hidden pages read nothing of their own.
+        w.Concepts.Lists(ConceptStatus.Trashed).ShouldBe(1, "the board's one read of the new profile");
+        w.Concepts.Lists(ConceptStatus.Queued).ShouldBe(1);
         trash.ProfileStale.ShouldBeTrue();
         video.ProfileStale.ShouldBeTrue();
         page.ProfileStale.ShouldBeFalse();
@@ -276,6 +276,7 @@ public sealed class ScreenFirstTests
         await shell.NavigateAsync<TrashViewModel>();
         trash.ProfileStale.ShouldBeFalse();
         trash.Items.ShouldHaveSingleItem().Concept.Title.ShouldBe("Old");
+        w.Concepts.Lists(ConceptStatus.Trashed).ShouldBe(1, "shown from the board");
         first.Id.ShouldNotBe(second.Id);
     }
 

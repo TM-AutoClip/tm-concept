@@ -25,6 +25,9 @@ public sealed class PronunciationStore(ConceptDatabase database) : IPronunciatio
             var id = entry.Id;
             await db.UpsertAsync(entry, p => p.Id == id, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+
+        // The video page's checklist reads the dictionary once per visit with changes (0.1.82, B5): a write tells it.
+        database.Writes.Wrote(this);
     }
 
     /// <inheritdoc />
@@ -34,5 +37,6 @@ public sealed class PronunciationStore(ConceptDatabase database) : IPronunciatio
         {
             await db.Pronunciations.Where(p => p.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
+        database.Writes.Wrote(this);
     }
 }

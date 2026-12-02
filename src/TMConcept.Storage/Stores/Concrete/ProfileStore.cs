@@ -62,5 +62,8 @@ public sealed class ProfileStore(ConceptDatabase database) : IProfileStore
             await db.Profiles.Where(p => p.Id == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
         database.Writes.Wrote(this);
+
+        // Its concepts went with it (0.1.82 review): the concept board drops them from memory.
+        database.ConceptWrites.WroteProfileDeleted(id);
     }
 }

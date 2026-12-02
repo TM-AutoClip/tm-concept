@@ -4,7 +4,7 @@ src/TMConcept.Core/Concepts/Concrete/ConceptGenerator.cs | 740
 src/TMConcept.Core/Videos/Concrete/VideoAssembler.cs | 1301
 src/TMConcept.Desktop/Composition/Concrete/DesktopServices.cs | 835
 src/TMConcept.Desktop/ViewModels/Concrete/ChannelInspirationViewModel.cs | 607
-src/TMConcept.Desktop/ViewModels/Concrete/ConceptDetailViewModel.cs | 787
+src/TMConcept.Desktop/ViewModels/Concrete/ConceptDetailViewModel.cs | 784
 src/TMConcept.Desktop/ViewModels/Concrete/ConceptsViewModel.cs | 649
 src/TMConcept.Desktop/ViewModels/Concrete/DocumentLibraryViewModel.cs | 1074
 src/TMConcept.Desktop/ViewModels/Concrete/DocumentSectionViewModel.cs | 660

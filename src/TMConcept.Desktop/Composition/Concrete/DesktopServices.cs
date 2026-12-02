@@ -533,6 +533,8 @@ public static class DesktopServices
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IProfileStore, ProfileStore>();
         services.AddSingleton<IConceptStore, ConceptStore>();
+        services.AddSingleton<Core.Concepts.IConceptWriteNotice>(s => s.GetRequiredService<ConceptDatabase>().ConceptWrites);
+        services.AddSingleton<Core.Concepts.IConceptBoard, Core.Concepts.ConceptBoard>();
         services.AddSingleton<IRunStore, RunStore>();
         services.AddSingleton<IQueueStore, QueueStore>();
         services.AddSingleton<IVideoStore, VideoStore>();
@@ -558,7 +560,6 @@ public static class DesktopServices
         services.AddSingleton<IEmbeddingStore, EmbeddingStore>();
         services.AddSingleton<Core.Documents.IDocumentStore, DocumentStore>();
         services.AddSingleton<Core.Documents.IDocumentPageStore>(s => (DocumentStore)s.GetRequiredService<Core.Documents.IDocumentStore>());
-
         // Local servers (package B): kept as settings rows, no table of their own.
         services.AddSingleton<Core.Endpoints.IEndpointStore, EndpointStore>();
         services.AddSingleton<ISignInStore, SignInStore>();
@@ -634,10 +635,8 @@ public static class DesktopServices
         // Local servers (package B): the form on Settings → API keys that adds them.
         services.AddSingleton<EndpointEditorViewModel>();
         services.AddSingleton<GoogleSignInViewModel>();
-
         services.AddSingleton<Dialogs.IConfirmDialog, Dialogs.ConfirmDialog>();
         services.AddSingleton<Dialogs.IInstallDialog, Dialogs.InstallDialog>();
-
         // Package C (version change): after a new app version the installed components are updated, reinstalled or left for later.
         services.AddSingleton<Dialogs.IUpdateDialog, Dialogs.UpdateDialog>();
         services.AddSingleton(Updates.UpdateTransport.Network);
@@ -698,6 +697,7 @@ public static class DesktopServices
         services.AddSingleton<PlayerViewModel>();
         services.AddSingleton<Videos.VideoRows>();
         services.AddSingleton<Videos.VideoFiles>();
+        services.AddSingleton<Videos.IMusicFileCheck, Videos.MusicFileCheck>();
         // How each step of a video run is drawn in the stage list (S5 of the code layout report, B19), one descriptor per step.
         services.AddSingleton<Videos.IVideoStepView, Videos.PrepareStepView>();
         services.AddSingleton<Videos.IVideoStepView, Videos.SpeechStepView>();

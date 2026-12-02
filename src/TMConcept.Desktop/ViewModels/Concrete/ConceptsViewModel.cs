@@ -264,10 +264,10 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         if (!_attached)
         {
             _attached = true;
-            _events.Changed += async (sender, _) =>
+            _events.Changed += async (sender, change) =>
             {
-                // Its own change is on screen already; while hidden the page is only marked (read when it is shown again).
-                if (!ReferenceEquals(sender, this) && ReadNowOrMarkStale())
+                // Its own change is on screen already; only its two lists count (0.1.82, B3b); hidden it is only marked (read when shown).
+                if (!ReferenceEquals(sender, this) && change.Concerns(ConceptStatus.New, ConceptStatus.Approved) && ReadNowOrMarkStale())
                 {
                     await SafeAsync(ReloadAsync).ConfigureAwait(true);
                 }

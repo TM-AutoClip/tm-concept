@@ -14,7 +14,7 @@ namespace TMConcept.Core.Videos;
 /// concept's share of its generation run as a line of its own, outside the video's total); the concept marked produced, the work files and
 /// the concept's kept scene images removed (<see cref="VideoAssembler.SaveAsync"/>, shared with the later versions).
 /// </summary>
-public sealed class SaveVideoStep(VideoAssembler assembler, IConceptStore concepts, IRunStore runs, IAppPaths paths, TimeProvider clock,
+public sealed class SaveVideoStep(VideoAssembler assembler, IConceptBoard concepts, IRunStore runs, IAppPaths paths, TimeProvider clock,
     ILogger<SaveVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
@@ -48,7 +48,8 @@ public sealed class SaveVideoStep(VideoAssembler assembler, IConceptStore concep
             Quality = run.Reviewed ? run.Report : null,
         }, run.Steps,
             cancellationToken).ConfigureAwait(false);
-        await concepts.SetStatusAsync([job.Concept.Id], ConceptStatus.Produced, CancellationToken.None).ConfigureAwait(false);
+        // Through the board (0.1.82): every page that lists the concept sees it produced at once.
+        await concepts.SetStatusAsync([job.Concept.Id], ConceptStatus.Produced, this, CancellationToken.None).ConfigureAwait(false);
         logger.LogInformation("Video {Id} made in {Seconds:0} s ({Engine}, {Usd} USD)", run.Id, run.Watch.Elapsed.TotalSeconds, engine.Name, record.TotalUsd);
         assembler.TryDelete(run.Work);
         assembler.TryDelete(VideoPipeline.SceneImageFolder(paths.WorkDirectory, job.Concept.Id));

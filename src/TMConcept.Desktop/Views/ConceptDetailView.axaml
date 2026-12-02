@@ -86,13 +86,9 @@
                          MaxLength="{Binding AiInstructionMax}" PlaceholderText="{DynamicResource detail.ai_hint}" IsEnabled="{Binding AiIdle}" />
               </StackPanel>
               <TextBlock Name="SummaryLine" Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
-              <ItemsControl Name="TextLines" ItemsSource="{Binding Lines}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ContentLine">
-                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,2" Classes.scene="{Binding IsScene}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <!-- 0.1.82 (B8): the whole text is one block with a run per line (scene lines bold), filled by the code-behind: a long concept
+                   opens at once (one control instead of one per line) and can be selected and copied in one go. -->
+              <SelectableTextBlock Name="TextLines" TextWrapping="Wrap" />
             </StackPanel>
           </ScrollViewer>
 

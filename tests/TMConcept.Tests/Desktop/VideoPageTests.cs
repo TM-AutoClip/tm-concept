@@ -648,7 +648,7 @@ public sealed class VideoPageTests
         // Taking one back from approved also leaves this page (it is not approved here again).
         var second = new Concept { ProfileId = concept.ProfileId, Title = "Iconoclasm", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         await h.Get<IConceptStore>().AddAsync([second], CancellationToken.None);
-        await page.ActivateAsync();
+        await Until(() => page.Approved.Count == 1); // the board hears of it and tells the shown page (0.1.82)
         await page.ChooseAsync(page.Approved.Single());
         await page.Detail.UnapproveAsync();
         await Until(() => page.Approved.Count == 0);
@@ -759,7 +759,7 @@ public sealed class VideoPageTests
         {
             ProfileId = concept.ProfileId, Title = "Iron chain", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved,
         }], CancellationToken.None);
-        await page.ActivateAsync();
+        await Until(() => page.Approved.Count == 2); // the board hears of it and tells the shown page (0.1.82)
         foreach (var card in page.Approved.ToList())
         {
             await page.EnqueueAsync(card);
@@ -1612,7 +1612,7 @@ public sealed class VideoPageTests
         var second = new Concept { ProfileId = first.ProfileId, Title = "Iconoclasm", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         var third = new Concept { ProfileId = first.ProfileId, Title = "Nika riots", Summary = "s", Content = Content, Language = "en", Status = ConceptStatus.Approved };
         await h.Get<IConceptStore>().AddAsync([second, third], CancellationToken.None);
-        await page.ActivateAsync();
+        await Until(() => page.Approved.Count == 2); // the board hears of them and tells the shown page (0.1.82)
         await page.EnqueueAsync(page.Approved.Single(c => c.Id == second.Id));
         var queue = h.Get<IQueueStore>();
         chat.Answer(_ =>

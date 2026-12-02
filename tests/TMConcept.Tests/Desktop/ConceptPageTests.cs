@@ -1549,7 +1549,7 @@ public sealed class ConceptPageTests
         page.Detail.MetaLine.ShouldStartWith(text.Format("detail.meta", 10, "0:04", string.Empty).Split('·')[0].Trim(), Case.Sensitive,
             "10 narration words; the scene lines are not counted");
         Named<ListBox>(view, "NewList").IsEffectivelyVisible.ShouldBeTrue("the panel opens beside the list, not in place of it");
-        Named<ItemsControl>(view, "TextLines").IsEffectivelyVisible.ShouldBeTrue();
+        Named<SelectableTextBlock>(view, "TextLines").IsEffectivelyVisible.ShouldBeTrue();
         Named<Button>(view, "ApproveButton").IsEffectivelyVisible.ShouldBeTrue();
         Named<Button>(view, "UnapproveButton").IsEffectivelyVisible.ShouldBeFalse();
         page.NewConcepts.Single().Expanded.ShouldBeFalse("a row never opens under itself");

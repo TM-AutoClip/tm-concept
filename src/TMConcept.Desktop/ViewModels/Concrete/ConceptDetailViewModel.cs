@@ -29,7 +29,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// a look-alike is a yellow note, not a block.
 /// </summary>
 public sealed partial class ConceptDetailViewModel(AppSession session, IConceptStore concepts, ConceptActions actions, ConceptEditor editor,
-    StepModelResolver resolver, ConceptEvents events, IActivityLog activity, IConfirmDialog confirm, WorkStatus work, SpendingMeter spending,
+    StepModelResolver resolver, IActivityLog activity, IConfirmDialog confirm, WorkStatus work, SpendingMeter spending,
     Localizer text, ISceneFormat format, ISceneWarnings warnings, ILogger<ConceptDetailViewModel> logger) : ObservableObject
 {
     private StepPickerViewModel? _picker;
@@ -387,11 +387,8 @@ public sealed partial class ConceptDetailViewModel(AppSession session, IConceptS
         Notice = notice;
         MetaLine = Meta(card.Concept);
         Notify();
-        if (retitled)
-        {
-            // Other pages (trash, video) list titles too.
-            events.Raise(_owner);
-        }
+
+        // Other pages (trash, video) list titles too: the board heard of the new title from the store and told them (0.1.82).
     }
 
     /// <summary>Closes the editor without saving.</summary>

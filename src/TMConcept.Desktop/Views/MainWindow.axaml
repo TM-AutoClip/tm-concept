@@ -90,7 +90,8 @@
       </Grid>
     </Border>
 
-    <ContentControl Grid.Row="1" Content="{Binding Current}" />
+    <!-- 0.1.82 (B7): every page shown once keeps its view here; a tab switch only changes which one is visible (MainWindow.axaml.cs). -->
+    <Panel Grid.Row="1" Name="Pages" />
 
     <!-- The activity log: folded, one 30-pixel line (toggle, the newest line, the running work's step, Copy, Clear); open, 120 pixels. -->
     <Border Grid.Row="2" Background="{DynamicResource tm-strip-bg}" BorderBrush="{DynamicResource tm-border}" BorderThickness="0,1,0,0">
