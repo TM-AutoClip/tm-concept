@@ -31,6 +31,30 @@ def report(error):
     fail("RUN", name + (": " + first if first else ""))
 
 
+def write_piece(path, audio, rate, seconds=None):
+    """Writes the piece exactly as the model made it (music 5, 3 Dec 2026): cut to `seconds` (when given), as a 32-bit float WAV, with no
+    gain and no clipping. The app levels every piece once after this (IMusicLevel: its measured loudness to one target by a single linear
+    gain that never takes its true peak over the ceiling), so nothing here may change the level. Until music 5 each script set its own:
+    DiffRhythm pulled the peak to 1.0 (a quiet piece lifted with its noise, inter-sample peaks over full scale), MAGNeT lifted the piece to
+    -14 LUFS with audiocraft's loudness normaliser and clipped what went over, SongGeneration, YuE and YuE2 clipped at +-1, and every script
+    wrote 16 bits, so the app's later gain and resampling worked on a rounded, sometimes clipped copy.
+
+    `audio`: frames first ((frames,) or (frames, channels)). A sample that is not a finite number stops the piece with TMC-E-OUTPUT (a broken
+    run must not reach the leveller as silence or noise).
+    """
+    import numpy as np
+    import soundfile as sf
+
+    data = np.asarray(audio, dtype=np.float32)
+    if seconds is not None:
+        data = data[: max(1, int(seconds * rate))]
+    if data.size == 0:
+        fail("OUTPUT", "the model made no samples")
+    if not np.all(np.isfinite(data)):
+        fail("OUTPUT", "the model made samples that are not numbers (NaN or infinite)")
+    sf.write(path, data, int(rate), subtype="FLOAT")
+
+
 def blocks(text):
     """The user's words as (tag, lines) blocks and whether the user wrote tags.
 

@@ -11,7 +11,4 @@ public sealed record MusicEstimate(int Seconds, decimal Usd, bool Exact) : IMusi
 {
     /// <summary>How many pieces are made for it (music 1; 1 = one piece).</summary>
     public int Pieces { get; init; } = 1;
-
-    /// <inheritdoc />
-    public bool Joins { get; init; }
 }

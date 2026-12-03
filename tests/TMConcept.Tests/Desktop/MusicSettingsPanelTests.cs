@@ -196,6 +196,42 @@ public sealed class MusicSettingsPanelTests
     }
 
     [AvaloniaFact]
+    public async Task APieceMadeAtOnceAsksForFfmpegTooBecauseEveryPieceIsLevelled()
+    {
+        // Music 5: every made piece is levelled with ffmpeg (measured loudness, one gain under a true-peak ceiling), also one the model makes
+        // at once and nothing measures or joins; ffmpeg is made ready with the model, in the same confirmation.
+        var generator = new FakeLengthGenerator(Entry)
+        {
+            Abilities = new MusicAbilities(600, MusicAbilities.NoShortest, MusicLengthKind.Asked, MusicAbilities.EnglishOnly),
+        };
+        var ffmpeg = new FakeComponent(ComponentCodes.Ffmpeg, ready: false);
+        var level = new FakeMusicLevel();
+        using var h = new DesktopHarness(s =>
+        {
+            s.AddSingleton<TMConcept.Desktop.Dialogs.IConfirmDialog>(new FakeConfirm());
+            s.RemoveAll<IComponentSource>();
+            s.AddSingleton<IComponentSource>(new FakeComponents(ffmpeg));
+            s.RemoveAll<IMusicGenerators>();
+            s.AddSingleton<IMusicGenerators>(new FakeListedGenerator(generator, Entry));
+            s.RemoveAll<IMusicLevel>();
+            s.AddSingleton<IMusicLevel>(level);
+        });
+        await FirstRunTests.CreateAsync(h);
+        var page = h.Get<MusicViewModel>();
+        await page.ActivateAsync();
+        page.Generate.Model = page.Generate.Models.Single(m => m.Key == ModelBase.KeyOf(Entry));
+        await page.SettingsLoading;
+        page.Composer.Prompt = "calm strings";
+
+        await page.GenerateCommand.ExecuteAsync(null);
+
+        ffmpeg.Installs.ShouldBe(1, "one piece made at once, still levelled: ffmpeg is made ready before it is made");
+        generator.Requests.ShouldHaveSingleItem().Seconds.ShouldBe(60);
+        level.Levelled.ShouldHaveSingleItem();
+        page.Pieces.ShouldHaveSingleItem();
+    }
+
+    [AvaloniaFact]
     public async Task ThePagePassesThePanelsValuesWithThePieceAndKeepsThemInTheDatabase()
     {
         var generator = Generator(EnglishTwenty);

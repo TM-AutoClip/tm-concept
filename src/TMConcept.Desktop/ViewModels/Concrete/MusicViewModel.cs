@@ -19,7 +19,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// gizemi" → antik Mısır müziği, "antik Mısır'da disko" → diskoyla karışık; the prompt is free) and, when wanted, the tempo of a reference
 /// sound, with the music models the videos use (local and online, with their prices). "Üret" works like every other page (0.1.55; 0.1.54 had
 /// its own "download first" button): the chosen model is used when it is installed; otherwise its licence (when not plainly commercial), an
-/// online model's key and ONE confirmation listing its downloads (with ffmpeg for a reference sound) are asked, then it is installed and the
+/// online model's key and ONE confirmation listing its downloads (with ffmpeg, which levels every piece: music 5) are asked, then it is installed and the
 /// piece is made (<see cref="IModelStartGate"/>). Each piece goes into "Müziklerim", which also takes the user's own audio files; the video
 /// page's music choice picks from it. Making a piece is page work (the profile cannot be switched meanwhile, closing asks); Cancel stops it.
 /// Choosing a model per video in a batch is not offered (the developer: not now). While the piece is made, its bar (0.1.61,
@@ -29,12 +29,14 @@ namespace TMConcept.Desktop.ViewModels;
 /// the first time nothing is chosen and "Üret" waits for the user's choice.
 /// Music 1 (2 Dec 2026): under the model choice the chosen model's own settings (<see cref="Settings"/>, built from its declarations, saved per
 /// model when a piece is made or another model is chosen), its language note and what it makes of the asked length; a length longer than
-/// the model makes at once is made in pieces joined by a cross-fade (ffmpeg is asked for when the pieces are measured or joined). What the
+/// the model makes at once is made in pieces joined by a cross-fade (music 5: ffmpeg is asked for with every piece, it levels it). What the
 /// model can do (its words, its length) is read from the panel's model contract only (<see cref="MusicSettingsViewModel.Model"/>), never from
 /// the catalog's flags (review of music 1), and written words count in the estimate and the length note (sung once: one piece).
 /// Music 2 (3 Dec 2026): the prompt is the shared music prompt form (<see cref="Composer"/>: the prompt, the negative prompt of a model that
 /// takes one, the details, "Sözlü" with the words and their tags, the prompt exactly as it is sent, "İngilizceye çevir"); the page keeps its
 /// last form (<see cref="IMusicFormStore"/>, written when a piece is made) and offers the reference sound only for a model that reads a tempo.
+/// Music 5 (3 Dec 2026): every piece is levelled by ffmpeg (so ffmpeg is made ready with the model), and each row of Müziklerim has its own
+/// choice of sound cleaner and "Sesi temizle" next to "Dinle" and "Sil" (<see cref="CleanAsync"/>: a cleaned copy, the original stays).
 /// </summary>
 public sealed partial class MusicViewModel : PageViewModelBase
 {
@@ -49,6 +51,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
     private readonly IAppText _text;
     private readonly Startup.ISettingsAccess _session;
     private readonly IMusicFormStore _forms;
+    private readonly IMusicCleaning _cleaning;
     private readonly ILogger<MusicViewModel> _logger;
     private CancellationTokenSource? _work;
     private bool _formLoaded;
@@ -56,7 +59,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
     /// <summary>Creates the page (its model choice from <paramref name="forms"/>; <see cref="ActivateAsync"/> fills it).</summary>
     public MusicViewModel(IMusicFormFactory forms, IFilePicker files, IMusicMaker maker, IMyMusic myMusic, IModelStartGate gate, IMusicChoiceText labels,
         IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, IAppText text, Startup.ISettingsAccess session,
-        IMusicFormStore formStore, ILogger<MusicViewModel> logger)
+        IMusicFormStore formStore, IMusicCleaning cleaning, ILogger<MusicViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(forms);
         ArgumentNullException.ThrowIfNull(session);
@@ -71,6 +74,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
         _shell = shell;
         _text = text;
         _forms = formStore;
+        _cleaning = cleaning;
         _logger = logger;
         Piece = new MusicProgressViewModel(progressText);
         Generate = forms.Generate();
@@ -192,7 +196,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
     public MusicProgressViewModel Piece { get; }
 
     /// <summary>"Müziklerim", newest first.</summary>
-    public ObservableCollection<MyMusicRow> Pieces { get; } = [];
+    public ObservableCollection<MyMusicRowViewModel> Pieces { get; } = [];
 
     /// <summary>"Müziklerim" has nothing yet.</summary>
     [ObservableProperty]
@@ -230,7 +234,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
     /// <summary>
     /// Makes the piece and adds it to "Müziklerim". First the chosen model is made ready the way every page does it: used as it is when
-    /// installed; otherwise its licence, an online model's key and one confirmation of its downloads (ffmpeg too for a reference sound), then
+    /// installed; otherwise its licence, an online model's key and one confirmation of its downloads (ffmpeg too: it levels the piece), then
     /// the install. Declined or failed: nothing is made, the reason is shown.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanGenerate))]
@@ -253,10 +257,9 @@ public sealed partial class MusicViewModel : PageViewModelBase
             // The panel shows the chosen model first: whether it sings decides the plan.
             await SettingsLoading.ConfigureAwait(true);
 
-            // ffmpeg reads a reference sound's tempo, measures the pieces and joins them (music 1; review: also one piece of a free model,
-            // which gets another when it made less than asked).
-            var components = UsesReference || _maker.Estimate(choice.Model, AskedSeconds, Sung).Joins ? new[] { ComponentCodes.Ffmpeg } : [];
-            var ready = await _gate.PrepareAsync([choice.Model], components, "install.purpose.music_make", null, token).ConfigureAwait(true);
+            // ffmpeg levels every piece (music 5: measured loudness, one gain under a true-peak ceiling), measures and joins the pieces and
+            // reads a reference sound's tempo: it is made ready with the model, in the same confirmation.
+            var ready = await _gate.PrepareAsync([choice.Model], [ComponentCodes.Ffmpeg], "install.purpose.music_make", null, token).ConfigureAwait(true);
             if (!ready.Ready)
             {
                 _logger.LogInformation("Music not made: {Model} is not ready ({Reason})", ModelBase.KeyOf(choice.Model), ready.Reason);
@@ -340,7 +343,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
     /// <summary>Opens a piece in the computer's player.</summary>
     [RelayCommand]
-    public void Play(MyMusicRow? row)
+    public void Play(MyMusicRowViewModel? row)
     {
         if (row is not null && File.Exists(row.Entry.Track.File))
         {
@@ -350,7 +353,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
     /// <summary>Removes a piece after a confirmation (its file is deleted for good; a made video keeps its own copy).</summary>
     [RelayCommand]
-    public async Task RemoveAsync(MyMusicRow? row)
+    public async Task RemoveAsync(MyMusicRowViewModel? row)
     {
         if (row is null || Busy)
         {
@@ -375,6 +378,68 @@ public sealed partial class MusicViewModel : PageViewModelBase
             _logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "A piece of My music could not be removed");
             Status = _text.Format("music.remove_failed", ex.Message);
             _activity.Add(ActivityLevel.Error, Status);
+        }
+    }
+
+    /// <summary>
+    /// "Sesi temizle" (music 5): the row's chosen cleaner writes a cleaned copy of the piece into Müziklerim; the original stays. A cleaner that
+    /// is not installed is installed first, only after the one confirmation that lists its downloads (no model downloads without a yes).
+    /// Nothing chosen: the page says to choose one (no default cleaner). Cancel stops it like a piece being made.
+    /// </summary>
+    [RelayCommand]
+    public async Task CleanAsync(MyMusicRowViewModel? row)
+    {
+        if (row is null || Busy)
+        {
+            return;
+        }
+
+        if (row.Cleaner is not { } option)
+        {
+            Status = _text.Format("music.clean.choose", row.Title);
+            return;
+        }
+
+        _work?.Dispose();
+        _work = new CancellationTokenSource();
+        var token = _work.Token;
+        var cleaner = option.Cleaner;
+        Busy = true;
+        Working = true;
+        try
+        {
+            var ready = await _gate.InstallAsync(cleaner.Components, "install.purpose.music_clean", null, token).ConfigureAwait(true);
+            if (!ready.Ready)
+            {
+                _logger.LogInformation("Sound not cleaned: {Cleaner} is not ready ({Reason})", cleaner.Key, ready.Reason);
+                Status = ready.Reason;
+                _activity.Add(ActivityLevel.Warning, ready.Reason);
+                return;
+            }
+
+            Status = _text.Format("music.clean.busy", row.Title, _text[cleaner.NameKey]);
+            var title = _text.Format("music.clean.title", row.Title);
+            await Task.Run(() => _cleaning.CleanAsync(row.Entry, cleaner, title, token), token).ConfigureAwait(true);
+            Status = _text.Format("music.clean.done", row.Title);
+            _activity.Add(ActivityLevel.Info, Status);
+            await LoadPiecesAsync().ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = _text["music.cancelled"];
+        }
+        catch (Exception ex) when (ex is MusicGenerationException or ToolInstallException or IOException or UnauthorizedAccessException
+            or InvalidOperationException or HttpRequestException or System.ComponentModel.Win32Exception)
+        {
+            // The cleaner's failures come as MusicGenerationException; the rest happen around it (the install, the files).
+            _logger.LogError(Core.Activity.LogEvents.OnScreen, ex, "A piece of My music could not be cleaned by {Cleaner}", cleaner.Key);
+            Status = _text.Format("music.clean.failed", ex.Message);
+            _activity.Add(ActivityLevel.Error, Status);
+        }
+        finally
+        {
+            Busy = false;
+            Working = false;
         }
     }
 
@@ -479,10 +544,14 @@ public sealed partial class MusicViewModel : PageViewModelBase
             entries = [];
         }
 
+        // Music 5: every row offers the app's sound cleaners, a cleaner not installed marked so (it is installed after a yes when used).
+        IReadOnlyList<IMusicCleanerOption> cleaners = _cleaning.Cleaners
+            .Select(c => new MusicCleanerOption(c, c.Ready ? _text[c.NameKey] : _text.Format("music.clean.not_installed", _text[c.NameKey])))
+            .ToList<IMusicCleanerOption>();
         Pieces.Clear();
         foreach (var entry in entries)
         {
-            Pieces.Add(new MyMusicRow(entry, _labels.PieceDetail(entry, full: true)));
+            Pieces.Add(new MyMusicRowViewModel(entry, _labels.PieceDetail(entry, full: true), cleaners));
         }
 
         Empty = Pieces.Count == 0;

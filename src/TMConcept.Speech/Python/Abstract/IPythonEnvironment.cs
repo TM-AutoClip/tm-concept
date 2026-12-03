@@ -14,4 +14,7 @@ public interface IPythonEnvironment
 
     /// <summary>Whether it runs on the processor only.</summary>
     bool ProcessorOnly { get; }
+
+    /// <summary>Whether its packages include PyTorch (its install names the PyTorch build and PyTorch's index; review of music 5).</summary>
+    bool UsesPyTorch { get; }
 }

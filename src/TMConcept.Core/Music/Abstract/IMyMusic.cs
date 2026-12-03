@@ -19,6 +19,12 @@ public interface IMyMusic
     /// <summary>Moves a made piece into the collection with its model, prompt, reference and cost.</summary>
     Task<MyMusicEntry> AddGeneratedAsync(GeneratedPiece piece, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Moves a cleaned copy into the collection as a new piece (music 5, "Sesi temizle"): it takes its original's model, prompt, reference,
+    /// licence and tempo, names its original and its cleaner, costs nothing; the original stays as it is.
+    /// </summary>
+    Task<MyMusicEntry> AddCleanedAsync(CleanedPiece piece, CancellationToken cancellationToken);
+
     /// <summary>Removes a piece from the list and deletes its file for good (the caller asked first).</summary>
     Task RemoveAsync(string id, CancellationToken cancellationToken);
 }

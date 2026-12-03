@@ -29,4 +29,7 @@ public enum MusicFailure
 
     /// <summary>The translation of the prompt came back unreadable or incomplete (music 2; nothing on the form changed).</summary>
     Translation,
+
+    /// <summary>A sound cleaner ran but its cleaned copy is missing (music 5, "Sesi temizle").</summary>
+    Cleaning,
 }

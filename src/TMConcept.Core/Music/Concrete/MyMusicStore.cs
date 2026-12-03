@@ -87,6 +87,34 @@ public sealed class MyMusicStore(IAppPaths paths, IMediaTools media, IFolderDisc
     }
 
     /// <inheritdoc />
+    public async Task<MyMusicEntry> AddCleanedAsync(CleanedPiece piece, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        ArgumentException.ThrowIfNullOrEmpty(piece.File);
+        var source = piece.Source;
+        var entry = new MyMusicEntry
+        {
+            Generated = source.Generated,
+            Model = source.Model,
+            Prompt = source.Prompt,
+            ReferenceName = source.ReferenceName,
+            CleanedFrom = source.Track.Id,
+            Cleaner = piece.Cleaner,
+            Track = new MusicTrack
+            {
+                Title = piece.Title.Trim().Length > 0 ? piece.Title.Trim() : source.Track.Title,
+                Artist = source.Track.Artist,
+                License = source.Track.License,
+                Attribution = source.Track.Attribution,
+                Bpm = source.Track.Bpm,
+            },
+        };
+        await StoreAsync(entry, piece.File, move: true, cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("My music: a copy of {Name} cleaned by {Cleaner} added; the original stays", source.Track.Title, piece.Cleaner);
+        return entry;
+    }
+
+    /// <inheritdoc />
     public async Task RemoveAsync(string id, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);

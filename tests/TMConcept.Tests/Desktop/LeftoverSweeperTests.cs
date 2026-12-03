@@ -139,5 +139,21 @@ public sealed class LeftoverSweeperTests
         Directory.Exists(Path.GetDirectoryName(left)).ShouldBeFalse();
         Directory.Exists(Path.Combine(h.Paths.WorkDirectory, "music-make")).ShouldBeTrue("only the pieces' folders go");
     }
+
+    [Fact]
+    public async Task ACleaningWorkFolderAClosedAppLeftIsRemovedAndARunningOneStays()
+    {
+        // Review of music 5: work/music-clean/<run> of a closed or killed app goes for good (a program's intermediate files, 1 Dec 2026);
+        // the folder of a cleaning running now is never touched.
+        using var h = new DesktopHarness(s => s.AddSingleton<TMConcept.Core.Music.IMusicCleaning>(sp =>
+            new Fakes.FakeMusicCleaning([Path.Combine(sp.GetRequiredService<TMConcept.Desktop.Paths.AppPaths>().WorkDirectory, "music-clean", "running")])));
+        var left = Folder(Path.Combine(h.Paths.WorkDirectory, "music-clean", "4f1c2b"), 700);
+        var running = Folder(Path.Combine(h.Paths.WorkDirectory, "music-clean", "running"), 9);
+
+        (await h.Get<ILeftoverSweeper>().SweepAsync(CancellationToken.None)).ShouldBe(700);
+
+        Directory.Exists(left).ShouldBeFalse("the leftover float copy is deleted permanently");
+        Directory.Exists(running).ShouldBeTrue("a cleaning running now keeps its folder");
+    }
 }
 

@@ -1,0 +1,28 @@
+# TM Concept: the soundclean environment of "Sesi temizle" (music 5, noisereduce on the processor). Every package at an exact version (Windows and Linux).
+# Made with uv 0.13.9: uv pip compile <LocalMusicEnvironments.SoundClean packages> --universal --python-version 3.11 --torch-backend cpu
+#   --exclude-newer 2026-11-01T00:00:00Z --no-header --no-annotate
+cffi==2.1.1
+cloudpickle==3.1.2
+colorama==0.4.6 ; sys_platform == 'win32'
+contourpy==1.3.3 ; python_full_version < '3.12'
+contourpy==1.4.0 ; python_full_version >= '3.12'
+cycler==0.12.1
+fonttools==4.68.0
+joblib==1.6.0
+kiwisolver==1.5.1
+matplotlib==3.11.2
+noisereduce==3.0.3
+numpy==2.4.6 ; python_full_version < '3.12'
+numpy==2.5.4 ; python_full_version >= '3.12'
+packaging==26.3
+pillow==13.0.0
+pycparser==3.12 ; implementation_name != 'PyPy'
+pyparsing==3.3.3
+python-dateutil==3.0.0
+scipy==1.17.1 ; python_full_version < '3.12'
+scipy==1.18.1 ; python_full_version >= '3.12'
+six==1.17.0
+soundfile==0.14.0
+tqdm==4.70.1
+typing-extensions==4.16.0
+tzdata==2026.6

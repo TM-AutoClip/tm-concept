@@ -74,4 +74,47 @@ public static class MusicGenerationRules
 
     /// <summary>The most characters of a piece's name taken from its prompt.</summary>
     public const int TitleCharacters = 60;
+
+    /// <summary>
+    /// The integrated loudness every made piece is levelled to (music 5, 3 Dec 2026; EBU R128 / ITU-R BS.1770, LUFS) by one linear gain
+    /// (<see cref="IMusicLevel"/>, <see cref="IMusicGain"/>). Until music 5 every script set its own level (DiffRhythm's peak at full scale ≈
+    /// −12 LUFS, MAGNeT −14 LUFS, AudioLDM 2 as made, −20 to −22 LUFS on the developer's two pieces). −18 LUFS sits under a narration and
+    /// lifts AudioLDM 2 by only 2–4 dB; the video's own level and ducking (<see cref="Styles.MusicMixDefaults"/>) apply on top.
+    /// </summary>
+    public const double LevelLufs = -18;
+
+    /// <summary>
+    /// The highest true peak a levelled piece may reach (dBTP, 4× oversampled as BS.1770 measures it): the gain is lowered rather than the
+    /// piece limited or clipped, so a levelled piece never goes over full scale when it is resampled or encoded (AAC) later.
+    /// </summary>
+    public const double LevelCeilingDbtp = -1;
+
+    /// <summary>
+    /// The most a quiet piece is lifted (dB). The developer heard hiss in quiet pieces lifted to full scale ("kısık üretilip yükseltiliyor"):
+    /// lifting raises the model's own noise with the music. A piece that needs more than this was made very quiet (measured on a fixture:
+    /// DiffRhythm's peak normalisation lifted a −30 LUFS piece by 18 dB and its noise from −78 to −60 dBFS); it is lifted this much and no more.
+    /// </summary>
+    public const double LevelMaxLiftDb = 12;
+
+    /// <summary>
+    /// The levelled piece's sample rate: the video's (the joiner, the bed and the mux then never resample it again; music 5 measured up to
+    /// three resamplings of one AudioLDM 2 piece before).
+    /// </summary>
+    public const int LevelSampleRate = 48_000;
+
+    /// <summary>
+    /// ffmpeg's resampler settings for a made piece (music 5): a longer, steeper filter than its default. Measured on a 16 kHz tone upsampled
+    /// to 48 kHz (AudioLDM 2's rate): at 7 kHz the default left its image 40 dB under the tone (audible fizz above 8 kHz), these 121 dB;
+    /// at 5 kHz 101 → 137 dB. ffmpeg's own resampler, so every ffmpeg the app may use has it (soxr is not in every build).
+    /// </summary>
+    public const string ResamplerOptions = "filter_size=64:phase_shift=12:cutoff=0.95:kaiser_beta=12";
+
+    /// <summary>The levelled piece's file name in the request's folder (FLAC, 24 bits: no rounding to 16 bits before the video's mix).</summary>
+    public const string LevelledName = "levelled.flac";
+
+    /// <summary>The work folder of "Sesi temizle" (music 5; one folder per run inside it, removed when the run ends).</summary>
+    public const string CleanWorkFolder = "music-clean";
+
+    /// <summary>The cleaned copy's file name in its run's folder (24-bit FLAC) before it moves into Müziklerim.</summary>
+    public const string CleanedName = "cleaned.flac";
 }

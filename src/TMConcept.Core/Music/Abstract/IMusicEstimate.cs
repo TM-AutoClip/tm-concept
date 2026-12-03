@@ -14,10 +14,4 @@ public interface IMusicEstimate
 
     /// <summary>How many pieces are made for it (music 1; 1 = one piece).</summary>
     int Pieces { get; }
-
-    /// <summary>
-    /// The made length is measured and may be joined from pieces (review of music 1; ffprobe and ffmpeg are needed): more than one piece, or one
-    /// piece of a free model that joins pieces, which gets another piece when it made less than asked.
-    /// </summary>
-    bool Joins { get; }
 }

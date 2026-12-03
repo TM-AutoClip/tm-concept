@@ -17,8 +17,11 @@ namespace TMConcept.Core.Music;
 /// </remarks>
 public sealed class MusicPieceSet(IMusicPieceRunner runner, IMusicJoiner joiner, IMediaTools media, ILogger<MusicPieceSet> logger) : IMusicPieceSet
 {
-    /// <summary>The joined piece's file name in the request's folder.</summary>
-    public const string JoinedName = "joined.flac";
+    /// <summary>
+    /// The joined piece's file name in the request's folder: a 32-bit float WAV (review of music 5), so samples over full scale are kept until
+    /// the level step turns the piece down and writes the 24-bit FLAC (an integer file here clipped them first).
+    /// </summary>
+    public const string JoinedName = "joined.wav";
 
     /// <inheritdoc />
     public async Task<GeneratedMusic> MakeAsync(IAudioGenerator generator, MusicGenerationRequest request, IMusicLengthPlan plan, CancellationToken cancellationToken)

@@ -6,7 +6,7 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Music;
 
 /// <inheritdoc cref="IMusicChoiceText" />
-public sealed class MusicChoiceText(IAppText text, IModelOptionFactory options) : IMusicChoiceText
+public sealed class MusicChoiceText(IAppText text, IModelOptionFactory options, IMusicCleaning cleaning) : IMusicChoiceText
 {
     /// <inheritdoc />
     public string ModelLabel(CatalogModel model, bool ready, LocalMusicCard card)
@@ -51,6 +51,14 @@ public sealed class MusicChoiceText(IAppText text, IModelOptionFactory options) 
     {
         ArgumentNullException.ThrowIfNull(entry);
         var parts = new List<string> { entry.Generated ? text.Format("music.mine.generated", entry.Model) : text["music.mine.file"] };
+        if (entry.Cleaner.Length > 0)
+        {
+            // Music 5: a cleaned copy names its cleaner (its original stays in the list). Review of music 5: by the cleaner's own name
+            // (IMusicCleaner.NameKey, the contract), the stored key when the app no longer has that cleaner.
+            var cleaner = cleaning.Cleaners.FirstOrDefault(c => string.Equals(c.Key, entry.Cleaner, StringComparison.Ordinal));
+            parts.Add(text.Format("music.mine.cleaned", cleaner is null ? entry.Cleaner : text[cleaner.NameKey]));
+        }
+
         if (entry.Track.DurationSeconds > 0)
         {
             parts.Add(TimeSpan.FromSeconds(entry.Track.DurationSeconds).ToString(@"m\:ss", text.Culture));

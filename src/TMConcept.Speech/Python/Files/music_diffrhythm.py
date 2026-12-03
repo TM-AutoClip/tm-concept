@@ -5,7 +5,7 @@ cfm_model.pt) and the shared files (--shared: vae/, muq-mulan/, muq-msd/, xlm-ro
 given, so DiffRhythm's phonemizer (which needs espeak-ng) is never built. To fit a small card, MuQ-MuLan encodes the prompt on the processor
 and is freed, the transformer is cast to 16 bits on the processor before it moves to the card, and it is freed before the VAE decodes in
 chunks. A base model (--frames 2048) makes exactly 95 s; a full one (--frames 6144) 96-285 s with the 1.2 code, exactly 285 s with the 1.0
-code; the piece is cut to --seconds, peak-normalised and written as a 16-bit 44.1 kHz stereo WAV. Stages are printed as "TMC: ..." lines, a
+code; the piece is cut to --seconds and written as made, a 32-bit float 44.1 kHz stereo WAV (music 5: no gain, the app levels it). Stages are printed as "TMC: ..." lines, a
 failure as one "TMC-E-<CODE>: ..." line before exit code 2. Progress (0.1.61): stage 1 the sampler's steps (each call of the flow function
 torchdiffeq's Euler solver makes between two of the 32 time points: 31), counted by wrapping the odeint DiffRhythm's model code calls, from
 outside its file; stage 2 the VAE's decoding, without a count (tmc_progress).
@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from tmc_music import fail, report, stage  # noqa: E402  (after the path above; the script runs with -I)
+from tmc_music import fail, report, stage, write_piece  # noqa: E402  (after the path above; the script runs with -I)
 from tmc_progress import Reporter  # noqa: E402
 
 SAMPLE_RATE = 44100
@@ -97,7 +97,6 @@ def main():
     sys.path.insert(0, os.path.join(args.code, "infer"))
     stage("loading PyTorch and DiffRhythm")
     import numpy as np
-    import soundfile as sf
     import torch
 
     if not torch.cuda.is_available():
@@ -167,12 +166,11 @@ def main():
     with torch.inference_mode():
         audio = decode_audio(latent, vae, chunked=True)
     audio = audio[0].float().cpu()
-    peak = torch.max(torch.abs(audio))
-    audio = (audio / peak if peak > 0 else audio).clamp(-1, 1)
 
+    # Music 5: no peak normalisation (it lifted a quiet piece with its noise and left inter-sample peaks over full scale); written as made,
+    # the app levels it with a true-peak ceiling (tmc_music.write_piece).
     stage("writing the piece")
-    audio = audio[:, : max(1, int(min(args.seconds, length) * SAMPLE_RATE))]
-    sf.write(args.out, audio.numpy().T, SAMPLE_RATE, subtype="PCM_16")
+    write_piece(args.out, audio.numpy().T, SAMPLE_RATE, min(args.seconds, length))
     stage("done")
 
 

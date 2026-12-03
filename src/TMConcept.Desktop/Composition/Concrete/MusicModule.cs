@@ -92,8 +92,20 @@ public sealed class MusicModule : IServiceModule
         // Music 1 (2 Dec 2026): the asked length planned from the model's abilities and made in pieces joined by a cross-fade; the models'
         // setting values saved per model (EF Core, music_model_settings).
         services.AddSingleton<Core.Music.IMusicLengthPlanner, Core.Music.MusicLengthPlanner>();
+        // Music 5: the join, the level and the cleaning run ffmpeg through one step that names its failures.
+        services.AddSingleton<Engines.Media.IMusicFfmpeg, Engines.Media.MusicFfmpeg>();
         services.AddSingleton<Core.Music.IMusicJoiner, Engines.Media.FfmpegMusicJoiner>();
         services.AddSingleton<Core.Music.IMusicPieceSet, Core.Music.MusicPieceSet>();
+        // Music 5 (3 Dec 2026): every made piece levelled once (measured loudness, one gain under a true-peak ceiling, 48 kHz, 24-bit FLAC), and
+        // "Sesi temizle" in Müziklerim: ffmpeg's FFT denoiser and noisereduce (an optional component, installed only after a yes); a new
+        // cleaner is a new IMusicCleaner registration.
+        services.AddSingleton<Core.Music.IMusicGain, Core.Music.MusicGain>();
+        services.AddSingleton<Core.Music.IMusicLevel, Engines.Media.FfmpegMusicLevel>();
+        services.AddSingleton<Core.Music.IMusicCleanFiles, Engines.Media.FfmpegCleanFiles>();
+        services.AddSingleton<Core.Music.IMusicCleaner, Engines.Media.FfmpegHissCleaner>();
+        services.AddSingleton<Core.Music.IMusicCleaner, Speech.Music.NoiseReduceCleaner>();
+        services.AddSingleton<Core.Components.IComponentSource, Speech.Music.SoundCleanComponentSource>();
+        services.AddSingleton<Core.Music.IMusicCleaning, Core.Music.MusicCleaning>();
         services.AddSingleton<Core.Music.IMusicModelSettings, Core.Music.MusicModelSettings>();
         // Music 2 (3 Dec 2026): the prompt form's choices, the reader of the written words (their tags) and the "translate to English" call.
         services.AddSingleton<Core.Music.IMusicPromptVocabulary, Core.Music.MusicPromptVocabulary>();

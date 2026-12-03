@@ -50,6 +50,10 @@ internal sealed class DesktopHarness : IDisposable
             // Ollama and LM Studio are not looked for on the test machine's own ports (tests that look for them point at a fake server).
             s.AddSingleton(TMConcept.Providers.Endpoints.EndpointTransport.Network with { DetectAddresses = [] });
 
+            // Music 5: a made piece is levelled with ffmpeg, which no test folder has; it is handed back as it is (the level's own tests run
+            // the real one on fixtures).
+            s.AddSingleton<TMConcept.Core.Music.IMusicLevel>(new Fakes.FakeMusicLevel());
+
             // The app's own Ollama server is never started for real in a test (tests that start it look at the fake launcher).
             s.AddSingleton<TMConcept.Core.AppOllama.IAppOllamaLauncher>(new Core.FakeAppOllamaLauncher());
 

@@ -2,7 +2,8 @@ namespace TMConcept.Core.Music;
 
 /// <summary>
 /// Joins the pieces of one piece of music (music 1, with the app's ffmpeg): each to the next with a cross-fade, cut to exactly the asked length
-/// with a short fade at its end, written as FLAC. A failure throws <see cref="MusicGenerationException"/>.
+/// with a short fade at its end, written as a 32-bit float WAV (review of music 5: what goes over full scale is kept for the level step, which
+/// writes the FLAC). A failure throws <see cref="MusicGenerationException"/>.
 /// </summary>
 public interface IMusicJoiner
 {

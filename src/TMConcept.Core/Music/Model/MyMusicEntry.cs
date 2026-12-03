@@ -3,7 +3,7 @@ namespace TMConcept.Core.Music;
 /// <summary>
 /// One piece of the user's own music collection (0.1.54, "Müziklerim"): its track (id <c>mine:&lt;guid&gt;</c>, the file's full path in
 /// <c>&lt;data&gt;/my-music</c>) and where it came from — a file the user added, or a piece made on the "Müzik üret" page with its model,
-/// prompt, reference sound and cost.
+/// prompt, reference sound and cost; music 5: a cleaned copy also names its original and its cleaner (older lists read them as empty).
 /// </summary>
 public sealed class MyMusicEntry : IMyMusicEntry
 {
@@ -27,4 +27,10 @@ public sealed class MyMusicEntry : IMyMusicEntry
 
     /// <summary>When it was added (UTC).</summary>
     public DateTimeOffset AddedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>The id of the piece this is a cleaned copy of (music 5, "Sesi temizle"); empty for any other piece.</summary>
+    public string CleanedFrom { get; set; } = string.Empty;
+
+    /// <summary>The key of the cleaner that made this copy (music 5); empty for any other piece.</summary>
+    public string Cleaner { get; set; } = string.Empty;
 }

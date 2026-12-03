@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// <inheritdoc cref="ILeftoverSweeper" />
 public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, IComponentWorkGate gate, IFolderDiscard discard, IActivityLog activity,
     IAppText text, Core.Music.IMusicFileUsage musicFiles, TimeProvider clock, ILogger<LeftoverSweeper> logger, Core.Channels.IChannelInspirer channels, Core.Music.IMusicMaker music,
-    Core.DiskSpace.IDiskSizes diskSizes) : ILeftoverSweeper
+    Core.DiskSpace.IDiskSizes diskSizes, Core.Music.IMusicCleaning cleaning) : ILeftoverSweeper
 {
     /// <inheritdoc />
     public async Task<long> SweepAsync(CancellationToken cancellationToken)
@@ -88,7 +88,7 @@ public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, ICompo
     /// <summary>
     /// What to delete: the old components folders and the reinstall marker of a version up to 0.1.56 (whatever state they were left in: the
     /// components they held are installed again through the install journal), the staging folders, the engines' existing tmp folders and the
-    /// closed looks of "Kanaldan esinlen" and the music page's leftover work folders.
+    /// closed looks of "Kanaldan esinlen", the music page's leftover work folders and those of "Sesi temizle".
     /// </summary>
     private List<string> Targets(string tools)
     {
@@ -128,6 +128,13 @@ public sealed class LeftoverSweeper(AppPaths paths, ILeftoverSweep sweep, ICompo
         if (Directory.Exists(pieces))
         {
             targets.AddRange(sweep.MusicTemps(paths.WorkDirectory, Folders(pieces, "*"), music.ActiveFolders));
+        }
+
+        // Review of music 5: work folders of "Sesi temizle" a closed or killed app left (never the folder of a cleaning running now).
+        var cleanings = Path.Combine(paths.WorkDirectory, Core.Music.MusicGenerationRules.CleanWorkFolder);
+        if (Directory.Exists(cleanings))
+        {
+            targets.AddRange(sweep.CleanTemps(paths.WorkDirectory, Folders(cleanings, "*"), cleaning.ActiveFolders));
         }
 
         foreach (var target in targets)

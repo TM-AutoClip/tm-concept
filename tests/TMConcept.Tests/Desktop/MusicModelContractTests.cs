@@ -118,7 +118,7 @@ public sealed partial class MusicModelContractTests
         model.Settings.Select(s => (s.Key, s.Recommended)).ShouldBe([("steps", "50"), ("guidance", "3.5"), ("candidates", "1")]);
         var plan = app.Get<IMusicLengthPlanner>().Plan(model.Abilities, 60, sung: false);
         plan.Pieces.ShouldBe([17, 17, 17, 17], "60 s is no longer 20 s: four pieces joined");
-        app.Get<IMusicProducer>().Estimate(entry, 60, sung: false).ShouldBe(new MusicEstimate(60, 0, true) { Pieces = 4, Joins = true });
+        app.Get<IMusicProducer>().Estimate(entry, 60, sung: false).ShouldBe(new MusicEstimate(60, 0, true) { Pieces = 4 });
     }
 
     [Fact]

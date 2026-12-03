@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from tmc_music import fail, report, stage  # noqa: E402  (after the path above; the script runs with -I)
+from tmc_music import fail, report, stage, write_piece  # noqa: E402  (after the path above; the script runs with -I)
 from tmc_progress import Reporter, count_generation_steps  # noqa: E402
 
 MAX_TOKENS = 1503
@@ -42,8 +42,6 @@ def main():
         fail("MISSING", "the model folder has no config.json: " + args.model)
 
     stage("loading PyTorch")
-    import numpy as np
-    import soundfile as sf
     import torch
     from transformers import AutoProcessor, MusicgenForConditionalGeneration, MusicgenMelodyForConditionalGeneration
 
@@ -94,10 +92,8 @@ def main():
 
     stage("writing the piece")
     samples = audio[0].float().cpu().numpy().T
-    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
-    if peak > 1.0:
-        samples = samples / peak
-    sf.write(args.out, samples, model.config.audio_encoder.sampling_rate, subtype="PCM_16")
+    # Music 5: as made (float), no gain; the app levels it (tmc_music.write_piece).
+    write_piece(args.out, samples, model.config.audio_encoder.sampling_rate)
     stage("done")
 
 

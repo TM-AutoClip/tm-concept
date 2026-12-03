@@ -108,4 +108,16 @@ public sealed class LeftoverSweepTests
 
         _sweep.MusicTemps(work, [old, running, Path.Combine(old, "out"), root, Path.Combine(work, "channel", "x")], [running]).ShouldBe([old]);
     }
+
+    [Fact]
+    public void TheCleaningWorkFoldersAreThoseRightUnderMusicCleanThatNoCleaningUsesNow()
+    {
+        // Review of music 5: a closed or killed app left work/music-clean/<run> (a float copy of the piece); a cleaning running now keeps its own.
+        var work = Path.Combine(Data, "work");
+        var root = Path.Combine(work, "music-clean");
+        var old = Path.Combine(root, "4f1c2b");
+        var running = Path.Combine(root, "9d8e7f");
+
+        _sweep.CleanTemps(work, [old, running, Path.Combine(old, "source.wav"), root, Path.Combine(work, "music-make", "x")], [running]).ShouldBe([old]);
+    }
 }

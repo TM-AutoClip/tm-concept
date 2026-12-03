@@ -112,8 +112,9 @@ public sealed class PythonInstallTests
     [Fact]
     public void TheWorkerScriptsShipWithTheApp()
     {
-        // 28 Nov 2026: the local music families' scripts ship with them (each run by its own generator, never by the worker) with their helpers.
-        new PythonFiles().Scripts.ShouldBe(["adapter_f5.py", "adapter_mms.py", "adapter_voxcpm.py", "adapter_xtts.py", "adapter_yazgi.py", "f5_ref_tr.wav", "music_audioldm2.py",
+        // 28 Nov 2026: the local music families' scripts ship with them (each run by its own generator, never by the worker) with their helpers;
+        // music 5: "Sesi temizle"'s noisereduce script (run by its cleaner).
+        new PythonFiles().Scripts.ShouldBe(["adapter_f5.py", "adapter_mms.py", "adapter_voxcpm.py", "adapter_xtts.py", "adapter_yazgi.py", "clean_noisereduce.py", "f5_ref_tr.wav", "music_audioldm2.py",
             "music_diffrhythm.py", "music_magnet.py", "music_musicgen.py", "music_songgeneration.py", "music_yue.py", "music_yue2.py", "tmc_common.py", "tmc_music.py",
             "tmc_progress.py", "worker.py"]);
         foreach (var script in new[] { "music_audioldm2.py", "music_magnet.py", "music_musicgen.py", "music_yue2.py" })

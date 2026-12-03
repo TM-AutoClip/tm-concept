@@ -64,9 +64,10 @@
       <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <ItemsControl Name="MusicPieces" ItemsSource="{Binding Pieces}">
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:MyMusicRow">
-              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,4">
-                <StackPanel VerticalAlignment="Center">
+            <DataTemplate x:DataType="vm:MyMusicRowViewModel">
+              <!-- Music 5: under "Dinle" and "Sil", the row's own sound cleaner (none chosen at first) and "Sesi temizle" (a cleaned copy; the original stays). -->
+              <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4" Margin="0,4">
+                <StackPanel Grid.RowSpan="2" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Text="{Binding Detail}" Classes="tiny muted" TextWrapping="Wrap" />
                 </StackPanel>
@@ -74,6 +75,20 @@
                         Command="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" />
                 <Button Grid.Column="2" Classes="small danger" Content="{DynamicResource common.delete}" VerticalAlignment="Center"
                         Command="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                  <ComboBox Name="MusicCleaner" ItemsSource="{Binding Cleaners}" SelectedItem="{Binding Cleaner}" MinWidth="150" MaxWidth="240"
+                            PlaceholderText="{DynamicResource music.clean.pick}"
+                            IsEnabled="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).Idle}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:IMusicCleanerOption">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Name="MusicClean" Classes="small" Content="{DynamicResource music.clean}" VerticalAlignment="Center"
+                          Command="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).CleanCommand}" CommandParameter="{Binding}" />
+                  <views:HelpTip Text="{DynamicResource music.clean.tip}" />
+                </StackPanel>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

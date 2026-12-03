@@ -2,7 +2,7 @@
 
 Loads the diffusers AudioLDM2Pipeline from the model's folder in float16 (offline), on a card of 8 GB or more whole, on a smaller one with
 accelerate's model offload (only the working part on the card), switches to the DPM-Solver++ scheduler, makes one piece and writes it as a
-16-bit WAV (16 kHz, mono). Stages are printed as "TMC: ..." lines, a failure as one "TMC-E-<CODE>: ..." line before exit code 2. Progress
+32-bit float WAV (16 kHz, mono; music 5: no gain, the app levels it). Stages are printed as "TMC: ..." lines, a failure as one "TMC-E-<CODE>: ..." line before exit code 2. Progress
 (0.1.61): one stage, the denoising steps, from the pipeline's own step callback (tmc_progress). Music 1 (2 Dec 2026): --steps, --guidance
 and --candidates are the model's settings (the app passes them; the defaults here are the recommended ones); with more than one candidate
 they are ranked against the prompt (CLAP) and the best one is written. The ranking is the pipeline's own score_waveforms with SciPy's
@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from tmc_music import fail, report, stage  # noqa: E402  (after the path above; the script runs with -I)
+from tmc_music import fail, report, stage, write_piece  # noqa: E402  (after the path above; the script runs with -I)
 from tmc_progress import Reporter  # noqa: E402
 
 # A card below this much memory gets the model offload (AudioLDM 2 Large holds about 3 GB of weights in float16).
@@ -76,8 +76,6 @@ def main():
         fail("MISSING", "the model folder has no model_index.json: " + args.model)
 
     stage("loading PyTorch")
-    import numpy as np
-    import soundfile as sf
     import torch
     from diffusers import AudioLDM2Pipeline, DPMSolverMultistepScheduler
 
@@ -109,11 +107,8 @@ def main():
     progress.finish()
 
     stage("writing the piece")
-    samples = np.asarray(audio, dtype=np.float32)
-    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
-    if peak > 1.0:
-        samples = samples / peak
-    sf.write(args.out, samples, pipe.vocoder.config.sampling_rate, subtype="PCM_16")
+    # Music 5: as made (16 kHz mono, float), no gain; the app levels and resamples it once (tmc_music.write_piece).
+    write_piece(args.out, audio, pipe.vocoder.config.sampling_rate)
     stage("done")
 
 

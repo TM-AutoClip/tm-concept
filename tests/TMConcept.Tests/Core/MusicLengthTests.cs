@@ -204,25 +204,27 @@ public sealed class MusicLengthTests : IDisposable
         var plain = producer.Estimate(Local, 300, sung: false);
         var sung = producer.Estimate(Local, 300, sung: true);
 
-        (plain.Seconds, plain.Pieces, plain.Joins).ShouldBe((300, 3, true));
-        (sung.Seconds, sung.Pieces, sung.Joins).ShouldBe((150, 1, false), "sung once: one piece, a longer video loops it");
+        (plain.Seconds, plain.Pieces).ShouldBe((300, 3));
+        (sung.Seconds, sung.Pieces).ShouldBe((150, 1), "sung once: one piece, a longer video loops it");
     }
 
     [Fact]
     public void OnePieceOfAFreeModelThatJoinsIsMeasuredAndAPaidOneIsNot()
     {
-        // Review of music 1: a free model's single piece is measured and gets another one when short (ffmpeg needed); a paid one never.
+        // Review of music 1: a free model's single piece is measured and gets another one when short; a paid one never (the piece set's
+        // behaviour, measured in the tests above). Music 5: the estimate no longer says whether ffmpeg is needed: the music page asks for it
+        // with every piece (it levels the piece; MusicSettingsPanelTests), so the estimate gives the planned pieces only.
         var own = new FakeLengthGenerator(Local)
         {
             Abilities = new MusicAbilities(150, MusicAbilities.NoShortest, MusicLengthKind.Own, MusicAbilities.EnglishOnly),
         };
         MusicSourcesFor.Producer(new FakeOneGenerator(own)).Estimate(Local, 60, sung: false)
-            .ShouldBe(new MusicEstimate(60, 0, true) { Pieces = 1, Joins = true });
+            .ShouldBe(new MusicEstimate(60, 0, true) { Pieces = 1 });
 
         var clip = new FakeLengthGenerator(Clip);
         var paid = MusicSourcesFor.Producer(new FakeOneGenerator(clip));
-        paid.Estimate(Clip, 30, sung: false).Joins.ShouldBeFalse("one paid clip: nothing to measure or join");
-        paid.Estimate(Clip, 60, sung: false).Joins.ShouldBeTrue("three paid clips are joined");
+        paid.Estimate(Clip, 30, sung: false).Pieces.ShouldBe(1, "one paid clip");
+        paid.Estimate(Clip, 60, sung: false).Pieces.ShouldBe(3, "three paid clips are joined");
     }
 
     [Fact]

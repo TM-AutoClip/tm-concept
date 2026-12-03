@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from tmc_music import fail, report, stage  # noqa: E402  (after the path above; the script runs with -I)
+from tmc_music import fail, report, stage, write_piece  # noqa: E402  (after the path above; the script runs with -I)
 from tmc_progress import Reporter  # noqa: E402
 
 
@@ -61,14 +61,12 @@ def main():
     # audiocraft from its pinned source, ahead of anything else on the path (python -I left the script's folder out).
     sys.path.insert(0, args.code)
     stage("loading PyTorch and audiocraft")
-    import soundfile as sf
     import torch
     import transformers
 
     if not torch.cuda.is_available():
         fail("CUDA", "PyTorch sees no NVIDIA graphics card (CUDA); MAGNeT runs only there (xformers has no processor version)")
     import audiocraft.modules.conditioners as conditioners
-    from audiocraft.data.audio_utils import normalize_audio
     from audiocraft.models import MAGNeT
 
     conditioners.T5Tokenizer = LocalPretrained(transformers.T5Tokenizer, args.t5_name, args.t5)
@@ -96,9 +94,9 @@ def main():
 
     stage("writing the piece")
     rate = model.sample_rate
-    wav = wav[..., : max(1, int(args.seconds * rate))]
-    wav = normalize_audio(wav.float().cpu(), strategy="loudness", sample_rate=rate)
-    sf.write(args.out, wav.clamp(-1, 1).numpy().T, rate, subtype="PCM_16")
+    # Music 5: audiocraft's loudness normaliser (-14 LUFS, then a hard clip of what went over) is gone; the piece is written as made and
+    # the app levels it with a true-peak ceiling (tmc_music.write_piece).
+    write_piece(args.out, wav.float().cpu().numpy().T, rate, args.seconds)
     stage("done")
 
 

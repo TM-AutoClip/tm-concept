@@ -4,8 +4,9 @@ namespace TMConcept.Speech.Music;
 
 /// <summary>
 /// The Python environments of the local music families (28 Nov 2026), installed like the voices' environments (<see cref="PythonInstaller"/>:
-/// <c>uv venv</c> with the app's Python 3.11.18, then <c>uv pip sync</c> of the lock shipped with the app, <c>Python/Files/Locks</c>). Each is
-/// card-only: there is no processor lock (far too slow to offer). They cannot share an environment: MusicGen runs on transformers 5.22.1,
+/// <c>uv venv</c> with the app's Python 3.11.18, then <c>uv pip sync</c> of the lock shipped with the app, <c>Python/Files/Locks</c>). Each family's
+/// is card-only: there is no processor lock (far too slow to offer); music 5's sound cleaning (<see cref="SoundClean"/>) is processor-only.
+/// They cannot share an environment: MusicGen runs on transformers 5.22.1,
 /// AudioLDM 2's pipeline breaks on any transformers newer than 4.47 (diffusers issue #12630), and MAGNeT's audiocraft needs PyTorch 2.1.0
 /// with xformers 0.0.22.post7 (its restricted attention mask only works through xformers), built for CUDA 12.1. Download sizes are added up
 /// from the Windows wheels of the locks (PyTorch with CUDA is most of each).
@@ -63,4 +64,12 @@ public static class LocalMusicEnvironments
     public static readonly PythonEnvironment Yue = new("yue", "YuE", ["torch==2.6.0", "torchaudio==2.6.0", "transformers==4.49.0", "omegaconf", "einops", "numpy",
         "sentencepiece", "tqdm", "tensorboard", "descript-audiotools", "descript-audio-codec", "scipy==1.10.1", "accelerate", "soundfile", "exllamav2",
         "flash-attn"], 3_900_000_000, 0, CudaBackend: PythonPins.Cuda124Backend);
+
+    /// <summary>
+    /// "Sesi temizle" (music 5, 3 Dec 2026): noisereduce 3.0.3 (MIT; spectral gating with numpy and SciPy, which pulls in matplotlib for its
+    /// plots) on the processor only; no PyTorch, about 80 MB of wheels (numpy, SciPy and matplotlib are most of it). Not a music family: an
+    /// optional component, installed only after a yes when the user first cleans a piece with it (<see cref="NoiseReduceCleaner"/>).
+    /// </summary>
+    public static readonly PythonEnvironment SoundClean = new("soundclean", "noisereduce (sound cleaning)", ["numpy", "scipy", "soundfile", "noisereduce==3.0.3"],
+        80_000_000, 80_000_000, ProcessorOnly: true, UsesPyTorch: false);
 }

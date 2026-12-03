@@ -34,14 +34,15 @@ internal static class MusicSourcesFor
 
     /// <summary>
     /// The producer over these services (the real piece runner unless one is given; music 1: the real length planner and piece set, pieces
-    /// joined by a fake joiner, their lengths read by <paramref name="lengths"/> or none, the settings kept in memory).
+    /// joined by a fake joiner, their lengths read by <paramref name="lengths"/> or none, the settings kept in memory; music 5: levelled by
+    /// <paramref name="level"/>, else by a fake that hands the piece back as it is).
     /// </summary>
     public static IMusicProducer Producer(IMusicGenerators generators, IMusicPieceRunner? pieces = null, IMediaTools? lengths = null,
-        IMusicJoiner? joiner = null, IMusicSettingRows? settings = null) =>
+        IMusicJoiner? joiner = null, IMusicSettingRows? settings = null, IMusicLevel? level = null) =>
         new MusicProducer(generators, new MusicLengthPlanner(),
             new MusicPieceSet(pieces ?? new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance),
                 joiner ?? new Fakes.FakeMusicJoiner(), lengths ?? new Fakes.FakePieceLengths(), NullLogger<MusicPieceSet>.Instance),
-            new MusicModelSettings(settings ?? new Fakes.FakeMusicSettingRows()));
+            new MusicModelSettings(settings ?? new Fakes.FakeMusicSettingRows()), level ?? new Fakes.FakeMusicLevel());
 
     /// <summary>No music model.</summary>
     private sealed class NoGenerators : IMusicGenerators

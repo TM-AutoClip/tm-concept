@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from tmc_music import blocks, fail, report, stage  # noqa: E402  (after the path above; the script runs with -I)
+from tmc_music import blocks, fail, report, stage, write_piece  # noqa: E402  (after the path above; the script runs with -I)
 from tmc_progress import Reporter, follow_tqdm  # noqa: E402
 
 
@@ -160,8 +160,8 @@ def main():
         fail("OUTPUT", "SongGeneration wrote no piece")
     stage("writing the piece")
     audio, rate = sf.read(made, dtype="float32", always_2d=True)
-    audio = audio[: max(1, int(args.seconds * rate))]
-    sf.write(args.out, np.clip(audio, -1, 1), rate, subtype="PCM_16")
+    # Music 5: no clipping at +-1 and no 16 bits; the app levels it (tmc_music.write_piece).
+    write_piece(args.out, audio, rate, args.seconds)
     stage("done")
 
 

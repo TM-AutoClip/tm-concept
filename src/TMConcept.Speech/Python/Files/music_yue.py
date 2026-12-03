@@ -6,7 +6,7 @@ or with --exl2 its 8-bit quantisation with a Q8 cache) and the post-processing w
 is its genre tags; the words (--lyrics-file) become its sections ("[verse]", "[chorus]"...: the user's own tags are kept, plain paragraphs
 alternate verse and chorus); an empty file gives an instrumental structure with "instrumental" added to the tags. The post-processing runs
 through this script again so that its MP3 files are written and read as WAV with soundfile (no FFmpeg needed). The final mix is cut to
---seconds and written as a 16-bit WAV. Stages are printed as "TMC: ..." lines, a failure as one "TMC-E-<CODE>: ..." line before exit code 2.
+--seconds and written as a 32-bit float WAV (music 5: no gain, the app levels it). Stages are printed as "TMC: ..." lines, a failure as one "TMC-E-<CODE>: ..." line before exit code 2.
 
 Progress (0.1.61): every stage runs through this script (--child <stage> <YuE's script> ...), which hooks a counter into the libraries before
 YuE's own script runs (YuE's files are not changed) and prints "TMC-P: ..." lines (tmc_progress): stage 1 counts the generated tokens of all
@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from tmc_music import blocks, fail, report, stage  # noqa: E402  (after the path above; the script runs with -I)
+from tmc_music import blocks, fail, report, stage, write_piece  # noqa: E402  (after the path above; the script runs with -I)
 from tmc_progress import MARK, Reporter, count_generation_steps, follow_exllamav2, follow_generate_calls  # noqa: E402
 
 STAGES = 3
@@ -145,7 +145,8 @@ def post(script, rest):
     def save(path, tensor, sample_rate, *args, **kwargs):
         data = tensor.detach().cpu().float()
         data = data.unsqueeze(0) if data.dim() == 1 else data
-        sf.write(str(path), data.numpy().T, int(sample_rate), format="WAV", subtype="PCM_16")
+        # Music 5: the stems and the mix stay float between YuE's steps (no rounding to 16 bits before the app levels the piece).
+        sf.write(str(path), data.numpy().T, int(sample_rate), format="WAV", subtype="FLOAT")
 
     def load(path, *args, **kwargs):
         data, rate = sf.read(str(path), dtype="float32", always_2d=True)
@@ -202,6 +203,8 @@ def main():
         "--config_path", os.path.join(args.xcodec, "decoders", "config.yaml"),
         "--vocal_decoder_path", os.path.join(args.xcodec, "decoders", "decoder_131000.pth"),
         "--inst_decoder_path", os.path.join(args.xcodec, "decoders", "decoder_151000.pth"),
+        # YuE-exllamav2 a644036 save_audio: with --rescale a stem or the mix is only scaled DOWN when its peak is over 0.99; without it the
+        # samples are clamped at +-0.99 (clipping). Kept for that reason (music 5 measured the chain: it never lifts the level).
         "--rescale",
     ]
     if args.exl2:
@@ -220,12 +223,11 @@ def main():
     if not mixes:
         fail("OUTPUT", "YuE wrote no mix")
     stage("writing the piece")
-    import numpy as np
     import soundfile as sf
 
     audio, rate = sf.read(mixes[-1], dtype="float32", always_2d=True)
-    audio = audio[: max(1, int(args.seconds * rate))]
-    sf.write(args.out, np.clip(audio, -1, 1), rate, subtype="PCM_16")
+    # Music 5: no clipping at +-1 and no 16 bits; the app levels it (tmc_music.write_piece).
+    write_piece(args.out, audio, rate, args.seconds)
     stage("done")
 
 

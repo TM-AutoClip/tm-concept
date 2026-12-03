@@ -80,6 +80,10 @@ public sealed partial class LeftoverSweep : ILeftoverSweep
     public IReadOnlyList<string> MusicTemps(string work, IEnumerable<string> folders, IReadOnlyCollection<string> active) =>
         Inactive(work, Music.MusicGenerationRules.MakeWorkFolder, folders, active);
 
+    /// <inheritdoc />
+    public IReadOnlyList<string> CleanTemps(string work, IEnumerable<string> folders, IReadOnlyCollection<string> active) =>
+        Inactive(work, Music.MusicGenerationRules.CleanWorkFolder, folders, active);
+
     /// <summary>
     /// Whether <paramref name="folder"/> is exactly <paramref name="tools"/> + <c>.old-</c>/<c>.failed-</c>/<c>.aside-</c> + a
     /// <c>yyyyMMdd-HHmmss</c> stamp.

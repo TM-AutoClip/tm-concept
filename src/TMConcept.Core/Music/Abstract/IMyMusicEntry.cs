@@ -23,4 +23,10 @@ public interface IMyMusicEntry
 
     /// <summary>When it was added (UTC).</summary>
     DateTimeOffset AddedAtUtc { get; }
+
+    /// <summary>The id of the piece this is a cleaned copy of (music 5, "Sesi temizle"); empty for any other piece.</summary>
+    string CleanedFrom { get; }
+
+    /// <summary>The key of the cleaner that made this copy (music 5); empty for any other piece.</summary>
+    string Cleaner { get; }
 }

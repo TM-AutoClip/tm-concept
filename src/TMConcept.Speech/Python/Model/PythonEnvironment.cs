@@ -15,5 +15,9 @@ namespace TMConcept.Speech.Python;
 /// Its PyTorch CUDA build (<see cref="PythonPins.CudaBackend"/>; 28 Nov 2026: MAGNeT's audiocraft needs PyTorch 2.1.0 with xformers, built for
 /// CUDA 12.1, <see cref="PythonPins.Cuda121Backend"/>).
 /// </param>
+/// <param name="UsesPyTorch">
+/// Its packages include PyTorch (every voice and music family): the install names the PyTorch build and PyTorch's own index. Music 5's sound
+/// cleaning (noisereduce) has none and comes from PyPI only; declared here rather than read from the package names (review of music 5).
+/// </param>
 public sealed record PythonEnvironment(string Key, string Name, IReadOnlyList<string> Packages, long CudaBytes, long CpuBytes, bool ProcessorOnly = false,
-    string CudaBackend = PythonPins.CudaBackend) : IPythonEnvironment;
+    string CudaBackend = PythonPins.CudaBackend, bool UsesPyTorch = true) : IPythonEnvironment;

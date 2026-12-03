@@ -5,8 +5,9 @@ using TMConcept.Speech.Python;
 namespace TMConcept.Speech.Components;
 
 /// <summary>
-/// The packages of one Python environment, PyTorch included (after the Python): the CUDA build of PyTorch on a computer with an NVIDIA card
-/// (about 4 GB), the processor build otherwise (under 1 GB). Its download line says how large it is and which build it is.
+/// The packages of one Python environment (after the Python). With PyTorch (<see cref="PythonEnvironment.UsesPyTorch"/>: every voice and
+/// music family) the CUDA build of PyTorch on a computer with an NVIDIA card (about 4 GB), the processor build otherwise (under 1 GB); without
+/// it (music 5's sound cleaning) only PyPI's packages. Its download line says how large it is, which build it is and where it comes from.
 /// </summary>
 public sealed class PythonEnvironmentComponent(PythonEnvironment environment, PythonInstaller installer, PythonLayout layout) : IComponent
 {
@@ -40,6 +41,14 @@ public sealed class PythonEnvironmentComponent(PythonEnvironment environment, Py
         }
 
         var cuda = installer.Backend(environment) == environment.CudaBackend;
+
+        // Music 5: an environment without PyTorch (noisereduce's) names no PyTorch build and comes from PyPI only; the environment declares
+        // it (review of music 5: the package names are not parsed).
+        if (!environment.UsesPyTorch)
+        {
+            return [new ComponentDownload(Name, "pypi.org", cuda ? environment.CudaBytes : environment.CpuBytes)];
+        }
+
         return [new ComponentDownload(Name + (cuda ? $" (PyTorch for NVIDIA CUDA {PythonInstaller.CudaVersion(environment.CudaBackend)}; large)" : " (PyTorch for the processor)"),
             "download.pytorch.org, pypi.org", cuda ? environment.CudaBytes : environment.CpuBytes)];
     }
