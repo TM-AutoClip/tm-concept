@@ -24,4 +24,13 @@ public sealed class MusicGenerationException : ConceptException
 
     /// <summary>What kind of failure it is.</summary>
     public MusicFailure Code { get; init; } = MusicFailure.Music;
+
+    /// <summary>
+    /// What the pieces made before the failure cost (review of music 1: a length made in pieces bills every piece it made, so a later piece's
+    /// failure, a piece too short to join or a failed join still counts them in the month's spending; 0 = nothing was billed).
+    /// </summary>
+    public decimal ChargedUsd { get; init; }
+
+    /// <summary>Whether <see cref="ChargedUsd"/> is exact (every billed piece's price was); false when one of them was worked out from its length.</summary>
+    public bool ChargedExact { get; init; } = true;
 }

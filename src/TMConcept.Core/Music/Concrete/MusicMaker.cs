@@ -25,11 +25,10 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
     public IReadOnlyCollection<string> ActiveFolders => [.. _active.Keys];
 
     /// <inheritdoc />
-    public (decimal Usd, int Seconds) Estimate(CatalogModel model, int seconds)
+    public MusicEstimate Estimate(CatalogModel model, int seconds, bool sung)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var estimate = producer.Estimate(model, seconds);
-        return (estimate.Usd, estimate.Seconds);
+        return producer.Estimate(model, seconds, sung);
     }
 
     /// <summary>The prompt sent to the model: the user's words, the measured tempo and, without words, the instrumental note.</summary>
@@ -44,12 +43,14 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
 
     /// <summary>
     /// The words a piece sings (28 Nov 2026): the request's own, trimmed and cut to <see cref="MusicGenerationRules.MaxLyricsCharacters"/>, only
-    /// for a model that sings them with "Instrumental" off; empty otherwise (an instrumental piece).
+    /// for a model that sings them (its <paramref name="abilities"/>, review of music 1: never the catalog's flag) with "Instrumental" off; empty
+    /// otherwise (an instrumental piece).
     /// </summary>
-    public static string Lyrics(MusicMakeRequest request)
+    public static string Lyrics(MusicMakeRequest request, IMusicAbilities abilities)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Instrumental || !request.Model.MusicLyrics)
+        ArgumentNullException.ThrowIfNull(abilities);
+        if (request.Instrumental || !abilities.Lyrics)
         {
             return string.Empty;
         }
@@ -92,7 +93,12 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
                 bpm = await TempoAsync(reference, folder, cancellationToken).ConfigureAwait(false);
             }
 
-            var (usd, seconds) = Estimate(request.Model, request.Seconds);
+            // The words decide the plan as they decide the piece: sung once, one piece.
+            var music = producer.Model(request.Model)
+                ?? throw new MusicGenerationException("The music model is not installed: " + request.Model.Name) { Code = MusicFailure.Missing };
+            var lyrics = Lyrics(request, music.Abilities);
+            var estimate = Estimate(request.Model, request.Seconds, sung: lyrics.Length > 0);
+            var (usd, seconds) = (estimate.Usd, estimate.Seconds);
             var prompt = Prompt(request.Prompt, bpm, request.Instrumental);
             var output = Path.Combine(folder, "out");
 
@@ -101,8 +107,11 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
             logger.LogInformation("Music page: {Model}, {Seconds} s, {Bpm} bpm, {Words}, seed {Seed}", ModelBase.KeyOf(request.Model), seconds,
                 bpm?.ToString(CultureInfo.InvariantCulture) ?? "-", request.Instrumental ? "instrumental" : "with words", seed);
             progress?.Report("generate");
-            var lyrics = Lyrics(request);
-            var asked = new MusicGenerationRequest(resolved, prompt, seconds, bpm, request.Instrumental, output, seed, lyrics) { Progress = piece };
+            var asked = new MusicGenerationRequest(resolved, prompt, seconds, bpm, request.Instrumental, output, seed, lyrics)
+            {
+                Progress = piece,
+                Settings = request.Settings,
+            };
             var made = await GenerateAsync(asked, request.Prompt.Trim(), usd, cancellationToken).ConfigureAwait(false);
             progress?.Report("save");
             var title = request.Title.Trim().Length > 0 ? request.Title.Trim() : TitleOf(request.Prompt);
@@ -159,6 +168,9 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
         }
         catch (MusicGenerationException ex)
         {
+            // Review of music 1: the pieces made before a later piece or the join failed are billed; the month's spending counts them.
+            run.ActualUsd = ex.ChargedUsd;
+            run.CostExact = ex.ChargedExact;
             run.Status = RunStatus.Failed;
             run.Error = ex.Code.ToString();
             throw;

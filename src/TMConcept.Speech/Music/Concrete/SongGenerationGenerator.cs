@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Core.Processes;
 using TMConcept.Speech.Python;
@@ -21,4 +22,7 @@ public sealed class SongGenerationGenerator(LocalMusicStore store, LocalMusicLay
         ArgumentNullException.ThrowIfNull(variant);
         return ["--code", Layout.SourceFolder(Family), "--runtime", Layout.SharedFolder(Family, variant) ?? string.Empty];
     }
+
+    /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new SongGenerationMusicModel(model, variant);
 }

@@ -23,4 +23,7 @@ public interface IMusicMakeRequest
 
     /// <summary>The words to sing (28 Nov 2026, a model that sings them and "Instrumental" off); empty = none.</summary>
     string Lyrics { get; }
+
+    /// <summary>The model's setting values as the page's panel shows them (music 1); null = the values saved for the model.</summary>
+    IMusicSettingValues? Settings { get; }
 }

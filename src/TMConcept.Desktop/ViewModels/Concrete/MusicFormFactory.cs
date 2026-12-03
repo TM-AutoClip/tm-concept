@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using TMConcept.Core.Activity;
 using TMConcept.Core.Music;
 using TMConcept.Core.References;
@@ -10,10 +11,15 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <inheritdoc cref="IMusicFormFactory" />
 public sealed class MusicFormFactory(IMusicModelList models, IMusicLibrary library, IMusicSearch search, IMusicLibraryInstaller libraryInstaller,
-    IReferenceMeasurer measurer, IReferenceTempoMapper references, IFilePicker files, IReferenceToolsInstaller referenceTools, IActivityLog activity, IAppText text) : IMusicFormFactory
+    IReferenceMeasurer measurer, IReferenceTempoMapper references, IFilePicker files, IReferenceToolsInstaller referenceTools, IActivityLog activity, IAppText text,
+    IMusicSettingRowMaker settingRows, IMusicModelSettings settingStore, IMusicGenerators generators, IMusicLengthPlanner planner,
+    ILogger<MusicSettingsViewModel> settingsLogger) : IMusicFormFactory
 {
     /// <inheritdoc />
     public MusicGenerateViewModel Generate() => new(models);
+
+    /// <inheritdoc />
+    public MusicSettingsViewModel Settings() => new(settingRows, settingStore, generators, planner, text, settingsLogger);
 
     /// <inheritdoc />
     public MusicPickerViewModel Picker(MusicTrack? track) => new(library, search, libraryInstaller, activity, text, track);

@@ -12,10 +12,18 @@ namespace TMConcept.Core.Music;
 public interface IMusicProducer
 {
     /// <summary>
-    /// The length asked of <paramref name="model"/> for <paramref name="seconds"/> and its price (<see cref="IAudioGenerator.Estimate"/>); a model
-    /// without a generator is <see cref="MusicEstimate"/> of the asked seconds at no price (it cannot be made, the start refuses it).
+    /// The length made of <paramref name="model"/> for <paramref name="seconds"/> and its price (music 1: every planned piece's
+    /// <see cref="IAudioGenerator.Estimate"/> added up, <see cref="MusicEstimate.Pieces"/>); a model without a generator is
+    /// <see cref="MusicEstimate"/> of the asked seconds at no price (it cannot be made, the start refuses it). <paramref name="sung"/>: the piece
+    /// sings the user's words (review of music 1: words are sung once, so the plan is one piece, as <see cref="ProduceAsync"/> makes it).
     /// </summary>
-    MusicEstimate Estimate(CatalogModel model, double seconds);
+    MusicEstimate Estimate(CatalogModel model, double seconds, bool sung);
+
+    /// <summary>
+    /// The music model of <paramref name="model"/> as its generator gives it (what it can do, its settings; <see cref="IAudioGenerator.Model"/>);
+    /// null when no generator makes it.
+    /// </summary>
+    IMusicModel? Model(CatalogModel model);
 
     /// <summary>
     /// The model with the key it is called with, checked before anything is paid for: it has a generator, is installed (files only; never
@@ -24,8 +32,10 @@ public interface IMusicProducer
     Task<ResolvedModel> ReadyAsync(CatalogModel model, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Makes <paramref name="request"/> with its model's generator through <see cref="IMusicPieceRunner"/> (a local model under the graphics
-    /// card's lock); the request's <see cref="MusicGenerationRequest.Progress"/> gets how far it is.
+    /// Makes <paramref name="request"/> with its model's generator, the asked length in as many pieces as the model needs (music 1,
+    /// <see cref="IMusicPieceSet"/>, each through <see cref="IMusicPieceRunner"/>: a local model under the graphics card's lock) with the
+    /// request's setting values or, without them, the model's saved ones; the request's <see cref="MusicGenerationRequest.Progress"/> gets how
+    /// far it is.
     /// </summary>
     Task<GeneratedMusic> ProduceAsync(MusicGenerationRequest request, CancellationToken cancellationToken);
 }

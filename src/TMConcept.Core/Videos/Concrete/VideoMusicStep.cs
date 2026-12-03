@@ -18,7 +18,9 @@ namespace TMConcept.Core.Videos;
 /// 0.1.46 (C5): generated music is checked in <see cref="PrepareAsync"/> (its model known, installed, with a key) and made in
 /// <see cref="SettleAsync"/> — after the narration, with the scene plan's music hints in its prompt — by the local model under the graphics
 /// card lock (one local model at a time, with the memory rules of <see cref="IGpuCoordinator"/>) or by an online model, whose price is spent
-/// as the video's "music" cost line. A piece shorter than the video is looped (F8); no second piece is made. A failure stops the video with
+/// as the video's "music" cost line. Music 1 (2 Dec 2026): the piece is the video's length, made in pieces joined by a cross-fade when the
+/// model makes less at once, with the model's saved settings (<see cref="IMusicProducer"/>); only beyond the longest piece the app asks
+/// (<see cref="MusicGenerationRules.MaxSeconds"/>) or with a model that does not join pieces is it looped (F8). A failure stops the video with
 /// <c>music</c> (the queue's night mode then goes on with the next video). A new version uses the piece kept with the version: the music is
 /// never made again for another voice or engine (rule 12).
 /// S2 (28 Nov 2026): what a source needs before the start is its handler's (<see cref="IMusicSourceHandler.PrepareAsync"/>, one class per
@@ -155,7 +157,8 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
     private async Task<PreparedMusic> GenerateAsync(ResolvedModel model, VideoMusic settings, IReadOnlyList<MusicHint?> hints, ITempoProfile tempo,
         double videoSeconds, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
     {
-        var seconds = producer.Estimate(model.Model, videoSeconds).Seconds;
+        // A video's music sings no words (its request carries none).
+        var seconds = producer.Estimate(model.Model, videoSeconds, sung: false).Seconds;
         var (_, _, pace) = musicPrompts.Choose(hints, tempo);
         var prompt = musicPrompts.Build(hints, tempo, settings.Instrumental, seconds);
         var folder = Path.Combine(work, MusicGenerationRules.WorkFolder);
@@ -172,6 +175,12 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
         }
         catch (MusicGenerationException ex)
         {
+            // Review of music 1: the pieces made before a later piece or the join failed are billed; the video's music cost line counts them.
+            if (ex.ChargedUsd > 0)
+            {
+                spend?.Invoke(ex.ChargedUsd, ex.ChargedExact);
+            }
+
             // Rule 17: a failure stops the video (shown, logged in red); in night mode the queue goes on with the next one.
             logger.LogError(Activity.LogEvents.OnScreen, ex, "The music could not be made by {Model}; the video is stopped", model.Model.Name);
             throw new VideoException("The music could not be made: " + ex.Message, ex) { Code = ex.Code == MusicFailure.Memory ? "memory" : "music" };

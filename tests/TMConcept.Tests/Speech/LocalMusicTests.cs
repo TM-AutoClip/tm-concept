@@ -453,9 +453,16 @@ public sealed class LocalMusicTests : IDisposable
         audioLdm2.Handles(catalog.Find(ModelProviders.Local, "audioldm2-large")!, AudioKind.Music).ShouldBeTrue();
         audioLdm2.Handles(new CatalogModel { Provider = "fal", Id = "audioldm2" }, AudioKind.Music).ShouldBeFalse("only the local model");
 
-        musicGen.Arguments(MusicGenModels.Small, "s.py", "p.txt", 30, 1, "o.wav").TakeLast(2).ShouldBe(["--guidance", "3.0"]);
-        audioLdm2.Arguments(AudioLdm2Models.Large, "s.py", "p.txt", 20, 1, "o.wav").TakeLast(4).ShouldBe(["--steps", "50", "--guidance", "3.5"]);
-        var run = magnet.Arguments(MagnetModels.AudioSmall, "s.py", "p.txt", 10, 1, "o.wav").ToList();
+        // Music 1: the settings are the model's own, passed last; their recommended values are what the scripts had fixed until then.
+        var small = catalog.Find(ModelProviders.Local, "musicgen-small")!;
+        var large = catalog.Find(ModelProviders.Local, "audioldm2-large")!;
+        musicGen.Arguments(MusicGenModels.Small, "s.py", "p.txt", 30, 1, "o.wav", null, musicGen.Model(small).Arguments(MusicSettingValues.Recommended)).TakeLast(6)
+            .ShouldBe(["--guidance", "3.0", "--temperature", "1.00", "--top-k", "250"]);
+        audioLdm2.Arguments(AudioLdm2Models.Large, "s.py", "p.txt", 20, 1, "o.wav", null, audioLdm2.Model(large).Arguments(MusicSettingValues.Recommended))
+            .TakeLast(6).ShouldBe(["--steps", "50", "--guidance", "3.5", "--candidates", "1"]);
+        audioLdm2.Model(large).Arguments(new MusicSettingValues(new Dictionary<string, string> { ["steps"] = "120", ["guidance"] = "12", ["candidates"] = "x" }))
+            .ShouldBe(["--steps", "120", "--guidance", "10.0", "--candidates", "1"], "a value out of range goes to its end, a wrong one to the recommended one");
+        var run = magnet.Arguments(MagnetModels.AudioSmall, "s.py", "p.txt", 10, 1, "o.wav", null, []).ToList();
         run[run.IndexOf("--code") + 1].ShouldBe(_layout.SourceFolder(LocalMusicFamilies.Magnet));
         run[run.IndexOf("--t5-name") + 1].ShouldBe("t5-large");
         run[run.IndexOf("--t5") + 1].ShouldBe(Path.Combine(_layout.FamilyFolder(LocalMusicFamilies.Magnet), "t5-large"));
@@ -507,36 +514,36 @@ public sealed class LocalMusicTests : IDisposable
         diffRhythm.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.0-full")!, AudioKind.Music).ShouldBeFalse("the 1.0 models run with the 1.0 code");
         legacy.Handles(catalog.Find(ModelProviders.Local, "diffrhythm-1.0-full")!, AudioKind.Music).ShouldBeTrue();
 
-        var run = diffRhythm.Arguments(DiffRhythmModels.Full12, "s.py", "p.txt", 120, 1, "o.wav", "l.txt").ToList();
+        var run = diffRhythm.Arguments(DiffRhythmModels.Full12, "s.py", "p.txt", 120, 1, "o.wav", "l.txt", []).ToList();
         run.ShouldNotContain("--lyrics-file", "DiffRhythm makes instrumental pieces only");
         run[run.IndexOf("--frames") + 1].ShouldBe("6144");
         run[run.IndexOf("--code-version") + 1].ShouldBe("1.2");
         run[run.IndexOf("--shared") + 1].ShouldBe(Path.Combine(_layout.FamilyFolder(LocalMusicFamilies.DiffRhythm), "shared"));
-        var old = legacy.Arguments(DiffRhythmModels.Base10, "s.py", "p.txt", 60, 1, "o.wav").ToList();
+        var old = legacy.Arguments(DiffRhythmModels.Base10, "s.py", "p.txt", 60, 1, "o.wav", null, []).ToList();
         old[old.IndexOf("--code-version") + 1].ShouldBe("1.0");
         old[old.IndexOf("--code") + 1].ShouldBe(_layout.SourceFolder(LocalMusicFamilies.DiffRhythmLegacy));
 
-        var v2 = song.Arguments(SongGenerationModels.V2Medium, "s.py", "p.txt", 120, 1, "o.wav", "l.txt").ToList();
+        var v2 = song.Arguments(SongGenerationModels.V2Medium, "s.py", "p.txt", 120, 1, "o.wav", "l.txt", []).ToList();
         v2[v2.IndexOf("--lyrics-file") + 1].ShouldBe("l.txt");
         v2[v2.IndexOf("--version") + 1].ShouldBe("v2");
         v2[v2.IndexOf("--model") + 1].ShouldEndWith("songgeneration_v2_medium");
         v2[v2.IndexOf("--runtime") + 1].ShouldBe(Path.Combine(_layout.FamilyFolder(LocalMusicFamilies.SongGeneration), "runtime"));
-        var v1 = song.Arguments(SongGenerationModels.BaseFull, "s.py", "p.txt", 120, 1, "o.wav", "l.txt").ToList();
+        var v1 = song.Arguments(SongGenerationModels.BaseFull, "s.py", "p.txt", 120, 1, "o.wav", "l.txt", []).ToList();
         v1[v1.IndexOf("--version") + 1].ShouldBe("v1");
 
-        var low = yue2.Arguments(YueModels.Yue2LowMemory, "s.py", "p.txt", 120, 1, "o.wav", "l.txt").ToList();
+        var low = yue2.Arguments(YueModels.Yue2LowMemory, "s.py", "p.txt", 120, 1, "o.wav", "l.txt", []).ToList();
         low.ShouldContain("--low-vram");
         low[low.IndexOf("--budget") + 1].ShouldBe("8");
-        var full = yue2.Arguments(YueModels.Yue2, "s.py", "p.txt", 120, 1, "o.wav", "l.txt").ToList();
+        var full = yue2.Arguments(YueModels.Yue2, "s.py", "p.txt", 120, 1, "o.wav", "l.txt", []).ToList();
         full.ShouldNotContain("--low-vram");
         full[full.IndexOf("--budget") + 1].ShouldBe("24");
         full[full.IndexOf("--weights") + 1].ShouldBe(Path.Combine(_layout.FamilyFolder(LocalMusicFamilies.Yue2), "yue2-3b"));
 
-        var quantized = yue.Arguments(YueModels.Quantized, "s.py", "p.txt", 60, 1, "o.wav", "l.txt").ToList();
+        var quantized = yue.Arguments(YueModels.Quantized, "s.py", "p.txt", 60, 1, "o.wav", "l.txt", []).ToList();
         quantized.ShouldContain("--exl2");
         quantized[quantized.IndexOf("--stage1") + 1].ShouldBe(Path.Combine(_layout.ModelFolder(LocalMusicFamilies.Yue, YueModels.Quantized), "s1"));
         quantized[quantized.IndexOf("--stage2") + 1].ShouldBe(Path.Combine(_layout.ModelFolder(LocalMusicFamilies.Yue, YueModels.Quantized), "s2"));
-        var small = yue.Arguments(YueModels.Stage1Small, "s.py", "p.txt", 60, 1, "o.wav", "l.txt").ToList();
+        var small = yue.Arguments(YueModels.Stage1Small, "s.py", "p.txt", 60, 1, "o.wav", "l.txt", []).ToList();
         small.ShouldNotContain("--exl2");
         small[small.IndexOf("--stage1") + 1].ShouldBe(_layout.ModelFolder(LocalMusicFamilies.Yue, YueModels.Stage1Small));
         small[small.IndexOf("--stage2") + 1].ShouldBe(Path.Combine(_layout.FamilyFolder(LocalMusicFamilies.Yue), "shared", "s2-1b"));
@@ -636,6 +643,8 @@ public sealed class LocalMusicTests : IDisposable
         : LocalMusicGeneratorBase(family, store, layout, python, pythonLayout, runner, new MusicProgressLineParser(), logger ?? NullLogger.Instance)
     {
         protected override IReadOnlyList<string> FamilyArguments(LocalMusicVariant variant) => ["--extra", "yes"];
+
+        protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new TMConcept.Tests.Fakes.FakeMusicModel(model);
     }
 
     /// <summary>Writes a source archive with its top folder and check file, or a weight file of its pinned size (no network).</summary>

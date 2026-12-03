@@ -3,14 +3,36 @@ using TMConcept.Core.Models;
 namespace TMConcept.Core.Music;
 
 /// <inheritdoc cref="IMusicProducer" />
-public sealed class MusicProducer(IMusicGenerators generators, IMusicPieceRunner pieces) : IMusicProducer
+/// <remarks>
+/// Music 1 (2 Dec 2026): the asked length is planned from the model's abilities (<see cref="IMusicLengthPlanner"/>: one piece, or pieces joined
+/// by a cross-fade) and made by <see cref="IMusicPieceSet"/>; the estimate adds up the planned pieces' prices. A request without setting
+/// values (the video's music step) gets the values saved for its model (<see cref="IMusicModelSettings"/>), so every generator gets them set.
+/// </remarks>
+public sealed class MusicProducer(IMusicGenerators generators, IMusicLengthPlanner planner, IMusicPieceSet pieces, IMusicModelSettings settings) : IMusicProducer
 {
     /// <inheritdoc />
-    public MusicEstimate Estimate(CatalogModel model, double seconds)
+    public MusicEstimate Estimate(CatalogModel model, double seconds, bool sung)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return generators.For(model)?.Estimate(model, seconds)
-            ?? new MusicEstimate(double.IsFinite(seconds) ? Math.Max(0, (int)Math.Ceiling(seconds)) : 0, 0, false);
+        var asked = double.IsFinite(seconds) ? Math.Max(0, (int)Math.Ceiling(seconds)) : 0;
+        if (generators.For(model) is not { } generator)
+        {
+            return new MusicEstimate(asked, 0, false);
+        }
+
+        var plan = planner.Plan(generator.Model(model).Abilities, asked, sung);
+        var each = plan.Pieces.Select(p => generator.Estimate(model, p)).ToList();
+        var usd = each.Sum(e => e.Usd);
+
+        // As the piece set makes it: several pieces are joined; one piece of a free model is measured and may get another (a paid one never).
+        return new MusicEstimate(plan.Seconds, usd, each.All(e => e.Exact)) { Pieces = each.Count, Joins = each.Count > 1 || (plan.Joins && usd == 0) };
+    }
+
+    /// <inheritdoc />
+    public IMusicModel? Model(CatalogModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return generators.For(model)?.Model(model);
     }
 
     /// <inheritdoc />
@@ -38,6 +60,10 @@ public sealed class MusicProducer(IMusicGenerators generators, IMusicPieceRunner
         ArgumentNullException.ThrowIfNull(request);
         var generator = generators.For(request.Model.Model)
             ?? throw new MusicGenerationException("The music model is not installed: " + request.Model.Model.Name) { Code = MusicFailure.Missing };
-        return await pieces.RunAsync(generator, request, cancellationToken).ConfigureAwait(false);
+        var music = generator.Model(request.Model.Model);
+        var values = request.Settings ?? await settings.LoadAsync(music, cancellationToken).ConfigureAwait(false);
+        var sung = !request.Instrumental && request.Lyrics.Trim().Length > 0;
+        var plan = planner.Plan(music.Abilities, request.Seconds, sung);
+        return await pieces.MakeAsync(generator, request with { Settings = values }, plan, cancellationToken).ConfigureAwait(false);
     }
 }

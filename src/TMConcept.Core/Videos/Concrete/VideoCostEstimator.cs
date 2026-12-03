@@ -15,7 +15,7 @@ namespace TMConcept.Core.Videos;
 /// built from the concept's scenes; the answer is a range from <see cref="CodeOutputMin"/> tokens to the whole output budget of the call,
 /// <see cref="VideoCodeBudget.For"/>, and one repair may double it: the high end counts it), the image prompts and one image per scene when an image model is chosen, and the narration's
 /// characters for an online voice, and (0.1.46, C5) a template's generated music: one piece per video at the music model's price
-/// (<see cref="Music.IAudioGenerator.Estimate"/>; a shorter piece is looped, never a second one made). Local models cost nothing. The exact cost
+/// (<see cref="Music.IMusicProducer.Estimate"/>; music 1: every planned piece of the length). Local models cost nothing. The exact cost
 /// of a made video is its own record. The music is priced by its source (S2: <see cref="Music.IMusicSourceHandler.EstimateUsd"/>,
 /// <see cref="MusicCostLine"/>; no music line = its music is not counted). 0.1.50 (F11 + F14):
 /// a template's quality mode adds the reviewer's calls (<see cref="Quality"/>: the review and the final critic; the careful mode's further

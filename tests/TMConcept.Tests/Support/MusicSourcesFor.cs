@@ -32,9 +32,16 @@ internal static class MusicSourcesFor
         ]);
     }
 
-    /// <summary>The producer over these services (the real piece runner unless one is given).</summary>
-    public static IMusicProducer Producer(IMusicGenerators generators, IMusicPieceRunner? pieces = null) =>
-        new MusicProducer(generators, pieces ?? new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance));
+    /// <summary>
+    /// The producer over these services (the real piece runner unless one is given; music 1: the real length planner and piece set, pieces
+    /// joined by a fake joiner, their lengths read by <paramref name="lengths"/> or none, the settings kept in memory).
+    /// </summary>
+    public static IMusicProducer Producer(IMusicGenerators generators, IMusicPieceRunner? pieces = null, IMediaTools? lengths = null,
+        IMusicJoiner? joiner = null, IMusicSettingRows? settings = null) =>
+        new MusicProducer(generators, new MusicLengthPlanner(),
+            new MusicPieceSet(pieces ?? new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance),
+                joiner ?? new Fakes.FakeMusicJoiner(), lengths ?? new Fakes.FakePieceLengths(), NullLogger<MusicPieceSet>.Instance),
+            new MusicModelSettings(settings ?? new Fakes.FakeMusicSettingRows()));
 
     /// <summary>No music model.</summary>
     private sealed class NoGenerators : IMusicGenerators

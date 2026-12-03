@@ -83,6 +83,9 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    empty default and needs no data step: an older concept has no known topic or type (its title still counts for the topic memory) and
    every concept is kept. No step can know an old concept's topic, so `TopicClassifier` keeps an old picked suggestion that no concept
    carries as its topic blocked by its text while a made concept without a topic exists (it may be that video).
+   `Version0189` (music 1, 2 Dec 2026: the music models' own settings, `music_model_settings`, one row per model key with its values as
+   one JSON object of invariant texts) adds the table and needs no data step: no model has saved values before it, and a model without a
+   row uses its recommended values. The table belongs to the settings part of a backup.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

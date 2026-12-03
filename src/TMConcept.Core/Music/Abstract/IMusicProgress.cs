@@ -26,4 +26,10 @@ public interface IMusicProgress
 
     /// <summary>The running stage's percentage, 0–100 (0 without a length).</summary>
     int Percent { get; }
+
+    /// <summary>The piece of a joined length this report is of (music 1, from 1; 0 = one piece).</summary>
+    int Piece { get; }
+
+    /// <summary>The planned pieces of a joined length (music 1).</summary>
+    int Pieces { get; }
 }

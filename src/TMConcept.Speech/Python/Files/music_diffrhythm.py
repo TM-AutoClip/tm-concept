@@ -76,6 +76,9 @@ def main():
     parser.add_argument("--shared", required=True)
     parser.add_argument("--frames", type=int, choices=(2048, 6144), required=True)
     parser.add_argument("--code-version", choices=("1.2", "1.0"), required=True)
+    # Music 1 (2 Dec 2026): the model's settings (the app passes them; the defaults are DiffRhythm's infer.py: 32 steps, guidance 4.0).
+    parser.add_argument("--steps", type=int, default=32)
+    parser.add_argument("--cfg", type=float, default=4.0)
     args = parser.parse_args()
 
     with open(args.prompt_file, encoding="utf-8") as handle:
@@ -145,13 +148,13 @@ def main():
         if args.code_version == "1.2":
             lrc, start_time, end_frame, song_duration = get_lrc_token(args.frames, "", None, length, device)
             latents, _ = cfm.sample(cond=cond, text=lrc, duration=end_frame, style_prompt=style, max_duration=end_frame,
-                                    song_duration=song_duration, negative_style_prompt=negative, steps=32, cfg_strength=4.0,
+                                    song_duration=song_duration, negative_style_prompt=negative, steps=args.steps, cfg_strength=args.cfg,
                                     start_time=start_time, latent_pred_segments=[(0, args.frames)], batch_infer_num=1, seed=args.seed)
             latent = latents[0]
         else:
             lrc, start_time = get_lrc_token(args.frames, "", None, device)
             latent, _ = cfm.sample(cond=cond, text=lrc, duration=args.frames, style_prompt=style, negative_style_prompt=negative,
-                                   steps=32, cfg_strength=4.0, start_time=start_time, seed=args.seed)
+                                   steps=args.steps, cfg_strength=args.cfg, start_time=start_time, seed=args.seed)
     latent = latent.to(torch.float32).transpose(1, 2)
     del cfm
     gc.collect()

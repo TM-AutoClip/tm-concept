@@ -159,6 +159,7 @@ public sealed class RakkaseInstallTests : IDisposable
         plan["bpm"]!.GetValue<int>().ShouldBe(72);
         plan["ton"]!.GetValue<string>().ShouldBe(string.Empty, "the model chooses the key");
         plan["olcu"]!.GetValue<string>().ShouldBe("4", "rakkase's check wants the time signature as a string");
+        plan["shift"]!.GetValue<double>().ShouldBe(1.0, "music 1: ACE-Step's settings are plan fields, rakkase's default shift");
         plan.AsObject().ContainsKey("lyrics").ShouldBeFalse("no lyrics = instrumental");
         piece.File.ShouldEndWith(".wav");
         piece.Usd.ShouldBe(0);
@@ -174,7 +175,7 @@ public sealed class RakkaseInstallTests : IDisposable
     {
         var request = Request("out") with { Bpm = bpm, Seconds = 900 };
 
-        var part = JsonNode.Parse(RakkaseMusicGenerator.Plan(request, new TMConcept.Core.Music.MusicPromptBuilder()))!["parcalar"]!.AsArray().ShouldHaveSingleItem()!.AsObject();
+        var part = JsonNode.Parse(RakkaseMusicGenerator.Plan(request, new TMConcept.Core.Music.MusicPromptBuilder(), new AceStepMusicModel(request.Model.Model)))!["parcalar"]!.AsArray().ShouldHaveSingleItem()!.AsObject();
 
         // rakkase 51b1375, araclar/denetle.py: a part without one of these stops the run before anything is made (RK-E-PLAN, exit code 2).
         foreach (var field in new[] { "ad", "caption", "sure", "tohum", "bpm", "ton", "olcu" })
@@ -200,7 +201,7 @@ public sealed class RakkaseInstallTests : IDisposable
         var prompt = MusicMaker.Prompt(words, 90, instrumental: true);
         var request = Request("out") with { Prompt = prompt };
 
-        var caption = JsonNode.Parse(RakkaseMusicGenerator.Plan(request, new TMConcept.Core.Music.MusicPromptBuilder()))!["parcalar"]!.AsArray().ShouldHaveSingleItem()!["caption"]!.GetValue<string>();
+        var caption = JsonNode.Parse(RakkaseMusicGenerator.Plan(request, new TMConcept.Core.Music.MusicPromptBuilder(), new AceStepMusicModel(request.Model.Model)))!["parcalar"]!.AsArray().ShouldHaveSingleItem()!["caption"]!.GetValue<string>();
 
         prompt.Length.ShouldBe(MusicGenerationRules.MaxPromptCharacters);
         caption.Length.ShouldBeLessThanOrEqualTo(RakkasePlanRules.MaxCaptionCharacters);

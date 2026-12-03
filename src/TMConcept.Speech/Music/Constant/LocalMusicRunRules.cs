@@ -31,17 +31,8 @@ public static class LocalMusicRunRules
     /// <summary>The piece's file in the piece's folder.</summary>
     public const string PieceFile = "piece.wav";
 
-    /// <summary>MusicGen's classifier-free guidance (its <c>generation_config.json</c>: <c>guidance_scale</c> 3.0).</summary>
-    public const string MusicGenGuidance = "3.0";
-
-    /// <summary>
-    /// AudioLDM 2's denoising steps with the DPM-Solver++ scheduler the script switches to (the Hugging Face blog's speed-up; the pipeline's
-    /// own 200 DDIM steps are far slower on a small card).
-    /// </summary>
-    public const string AudioLdm2Steps = "50";
-
-    /// <summary>AudioLDM 2's guidance (the pipeline's default, 3.5).</summary>
-    public const string AudioLdm2Guidance = "3.5";
+    // Music 1 (2 Dec 2026): MusicGen's guidance (3.0) and AudioLDM 2's steps (50) and guidance (3.5) are no longer fixed here; they are the
+    // recommended values of those models' own settings (each family's music model class), passed as each run's last arguments.
 
     /// <summary>The most lines of a failed run written to the log.</summary>
     public const int LogLines = 40;

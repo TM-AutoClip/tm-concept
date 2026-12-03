@@ -3,7 +3,9 @@
 Loads a MusicGen checkpoint from its folder with Hugging Face transformers (offline), makes one instrumental piece from the prompt and writes
 it as a 16-bit WAV (32 kHz; two channels for the stereo models). Stages are printed as "TMC: ..." lines, a failure as one "TMC-E-<CODE>: ..."
 line before exit code 2 (the app shows that line and logs the rest). MusicGen makes at most 30 s (1503 tokens) per call. Progress (0.1.61):
-one stage, its generated tokens, counted at each generation step of transformers (tmc_progress).
+one stage, its generated tokens, counted at each generation step of transformers (tmc_progress). Music 1 (2 Dec 2026): --guidance,
+--temperature and --top-k are the model's settings (the app passes them; the defaults here are the recommended ones: the checkpoint's
+guidance 3.0, audiocraft's temperature 1.0 and top-k 250).
 """
 import argparse
 import json
@@ -28,6 +30,8 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--guidance", type=float, default=3.0)
+    parser.add_argument("--temperature", type=float, default=1.0)
+    parser.add_argument("--top-k", type=int, default=250)
     args = parser.parse_args()
 
     with open(args.prompt_file, encoding="utf-8") as handle:
@@ -84,7 +88,8 @@ def main():
     count_generation_steps(step)
     progress.begin(1, "tokens", tokens)
     with torch.inference_mode():
-        audio = model.generate(**inputs, do_sample=True, guidance_scale=args.guidance, max_new_tokens=tokens)
+        audio = model.generate(**inputs, do_sample=True, guidance_scale=args.guidance, temperature=args.temperature, top_k=args.top_k,
+                               max_new_tokens=tokens)
     progress.finish()
 
     stage("writing the piece")

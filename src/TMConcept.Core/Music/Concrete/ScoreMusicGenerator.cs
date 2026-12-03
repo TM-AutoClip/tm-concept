@@ -33,6 +33,9 @@ public sealed class ScoreMusicGenerator(IScoreWriter writer, IMidiRenderer rende
     }
 
     /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model) => new ProgramScoreMusicModel(model);
+
+    /// <inheritdoc />
     public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

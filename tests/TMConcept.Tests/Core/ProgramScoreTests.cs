@@ -99,6 +99,37 @@ public sealed class ProgramScoreTests
     }
 
     [Fact]
+    public void TheLongestScoreFitsTheValidatorAtEveryTempo()
+    {
+        // Review of music 1: 600 s at 75 bpm was rounded up to 188 bars (601.6 s) and the validator refused the score.
+        var writer = new ProgramScoreWriter();
+        for (var bpm = ScoreRules.MinBpm; bpm <= ScoreRules.MaxBpm; bpm++)
+        {
+            var score = writer.Write(new ScoreBrief("epic cinematic", ScoreRules.MaxSeconds, bpm, bpm));
+
+            ScoreValidator.Problems(score).ShouldBeEmpty($"{bpm} bpm");
+            score.Seconds.ShouldBeLessThanOrEqualTo(ScoreRules.MaxSeconds, $"{bpm} bpm");
+            score.Seconds.ShouldBeGreaterThan(ScoreRules.MaxSeconds - (ScoreRules.BeatsPerBar * 60.0 / bpm), $"{bpm} bpm: every whole bar that fits");
+        }
+
+        writer.Write(new ScoreBrief("calm", ScoreRules.MaxSeconds, 75, 1)).Bars.ShouldBe(187, "598.4 s");
+    }
+
+    [Fact]
+    public void ItsLongestPieceIsTheComposersOwnAndALongerLengthIsJoined()
+    {
+        // Review of music 1: the model said 900 s at once while the composer cut to 600 s; 900 s is now two joined pieces.
+        var entry = new EmbeddedModelCatalog().Find(ModelProviders.Local, ScoreRules.ModelId).ShouldNotBeNull();
+        var abilities = new ScoreMusicGenerator(null!, null!, new MidiWriter(), NullLogger<ScoreMusicGenerator>.Instance).Model(entry).Abilities;
+
+        abilities.MaxSeconds.ShouldBe(ScoreRules.MaxSeconds);
+        var plan = new MusicLengthPlanner().Plan(abilities, MusicGenerationRules.MaxSeconds, sung: false);
+        plan.Seconds.ShouldBe(MusicGenerationRules.MaxSeconds);
+        plan.Pieces.Count.ShouldBe(2);
+        plan.Pieces.ShouldAllBe(p => p <= ScoreRules.MaxSeconds);
+    }
+
+    [Fact]
     public void ThePieceEndsOnTheKeysOwnChordAndTheStylePicksTheParts()
     {
         var writer = new ProgramScoreWriter();

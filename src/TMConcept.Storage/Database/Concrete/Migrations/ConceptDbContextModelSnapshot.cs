@@ -796,6 +796,20 @@ namespace TMConcept.Storage.Database
                     b.ToTable("videos", (string)null);
                 });
 
+            modelBuilder.Entity("TMConcept.Storage.Database.MusicSettingRow", b =>
+                {
+                    b.Property<string>("ModelKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ModelKey");
+
+                    b.ToTable("music_model_settings", (string)null);
+                });
+
             modelBuilder.Entity("TMConcept.Storage.Database.ProfileChoiceRow", b =>
                 {
                     b.Property<string>("ProfileId")

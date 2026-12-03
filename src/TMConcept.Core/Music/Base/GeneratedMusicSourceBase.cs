@@ -29,7 +29,7 @@ public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMus
 
     /// <inheritdoc />
     public override decimal EstimateUsd(VideoMusic music, double videoSeconds) =>
-        Model(music) is { } model ? producer.Estimate(model, videoSeconds).Usd : 0;
+        Model(music) is { } model ? producer.Estimate(model, videoSeconds, sung: false).Usd : 0;
 
     /// <inheritdoc />
     public override async Task<PreparedMusic?> PrepareAsync(VideoMusic music, string work, CancellationToken cancellationToken)

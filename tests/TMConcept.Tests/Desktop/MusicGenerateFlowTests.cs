@@ -135,6 +135,37 @@ public sealed class MusicGenerateFlowTests
         run.ActualUsd.ShouldBe(0.15m, "the month's spending counts the piece");
     }
 
+    [AvaloniaFact]
+    public async Task APaidLengthThatFailsAfterItsFirstPieceKeepsWhatWasBilledInTheMonthsSpending()
+    {
+        // Review of music 1: 60 s of Lyria 3 Clip are three clips; the second fails, the first ($0.04) was billed and counts in the run.
+        var clip = new CatalogModel
+        {
+            Provider = "google", Id = "lyria-3-clip-preview", Name = "Lyria 3 Clip", Capabilities = ModelCapability.Music, MusicUsdPerPiece = 0.04m,
+            MusicSeconds = 30,
+        };
+        var generator = new TMConcept.Tests.Fakes.FakeLengthGenerator(clip) { FailAt = 2 };
+        using var h = new DesktopHarness(s =>
+        {
+            s.RemoveAll<IMusicGenerators>();
+            s.AddSingleton<IMusicGenerators>(new TMConcept.Tests.Fakes.FakeListedGenerator(generator, clip));
+            s.RemoveAll<IMusicJoiner>();
+            s.AddSingleton<IMusicJoiner>(new TMConcept.Tests.Fakes.FakeMusicJoiner());
+        });
+        await FirstRunTests.CreateAsync(h);
+
+        var error = await Should.ThrowAsync<MusicGenerationException>(() => h.Get<IMusicMaker>().MakeAsync(
+            new MusicMakeRequest(clip, "calm strings", 60, true, null, string.Empty, string.Empty), null, null, CancellationToken.None));
+
+        error.ChargedUsd.ShouldBe(0.04m);
+        generator.Requests.Count.ShouldBe(2, "the third clip is never asked");
+        var run = (await h.Get<IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None)).ShouldHaveSingleItem();
+        run.Kind.ShouldBe(RunKind.Music);
+        run.Status.ShouldBe(RunStatus.Failed);
+        run.ActualUsd.ShouldBe(0.04m, "the billed clip counts in the month's spending");
+        run.CostExact.ShouldBeTrue();
+    }
+
     /// <summary>The catalog's music models made by the fake; the local one is installed when its two components are.</summary>
     private sealed class InstalledWhenComponentsAre(IMusicGenerators inner, MusicPageTests.FakeGenerator generator, FakeComponent environment,
         FakeComponent weights) : IMusicGenerators

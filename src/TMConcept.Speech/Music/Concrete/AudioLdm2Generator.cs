@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Core.Processes;
 using TMConcept.Speech.Python;
@@ -14,6 +15,8 @@ public sealed class AudioLdm2Generator(LocalMusicStore store, LocalMusicLayout l
     IMusicProgressParser progress, ILogger<AudioLdm2Generator> logger) : LocalMusicGeneratorBase(LocalMusicFamilies.AudioLdm2, store, layout, python, pythonLayout, runner, progress, logger)
 {
     /// <inheritdoc />
-    protected override IReadOnlyList<string> FamilyArguments(LocalMusicVariant variant) =>
-        ["--steps", LocalMusicRunRules.AudioLdm2Steps, "--guidance", LocalMusicRunRules.AudioLdm2Guidance];
+    protected override IReadOnlyList<string> FamilyArguments(LocalMusicVariant variant) => [];
+
+    /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new AudioLdm2MusicModel(model, variant);
 }

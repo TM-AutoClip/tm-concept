@@ -60,6 +60,8 @@ public sealed class MusicPieceRunnerTests
 
         protected override bool Makes(CatalogModel model) => true;
 
+        protected override IMusicModel Describe(CatalogModel model) => new TMConcept.Tests.Fakes.FakeMusicModel(model);
+
         public override Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken) => Task.FromException<GeneratedMusic>(error);
     }
 }

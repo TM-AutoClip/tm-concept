@@ -11,7 +11,7 @@ namespace TMConcept.Storage.Database
     public partial class ConceptDbContextModel
     {
         private ConceptDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("e8842fdb-b3d6-4b3a-80fe-531bfac40b24"), entityTypeCount: 23)
+            : base(skipDetectChanges: false, modelId: new Guid("c57770d2-6639-4676-b8f6-14f45dd5c909"), entityTypeCount: 24)
         {
         }
 
@@ -35,6 +35,7 @@ namespace TMConcept.Storage.Database
             var videoCost = VideoCostEntityType.Create(this);
             var videoRating = VideoRatingEntityType.Create(this);
             var videoRecord = VideoRecordEntityType.Create(this);
+            var musicSettingRow = MusicSettingRowEntityType.Create(this);
             var profileChoiceRow = ProfileChoiceRowEntityType.Create(this);
             var schemaObjectRow = SchemaObjectRowEntityType.Create(this);
             var secureDeleteRow = SecureDeleteRowEntityType.Create(this);
@@ -77,6 +78,7 @@ namespace TMConcept.Storage.Database
             VideoCostEntityType.CreateAnnotations(videoCost);
             VideoRatingEntityType.CreateAnnotations(videoRating);
             VideoRecordEntityType.CreateAnnotations(videoRecord);
+            MusicSettingRowEntityType.CreateAnnotations(musicSettingRow);
             ProfileChoiceRowEntityType.CreateAnnotations(profileChoiceRow);
             SchemaObjectRowEntityType.CreateAnnotations(schemaObjectRow);
             SecureDeleteRowEntityType.CreateAnnotations(secureDeleteRow);

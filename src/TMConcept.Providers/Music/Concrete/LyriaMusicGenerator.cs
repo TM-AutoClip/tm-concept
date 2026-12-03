@@ -72,6 +72,17 @@ public sealed class LyriaMusicGenerator(GoogleProvider provider, ProviderHttp ht
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The catalog says which Lyria model an entry is: a fixed length (<c>musicSeconds</c>) is a clip model, none a whole-song model (the one
+    /// place that chooses; each model's class declares its own abilities).
+    /// </remarks>
+    protected override IMusicModel Describe(CatalogModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.MusicSeconds > 0 ? new LyriaClipMusicModel(model) : new LyriaSongMusicModel(model);
+    }
+
+    /// <inheritdoc />
     public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

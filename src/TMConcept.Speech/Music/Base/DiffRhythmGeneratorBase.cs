@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Core.Processes;
 using TMConcept.Speech.Python;
@@ -38,5 +39,16 @@ public abstract class DiffRhythmGeneratorBase(LocalMusicFamily family, string co
             "--code", Layout.SourceFolder(Family), "--shared", Layout.SharedFolder(Family, variant) ?? string.Empty,
             "--frames", Frames(variant).ToString(CultureInfo.InvariantCulture), "--code-version", CodeVersion,
         ];
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The catalog says which DiffRhythm model an entry is: a fixed length (<c>musicSeconds</c>) makes exactly that, none the asked length (the
+    /// one place that chooses; each model's class declares its own abilities).
+    /// </remarks>
+    protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.MusicSeconds > 0 ? new DiffRhythmFixedMusicModel(model, variant) : new DiffRhythmAskedMusicModel(model, variant);
     }
 }

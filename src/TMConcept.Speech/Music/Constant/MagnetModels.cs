@@ -5,7 +5,7 @@ namespace TMConcept.Speech.Music;
 /// <summary>
 /// The MAGNeT models (28 Nov 2026; Meta FAIR, masked non-autoregressive generation through audiocraft at a pinned commit,
 /// <see cref="AudiocraftPins"/>). Four make music (32 kHz, mono), two (Audio-MAGNeT) make sound effects (16 kHz, mono); none sings. Each
-/// checkpoint makes exactly its own length (10 or 30 s, no continuation); a longer video loops it. Meta's repositories under
+/// checkpoint makes exactly its own length (10 or 30 s, no continuation); a longer length is joined from pieces (music 1). Meta's repositories under
 /// <c>facebook/</c> are not gated, the weights CC-BY-NC-4.0 (non-commercial: the orange warning and the one-time question), the code MIT.
 /// A checkpoint is its two audiocraft files (<c>state_dict.bin</c> = the language model, <c>compression_state_dict.bin</c> = the whole EnCodec,
 /// so no other EnCodec download), plus the T5 text encoder audiocraft names (<c>t5-base</c> for music, <c>t5-large</c> for sound effects:

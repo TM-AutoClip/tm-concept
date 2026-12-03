@@ -4,7 +4,7 @@ namespace TMConcept.Speech.Music;
 /// The MusicGen models (28 Nov 2026; Meta AudioCraft, run through Hugging Face transformers' MusicGen classes, not audiocraft itself, whose
 /// PyTorch 2.1 pins cannot share anything with the app). Every checkpoint is Meta's own under <c>facebook/</c> on Hugging Face, not gated (no
 /// sign-in), weights under CC-BY-NC-4.0 (non-commercial: the orange warning and the one-time question), code MIT. Instrumental music only, 32
-/// kHz, at most 30 s a piece (1503 tokens; transformers has no continuation), a longer video loops it. Only the files transformers reads are
+/// kHz, at most 30 s a piece (1503 tokens; transformers has no continuation), a longer length is joined from pieces (music 1). Only the files transformers reads are
 /// downloaded (the safetensors or, where Meta published none, the PyTorch files; configuration and tokenizer), each pinned by the repository's
 /// commit, its SHA-256 (Git LFS ids from the Hugging Face API; small files measured on 28 Nov 2026) and its size.
 /// <para>

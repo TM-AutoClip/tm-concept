@@ -8,8 +8,11 @@ namespace TMConcept.Core.Music;
 /// </summary>
 public interface IMusicMaker
 {
-    /// <summary>What a piece of <paramref name="seconds"/> of <paramref name="model"/> costs (0 for the local model) and the length really asked.</summary>
-    (decimal Usd, int Seconds) Estimate(Models.CatalogModel model, int seconds);
+    /// <summary>
+    /// What a piece of <paramref name="seconds"/> of <paramref name="model"/> costs (0 for the local model), the length really made and in how
+    /// many pieces (music 1); <paramref name="sung"/>: it sings the user's words (one piece, never joined).
+    /// </summary>
+    MusicEstimate Estimate(Models.CatalogModel model, int seconds, bool sung);
 
     /// <summary>The work folders of the pieces being made now (the start-up sweep never deletes them; every other one is a closed app's leftover).</summary>
     IReadOnlyCollection<string> ActiveFolders { get; }

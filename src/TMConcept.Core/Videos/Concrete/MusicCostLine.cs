@@ -2,7 +2,7 @@ namespace TMConcept.Core.Videos;
 
 /// <summary>
 /// The video's music priced by its source (S2: <see cref="Music.IMusicSourceHandler.EstimateUsd"/>; 0.1.46, C5: a generated piece is one
-/// piece per video at the music model's price, a shorter piece is looped, never a second one made); the narrated length decides the seconds.
+/// piece per video at the music model's price; music 1: a length the model does not make at once is several pieces, each paid); the narrated length decides the seconds.
 /// </summary>
 public sealed class MusicCostLine(Music.IMusicSourceCatalog music) : IVideoCostLine
 {

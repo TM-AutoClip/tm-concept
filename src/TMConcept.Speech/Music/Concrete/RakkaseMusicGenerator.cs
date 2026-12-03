@@ -10,8 +10,8 @@ namespace TMConcept.Speech.Music;
 /// <summary>
 /// The local music model (0.1.46, C5): ACE-Step 1.5 through rakkase. A piece is one rakkase run (its README, read on 24 Nov 2026): a plan file
 /// with one part (<c>ad</c> = the run's name, <c>caption</c> = the prompt, <c>sure</c> = seconds 10–600, <c>tohum</c> = seed, <c>bpm</c>
-/// 30–300, <c>ton</c> = the key, empty = the model's choice, <c>olcu</c> = "4" as a string; all seven are required, see
-/// <see cref="RakkasePlanRules"/>; no <c>lyrics</c> = without words), then <c>python -X utf8 rakkase.py uret --plan P --cikti O --ad tmc --panel-yok</c> with ACE-Step's own environment, in rakkase's
+/// 30–300, and the model's settings (music 1, <see cref="AceStepMusicModel"/>): <c>ton</c> = the key, empty = the model's choice, <c>olcu</c> =
+/// the time signature as a string, <c>shift</c>; the first seven are required, see <see cref="RakkasePlanRules"/>; no <c>lyrics</c> = without words), then <c>python -X utf8 rakkase.py uret --plan P --cikti O --ad tmc --panel-yok</c> with ACE-Step's own environment, in rakkase's
 /// folder. The WAV it writes under <c>O</c> is the piece; rakkase's own archive copy is removed afterwards. Made for NVIDIA cards (measured on
 /// a 4 GB GTX 1050 Ti, about 2.6 GB at its peak; 16 GB main memory); the caller holds the graphics card's lock. Never tried on Linux.
 /// Words (lyrics) are not offered yet: the piece is always instrumental. A failed run writes its last lines to the log and its plan check's
@@ -39,14 +39,19 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
         return model.Origin == ModelOrigin.Local && model.Id == ModelId;
     }
 
+    /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model) => new AceStepMusicModel(model);
+
     /// <summary>
     /// The plan of one piece (rakkase's plan file). Every field rakkase's check requires is written: a request without a tempo (the music page
-    /// without a reference sound) asks for the medium tempo of the video's prompts (<paramref name="prompts"/>).
+    /// without a reference sound) asks for the medium tempo of the video's prompts (<paramref name="prompts"/>); the model's settings (music 1)
+    /// are plan fields of their own keys, the request's values or the recommended ones (the key chosen by the model, 4/4, shift 1.0).
     /// </summary>
-    public static string Plan(MusicGenerationRequest request, Core.Music.IMusicPromptBuilder prompts)
+    public static string Plan(MusicGenerationRequest request, Core.Music.IMusicPromptBuilder prompts, IMusicModel model)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(prompts);
+        ArgumentNullException.ThrowIfNull(model);
         var part = new JsonObject
         {
             ["ad"] = RakkasePins.RunName,
@@ -54,9 +59,13 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
             ["sure"] = Math.Clamp(request.Seconds, MusicGenerationRules.MinSeconds, RakkasePlanRules.MaxSeconds),
             ["tohum"] = request.Seed,
             ["bpm"] = Math.Clamp(request.Bpm ?? prompts.Bpm(MusicTags.Medium), RakkasePlanRules.MinBpm, RakkasePlanRules.MaxBpm),
-            ["ton"] = RakkasePlanRules.AnyKey,
-            ["olcu"] = RakkasePlanRules.Meter,
         };
+        var values = request.Settings ?? MusicSettingValues.Recommended;
+        foreach (var setting in model.Settings)
+        {
+            part[setting.Key] = setting.Json(values.Of(setting));
+        }
+
         return new JsonObject { ["not"] = "TM Concept", ["parcalar"] = new JsonArray(part) }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
@@ -99,7 +108,7 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
 
         Directory.CreateDirectory(request.OutputFolder);
         var plan = Path.Combine(request.OutputFolder, "plan.json");
-        await File.WriteAllTextAsync(plan, Plan(request, musicPrompts), cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(plan, Plan(request, musicPrompts, Describe(request.Model.Model)), cancellationToken).ConfigureAwait(false);
         var output = Path.Combine(request.OutputFolder, "out");
         var before = Directory.Exists(layout.Productions) ? Directory.EnumerateDirectories(layout.Productions).ToHashSet(StringComparer.Ordinal) : [];
         Directory.CreateDirectory(layout.Home);

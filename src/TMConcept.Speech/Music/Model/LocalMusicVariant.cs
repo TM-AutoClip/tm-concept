@@ -10,9 +10,10 @@ namespace TMConcept.Speech.Music;
 /// <param name="Id">Its catalog id (<c>local.json</c>; its weights component is <c>music.&lt;id&gt;</c>).</param>
 /// <param name="Folder">Its own folder inside the family's model folder.</param>
 /// <param name="MaxSeconds">
-/// The longest piece it makes. Only a model that makes exactly this length (MAGNeT, DiffRhythm's base models, DiffRhythm 1.0 Full) has the
-/// same <c>musicSeconds</c> in the catalog; for the others the asked length is cut to this. The pages ask at most
-/// <see cref="Core.Music.MusicGenerationRules.MaxSeconds"/>, so the catalog's names promise no more than that.
+/// The longest piece it makes at once (its model's <see cref="Core.Music.IMusicAbilities.MaxSeconds"/>). Only a model that makes exactly this
+/// length (MAGNeT, DiffRhythm's base models, DiffRhythm 1.0 Full) has the same <c>musicSeconds</c> in the catalog. One piece is asked at
+/// most this; a longer length (up to <see cref="Core.Music.MusicGenerationRules.MaxSeconds"/>) is joined from pieces, except a sung one (one
+/// piece, a longer video loops it). A length a catalog name gives is this one (music 1 review: the names still said the old 120 s limit).
 /// </param>
 /// <param name="Files">Every file it needs, pinned by commit, SHA-256 and size.</param>
 /// <param name="SharedFolder">The folder of the files it shares with other models of its family; empty when none.</param>

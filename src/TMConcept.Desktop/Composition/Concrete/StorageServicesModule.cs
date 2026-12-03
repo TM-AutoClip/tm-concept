@@ -62,6 +62,7 @@ public sealed class StorageServicesModule(IOsModule os) : IServiceModule
         services.AddSingleton<Core.Styles.IVideoStyleStore, VideoStyleStore>();
         // S1: a profile's video page choices in their own table, one store per kind.
         services.AddSingleton<Core.Profiles.IProfileChoiceRows, ProfileChoiceRows>();
+        services.AddSingleton<Core.Music.IMusicSettingRows, MusicSettingRows>();
         services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.TemplateChoice>, Core.Styles.TemplateChoiceStore>();
         services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.VideoLook>, Core.Styles.VideoLookStore>();
         services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.VideoMedia>, Core.Styles.VideoMediaStore>();

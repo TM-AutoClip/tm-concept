@@ -68,6 +68,9 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
     /// <summary>Settings documents.</summary>
     public DbSet<SettingRow> Settings => Set<SettingRow>();
 
+    /// <summary>The music models' setting values (music 1, 2 Dec 2026; one row per model key).</summary>
+    public DbSet<MusicSettingRow> MusicSettings => Set<MusicSettingRow>();
+
     /// <summary>The user's pronunciation dictionary.</summary>
     public DbSet<PronunciationEntry> Pronunciations => Set<PronunciationEntry>();
 
@@ -217,6 +220,11 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
         {
             e.ToTable(ConceptSchema.Settings);
             e.HasKey(s => s.Key);
+        });
+        modelBuilder.Entity<MusicSettingRow>(e =>
+        {
+            e.ToTable("music_model_settings");
+            e.HasKey(s => s.ModelKey);
         });
         modelBuilder.Entity<PronunciationEntry>(e =>
         {

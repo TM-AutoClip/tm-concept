@@ -89,6 +89,12 @@ public sealed class MusicModule : IServiceModule
         services.AddSingleton<Core.Music.MyMusicStore>();
         services.AddSingleton<Core.Music.IMyMusic>(s => s.GetRequiredService<Core.Music.MyMusicStore>());
         services.AddSingleton<Core.Music.IMusicPieceRunner, Core.Music.MusicPieceRunner>();
+        // Music 1 (2 Dec 2026): the asked length planned from the model's abilities and made in pieces joined by a cross-fade; the models'
+        // setting values saved per model (EF Core, music_model_settings).
+        services.AddSingleton<Core.Music.IMusicLengthPlanner, Core.Music.MusicLengthPlanner>();
+        services.AddSingleton<Core.Music.IMusicJoiner, Engines.Media.FfmpegMusicJoiner>();
+        services.AddSingleton<Core.Music.IMusicPieceSet, Core.Music.MusicPieceSet>();
+        services.AddSingleton<Core.Music.IMusicModelSettings, Core.Music.MusicModelSettings>();
         services.AddSingleton<Core.Music.IMusicProducer, Core.Music.MusicProducer>();
         services.AddSingleton<Core.Music.IMusicFileCopier, Core.Music.MusicFileCopier>();
 

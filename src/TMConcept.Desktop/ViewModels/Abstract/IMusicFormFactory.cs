@@ -12,6 +12,9 @@ public interface IMusicFormFactory
     /// <summary>A new, empty music model choice (<see cref="MusicGenerateViewModel.LoadAsync"/> fills it).</summary>
     MusicGenerateViewModel Generate();
 
+    /// <summary>A new, empty settings panel of the chosen music model (music 1; <see cref="MusicSettingsViewModel.ShowAsync"/> fills it).</summary>
+    MusicSettingsViewModel Settings();
+
     /// <summary>The library music's part showing <paramref name="track"/> (null = chosen by each video's concept).</summary>
     MusicPickerViewModel Picker(MusicTrack? track);
 

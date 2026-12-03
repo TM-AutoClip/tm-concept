@@ -26,9 +26,12 @@ public interface IMusicGenerationRequest
     /// <summary>The seed.</summary>
     int Seed { get; }
 
-    /// <summary>The words to sing, as the user wrote them (28 Nov 2026, only a model that sings them: <see cref="CatalogModel.MusicLyrics"/>); empty = none (an instrumental piece).</summary>
+    /// <summary>The words to sing, as the user wrote them (28 Nov 2026, only a model that sings them: <see cref="IMusicAbilities.Lyrics"/>); empty = none (an instrumental piece).</summary>
     string Lyrics { get; }
 
     /// <summary>Gets how far the piece is (0.1.61): <see cref="MusicProgress.Unknown"/> when it starts, then a local script's progress lines (the music page's bar, the video's step row); null = nobody watches.</summary>
     IProgress<MusicProgress>? Progress { get; }
+
+    /// <summary>The model's setting values (music 1); null = the values saved for the model.</summary>
+    IMusicSettingValues? Settings { get; }
 }

@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TMConcept.Desktop.ViewModels"
+             xmlns:views="using:TMConcept.Desktop.Views"
+             x:Class="TMConcept.Desktop.Views.MusicSettingsView"
+             x:DataType="vm:MusicSettingsViewModel">
+  <!-- Music 1 (2 Dec 2026): the chosen music model's notes (language, length) and its own settings, every row built from the model's
+       declaration (a slider with a number box, a drop-down or a check box), with its help text and recommended value. -->
+  <StackPanel Spacing="6" IsVisible="{Binding HasModel}">
+    <TextBlock Name="MusicLanguageNote" Text="{Binding LanguageNote}" Classes="small warning" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+               IsVisible="{Binding LanguageNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Name="MusicLengthNote" Text="{Binding LengthNote}" Classes="small muted" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+      <TextBlock Text="{DynamicResource music.settings}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <views:HelpTip Text="{DynamicResource music.settings.tip}" />
+      <Button Name="MusicSettingsReset" Classes="small" Content="{DynamicResource music.settings.reset}" Command="{Binding ResetAllCommand}"
+              IsVisible="{Binding HasRows}" />
+    </StackPanel>
+    <TextBlock Text="{DynamicResource music.settings.none}" Classes="small muted" IsVisible="{Binding Empty}" />
+    <ItemsControl Name="MusicSettingRows" ItemsSource="{Binding Rows}">
+      <ItemsControl.DataTemplates>
+        <DataTemplate DataType="vm:NumberSettingRowViewModel">
+          <Grid ColumnDefinitions="150,*,110,Auto" ColumnSpacing="8" Margin="0,2">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="124" />
+              <views:HelpTip Text="{Binding Description}" />
+            </StackPanel>
+            <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                    TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" Value="{Binding Number}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="2" Value="{Binding Box}" Minimum="{Binding Min}" Maximum="{Binding Max}" Increment="{Binding Step}"
+                           FormatString="{Binding Format}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="3" Text="{Binding RecommendedText}" Classes="tiny muted" VerticalAlignment="Center" />
+          </Grid>
+        </DataTemplate>
+        <DataTemplate DataType="vm:ChoiceSettingRowViewModel">
+          <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8" Margin="0,2">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="124" />
+              <views:HelpTip Text="{Binding Description}" />
+            </StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" MinWidth="160" HorizontalAlignment="Left">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChoiceOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Grid.Column="2" Text="{Binding RecommendedText}" Classes="tiny muted" VerticalAlignment="Center" />
+          </Grid>
+        </DataTemplate>
+        <DataTemplate DataType="vm:ToggleSettingRowViewModel">
+          <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8" Margin="0,2">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="124" />
+              <views:HelpTip Text="{Binding Description}" />
+            </StackPanel>
+            <CheckBox Grid.Column="1" IsChecked="{Binding On}" />
+            <TextBlock Grid.Column="2" Text="{Binding RecommendedText}" Classes="tiny muted" VerticalAlignment="Center" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.DataTemplates>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

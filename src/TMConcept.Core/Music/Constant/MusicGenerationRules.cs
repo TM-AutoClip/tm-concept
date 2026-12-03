@@ -1,16 +1,38 @@
 namespace TMConcept.Core.Music;
 
 /// <summary>
-/// The numbers of generated music (0.1.46, C5; plan §3 "Konsepte özel üretim"). A piece shorter than the video is looped by the bed planner
-/// (F8, <see cref="MusicBedPlanner"/>): no second piece is made, so a long video costs no more than <see cref="MaxSeconds"/> of music.
+/// The numbers of generated music (0.1.46, C5; plan §3 "Konsepte özel üretim"). Music 1 (2 Dec 2026, the developer: "60 sn seçiliyken 20 sn
+/// üretip bırakıyor … video hattı 60 sn beklerken 20 sn almamalı"; plan K21): a length longer than the model makes at once is made in pieces
+/// joined by a cross-fade (<see cref="IMusicLengthPlanner"/>), up to <see cref="MaxSeconds"/>; the bed planner (F8, <see cref="MusicBedPlanner"/>)
+/// loops a piece only beyond that or when the model's pieces are not joined (a whole paid song).
 /// </summary>
 public static class MusicGenerationRules
 {
     /// <summary>The shortest piece asked for (rakkase's plan accepts 10–600 s; ElevenLabs 3–600 s).</summary>
     public const int MinSeconds = 10;
 
-    /// <summary>The longest piece asked for; a longer video loops it.</summary>
-    public const int MaxSeconds = 120;
+    /// <summary>
+    /// The longest piece asked for (music 1: the longest video, <see cref="Profiles.ProfileLimits.SecondsMax"/>; 120 until then, and a longer
+    /// video looped it). The music page offers up to this too.
+    /// </summary>
+    public const int MaxSeconds = Profiles.ProfileLimits.SecondsMax;
+
+    /// <summary>
+    /// The cross-fade between two pieces of one length (music 1, seconds; plan K21's 1–2 s; triangular, as the bed's loop copies).
+    /// </summary>
+    public const double CrossfadeSeconds = 2;
+
+    /// <summary>The fade at the end of a joined piece, cut to the asked length (music 1, seconds).</summary>
+    public const double EndFadeSeconds = 1;
+
+    /// <summary>How much shorter than asked a made piece may be before a free model makes another one (music 1, seconds).</summary>
+    public const double ShortSeconds = 1;
+
+    /// <summary>
+    /// The most pieces of one length (music 1): the planned ones and those a free model adds when it made less than asked; a model that keeps
+    /// returning almost nothing stops there with what it made.
+    /// </summary>
+    public const int MaxPieces = 64;
 
     /// <summary>A whole-song model's length when it is billed per piece and its length is only asked for in the prompt (Lyria 3.5).</summary>
     public const int SongSeconds = 120;

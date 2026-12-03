@@ -14,6 +14,12 @@ public sealed class MusicProgressText(IAppText text) : IMusicProgressText
     {
         ArgumentNullException.ThrowIfNull(progress);
         var parts = new List<string>();
+        if (progress.Pieced)
+        {
+            // Music 1: one piece of a length the model makes in several.
+            parts.Add(text.Format("music.progress.piece", progress.Piece, progress.Pieces));
+        }
+
         if (progress.Staged)
         {
             parts.Add(text.Format("music.progress.stage", progress.Stage, progress.Stages));

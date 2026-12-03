@@ -13,6 +13,17 @@ namespace TMConcept.Core.Music;
 /// <param name="Unit">What the stage counts.</param>
 public sealed record MusicProgress(int Stage, int Stages, long Done, long Total, MusicProgressUnit Unit) : IMusicProgress
 {
+    /// <summary>
+    /// The piece of a joined length this report is of (music 1, from 1; 0 = the length is one piece). Set by <see cref="MusicPieceProgress"/>.
+    /// </summary>
+    public int Piece { get; init; }
+
+    /// <summary>The planned pieces of a joined length (music 1; 0 or 1 = one piece).</summary>
+    public int Pieces { get; init; }
+
+    /// <summary>The report is of one piece of several ("Parça 2/4").</summary>
+    public bool Pieced => Pieces > 1 && Piece > 0;
+
     /// <summary>A piece that counts nothing (yet): an online model, ACE-Step, a local model before its script's first line.</summary>
     public static MusicProgress Unknown { get; } = new(0, 0, 0, 0, MusicProgressUnit.None);
 
@@ -30,6 +41,6 @@ public sealed record MusicProgress(int Stage, int Stages, long Done, long Total,
     /// the next whole <see cref="MusicGenerationRules.ProgressLogPercent"/> (the scripts report up to once a second; the log takes every 10 %).
     /// </summary>
     public bool LogsAfter(MusicProgress? logged) =>
-        logged is null || logged.Stage != Stage || logged.Stages != Stages || logged.Unit != Unit
+        logged is null || logged.Piece != Piece || logged.Stage != Stage || logged.Stages != Stages || logged.Unit != Unit
         || (Counted && Percent / MusicGenerationRules.ProgressLogPercent > logged.Percent / MusicGenerationRules.ProgressLogPercent);
 }

@@ -31,6 +31,7 @@ internal static class BackupTables
         BackupTable.Of(db => db.Profiles, BackupParts.Profiles),
 
         BackupTable.Of(db => db.Settings, BackupParts.Settings),
+        BackupTable.Of(db => db.MusicSettings, BackupParts.Settings),
         BackupTable.Of(db => db.Pronunciations, BackupParts.Settings),
         BackupTable.Of(db => db.VoiceSamples, BackupParts.Settings),
         BackupTable.Of(db => db.VideoStyles, BackupParts.Settings),

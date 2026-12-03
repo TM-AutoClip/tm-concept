@@ -31,6 +31,12 @@ public static class DiffRhythmModels
     /// <summary>The longest piece of a base model (seconds; exactly this).</summary>
     public const int BaseSeconds = 95;
 
+    /// <summary>The longest piece of a full model (seconds; DiffRhythm 1.0 Full makes exactly this).</summary>
+    public const int FullSeconds = 285;
+
+    /// <summary>The shortest piece DiffRhythm 1.2 Full makes (seconds; its script makes this much for a shorter length and cuts it).</summary>
+    public const int FullShortestSeconds = 96;
+
     /// <summary>The files every DiffRhythm model needs (about 5.74 GB).</summary>
     public static readonly IReadOnlyList<ToolArchive> Shared =
     [
@@ -65,7 +71,7 @@ public static class DiffRhythmModels
     ]), .. Shared], SharedFolder);
 
     /// <summary>DiffRhythm 1.2 Full (96 to 285 s): <c>ASLP-lab/DiffRhythm-1_2-full</c> at 2aea17a; about 7.96 GB with the shared files.</summary>
-    public static readonly LocalMusicVariant Full12 = new("diffrhythm-1.2-full", "diffrhythm-1.2-full", 285, [.. LocalMusicFiles.From("ASLP-lab/DiffRhythm-1_2-full", "2aea17a3cf7072e0933f15be3a01e762a5c7fbe9", "diffrhythm-1.2-full",
+    public static readonly LocalMusicVariant Full12 = new("diffrhythm-1.2-full", "diffrhythm-1.2-full", FullSeconds, [.. LocalMusicFiles.From("ASLP-lab/DiffRhythm-1_2-full", "2aea17a3cf7072e0933f15be3a01e762a5c7fbe9", "diffrhythm-1.2-full",
     [
         new("cfm_model.pt", Sha256: "72a1215fda7b4117eb5314c6a4f00b1f9a9d0ca7c89e19bae10b73246a8f4993", 2_219_500_168),
     ]), .. Shared], SharedFolder);
@@ -77,7 +83,7 @@ public static class DiffRhythmModels
     ]), .. Shared], SharedFolder);
 
     /// <summary>DiffRhythm 1.0 Full (exactly 285 s, the older model): <c>ASLP-lab/DiffRhythm-full</c> at 613846a; about 7.96 GB with the shared files.</summary>
-    public static readonly LocalMusicVariant Full10 = new("diffrhythm-1.0-full", "diffrhythm-1.0-full", 285, [.. LocalMusicFiles.From("ASLP-lab/DiffRhythm-full", "613846abae8e5b869b3845a5dfabc9ecc37ecdab", "diffrhythm-1.0-full",
+    public static readonly LocalMusicVariant Full10 = new("diffrhythm-1.0-full", "diffrhythm-1.0-full", FullSeconds, [.. LocalMusicFiles.From("ASLP-lab/DiffRhythm-full", "613846abae8e5b869b3845a5dfabc9ecc37ecdab", "diffrhythm-1.0-full",
     [
         new("cfm_model.pt", Sha256: "d8f33d24107bfdcf98cf9b7c427800cc35a2b61023750518d3fff58e617f0a47", 2_218_708_010),
     ]), .. Shared], SharedFolder);

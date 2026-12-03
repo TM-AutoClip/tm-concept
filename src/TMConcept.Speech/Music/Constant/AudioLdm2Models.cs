@@ -2,7 +2,8 @@ namespace TMConcept.Speech.Music;
 
 /// <summary>
 /// The AudioLDM 2 models (28 Nov 2026; CVSSP Surrey, latent diffusion run through diffusers' <c>AudioLDM2Pipeline</c>). 16 kHz mono, trained on
-/// 10.24 s clips: the app asks at most 30 s (Large: 20 s, the tightest on a 6 GB card), a longer video loops it; no singing. The three
+/// 10.24 s clips: the app asks at most 30 s a piece (Large: 20 s, the tightest on a 6 GB card; music 1: this limit, not the model's, made 60 s
+/// come out as 20 s until 2 Dec 2026), a longer length is joined from pieces; no singing. The three
 /// official repositories under <c>cvssp/</c> are not gated, the weights CC-BY-NC-SA-4.0 (non-commercial and share-alike: the orange warning and
 /// the one-time question). Each model is its whole diffusers folder (26 files: configuration, tokenizers, the CLAP and Flan-T5 text encoders,
 /// GPT-2, UNet, VAE, vocoder), safetensors only; most files are the same in all three, but diffusers reads one folder, so each model keeps

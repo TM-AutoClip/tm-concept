@@ -121,6 +121,7 @@ public sealed class MusicPageTests
         await page.ActivateAsync();
         page.Prompt = "upbeat pop";
         page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "yue-v1-exl2");
+        await page.SettingsLoading;
 
         page.ShowLyrics.ShouldBeFalse("instrumental is the default");
         page.Instrumental = false;
@@ -131,13 +132,17 @@ public sealed class MusicPageTests
         generator.Requests.ShouldHaveSingleItem().Lyrics.ShouldBe("[verse]\nla la la");
 
         page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "diffrhythm-1.2-base");
+        await page.SettingsLoading;
         page.ShowLyrics.ShouldBeFalse("DiffRhythm makes instrumental pieces only");
         page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "yue-v1-exl2");
+        await page.SettingsLoading;
+        page.ShowLyrics.ShouldBeTrue("read from the model's abilities, as the panel shows it");
         page.Instrumental = true;
         page.ShowLyrics.ShouldBeFalse();
         await page.GenerateCommand.ExecuteAsync(null);
         generator.Requests[^1].Lyrics.ShouldBeEmpty("an instrumental piece gets no words");
-        MusicMaker.Lyrics(new MusicMakeRequest(page.Generate.Models.Single(m => m.Model.Id == "musicgen-small").Model, "x", 30, false, null, string.Empty, "la"))
+        var musicgen = page.Generate.Models.Single(m => m.Model.Id == "musicgen-small").Model;
+        MusicMaker.Lyrics(new MusicMakeRequest(musicgen, "x", 30, false, null, string.Empty, "la"), h.Get<IMusicProducer>().Model(musicgen).ShouldNotBeNull().Abilities)
             .ShouldBeEmpty("a model that does not sing gets no words");
     }
 
@@ -263,6 +268,8 @@ public sealed class MusicPageTests
         public override bool Ready(CatalogModel model) => true;
 
         protected override bool Makes(CatalogModel model) => true;
+
+        protected override IMusicModel Describe(CatalogModel model) => new TMConcept.Tests.Fakes.FakeMusicModel(model);
 
         public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
         {

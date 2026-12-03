@@ -41,6 +41,9 @@ public sealed class ElevenLabsMusicGenerator(ElevenLabsProvider provider, Provid
     }
 
     /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model) => new ElevenMusicModel(model);
+
+    /// <inheritdoc />
     public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

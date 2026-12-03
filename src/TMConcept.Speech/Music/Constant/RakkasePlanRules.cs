@@ -29,11 +29,8 @@ public static class RakkasePlanRules
     /// <summary>The share of <see cref="MaxCaptionCharacters"/> below which a cut does not go back to a space (one very long word).</summary>
     public const double WordCutShare = 0.5;
 
-    /// <summary>The key: empty = the model chooses it.</summary>
-    public const string AnyKey = "";
-
-    /// <summary>The time signature (4/4), written as a string.</summary>
-    public const string Meter = "4";
+    // Music 1 (2 Dec 2026): the key (empty = the model chooses) and the time signature ("4") are no longer fixed here: they are the
+    // recommended values of ACE-Step's own settings (its music model class), with the flow's shift (1.0, rakkase's default).
 
     /// <summary>The start of a line of the plan check that stopped the run (<c>"  HATA: zorunlu alan yok: bpm"</c>).</summary>
     public const string ErrorMark = "HATA:";

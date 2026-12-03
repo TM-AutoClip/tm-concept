@@ -101,6 +101,8 @@ public sealed class DesktopShellModule : IServiceModule
         // S3 (B8): the music forms' parts (the model choice shared by the music page and the video page, the library, the reference video).
         services.AddSingleton<Music.IMusicChoiceText, Music.MusicChoiceText>();
         services.AddSingleton<Music.IMusicModelList, Music.MusicModelList>();
+        // Music 1 (2 Dec 2026): the chosen music model's settings panel builds its rows from the settings' declarations.
+        services.AddSingleton<Music.IMusicSettingRowMaker, Music.MusicSettingRowMaker>();
         services.AddSingleton<Dialogs.IFilePicker, Dialogs.FilePicker>();
         services.AddSingleton<Components.MediaToolInstaller>();
         services.AddSingleton<Components.IMusicLibraryInstaller>(s => s.GetRequiredService<Components.MediaToolInstaller>());

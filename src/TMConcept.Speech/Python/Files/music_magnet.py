@@ -42,6 +42,11 @@ def main():
     parser.add_argument("--code", required=True)
     parser.add_argument("--t5-name", required=True)
     parser.add_argument("--t5", required=True)
+    # Music 1 (2 Dec 2026): the model's settings (the app passes them; the defaults are audiocraft's own for MAGNeT, models/magnet.py).
+    parser.add_argument("--temperature", type=float, default=3.0)
+    parser.add_argument("--top-p", type=float, default=0.9)
+    parser.add_argument("--max-cfg", type=float, default=10.0)
+    parser.add_argument("--min-cfg", type=float, default=1.0)
     args = parser.parse_args()
 
     with open(args.prompt_file, encoding="utf-8") as handle:
@@ -72,9 +77,10 @@ def main():
 
     stage("loading the model")
     model = MAGNeT.get_pretrained(args.model, device="cuda")
-    # audiocraft's own defaults for MAGNeT (models/magnet.py), written out so a newer pin cannot change them unseen.
-    model.set_generation_params(use_sampling=True, top_k=0, top_p=0.9, temperature=3.0, max_cfg_coef=10.0, min_cfg_coef=1.0,
-                                decoding_steps=[20, 10, 10, 10], span_arrangement="nonoverlap")
+    # audiocraft's own defaults for MAGNeT (models/magnet.py), written out so a newer pin cannot change them unseen; the sampling and the
+    # guidance come from the model's settings (music 1).
+    model.set_generation_params(use_sampling=True, top_k=0, top_p=args.top_p, temperature=args.temperature, max_cfg_coef=args.max_cfg,
+                                min_cfg_coef=args.min_cfg, decoding_steps=[20, 10, 10, 10], span_arrangement="nonoverlap")
     stage("making %d s" % round(model.duration))
     progress = Reporter(1)
     progress.begin(1, "steps", sum(model.generation_params.get("decoding_steps", [])))

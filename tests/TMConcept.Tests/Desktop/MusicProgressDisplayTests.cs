@@ -95,4 +95,18 @@ public sealed class MusicProgressDisplayTests
         timing.Detail.ShouldBeEmpty("the piece is made: its line does not stay under the finished step");
         await progress.FinishAsync(ok: true);
     }
+
+    [Theory]
+    [InlineData("tr", "Parça 2/4 · Aşama 2/3 · blok 16/40 · %40")]
+    [InlineData("en", "Piece 2/4 · Stage 2/3 · block 16/40 · 40 %")]
+    public void APieceOfAJoinedLengthSaysWhichPieceItIs(string language, string expected)
+    {
+        // Music 1: a length the model makes in several pieces.
+        var text = new Localizer(Microsoft.Extensions.Logging.Abstractions.NullLogger<Localizer>.Instance);
+        text.Use(language);
+        var labels = new MusicProgressText(text);
+
+        labels.Line(Blocks with { Piece = 2, Pieces = 4 }).ShouldBe(expected);
+        labels.Line(Blocks with { Piece = 1, Pieces = 1 }).Contains(language == "tr" ? "Parça" : "Piece", StringComparison.Ordinal).ShouldBeFalse("one piece says nothing of pieces");
+    }
 }

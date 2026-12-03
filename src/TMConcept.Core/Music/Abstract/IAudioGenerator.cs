@@ -16,6 +16,12 @@ public interface IAudioGenerator
     /// <summary>Whether it makes <paramref name="kind"/> with <paramref name="model"/> (a catalog entry of that capability).</summary>
     bool Handles(CatalogModel model, AudioKind kind);
 
+    /// <summary>
+    /// The music model of <paramref name="model"/>, one of the models it makes (music 1, 2 Dec 2026): what it can do and its own settings, from
+    /// the model's sealed class. Throws <see cref="ArgumentException"/> for a model it does not make.
+    /// </summary>
+    IMusicModel Model(CatalogModel model);
+
     /// <summary>Whether <paramref name="model"/> can be used now (a local model: its components installed; files only, no process).</summary>
     bool Ready(CatalogModel model);
 
@@ -26,8 +32,9 @@ public interface IAudioGenerator
     Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The length asked of <paramref name="model"/> for <paramref name="seconds"/> of video (or of a piece the user asked for) and its price
-    /// (S2, 28 Nov 2026: the music page and the video's estimate both ask here). Pure: no network, no file.
+    /// The length of ONE piece asked of <paramref name="model"/> for <paramref name="seconds"/> and its price (S2, 28 Nov 2026; music 1: at most
+    /// the model's longest, <see cref="IMusicAbilities.MaxSeconds"/>; a longer length is several pieces, <see cref="IMusicProducer.Estimate"/>
+    /// adds them up). Pure: no network, no file.
     /// </summary>
     MusicEstimate Estimate(CatalogModel model, double seconds);
 }

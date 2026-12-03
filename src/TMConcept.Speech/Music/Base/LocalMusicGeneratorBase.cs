@@ -11,9 +11,11 @@ namespace TMConcept.Speech.Music;
 /// A local music family's generator (28 Nov 2026: MusicGen, MAGNeT, AudioLDM 2, DiffRhythm, SongGeneration, YuE): one piece is one run of the
 /// family's script, shipped with the app, with the family's own environment, in the piece's folder: <c>python -X utf8 -I &lt;script&gt; --model
 /// &lt;model folder&gt; --prompt-file &lt;prompt.txt&gt; --seconds S --seed N --out &lt;piece.wav&gt;</c>, for a family that sings
-/// (<see cref="LocalMusicFamily.Lyrics"/>) <c>--lyrics-file &lt;lyrics.txt&gt;</c> (empty for an instrumental piece), and what the family adds
-/// (<see cref="FamilyArguments"/>). The prompt and the words go in UTF-8 files, never on the command line. Offline: Hugging Face and transformers may not reach the network, the libraries write under the
-/// app's folder. The length is the model's longest at most (<see cref="LocalMusicVariant.MaxSeconds"/>; a longer video loops the piece). The
+/// (<see cref="LocalMusicFamily.Lyrics"/>) <c>--lyrics-file &lt;lyrics.txt&gt;</c> (empty for an instrumental piece), what the family adds
+/// (<see cref="FamilyArguments"/>) and, last, the model's own settings (music 1: <c>--key value</c> of its <see cref="IMusicModel"/>, the
+/// request's values or the recommended ones). The prompt and the words go in UTF-8 files, never on the command line. Offline: Hugging Face and transformers may not reach the network, the libraries write under the
+/// app's folder. The length is the model's longest at most (<see cref="LocalMusicVariant.MaxSeconds"/>; music 1: a longer length is made in
+/// pieces joined by a cross-fade, <see cref="IMusicPieceSet"/>). The
 /// script's stage lines go to the log as they come, a line every <see cref="MusicGenerationRules.Heartbeat"/> while it runs (time so far, its
 /// last line; a cancel writes the last lines too: <see cref="IProcessRunner"/>); its progress lines (0.1.61, <see cref="IMusicProgressParser"/>)
 /// go to the request's <see cref="MusicGenerationRequest.Progress"/> as they come and to the log every 10 % of a stage, never into the kept last
@@ -51,6 +53,16 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     /// <summary>The family's model of the catalog id <paramref name="id"/>; null when it has none.</summary>
     public LocalMusicVariant? Variant(string id) => Family.Variants.FirstOrDefault(v => v.Id == id);
 
+    /// <inheritdoc />
+    protected sealed override IMusicModel Describe(CatalogModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return Describe(model, Variant(model.Id) ?? throw new ArgumentException(model.Name + " is not a model of " + Family.Name + ".", nameof(model)));
+    }
+
+    /// <summary>The family's sealed music model over <paramref name="model"/> and its family model <paramref name="variant"/> (music 1).</summary>
+    protected abstract IMusicModel Describe(CatalogModel model, LocalMusicVariant variant);
+
     /// <summary>The seconds a piece of <paramref name="variant"/> is made with (1 to its longest).</summary>
     public static int Seconds(LocalMusicVariant variant, int asked)
     {
@@ -58,10 +70,15 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
         return Math.Clamp(asked, 1, variant.MaxSeconds);
     }
 
-    /// <summary>The run's arguments (the words' file when the family sings, then the family's own ones, then the model's own ones last).</summary>
-    public IReadOnlyList<string> Arguments(LocalMusicVariant variant, string script, string prompt, int seconds, int seed, string output, string? lyrics = null)
+    /// <summary>
+    /// The run's arguments (the words' file when the family sings, then the family's own ones, then the model's own ones, then its settings'
+    /// <paramref name="settings"/> last: <see cref="IMusicModel.Arguments"/>).
+    /// </summary>
+    public IReadOnlyList<string> Arguments(LocalMusicVariant variant, string script, string prompt, int seconds, int seed, string output, string? lyrics,
+        IReadOnlyList<string> settings)
     {
         ArgumentNullException.ThrowIfNull(variant);
+        ArgumentNullException.ThrowIfNull(settings);
         return
         [
             "-X", "utf8", "-I", script, "--model", Layout.ModelFolder(Family, variant), "--prompt-file", prompt,
@@ -69,6 +86,7 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
             .. Family.Lyrics && lyrics is not null ? new[] { "--lyrics-file", lyrics } : [],
             .. FamilyArguments(variant),
             .. Layout.OptionArguments(Family, variant),
+            .. settings,
         ];
     }
 
@@ -135,15 +153,17 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
         await python.Files.WriteScriptsAsync(pythonLayout.ScriptsFolder, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(Layout.Home);
         var seconds = Seconds(variant, request.Seconds);
+        var settings = Describe(request.Model.Model, variant).Arguments(request.Settings ?? MusicSettingValues.Recommended);
         var start = new ProcessStart(pythonLayout.EnvironmentPython(Family.Environment.Key),
-            Arguments(variant, Path.Combine(pythonLayout.ScriptsFolder, Family.Script), prompt, seconds, request.Seed, output, lyrics), request.OutputFolder)
+            Arguments(variant, Path.Combine(pythonLayout.ScriptsFolder, Family.Script), prompt, seconds, request.Seed, output, lyrics, settings), request.OutputFolder)
         {
             Environment = RunEnvironment(),
             Heartbeat = MusicGenerationRules.Heartbeat,
             ProgressMark = LocalMusicRunRules.ProgressMark,
         };
-        logger.LogInformation("{Family}: {Model}, {Seconds} s, seed {Seed}, {Words}", Family.Name, variant.Id, seconds, request.Seed,
-            lyrics is null ? "no words" : request.Instrumental || request.Lyrics.Trim().Length == 0 ? "instrumental" : "with words");
+        logger.LogInformation("{Family}: {Model}, {Seconds} s, seed {Seed}, {Words}, settings {Settings}", Family.Name, variant.Id, seconds, request.Seed,
+            lyrics is null ? "no words" : request.Instrumental || request.Lyrics.Trim().Length == 0 ? "instrumental" : "with words",
+            settings.Count == 0 ? "none" : string.Join(' ', settings));
         MusicProgress? logged = null;
         var result = await runner.RunAsync(start, line =>
         {

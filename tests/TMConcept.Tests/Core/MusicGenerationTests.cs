@@ -71,10 +71,11 @@ public sealed class MusicGenerationTests : IDisposable
     }
 
     [Fact]
-    public void APieceCostsItsPriceAndAShortPieceIsNeverMadeTwice()
+    public void APieceCostsItsPriceUpToTheModelsLongest()
     {
+        // One piece (music 1: a longer length is several pieces, MusicLengthTests checks the producer's sum).
         var price = new PriceOnly();
-        price.Estimate(Clip, 95).Seconds.ShouldBe(30, "Lyria 3 Clip always makes 30 s; the bed loops it");
+        price.Estimate(Clip, 95).Seconds.ShouldBe(30, "Lyria 3 Clip always makes 30 s");
         price.Estimate(Clip, 30).Usd.ShouldBe(0.04m);
         price.Estimate(Clip, 30).Exact.ShouldBeTrue();
         price.Estimate(Song, 300).Usd.ShouldBe(0.08m, "one song whatever the video's length");
@@ -82,8 +83,9 @@ public sealed class MusicGenerationTests : IDisposable
         price.Estimate(Eleven, 44.2).Seconds.ShouldBe(45);
         price.Estimate(Eleven, 45).Usd.ShouldBe(0.1125m);
         price.Estimate(Eleven, 45).Exact.ShouldBeFalse("a price per minute is worked out from the length");
-        price.Estimate(Eleven, 600).Seconds.ShouldBe(MusicGenerationRules.MaxSeconds, "a long video loops the longest piece");
-        price.Estimate(Eleven, MusicGenerationRules.MaxSeconds).Usd.ShouldBe(0.3m);
+        price.Estimate(Eleven, 900).Seconds.ShouldBe(600, "one piece is at most the model's longest (ElevenLabs' API: 600 s)");
+        price.Estimate(Eleven, 120).Usd.ShouldBe(0.3m);
+        price.Estimate(Eleven, 900).Usd.ShouldBe(1.5m, "the 600 s piece");
         price.Estimate(Eleven, 2).Seconds.ShouldBe(MusicGenerationRules.MinSeconds);
 
         price.Estimate(Local, 60).Usd.ShouldBe(0, "the local model costs nothing");
@@ -351,9 +353,9 @@ public sealed class MusicGenerationTests : IDisposable
     /// <summary>The music models of one fake generator, with a key for an online one.</summary>
     private sealed class FakeGenerators(FakeGenerator generator) : IMusicGenerators
     {
-        public IReadOnlyList<CatalogModel> Models => [generator.Model];
+        public IReadOnlyList<CatalogModel> Models => [generator.Entry];
 
-        public CatalogModel? Find(string key) => key == ModelBase.KeyOf(generator.Model) ? generator.Model
+        public CatalogModel? Find(string key) => key == ModelBase.KeyOf(generator.Entry) ? generator.Entry
             : key == ModelBase.KeyOf(Clip) ? Clip
             : null;
 
@@ -376,6 +378,12 @@ public sealed class MusicGenerationTests : IDisposable
             throw new InvalidOperationException("No piece is made in these tests.");
 
         protected override bool Makes(CatalogModel model) => true;
+
+        // A clip's fixed length is its model's (the fake's default for a catalog length); the longest piece of the rest is ElevenLabs' API.
+        protected override IMusicModel Describe(CatalogModel model) =>
+            new TMConcept.Tests.Fakes.FakeMusicModel(model, model.MusicSeconds > 0
+                ? null
+                : new MusicAbilities(600, MusicAbilities.NoShortest, MusicLengthKind.Asked, MusicAbilities.AnyLanguage));
     }
 
     /// <summary>The catalog's music models, each priced by the shared rules (the app registers a generator for every one).</summary>
@@ -398,7 +406,9 @@ public sealed class MusicGenerationTests : IDisposable
     /// <summary>Writes a small file as the piece (no model, no network); counts the requests; fails when told to.</summary>
     private sealed class FakeGenerator(CatalogModel model) : AudioGeneratorBase
     {
-        public CatalogModel Model => model;
+        public CatalogModel Entry => model;
+
+        public IMusicAbilities? Abilities { get; init; }
 
         public bool Installed { get; init; } = true;
 
@@ -417,6 +427,8 @@ public sealed class MusicGenerationTests : IDisposable
         public override bool Ready(CatalogModel other) => Makes(other) && Installed;
 
         protected override bool Makes(CatalogModel other) => ModelBase.KeyOf(other) == ModelBase.KeyOf(model);
+
+        protected override IMusicModel Describe(CatalogModel other) => new TMConcept.Tests.Fakes.FakeMusicModel(other, Abilities);
 
         public override async Task<GeneratedMusic> GenerateAsync(MusicGenerationRequest request, CancellationToken cancellationToken)
         {

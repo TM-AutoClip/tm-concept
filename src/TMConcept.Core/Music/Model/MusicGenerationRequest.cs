@@ -15,7 +15,7 @@ namespace TMConcept.Core.Music;
 /// <param name="OutputFolder">An empty folder the piece is written into.</param>
 /// <param name="Seed">The seed.</param>
 /// <param name="Lyrics">
-/// The words to sing, as the user wrote them (28 Nov 2026, only a model that sings them: <see cref="CatalogModel.MusicLyrics"/>); empty =
+/// The words to sing, as the user wrote them (28 Nov 2026, only a model that sings them: <see cref="IMusicAbilities.Lyrics"/>); empty =
 /// none (an instrumental piece).
 /// </param>
 public sealed record MusicGenerationRequest(ResolvedModel Model, string Prompt, int Seconds, int? Bpm, bool Instrumental, string OutputFolder, int Seed,
@@ -26,4 +26,10 @@ public sealed record MusicGenerationRequest(ResolvedModel Model, string Prompt, 
     /// page's bar, the video's step row); null = nobody watches.
     /// </summary>
     public IProgress<MusicProgress>? Progress { get; init; }
+
+    /// <summary>
+    /// The model's setting values (music 1): the music page's panel passes what it shows; null = the values saved for the model (the video's
+    /// music step), read by <see cref="IMusicProducer"/> before the piece is made, so a generator always gets them set.
+    /// </summary>
+    public IMusicSettingValues? Settings { get; init; }
 }

@@ -6,7 +6,9 @@ namespace TMConcept.Core.Music;
 /// style the instruments and drums (<see cref="ScoreStyles"/>, <see cref="ScoreDrumPatterns"/>). The seed picks the key and the tune: a two-bar
 /// figure per section (<see cref="ScoreRhythms"/>) whose strong notes land on the chord. Form: two bars of held chords and bass, then sections of
 /// eight bars (the tune changes between them, the broken chords get busier in every second one), and a last bar on the key's own chord. The
-/// piece is at least as long as asked (whole bars). The same brief and seed always give the same score. Pure.
+/// piece is at least as long as asked (whole bars), never longer than <see cref="ScoreRules.MaxSeconds"/> (review of music 1: at a tempo that
+/// does not divide it, 600 s rounded up to whole bars was 601.6 s at 75 bpm and the validator refused the score). The same brief and seed
+/// always give the same score. Pure.
 /// </summary>
 public sealed class ProgramScoreWriter : IScoreWriter
 {
@@ -73,8 +75,12 @@ public sealed class ProgramScoreWriter : IScoreWriter
         var random = new Random(brief.Seed);
         var key = ScoreRules.Keys[random.Next(ScoreRules.Keys.Count)];
         var seconds = Math.Clamp(brief.Seconds, ScoreRules.MinSeconds, ScoreRules.MaxSeconds);
+
+        // Whole bars that reach the asked length, but no more than fit in the longest score (the last bar would cross it). The beats are
+        // counted as a whole number first (seconds × bpm), so a length that is whole bars is never one bar more by rounding.
+        var perBar = ScoreRules.SecondsPerMinute * ScoreRules.BeatsPerBar;
         var bars = Math.Max(ScoreRules.IntroBars + ScoreRules.MotifBars,
-            (int)Math.Ceiling(seconds * traits.Bpm / (ScoreRules.SecondsPerMinute * ScoreRules.BeatsPerBar)));
+            Math.Min((int)Math.Ceiling(seconds * traits.Bpm / perBar), (int)Math.Floor(ScoreRules.MaxSeconds * traits.Bpm / perBar)));
         var plan = new ScorePlan(scale, key, shape, bars, ScoreRules.SoftVelocity + (int)Math.Round(ScoreRules.VelocityRange * shape.Energy));
 
         var tracks = new List<ScoreTrack>

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Core.Processes;
 using TMConcept.Speech.Python;
@@ -20,4 +21,7 @@ public sealed class MagnetGenerator(LocalMusicStore store, LocalMusicLayout layo
         ArgumentNullException.ThrowIfNull(variant);
         return ["--code", Layout.SourceFolder(Family), "--t5-name", variant.SharedFolder, "--t5", Layout.SharedFolder(Family, variant) ?? string.Empty];
     }
+
+    /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new MagnetMusicModel(model, variant);
 }

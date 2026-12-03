@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Core.Processes;
 using TMConcept.Speech.Python;
@@ -21,4 +22,7 @@ public sealed class Yue2Generator(LocalMusicStore store, LocalMusicLayout layout
         ArgumentNullException.ThrowIfNull(variant);
         return ["--code", Layout.SourceFolder(Family), "--weights", Layout.SharedFolder(Family, variant) ?? string.Empty];
     }
+
+    /// <inheritdoc />
+    protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new Yue2MusicModel(model, variant);
 }
