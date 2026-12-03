@@ -232,10 +232,10 @@ public sealed partial class LongVideoTests
         var code = new TMConcept.Providers.Catalog.EmbeddedModelCatalog().Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
         var image = new CatalogModel { Provider = "fal", Id = "test-image", Name = "test-image", ImageUsd = 0.01m };
         var wide = Profile(900);
-        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog), new TMConcept.Core.Videos.QualityRules());
+        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces), new TMConcept.Core.Videos.QualityRules());
 
         var estimate = Only(line).Estimate([Concept(50, wide)], wide, null, code, image, null, true);
-        estimate.OutputTokensMax.ShouldBe(new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog).OutputTokens(50));
+        estimate.OutputTokensMax.ShouldBe(new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).OutputTokens(50));
         estimate.OutputTokensMax.ShouldBe(12500);
         estimate.OutputTokensMin.ShouldBe(VideoCostEstimator.PromptTokensPerScene * 50 / 2);
     }
@@ -254,7 +254,7 @@ public sealed partial class LongVideoTests
         };
     }
 
-    private static int ImagePromptBuilderTokens(int scenes) => new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog).OutputTokens(scenes);
+    private static int ImagePromptBuilderTokens(int scenes) => new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).OutputTokens(scenes);
 
     private static void SceneLimitsHoldTheScenes(int target)
     {
@@ -293,7 +293,7 @@ public sealed partial class LongVideoTests
 
     private static PlanRequest Request(RenderInput input, int target) => new(
         new ResolvedModel(new CatalogModel { Provider = "anthropic", Id = "test-model" }, new ApiKey { Secret = "fake-test-key-long-0123" }, string.Empty),
-        null, input, null, [], [], Path.GetTempPath(), Guid.NewGuid(), TargetSeconds: target);
+        null, input, null, [], [], Path.GetTempPath(), Guid.NewGuid(), MusicGuide: null, TargetSeconds: target);
 
     private static CatalogModel Model(string provider, string id) => new() { Provider = provider, Id = id, Name = id };
 

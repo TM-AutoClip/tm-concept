@@ -10,6 +10,9 @@ namespace TMConcept.Core.Music;
 public abstract class TagListMusicPromptStyleBase(string separator, string end) : MusicPromptStyleBase
 {
     /// <inheritdoc />
+    public override string Layout => "a list of short tags (voice, genre, moods, instruments), not sentences; no tempo, key or structure";
+
+    /// <inheritdoc />
     public sealed override IMusicPrompt Compose(IMusicPromptParts parts)
     {
         ArgumentNullException.ThrowIfNull(parts);

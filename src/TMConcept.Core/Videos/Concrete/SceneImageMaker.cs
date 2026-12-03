@@ -76,7 +76,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
 
         // 0.1.72: the music of a video the app does not plan is chosen by this call (the scene plan writes it otherwise).
         var music = run.Music is { Automatic: true } && !drawer.Draws(run.Engine.Dialect, job.Options.Settings);
-        var extras = imageContext.For(job.Profile, scenes, job.Options.Settings, music);
+        var extras = imageContext.For(job.Profile, scenes, job.Options.Settings, music, run.Music?.Guide);
         var cache = Path.Combine(SceneImageRoot(job.Concept.Id), CacheKey(job.Profile.Name, imageModel.Model, width, height, visuals, drawStyle, character, extras));
         Directory.CreateDirectory(cache);
         var promptFile = Path.Combine(cache, "prompts.txt");
@@ -104,12 +104,9 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
             if (hint is not null)
             {
                 run.MusicHint = hint;
-                await File.WriteAllTextAsync(musicFile, new System.Text.Json.Nodes.JsonObject
-                {
-                    ["music"] = new System.Text.Json.Nodes.JsonObject { ["mood"] = hint.Mood, ["style"] = hint.Style, ["tempo"] = hint.Tempo },
-                }.ToJsonString(),
-                    cancellationToken).ConfigureAwait(false);
-                logger.LogInformation("Music chosen with the image prompts: {Mood} {Style}, {Tempo} tempo", hint.Mood, hint.Style, hint.Tempo);
+                await File.WriteAllTextAsync(musicFile, imagePrompts.KeepMusic(hint), cancellationToken).ConfigureAwait(false);
+                logger.LogInformation("Music chosen with the image prompts: {Mood} {Style}, {Tempo} tempo{Piece}", hint.Mood, hint.Style, hint.Tempo,
+                    hint.Piece is { } piece ? "; piece " + piece.Genre + " " + string.Join("/", piece.Moods) + " " + string.Join("/", piece.Instruments) : string.Empty);
             }
 
             // F14 (0.1.50): the recurring character, described once, goes into every prompt the same way (and is kept for the character sheet).
@@ -326,7 +323,7 @@ public sealed class SceneImageMaker(IEnumerable<IImageEngine> images, IChatClien
         {
             try
             {
-                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: imagePrompts.Schema(choose, character, extras.Music),
+                var answer = await chat.SendAsync(new ChatRequest(ImagePromptBuilder.System, user, Schema: imagePrompts.Schema(choose, character, extras.Music, extras.MusicGuide),
                     MaxOutputTokens: imagePrompts.OutputTokens(visuals.Count),
                     Effort: promptModel.Effort), token).ConfigureAwait(false);
                 steps.Spend(new VideoCost

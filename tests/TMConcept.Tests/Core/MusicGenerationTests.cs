@@ -282,6 +282,91 @@ public sealed class MusicGenerationTests : IDisposable
     }
 
     [Fact]
+    public async Task TheCodeModelGetsTheModelsGuideAndItsPieceFillsTheEmptyForm()
+    {
+        // Music 4 (3 Dec 2026; TODO "Müzik üretimi" (6)), end to end with fakes: the prepared music carries the model's guide, the scene planner
+        // (review of music 4: the app's own planner with a fake code model, not a hand-made prompt) sends it and the piece's schema, and the
+        // answer's whole piece goes through the reader's cleaning into the piece the music model gets (only the app's words).
+        var generator = new FakeGenerator(Clip);
+        var step = Step(generator);
+        var style = ClipStyle();
+        var work = Work();
+        var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
+
+        var guide = prepared.Guide.ShouldNotBeNull("generated music carries its model's guide");
+        guide.Text.ShouldStartWith("Music model: Lyria 3 Clip. ");
+        guide.Text.ShouldContain("- Singing: instrumental, no singing.\n", Case.Sensitive, "the form's default is instrumental");
+        guide.Text.ShouldContain("- Length: up to 30 s in one run, always that length; a longer video gets up to 33 runs joined by short cross-fades.\n");
+        guide.Fields.ShouldBe(MusicPromptField.Genre | MusicPromptField.Mood | MusicPromptField.Instruments | MusicPromptField.Tempo | MusicPromptField.Key
+            | MusicPromptField.Structure);
+
+        var input = Input(out var clips);
+        const string answer = """
+            {"scenes": [
+              {"scene": 1, "base": "title", "music": {"mood": "epic", "style": "cinematic", "tempo": "fast", "start": true, "end": false, "transition": ""}},
+              {"scene": 2, "base": "title", "music": {"mood": "epic", "style": "cinematic", "tempo": "fast", "start": false, "end": true, "transition": ""}}
+            ],
+             "music": {"genre": "synthwave", "moods": ["mysterious", "tense"], "instruments": ["synthesizer", "kazoo"], "bpm": 96, "key": "A minor",
+                       "structure": "slow build to a climax"}}
+            """;
+        var chat = new TMConcept.Tests.Providers.FakeChat();
+        for (var i = 0; i < 2; i++)
+        {
+            chat.Answer(_ => new TMConcept.Core.Chat.ChatResponse(answer, new TMConcept.Core.Chat.ChatUsage(100, 0, 0, 100), null, "end_turn", "r"));
+        }
+
+        var planner = new TMConcept.Core.Plans.ScenePlanner(chat, new CostCalculator(), Styled.PlanPrompt, Styled.PlanReader, Styled.Transitions, Styled.JsonRetry,
+            NullLogger<TMConcept.Core.Plans.ScenePlanner>.Instance);
+        var code = new ResolvedModel(new CatalogModel { Provider = "anthropic", Id = "test-model" }, new ApiKey { Secret = "fake-test-key-music-0123" }, string.Empty);
+        await planner.PlanAsync(new TMConcept.Core.Plans.PlanRequest(code, null, input, style, [], [], work, VideoId, prepared.Guide,
+            MusicHints: true), new VideoStepProgress([(VideoStepKind.Code, 1)], null), CancellationToken.None);
+
+        var sent = chat.Requests[0];
+        sent.System.ShouldContain(guide.Text + "Also describe the whole piece once in the top-level \"music\" object");
+        sent.System.ShouldContain(guide.Ask);
+        sent.Schema.ShouldNotBeNull()["properties"]!["music"]!["required"]!.ToJsonString()
+            .ShouldBe("""["genre","moods","instruments","bpm","key","structure"]""");
+        input.Scenes[0].Plan.ShouldNotBeNull().Music.ShouldNotBeNull().Piece.ShouldNotBeNull("the planner's cleaning keeps the piece");
+
+        await step.SettleAsync(prepared, style, input, clips, work, align: true, CancellationToken.None, videoId: VideoId);
+
+        var request = generator.Requests.ShouldHaveSingleItem();
+        request.Prompt.ShouldBe(Bed + ", synthwave, mysterious, tense, with synthesizer, about 96 BPM, in A minor, structure: slow build to a climax, "
+            + MusicPromptStyleBase.InstrumentalNote, "the empty form filled by the code model's details; an unknown instrument never reaches the model");
+        request.Bpm.ShouldBe(96);
+        _mine.Entries.ShouldHaveSingleItem().Theme.ShouldBe("synthwave mysterious tense");
+    }
+
+    [Fact]
+    public async Task ASungLyriaClipFormIsGuidedAsOnePieceTheVideoLoops()
+    {
+        // Review of music 4: Lyria 3 Clip (30 s, its pieces joined, words of its own when there are none) with the form's "instrumental"
+        // switched off sings by the app's one rule, so its guide says so and the length line is the planner's for a sung piece: one piece, a
+        // longer video loops it (the guide had said "joined"). The same model with the default instrumental form is joined.
+        var lyrics = new CatalogModel
+        {
+            Provider = Clip.Provider, Id = Clip.Id, Name = Clip.Name, Capabilities = Clip.Capabilities, MusicUsdPerPiece = Clip.MusicUsdPerPiece,
+            MusicSeconds = Clip.MusicSeconds, MusicLyrics = true,
+        };
+        var generator = new FakeGenerator(Clip) { Abilities = new TMConcept.Providers.Music.LyriaClipMusicModel(lyrics).Abilities };
+        var step = Step(generator);
+        var sung = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic
+        {
+            Source = MusicSource.Generate, Generator = "google/lyria-3-clip-preview", Form = new MusicPromptForm { Instrumental = false },
+        });
+
+        var guide = (await step.PrepareAsync(sung, null, Work(), CancellationToken.None)).ShouldNotBeNull().Guide.ShouldNotBeNull();
+
+        guide.Text.ShouldContain("- Singing: the piece is sung in any language, section tags [Verse] [Chorus] [Bridge].\n");
+        guide.Text.ShouldContain("- Length: up to 30 s in one run, always that length; one piece, a longer video loops it.\n");
+        guide.Text.ShouldNotContain("joined", Case.Sensitive);
+
+        var instrumental = (await step.PrepareAsync(ClipStyle(), null, Work(), CancellationToken.None)).ShouldNotBeNull().Guide.ShouldNotBeNull();
+        instrumental.Text.ShouldContain("- Singing: instrumental, no singing.\n");
+        instrumental.Text.ShouldContain("; a longer video gets up to 33 runs joined by short cross-fades.\n");
+    }
+
+    [Fact]
     public async Task APieceThatCannotBeKeptIsSaidOnScreenAndTheVideoPlaysItsOwnCopy()
     {
         // Review of music 3: the keep failure through the step itself — the piece is paid for, the video goes on with its copy, the user is told.

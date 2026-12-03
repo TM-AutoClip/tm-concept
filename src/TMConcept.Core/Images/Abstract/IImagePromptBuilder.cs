@@ -36,13 +36,19 @@ public interface IImagePromptBuilder
     /// The answer schema (no minItems: the count is in the prompt and checked in code); <paramref name="chooseStyle"/> (a template without a
     /// style, 0.1.32) adds the required "style" the model chose.
     /// </summary>
-    JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false);
+    JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false, Music.IMusicGuide? guide = null);
 
     /// <summary>
     /// The music an answer chose for an unplanned video (0.1.72, <see cref="Schema"/> with music): only the known tag words are kept
     /// (<see cref="Music.MusicTags"/>); null when the answer has none, so the music keeps its defaults.
     /// </summary>
     Music.MusicHint? ReadMusic(string? answer);
+
+    /// <summary>
+    /// The music of an answer as it is kept with the concept's prompts (0.1.72's <c>music.json</c>; music 4: with the whole piece's details),
+    /// read back by <see cref="ReadMusic"/>, so a retry reuses what the paid call chose.
+    /// </summary>
+    string KeepMusic(Music.IMusicHint hint);
 
     /// <summary>
     /// The recurring character an answer described (F14, 0.1.50; <see cref="Schema"/> with a character): one line of at most

@@ -8,6 +8,10 @@ namespace TMConcept.Core.Music;
 public sealed class LanguageTagListMusicPromptStyle(string separator) : TagListMusicPromptStyleBase(separator, string.Empty)
 {
     /// <inheritdoc />
+    public override string Layout =>
+        "a list of short tags (the sung language first, then voice, genre, moods, instruments), not sentences; no tempo, key or structure";
+
+    /// <inheritdoc />
     protected override string Lead(IMusicPromptParts parts)
     {
         ArgumentNullException.ThrowIfNull(parts);

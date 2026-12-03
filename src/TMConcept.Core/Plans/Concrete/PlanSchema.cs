@@ -10,9 +10,10 @@ public static class PlanSchema
 {
     /// <summary>
     /// The answer format (strict: every field present, unused ones empty or null); <paramref name="music"/> adds each scene's music hint
-    /// (0.1.45).
+    /// (0.1.45); <paramref name="piece"/> (music 4, 3 Dec 2026) the properties of the whole piece's top-level <c>music</c> object, asked after
+    /// its music model's guide (null = none).
     /// </summary>
-    public static JsonObject Of(bool music = false)
+    public static JsonObject Of(bool music = false, JsonObject? piece = null)
     {
         var action = Strict(new()
         {
@@ -43,7 +44,20 @@ public static class PlanSchema
             ((JsonArray)scene["required"]!).Add((JsonNode)JsonValue.Create("music"));
         }
 
-        return Strict(new() { ["scenes"] = Array(scene) });
+        var answer = Strict(new() { ["scenes"] = Array(scene) });
+        if (music && piece is { Count: > 0 })
+        {
+            ((JsonObject)answer["properties"]!)["music"] = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = piece.DeepClone(),
+                ["required"] = new JsonArray([.. piece.Select(p => (JsonNode)JsonValue.Create(p.Key)!)]),
+                ["additionalProperties"] = false,
+            };
+            ((JsonArray)answer["required"]!).Add((JsonNode)JsonValue.Create("music"));
+        }
+
+        return answer;
     }
 
     private static JsonObject Strict(Dictionary<string, JsonNode> properties)

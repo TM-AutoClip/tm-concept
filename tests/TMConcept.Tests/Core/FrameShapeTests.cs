@@ -167,12 +167,12 @@ public sealed partial class FrameShapeTests
     [Fact]
     public void TheImagePromptComposesForTheFrame()
     {
-        var wide = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1920, 1080).ImageLine);
-        var tall = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1080, 1920).ImageLine);
+        var wide = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1920, 1080).ImageLine);
+        var tall = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a siege"], frame: Styled.Frames.Of(1080, 1920).ImageLine);
         wide.ShouldContain("Every image is a wide 16:9 landscape: compose a wide or establishing shot");
         tall.ShouldContain("Every image is a tall 9:16 portrait: compose one main subject, centred");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Repair("Byzantium", ["a siege"], null, ["x"], frame: Styled.Frames.Of(1920, 1080).ImageLine).ShouldContain("wide 16:9 landscape");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a siege"]).ShouldNotContain("Every image is", customMessage: "no frame, no line");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Repair("Byzantium", ["a siege"], null, ["x"], frame: Styled.Frames.Of(1920, 1080).ImageLine).ShouldContain("wide 16:9 landscape");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a siege"]).ShouldNotContain("Every image is", customMessage: "no frame, no line");
     }
 
     [Fact]

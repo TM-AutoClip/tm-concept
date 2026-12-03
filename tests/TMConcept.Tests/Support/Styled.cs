@@ -12,6 +12,16 @@ namespace TMConcept.Tests;
 /// </summary>
 internal static class Styled
 {
+    /// <summary>The music form's words (music 2), as DI makes them.</summary>
+    public static TMConcept.Core.Music.IMusicPromptVocabulary MusicWords { get; } = new TMConcept.Core.Music.MusicPromptVocabulary();
+
+    /// <summary>The piece the coding model may ask of a generated piece (music 4), as DI makes it.</summary>
+    public static TMConcept.Core.Music.IMusicPieceFormat MusicPieces { get; } = new TMConcept.Core.Music.MusicPieceFormat(MusicWords);
+
+    /// <summary>The music model's guide for the coding model (music 4), as DI makes it: the one field table and the length planner.</summary>
+    public static TMConcept.Core.Music.IMusicModelGuide MusicGuides { get; } =
+        new TMConcept.Core.Music.MusicModelGuide(MusicPieces, new TMConcept.Core.Music.MusicLengthPlanner());
+
     /// <summary>The JSON answer retry (0.1.77) without a failed answer folder.</summary>
     public static TMConcept.Core.Chat.IJsonAnswerRetry JsonRetry { get; } = new TMConcept.Core.Chat.JsonAnswerRetry(new DiscardedFailedAnswers());
 
@@ -88,7 +98,7 @@ internal static class Styled
     ];
 
     /// <summary>The plan reader with every rule.</summary>
-    public static TMConcept.Core.Plans.IPlanReader PlanReader { get; } = new TMConcept.Core.Plans.PlanReader(PlanRules);
+    public static TMConcept.Core.Plans.IPlanReader PlanReader { get; } = new TMConcept.Core.Plans.PlanReader(PlanRules, MusicPieces);
 
     /// <summary>The content kinds (0.1.72), as DI registers them (in any order: the catalog sorts them).</summary>
     public static TMConcept.Core.ContentKinds.IContentKindCatalog ContentKinds { get; } = new TMConcept.Core.ContentKinds.ContentKindCatalog(
@@ -116,12 +126,17 @@ internal static class Styled
         new TMConcept.Core.Plans.PlanUserScenesSection(), new TMConcept.Core.Plans.PlanUserEndSection(),
     ];
 
+    /// <summary>The parts of the plan prompt's system text, as the app registers them (S6; in any order: the prompt sorts them).</summary>
+    public static IReadOnlyList<TMConcept.Core.Plans.IPlanPromptSection> PlanSections { get; } =
+    [
+        new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
+        new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection(),
+        new TMConcept.Core.Plans.PlanKindSection(), new TMConcept.Core.Plans.PlanLengthSection(), new TMConcept.Core.Plans.PlanMusicGuideSection(),
+    ];
+
     /// <summary>The plan prompt with its parts (S6: from DI, in any order: the prompt sorts them).</summary>
     public static TMConcept.Core.Plans.IPlanPrompt PlanPrompt { get; } = new TMConcept.Core.Plans.PlanPrompt(
-        [new TMConcept.Core.Plans.PlanFormatSection(), new TMConcept.Core.Plans.PlanBasicsSection(), new TMConcept.Core.Plans.PlanMotionSection(),
-            new TMConcept.Core.Plans.PlanPaceSection(Transitions), new TMConcept.Core.Plans.PlanMusicSection(), new TMConcept.Core.Plans.PlanFrameSection(),
-            new TMConcept.Core.Plans.PlanKindSection(), new TMConcept.Core.Plans.PlanLengthSection()],
-        Tempos, Motions, References, Looks, Frames, Guidance, Lengths, PlanUserSections);
+        PlanSections, Tempos, Motions, References, Looks, Frames, Guidance, Lengths, PlanUserSections, MusicPieces);
 
     /// <summary>The plan's system text for a motion and tempo, as the plan call and the estimate make it.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo = TMConcept.Core.Speech.ITempoCatalog.DefaultTempo,
@@ -131,7 +146,7 @@ internal static class Styled
     /// <summary>The same for a style with several transition families and a reference video's targets.</summary>
     public static string PlanSystem(MotionIntensity motion, TMConcept.Core.Speech.NarrationTempo tempo, IReadOnlyList<string> styleFamilies, bool music = false,
         TMConcept.Core.Speech.TempoTarget? target = null) =>
-        PlanPrompt.System(new TMConcept.Core.Plans.PlanPromptContext(Motions.Of(motion), Tempos.Of(tempo), styleFamilies, null, music, target));
+        PlanPrompt.System(new TMConcept.Core.Plans.PlanPromptContext(Motions.Of(motion), Tempos.Of(tempo), styleFamilies, null, null, music, target));
 
     /// <summary>What the plan rules check, with a tempo and a motion (natural and normal when not given).</summary>
     public static TMConcept.Core.Plans.PlanCheck Check(IReadOnlyList<TMConcept.Core.Plans.PlanScene> scenes, IReadOnlyList<bool> pictures, bool subtitles,
@@ -200,7 +215,7 @@ internal static class Styled
         var code = new VideoCodeCost(costs, CodePrompt);
         var plans = new PlanPartsCost(costs, PlanPrompt, Lengths, new TMConcept.Core.Plans.PlanDrawer());
         List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans, new TMConcept.Core.Plans.PlanDrawer()),
-            new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(DrawStyleCatalog), new TMConcept.Core.Videos.QualityRules()), new SceneImagesCostLine(),
+            new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(DrawStyleCatalog, MusicPieces), new TMConcept.Core.Videos.QualityRules()), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {

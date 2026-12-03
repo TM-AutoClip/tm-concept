@@ -9,10 +9,13 @@ namespace TMConcept.Core.Plans;
 /// <paramref name="KindLines"/> (0.1.72): the profile's content kind lines for the plan (<see cref="PlanKindSection"/>); empty = none.
 /// <paramref name="Length"/> and <paramref name="Seconds"/> (release 4): the video's length and its seconds (<see cref="PlanLengthSection"/>,
 /// the scenes of one plan call); null = not known (a short video's one call, no length line). 0.1.78: the length has no default, a caller
-/// that does not know it says so (null).
+/// that does not know it says so (null). <paramref name="MusicGuide"/> (music 4, 3 Dec 2026): the generated piece's music model guide
+/// (<see cref="PlanMusicGuideSection"/>; only with <paramref name="Music"/>); null = none, said by the caller as the length is (review of
+/// music 4: no default, a guide is never left out by accident).
 /// </summary>
 public sealed record PlanPromptContext(Styles.IMotionProfile Motion, Speech.ITempoProfile Tempo, IReadOnlyList<string> StyleFamilies, Lengths.IVideoLength? Length,
-    bool Music = false, Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "", double Seconds = 0) : IPlanPromptContext
+    TMConcept.Core.Music.IMusicGuide? MusicGuide, bool Music = false, Speech.TempoTarget? Target = null, Frames.VideoFrame? Frame = null, string KindLines = "",
+    double Seconds = 0) : IPlanPromptContext
 {
     /// <summary>The lowest y of a box or text point with subtitles on (the frame's, else <see cref="PlanLimits.SubtitleTop"/>).</summary>
     public double TextBottom => Frame?.TextBottom ?? PlanLimits.SubtitleTop;

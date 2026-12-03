@@ -21,6 +21,12 @@ public sealed record PreparedMusic(string File, long DurationMs, AssetEntry Entr
     /// </summary>
     public Models.ResolvedModel? Generate { get; init; }
 
+    /// <summary>
+    /// The guide of the generated piece's music model for the coding model (music 4, 3 Dec 2026; TODO "Müzik üretimi" (6)): the scene plan
+    /// call or the image prompt call gets it and asks the piece's details in the model's terms; null for every other music.
+    /// </summary>
+    public Music.IMusicGuide? Guide { get; init; }
+
     /// <summary>How the track is laid under the video (0.1.45, F7 + F8; null = as it is, from its start, looped when short).</summary>
     public MusicPlacement? Placement { get; init; }
 }

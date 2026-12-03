@@ -20,4 +20,7 @@ public interface IMusicHint
 
     /// <summary>How the music comes in or goes out here (<see cref="MusicTags.Transitions"/>).</summary>
     string Transition { get; }
+
+    /// <summary>See <see cref="MusicHint.Piece"/>.</summary>
+    IMusicPiece? Piece { get; }
 }

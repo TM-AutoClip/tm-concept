@@ -76,8 +76,8 @@ public sealed class PixelArtStyleTests
     [Fact]
     public void TheAiChoiceListsPixelArtAndReadsItBack()
     {
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"], DrawStyle.Auto).ShouldContain("pixel-art");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"pixel-art"}""").Preset.ShouldBe(DrawStyle.PixelArt);
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a map"], DrawStyle.Auto).ShouldContain("pixel-art");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"pixel-art"}""").Preset.ShouldBe(DrawStyle.PixelArt);
     }
 
     [Fact]

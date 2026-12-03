@@ -18,13 +18,14 @@ public sealed class ImagePromptContext(PromptStyles.IPromptGuidance guidance, St
     public const int NarrationMax = 180;
 
     /// <inheritdoc />
-    public ImagePromptExtras For(Profile profile, IReadOnlyList<Scene> scenes, Styles.IVideoSettings? settings, bool music)
+    public ImagePromptExtras For(Profile profile, IReadOnlyList<Scene> scenes, Styles.IVideoSettings? settings, bool music, Music.IMusicGuide? guide = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(scenes);
         var palette = settings is null ? string.Empty : Words(styles.Palette(settings));
         return new ImagePromptExtras(scenes.Select(s => FirstSentence(s.Narration)).ToList(), TextClean.OneLine(profile.ConceptText, ChannelMax),
-            guidance.KindLines(profile.ContentKind, ContentKinds.PromptPart.Image), palette, music, guidance.KindLines(profile.ContentKind, ContentKinds.PromptPart.Look));
+            guidance.KindLines(profile.ContentKind, ContentKinds.PromptPart.Image), palette, music, music ? guide : null,
+            guidance.KindLines(profile.ContentKind, ContentKinds.PromptPart.Look));
     }
 
     /// <summary>The first sentence of a narration (the whole line when it has no sentence end), cut to <see cref="NarrationMax"/>.</summary>

@@ -126,7 +126,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
         if (code is not null && engine is not null && drawer.Draws(engine.Dialect, style))
         {
             // The repair's system text as the estimate always counted it: the motion and the tempo in effect, no style family, no music hint.
-            var system = costs.Tokens(plans.System(new Plans.PlanPromptContext(motions.Of(style), tempos.Of(style), [], null)), ContentLanguages.English);
+            var system = costs.Tokens(plans.System(new Plans.PlanPromptContext(motions.Of(style), tempos.Of(style), [], null, null)), ContentLanguages.English);
             var one = costs.EstimateChat(code, system + QualityLimits.RepairPromptTokens, 0, 0, QualityLimits.RepairOutputTokens);
             lines.Add(new QualityCostLine(PipelineSteps.QualityRepairCost, new CostEstimate(0, one.MaxUsd * scenes * (QualityLimits.MaxRounds - 1), 0, 0, 0)));
         }

@@ -192,7 +192,7 @@ public sealed partial class PromptGuidanceTests
         history.ShouldContain("(the Ottoman Empire is not today's Turkey)");
         science.ShouldNotContain("Ottoman");
         science.ShouldContain("Science scenes: prefer a diagram base");
-        TMConcept.Core.Plans.PlanPrompt.Version.ShouldBe("9");
+        TMConcept.Core.Plans.PlanPrompt.Version.ShouldBe("10");
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed partial class PromptGuidanceTests
         var profile = Profile(ContentLanguages.English, ContentKindIds.History);
         var scenes = new List<TMConcept.Core.Scenes.Scene> { new(1, "A harbour chain", "In 1453 a chain closed the Golden Horn. Ships could not pass."), new(2, "Ships on rollers", "") };
         var extras = Styled.ImageContext.For(profile, scenes, Styled.Of(new TMConcept.Core.Styles.VideoStyle { Name = "t" }), music: true);
-        var user = new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain", "Ships on rollers"], frame: "Frame line.", extras: extras);
+        var user = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User(profile.Name, ["A harbour chain", "Ships on rollers"], frame: "Frame line.", extras: extras);
 
         extras.Narration[0].ShouldBe("In 1453 a chain closed the Golden Horn.");
         user.ShouldContain("Channel content (its subject, period, region and world; information only): «A thousand years of Byzantium. Tone: calm, never sensational.»");
@@ -209,21 +209,21 @@ public sealed partial class PromptGuidanceTests
         user.ShouldContain("1. «A harbour chain» — narration: «In 1453 a chain closed the Golden Horn.»\n2. «Ships on rollers»\n");
         user.ShouldContain("Colours: keep every picture in harmony with the video's");
         user.ShouldContain("Also choose the background music of the whole video in \"music\"");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(music: true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"music\"]");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain"]).ShouldNotContain("narration:", customMessage: "no extras, the prompt as before");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Schema(music: true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"music\"]");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User(profile.Name, ["A harbour chain"]).ShouldNotContain("narration:", customMessage: "no extras, the prompt as before");
         ImagePromptBuilder.Version.ShouldBe("5");
     }
 
     [Fact]
     public void OnlyTheKnownMusicWordsOfTheAnswerAreKept()
     {
-        var hint = new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadMusic("""{"prompts":[],"music":{"mood":"Mysterious","style":"vaporwave","tempo":"slow"}}""");
+        var hint = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadMusic("""{"prompts":[],"music":{"mood":"Mysterious","style":"vaporwave","tempo":"slow"}}""");
         hint.ShouldNotBeNull();
         hint.Mood.ShouldBe("mysterious");
         hint.Style.ShouldBe(string.Empty, "an unknown style keeps the default");
         hint.Tempo.ShouldBe("slow");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadMusic("""{"prompts":[]}""").ShouldBeNull();
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadMusic("""{"music":{"mood":"x","style":"y","tempo":"z"}}""").ShouldBeNull();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadMusic("""{"prompts":[]}""").ShouldBeNull();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadMusic("""{"music":{"mood":"x","style":"y","tempo":"z"}}""").ShouldBeNull();
         new TMConcept.Core.Music.MusicPromptBuilder().Choose([hint], Styled.Tempos.Of(TMConcept.Core.Speech.ITempoCatalog.DefaultTempo))
             .ShouldBe(("mysterious", TMConcept.Core.Music.MusicPromptBuilder.DefaultStyle, "slow"));
     }
@@ -277,8 +277,8 @@ public sealed partial class PromptGuidanceTests
         var profile = Profile(ContentLanguages.English, ContentKindIds.History);
         var scenes = new List<TMConcept.Core.Scenes.Scene> { new(1, "A harbour chain", "A chain closed the Golden Horn.") };
         var extras = Styled.ImageContext.For(profile, scenes, null, music: false);
-        var styled = new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Flat, extras: extras);
-        var open = new ImagePromptBuilder(Styled.DrawStyleCatalog).User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Auto, extras: extras);
+        var styled = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Flat, extras: extras);
+        var open = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User(profile.Name, ["A harbour chain"], TMConcept.Core.Styles.DrawStyle.Auto, extras: extras);
 
         extras.Kind.ShouldNotContain("engraving", customMessage: "the image line says what to show, not how it looks");
         styled.ShouldContain("This style decides the look; the content lines above only say what to show.");

@@ -16,9 +16,11 @@ public interface IPlanPrompt
     /// <paramref name="contentKind"/> (0.1.72): the profile's content kind id (empty = taken from the channel content);
     /// <paramref name="seconds"/> (release 4): the video's target length, the profile's (its <see cref="Lengths.IVideoLength"/>: a long video is
     /// planned in parts and told how they hold together; 0 = not known, one call). Never the measured narration: the concept was written for
-    /// the target, so a Short whose narration runs a little long is still planned as a Short.
+    /// the target, so a Short whose narration runs a little long is still planned as a Short. <paramref name="guide"/> (music 4, 3 Dec 2026):
+    /// the generated piece's music model guide (only with <paramref name="music"/>; null = library music or none).
     /// </summary>
-    PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0);
+    PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0,
+        Music.IMusicGuide? guide = null);
 
     /// <summary>The system text for <paramref name="context"/>: every part in its order.</summary>
     string System(PlanPromptContext context);
@@ -46,7 +48,7 @@ public interface IPlanPrompt
 
     /// <summary>
     /// The answer format (strict: every field present, unused ones empty or null); <paramref name="music"/> adds each scene's music hint
-    /// (0.1.45).
+    /// (0.1.45); <paramref name="guide"/> (music 4) with fields to fill adds the top-level <c>music</c> object of the whole piece.
     /// </summary>
-    JsonObject Schema(bool music = false);
+    JsonObject Schema(bool music = false, Music.IMusicGuide? guide = null);
 }

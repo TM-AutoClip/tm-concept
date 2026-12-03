@@ -625,7 +625,7 @@ public sealed class QualityModeTests : IDisposable
     public void TheCharacterIsAddedToEveryPromptOnce()
     {
         IReadOnlyList<string> prompts = ["a map of the city", "a narrator points at ships ", "burning water"];
-        var once = new ImagePromptBuilder(Styled.DrawStyleCatalog).WithCharacter(prompts, "A stick figure in a red coat, round head, black lines.");
+        var once = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).WithCharacter(prompts, "A stick figure in a red coat, round head, black lines.");
         once.Count.ShouldBe(3);
         foreach (var prompt in once)
         {
@@ -633,21 +633,21 @@ public sealed class QualityModeTests : IDisposable
             prompt.ShouldEndWith("A stick figure in a red coat, round head, black lines.");
         }
 
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).WithCharacter(once, "A stick figure in a red coat, round head, black lines").ShouldBe(once, "a kept prompt is not given it twice");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).WithCharacter(prompts, "  ").ShouldBe(prompts, "no character, the prompts as they were");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).WithCharacter(once, "A stick figure in a red coat, round head, black lines").ShouldBe(once, "a kept prompt is not given it twice");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).WithCharacter(prompts, "  ").ShouldBe(prompts, "no character, the prompts as they were");
     }
 
     [Fact]
     public void TheCharacterIsAskedOnlyWhenTheModeReviews()
     {
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"], DrawStyle.Auto).ShouldBe(new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"], DrawStyle.Auto, character: false));
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"]).ShouldNotContain("\"character\"");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).User("C", ["a"], null, character: true).ShouldContain("\"character\"");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema().ToJsonString().ShouldNotContain("character");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(false, true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"character\"]");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"style\"]", "the style schema is as before");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadCharacter("{\"prompts\":[],\"character\":\"  a red\\ncoat  \"}").ShouldBe("a red coat");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadCharacter("{\"prompts\":[]}").ShouldBeEmpty();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("C", ["a"], DrawStyle.Auto).ShouldBe(new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("C", ["a"], DrawStyle.Auto, character: false));
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("C", ["a"]).ShouldNotContain("\"character\"");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("C", ["a"], null, character: true).ShouldContain("\"character\"");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Schema().ToJsonString().ShouldNotContain("character");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Schema(false, true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"character\"]");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Schema(true)["required"]!.ToJsonString().ShouldBe("[\"prompts\",\"style\"]", "the style schema is as before");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadCharacter("{\"prompts\":[],\"character\":\"  a red\\ncoat  \"}").ShouldBe("a red coat");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadCharacter("{\"prompts\":[]}").ShouldBeEmpty();
     }
 
     [Fact]

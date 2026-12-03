@@ -13,6 +13,9 @@ public abstract class SongMusicPromptStyleBase : DescriptionMusicPromptStyleBase
     public const string LyricsLead = ", with the following lyrics:\n";
 
     /// <inheritdoc />
+    public override string Layout => "one song description of short phrases separated by commas; words to sing follow it inside the same prompt";
+
+    /// <inheritdoc />
     protected sealed override IMusicPrompt Finish(string text, IMusicPromptParts parts)
     {
         ArgumentNullException.ThrowIfNull(text);

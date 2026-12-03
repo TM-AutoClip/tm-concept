@@ -11,9 +11,12 @@ namespace TMConcept.Core.Music;
 /// üret" page and asked with its prompt form (<see cref="VideoMusic.Form"/>). Its model must be chosen (no default model); before anything is
 /// paid for the model is checked to be in the catalog, installed (never installed here, rule 18) and, online, with a key
 /// (<see cref="IMusicProducer.ReadyAsync"/>); the piece itself is made after the narration by the music step. Anything missing stops the
-/// video with <c>music</c>. The price is the model's (<see cref="IMusicProducer.Estimate"/>).
+/// video with <c>music</c>. The price is the model's (<see cref="IMusicProducer.Estimate"/>). Music 4 (3 Dec 2026; TODO "Müzik üretimi" (6)):
+/// the prepared music carries the model's guide for the coding model (<see cref="IVideoMusicGuides"/>, with the profile's form: whether the
+/// piece sings), so the call that writes the music hints asks the piece in the model's own terms.
 /// </summary>
-public sealed class GeneratedMusicSource(IMusicGenerators generators, IMusicProducer producer, ILogger<GeneratedMusicSource> logger) : MusicSourceHandlerBase
+public sealed class GeneratedMusicSource(IMusicGenerators generators, IMusicProducer producer, IVideoMusicGuides guides, ILogger<GeneratedMusicSource> logger)
+    : MusicSourceHandlerBase
 {
     /// <inheritdoc />
     public override MusicSource Source => MusicSource.Generate;
@@ -73,8 +76,10 @@ public sealed class GeneratedMusicSource(IMusicGenerators generators, IMusicProd
             throw new VideoException("The music model is not installed: " + model.Name, ex) { Code = "music" };
         }
 
-        logger.LogInformation("Background music: made by {Model} after the narration", ModelBase.KeyOf(model));
-        return new PreparedMusic(string.Empty, 0, new AssetEntry { Kind = AssetKinds.Music }) { Automatic = true, Generate = resolved };
+        var guide = await guides.ForAsync(model, music.Form, cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Background music: made by {Model} after the narration{Guide}", ModelBase.KeyOf(model),
+            guide is null ? string.Empty : "; the coding model gets its guide");
+        return new PreparedMusic(string.Empty, 0, new AssetEntry { Kind = AssetKinds.Music }) { Automatic = true, Generate = resolved, Guide = guide };
     }
 
     /// <inheritdoc />

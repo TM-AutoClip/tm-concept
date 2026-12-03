@@ -11,21 +11,26 @@ namespace TMConcept.Core.Plans;
 /// from DI by its order, S6 of the code layout report: a new rule is a new class, not a line here); all of it gets the one repair request;
 /// <see cref="Clean"/> then repairs what can be repaired without asking: an unknown base (or an image base without a picture) becomes the
 /// picture or a title, unknown actions and actions pointing at points that do not exist are dropped, zooms, sentences and fractions are
-/// clamped, a map without a region gets one around its places. Nothing a model writes reaches the page unchecked.
+/// clamped, a map without a region gets one around its places. Nothing a model writes reaches the page unchecked. Music 4 (3 Dec 2026): the
+/// answer's top-level "music" object (the whole generated piece, asked after its music model's guide) is read by
+/// <see cref="Music.IMusicPieceFormat"/> and kept on the first scene's music hint (<see cref="Music.MusicHint.Piece"/>).
 /// </summary>
 public sealed class PlanReader : IPlanReader
 {
     private readonly IReadOnlyList<IPlanRule> _rules;
+    private readonly Music.IMusicPieceFormat _pieces;
 
     /// <summary>
     /// Takes the plan rules (F2, 0.1.41), applied by their order after the structure: one background at most 40 % of the video, no repeated
     /// shot, beats per sentence, label words, the subtitles' bottom quarter, every action's points in its own scene and (0.1.42) the tempo's
     /// targets.
     /// </summary>
-    public PlanReader(IEnumerable<IPlanRule> rules)
+    public PlanReader(IEnumerable<IPlanRule> rules, Music.IMusicPieceFormat pieces)
     {
         ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(pieces);
         _rules = rules.OrderBy(r => r.Order).ToList();
+        _pieces = pieces;
     }
 
     /// <inheritdoc />
@@ -34,12 +39,24 @@ public sealed class PlanReader : IPlanReader
     /// <inheritdoc />
     public IReadOnlyList<PlanItem> Read(string? answer)
     {
-        if (ModelJson.TryParseObject(answer)?["scenes"] is not JsonArray scenes)
+        var root = ModelJson.TryParseObject(answer);
+        if (root?["scenes"] is not JsonArray scenes)
         {
             return [];
         }
 
-        return scenes.OfType<JsonObject>().Select(ReadScene).ToList();
+        var items = scenes.OfType<JsonObject>().Select(ReadScene).ToList();
+
+        // The whole piece is written once: it travels on the first scene's hint (a part of a long video carries its own; the music step takes
+        // the first it finds), so the plan's scenes and the kept answer need nothing new.
+        if (items.Count > 0 && _pieces.Read(root["music"]) is { } piece)
+        {
+            var first = items[0].Plan;
+            first.Music ??= new Music.MusicHint();
+            first.Music.Piece = piece;
+        }
+
+        return items;
     }
 
     /// <inheritdoc />

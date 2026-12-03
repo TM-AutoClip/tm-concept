@@ -75,19 +75,19 @@ public sealed class ModelJsonTests
     public void ImagePromptsSurviveTextAfterTheJson()
     {
         // 0.1.16 read from the first brace to the END of the answer: one sentence after the JSON lost every prompt.
-        var items = new ImagePromptBuilder(Styled.DrawStyleCatalog).Read(
+        var items = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Read(
             "{\"prompts\": [{\"scene\": 1, \"prompt\": \"old map of Byzantium\"}, {\"scene\": 2, \"prompt\": \"a dromon at sea\"}]}\nThese prompts follow the rules.");
 
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Prompts(items, 2).ShouldBe(["old map of Byzantium", "a dromon at sea"]);
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Prompts(items, 2).ShouldBe(["old map of Byzantium", "a dromon at sea"]);
     }
 
     [Fact]
     public void ACutPromptAnswerKeepsThePromptsBeforeTheCutAndTheCheckNamesTheRest()
     {
-        var items = new ImagePromptBuilder(Styled.DrawStyleCatalog).Read("```json\n{\"prompts\": [{\"scene\": 1, \"prompt\": \"old \\\"map\\\"\"}, {\"scene\": 2, \"prompt\": \"a dromon\"}, {\"scene\": 3, \"prompt\": \"the walls of");
+        var items = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Read("```json\n{\"prompts\": [{\"scene\": 1, \"prompt\": \"old \\\"map\\\"\"}, {\"scene\": 2, \"prompt\": \"a dromon\"}, {\"scene\": 3, \"prompt\": \"the walls of");
 
         items.ShouldBe([new ImagePromptItem(1, "old \"map\""), new ImagePromptItem(2, "a dromon")]);
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Check(items, 3).ShouldBe(["2 prompts for 3 scenes", "scene 3 has no prompt"], "the cut third prompt goes to the one repair");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Read("no json at all").ShouldBeEmpty();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Check(items, 3).ShouldBe(["2 prompts for 3 scenes", "scene 3 has no prompt"], "the cut third prompt goes to the one repair");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Read("no json at all").ShouldBeEmpty();
     }
 }

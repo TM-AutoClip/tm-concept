@@ -20,4 +20,7 @@ public interface IImagePromptExtras
 
     /// <summary>See <see cref="ImagePromptExtras.Look"/>.</summary>
     string Look { get; }
+
+    /// <summary>See <see cref="ImagePromptExtras.MusicGuide"/>.</summary>
+    TMConcept.Core.Music.IMusicGuide? MusicGuide { get; }
 }

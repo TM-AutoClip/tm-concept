@@ -23,4 +23,12 @@ public sealed class MusicHint : IMusicHint
 
     /// <summary>How the music comes in or goes out here (<see cref="MusicTags.Transitions"/>).</summary>
     public string Transition { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The details the coding model asked of a generated piece after its music model's guide (music 4, 3 Dec 2026; <see cref="IMusicPiece"/>):
+    /// written once for the whole video (the plan's first scene, or the image prompt call's music); null = none. Not part of the render input
+    /// or of a plan shown to a model again: only the music step reads it.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IMusicPiece? Piece { get; set; }
 }

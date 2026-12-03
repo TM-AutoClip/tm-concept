@@ -53,6 +53,9 @@ public abstract class MusicModelBase(CatalogModel catalog) : ModelBase(catalog),
     }
 
     /// <inheritdoc />
+    public string PromptLayout => PromptStyle.Layout;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> Arguments(IMusicSettingValues values)
     {
         ArgumentNullException.ThrowIfNull(values);

@@ -18,6 +18,12 @@ public interface IMusicModel : IModel
     /// <summary>The model's own settings, in the order they are shown (empty = it has none).</summary>
     IReadOnlyList<IMusicSetting> Settings { get; }
 
+    /// <summary>
+    /// How its prompt is laid out, in a few English words (music 4, 3 Dec 2026: the layout its own sealed class chose,
+    /// <see cref="IMusicPromptStyle.Layout"/>); the coding model's music guide says it (<see cref="IMusicModelGuide"/>).
+    /// </summary>
+    string PromptLayout { get; }
+
     /// <summary>The command-line arguments of <paramref name="values"/> (every setting's own, in the order of <see cref="Settings"/>).</summary>
     IReadOnlyList<string> Arguments(IMusicSettingValues values);
 

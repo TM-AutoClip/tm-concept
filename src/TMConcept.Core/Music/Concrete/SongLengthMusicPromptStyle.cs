@@ -9,6 +9,10 @@ namespace TMConcept.Core.Music;
 public sealed class SongLengthMusicPromptStyle : SongMusicPromptStyleBase
 {
     /// <inheritdoc />
+    public override string Layout =>
+        "one song description of short phrases separated by commas with its length said in it (\"a 120-second piece\"); words to sing follow it inside the same prompt";
+
+    /// <inheritdoc />
     protected override string Length(IMusicPromptParts parts)
     {
         ArgumentNullException.ThrowIfNull(parts);

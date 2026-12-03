@@ -80,18 +80,18 @@ public sealed class DrawStyleCatalogTests
     [Fact]
     public void ATemplateWithoutAStyleAsksTheImagePromptStepToChooseOne()
     {
-        var auto = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"], DrawStyle.Auto);
+        var auto = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a map"], DrawStyle.Auto);
         auto.ShouldContain("No illustration style was chosen");
         auto.ShouldContain("pencil-sketch");
         auto.ShouldNotContain("auto,");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema(chooseStyle: true)["required"]!.ToJsonString().ShouldContain("style");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).Schema()["required"]!.ToJsonString().ShouldNotContain("style");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Schema(chooseStyle: true)["required"]!.ToJsonString().ShouldContain("style");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).Schema()["required"]!.ToJsonString().ShouldNotContain("style");
 
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"blueprint"}""").Preset.ShouldBe(DrawStyle.Blueprint);
-        var own = new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[],"style":"woodcut print with bold black ink"}""");
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadStyle("""{"prompts":[{"scene":1,"prompt":"p"}],"style":"blueprint"}""").Preset.ShouldBe(DrawStyle.Blueprint);
+        var own = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadStyle("""{"prompts":[],"style":"woodcut print with bold black ink"}""");
         own.Preset.ShouldBeNull();
         own.Words.ShouldBe("woodcut print with bold black ink");
-        new ImagePromptBuilder(Styled.DrawStyleCatalog).ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
+        new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).ReadStyle("""{"prompts":[]}""").Words.ShouldBeEmpty();
         ImagePromptBuilder.Version.ShouldBe("5", "kept prompts of the format before are made again");
     }
 

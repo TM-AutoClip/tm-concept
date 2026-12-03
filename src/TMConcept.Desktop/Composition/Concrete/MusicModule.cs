@@ -113,6 +113,11 @@ public sealed class MusicModule : IServiceModule
         services.AddSingleton<Core.Music.IMusicPromptTranslator, Core.Music.MusicPromptTranslator>();
         services.AddSingleton<Core.Music.IMusicProducer, Core.Music.MusicProducer>();
         services.AddSingleton<Core.Music.IMusicFileCopier, Core.Music.MusicFileCopier>();
+        // Music 4 (3 Dec 2026): the chosen music model's guide for the video's coding model (from the model's own data) and the piece it may
+        // ask in the app's words; made when generated music is prepared.
+        services.AddSingleton<Core.Music.IMusicModelGuide, Core.Music.MusicModelGuide>();
+        services.AddSingleton<Core.Music.IMusicPieceFormat, Core.Music.MusicPieceFormat>();
+        services.AddSingleton<Core.Music.IVideoMusicGuides, Core.Music.VideoMusicGuides>();
 
         // S2 (28 Nov 2026): one handler per music source; the form, the checks, the estimate and the music step ask the catalog for the one of a source.
         services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OffMusicSource>();

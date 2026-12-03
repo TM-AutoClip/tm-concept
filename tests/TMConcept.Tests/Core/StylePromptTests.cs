@@ -104,8 +104,8 @@ public sealed class StylePromptTests
     [Fact]
     public void TheDrawingStyleSteersTheImagePrompts()
     {
-        var plain = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"]);
-        var styled = new ImagePromptBuilder(Styled.DrawStyleCatalog).User("Byzantium", ["a map"], DrawStyle.PaperCut);
+        var plain = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a map"]);
+        var styled = new ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).User("Byzantium", ["a map"], DrawStyle.PaperCut);
 
         plain.ShouldBe("Channel: «Byzantium»\nScenes:\n1. «a map»\nReturn 1 prompts, one for each scene 1 to 1.", "without a template the text is as before");
         styled.ShouldContain("Illustration style of every image: layered paper cut-out illustration");

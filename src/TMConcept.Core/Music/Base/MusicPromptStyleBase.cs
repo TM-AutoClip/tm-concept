@@ -19,6 +19,9 @@ public abstract class MusicPromptStyleBase : IMusicPromptStyle
     /// <inheritdoc />
     public abstract IMusicPrompt Compose(IMusicPromptParts parts);
 
+    /// <inheritdoc />
+    public abstract string Layout { get; }
+
     /// <summary><paramref name="items"/> without empty ones, joined by <paramref name="separator"/>.</summary>
     protected static string Join(string separator, IEnumerable<string> items) =>
         string.Join(separator, items.Select(i => i.Trim()).Where(i => i.Length > 0));

@@ -20,22 +20,25 @@ namespace TMConcept.Core.Plans;
 /// </summary>
 public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoCatalog tempos, IMotionCatalog motions,
     References.IReferenceTempoMapper references, ILookResolver looks, Frames.IFrameShapeCatalog frames, PromptStyles.IPromptGuidance guidance,
-    Lengths.IVideoLengthCatalog lengths, IEnumerable<IPlanUserSection> userSections) : IPlanPrompt
+    Lengths.IVideoLengthCatalog lengths, IEnumerable<IPlanUserSection> userSections, Music.IMusicPieceFormat pieces) : IPlanPrompt
 {
     /// <summary>
     /// The version of the plan prompt, kept with every video made with the drawer (6: the look's scene guidance; 7, 0.1.71: the frame's size
     /// and shape, the subtitles' bottom of that frame, historical states with pins and paths instead of today's countries; 8, 0.1.72: the
-    /// content kind's part, the maps of the past moved into it; 9, release 4: a long video's length line and its plan parts).
+    /// content kind's part, the maps of the past moved into it; 9, release 4: a long video's length line and its plan parts; 10, music 4
+    /// (3 Dec 2026): generated music is named as made by its music model, whose guide follows (<see cref="PlanMusicGuideSection"/>) with the
+    /// top-level "music" object of the whole piece).
     /// </summary>
-    public const string Version = "9";
+    public const string Version = "10";
 
     private readonly IReadOnlyList<IPlanPromptSection> _sections = sections.OrderBy(s => s.Order).ToList();
     private readonly IReadOnlyList<IPlanUserSection> _userSections = [.. userSections.OrderBy(s => s.Order)];
 
     /// <inheritdoc />
-    public PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0) =>
-        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, seconds > 0 ? lengths.Of((int)Math.Round(seconds)) : null, music,
-            references.Target(style), frames.Frame(width, height), guidance.KindLines(contentKind, ContentKinds.PromptPart.Plan), seconds);
+    public PlanPromptContext ContextOf(IVideoSettings? style, bool music, int width, int height, string contentKind = "", double seconds = 0,
+        Music.IMusicGuide? guide = null) =>
+        new(motions.Of(style), tempos.Of(style), looks.Effective(style).Families, seconds > 0 ? lengths.Of((int)Math.Round(seconds)) : null, music ? guide : null,
+            music, references.Target(style), frames.Frame(width, height), guidance.KindLines(contentKind, ContentKinds.PromptPart.Plan), seconds);
 
     /// <inheritdoc />
     public string System(PlanPromptContext context)
@@ -94,5 +97,7 @@ public sealed class PlanPrompt(IEnumerable<IPlanPromptSection> sections, ITempoC
         Text.TextClean.OneLine(text, max).Replace("«", "\"", StringComparison.Ordinal).Replace("»", "\"", StringComparison.Ordinal);
 
     /// <inheritdoc />
-    public JsonObject Schema(bool music = false) => PlanSchema.Of(music);
+    /// <remarks>Music 4: the piece's object holds only the fields the guide asks (<see cref="Music.IMusicPieceFormat.Properties"/>).</remarks>
+    public JsonObject Schema(bool music = false, Music.IMusicGuide? guide = null) =>
+        PlanSchema.Of(music, music && guide is { Fields: not Music.MusicPromptField.None } asked ? pieces.Properties(asked.Fields) : null);
 }

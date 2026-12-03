@@ -48,4 +48,7 @@ public interface IPlanRequest
 
     /// <summary>See <see cref="PlanRequest.TargetSeconds"/>.</summary>
     int TargetSeconds { get; }
+
+    /// <summary>See <see cref="PlanRequest.MusicGuide"/>.</summary>
+    Music.IMusicGuide? MusicGuide { get; }
 }

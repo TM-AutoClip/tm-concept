@@ -12,6 +12,10 @@ namespace TMConcept.Core.Music;
 public abstract class DescriptionMusicPromptStyleBase : MusicPromptStyleBase
 {
     /// <inheritdoc />
+    /// <remarks>The description's own words; a style that moves a part elsewhere says so in its own override.</remarks>
+    public override string Layout => "one description of short phrases separated by commas (\"with\" before the instruments, the tempo and key in words: \"about 120 BPM\", \"in A minor\")";
+
+    /// <inheritdoc />
     public sealed override IMusicPrompt Compose(IMusicPromptParts parts)
     {
         ArgumentNullException.ThrowIfNull(parts);

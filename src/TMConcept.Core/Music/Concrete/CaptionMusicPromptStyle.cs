@@ -8,6 +8,9 @@ namespace TMConcept.Core.Music;
 public sealed class CaptionMusicPromptStyle : DescriptionMusicPromptStyleBase
 {
     /// <inheritdoc />
+    public override string Layout => "one caption of short phrases separated by commas (\"with\" before the instruments); the tempo goes in a number field of its own, never in the caption";
+
+    /// <inheritdoc />
     protected override string Tempo(IMusicPromptParts parts) => string.Empty;
 
     /// <inheritdoc />

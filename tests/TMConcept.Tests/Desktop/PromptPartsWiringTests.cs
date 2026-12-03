@@ -26,6 +26,10 @@ public sealed class PromptPartsWiringTests
             .ShouldBe(Styled.CodeUserSections.OrderBy(s => s.Order).Select(s => s.GetType()));
         h.Get<IEnumerable<IPlanUserSection>>().OrderBy(s => s.Order).Select(s => s.GetType())
             .ShouldBe(Styled.PlanUserSections.OrderBy(s => s.Order).Select(s => s.GetType()));
+
+        // Music 4: the plan's system parts too, so the music guide part is the app's (and the plan prompt tests read what the app sends).
+        h.Get<IEnumerable<IPlanPromptSection>>().OrderBy(s => s.Order).Select(s => s.GetType())
+            .ShouldBe(Styled.PlanSections.OrderBy(s => s.Order).Select(s => s.GetType()));
     }
 
     [AvaloniaFact]

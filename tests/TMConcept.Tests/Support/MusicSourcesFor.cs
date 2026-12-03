@@ -26,7 +26,7 @@ internal static class MusicSourcesFor
             new OffMusicSource(),
             new MyMusicSource(copier, new MusicAssetEntries(), mine ?? new Fakes.FakeMyMusic(), NullLogger<MyMusicSource>.Instance),
             new LibraryMusicSource(library ?? new NoLibrary(), copier, new MusicAssetEntries(), NullLogger<LibraryMusicSource>.Instance),
-            new GeneratedMusicSource(models, producer, NullLogger<GeneratedMusicSource>.Instance),
+            new GeneratedMusicSource(models, producer, Guides(producer), NullLogger<GeneratedMusicSource>.Instance),
             new OwnFileMusicSource(copier, new MusicAssetEntries()),
         ]);
     }
@@ -42,6 +42,13 @@ internal static class MusicSourcesFor
             new MusicPieceSet(pieces ?? new MusicPieceRunner(new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance),
                 joiner ?? new Fakes.FakeMusicJoiner(), lengths ?? new Fakes.FakePieceLengths(), NullLogger<MusicPieceSet>.Instance),
             new MusicModelSettings(settings ?? new Fakes.FakeMusicSettingRows()), level ?? new Fakes.FakeMusicLevel());
+
+    /// <summary>
+    /// The guides of a video's generated music (music 4) over <paramref name="producer"/>: the real guide writer and piece format, the settings
+    /// kept in <paramref name="settings"/> (in memory when not given).
+    /// </summary>
+    public static IVideoMusicGuides Guides(IMusicProducer producer, IMusicSettingRows? settings = null) =>
+        new VideoMusicGuides(producer, new MusicModelSettings(settings ?? new Fakes.FakeMusicSettingRows()), Styled.MusicGuides, Styled.MusicPieces);
 
     /// <summary>No music model.</summary>
     private sealed class NoGenerators : IMusicGenerators

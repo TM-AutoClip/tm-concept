@@ -33,6 +33,7 @@ public sealed class VideoPathModule : IServiceModule
         services.AddSingleton<IPlanPromptSection, PlanMotionSection>();
         services.AddSingleton<IPlanPromptSection, PlanPaceSection>();
         services.AddSingleton<IPlanPromptSection, PlanMusicSection>();
+        services.AddSingleton<IPlanPromptSection, PlanMusicGuideSection>();
         services.AddSingleton<IPlanPromptSection, PlanFormatSection>();
         services.AddSingleton<IVersionFolders, VersionFolders>();
         services.AddSingleton<IVideoWorkLayout, VideoWorkLayout>();

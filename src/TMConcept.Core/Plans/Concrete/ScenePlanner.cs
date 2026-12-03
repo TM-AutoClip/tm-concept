@@ -42,7 +42,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
             return new PlanScene(s.Number, s.DurationSeconds, s.Visual, PlanTiming.Sentences(s.Caption, spans), prompt);
         }).ToList();
         var pictures = input.Scenes.Select(s => s.Image.Length > 0).ToList();
-        var context = prompt.ContextOf(request.Style, request.MusicHints, input.Width, input.Height, request.ContentKind, request.TargetSeconds);
+        var context = prompt.ContextOf(request.Style, request.MusicHints, input.Width, input.Height, request.ContentKind, request.TargetSeconds, request.MusicGuide);
         var system = prompt.System(context);
 
         // Release 4: a long video is planned in parts of about a short video's scene count (one call each, the same cached system text), so
@@ -103,6 +103,12 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         {
             logger.LogInformation("Scene plan music: {Hints}", string.Join(", ", cleaned.Select(c => c.Plan.Music is { } m
                 ? m.Mood + "/" + m.Style + "/" + m.Tempo + (m.Start ? " start" : string.Empty) + (m.End ? " end" : string.Empty) : "-")));
+            if (cleaned.Select(c => c.Plan.Music?.Piece).FirstOrDefault(p => p is not null) is { } piece)
+            {
+                // Music 4: the whole piece the code model asked after its music model's guide (only the app's words are kept).
+                logger.LogInformation("Scene plan music piece: {Genre}; moods {Moods}; instruments {Instruments}; {Bpm} bpm; key {Key}; structure {Structure}",
+                    piece.Genre, string.Join("/", piece.Moods), string.Join("/", piece.Instruments), piece.Bpm ?? 0, piece.Key, piece.Structure);
+            }
         }
 
         logger.LogInformation("Scene plan: {Bases}; {Beats} beats; transitions {Transitions}", string.Join(", ", cleaned.GroupBy(c => c.Plan.Base).Select(g => g.Key + " " + g.Count())),
@@ -181,7 +187,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
         var model = call.Model;
         try
         {
-            var answer = await call.Chat.SendAsync(new ChatRequest(call.System, text, CacheSystem: true, Schema: prompt.Schema(request.MusicHints),
+            var answer = await call.Chat.SendAsync(new ChatRequest(call.System, text, CacheSystem: true, Schema: prompt.Schema(request.MusicHints, request.MusicGuide),
                 MaxOutputTokens: PlanLimits.OutputTokens, Effort: model.Effort, Stream: true), token).ConfigureAwait(false);
             Spend(call.Steps, request.VideoId, PipelineSteps.ScenePlanCost, model, answer.Usage, answer.ReportedCostUsd);
             return answer.Text;

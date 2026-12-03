@@ -30,6 +30,9 @@ public interface IPlanPromptContext
     /// <summary>See <see cref="PlanPromptContext.Seconds"/>.</summary>
     double Seconds { get; }
 
+    /// <summary>See <see cref="PlanPromptContext.MusicGuide"/>.</summary>
+    TMConcept.Core.Music.IMusicGuide? MusicGuide { get; }
+
     /// <summary>The lowest y of a box or text point with subtitles on (the frame's, else <see cref="PlanLimits.SubtitleTop"/>).</summary>
     double TextBottom { get; }
 }

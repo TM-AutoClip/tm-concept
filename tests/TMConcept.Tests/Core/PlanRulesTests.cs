@@ -203,5 +203,5 @@ public sealed class PlanRulesTests
 
     private static PlanRequest Request(RenderInput input) => new(
         new ResolvedModel(new CatalogModel { Provider = "anthropic", Id = "test-model" }, new ApiKey { Secret = "fake-test-key-plan-0123" }, string.Empty),
-        null, input, null, [], [], Path.GetTempPath(), Guid.NewGuid());
+        null, input, null, [], [], Path.GetTempPath(), Guid.NewGuid(), MusicGuide: null);
 }

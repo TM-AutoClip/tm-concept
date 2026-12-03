@@ -11,9 +11,11 @@ namespace TMConcept.Core.Images;
 /// real people's faces, the channel's style). The scene descriptions are user data inside « ». 20 Nov 2026 (the developer: the prompts come
 /// as JSON so they can be checked): every prompt carries its scene number (<c>{"prompts":[{"scene":1,"prompt":"…"}]}</c>), the program checks
 /// one prompt per scene with matching numbers (<see cref="Check"/>), asks once more with the concrete findings (<see cref="Repair"/>) and
-/// stops the video with the reason when that does not fit either. Until then a missing prompt fell back to the scene's description.
+/// stops the video with the reason when that does not fit either. Until then a missing prompt fell back to the scene's description. Music 4
+/// (3 Dec 2026): with a generated piece the music part also carries its music model's guide and asks the whole piece's details in the
+/// model's terms (<see cref="Music.IMusicPieceFormat"/>), read back with the hint (<see cref="Music.MusicHint.Piece"/>).
 /// </summary>
-public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyles) : IImagePromptBuilder
+public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyles, Music.IMusicPieceFormat pieces) : IImagePromptBuilder
 {
     /// <summary>
     /// The version of the prompt format, part of the key of a concept's kept prompts and images (<c>VideoPipeline</c>): kept prompts of another
@@ -83,6 +85,16 @@ public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyl
             text.Append("Also choose the background music of the whole video in \"music\": \"mood\" one of ").Append(string.Join(", ", Music.MusicTags.Moods))
                 .Append("; \"style\" one of ").Append(string.Join(", ", Music.MusicTags.Styles)).Append("; \"tempo\" one of ")
                 .Append(string.Join(", ", Music.MusicTags.Tempos)).Append(". Fit the story's feeling, not only its subject.\n");
+            if (more.MusicGuide is { } guide)
+            {
+                // Music 4: the piece is made by a music model; its guide, then the whole piece's details in its terms (the app's words only).
+                text.Append(guide.Text);
+                if (guide.Ask.Length > 0)
+                {
+                    text.Append("In \"music\" also describe the whole piece in these words only (the user's own music choices come first; yours fill only ")
+                        .Append("what they leave open):\n").Append(guide.Ask);
+                }
+            }
         }
 
         if (style is { } open && drawStyles.Of(open).ChosenPerVideo)
@@ -143,7 +155,8 @@ public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyl
     /// The answer schema (no minItems: the count is in the prompt and checked in code); <paramref name="chooseStyle"/> (a template without a
     /// style, 0.1.32) adds the required "style" the model chose.
     /// </summary>
-    public JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false)
+    /// <remarks>Music 4: <paramref name="guide"/> with fields to fill adds the piece's properties to the music object.</remarks>
+    public JsonObject Schema(bool chooseStyle = false, bool character = false, bool music = false, Music.IMusicGuide? guide = null)
     {
         var schema = PromptSchema();
         if (!chooseStyle && !character && !music)
@@ -167,16 +180,25 @@ public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyl
         if (music)
         {
             // 0.1.72: the music of an unplanned video (<see cref="ImagePromptExtras.Music"/>), the app's own tag words only.
+            var properties = new JsonObject
+            {
+                ["mood"] = new JsonObject { ["type"] = "string" },
+                ["style"] = new JsonObject { ["type"] = "string" },
+                ["tempo"] = new JsonObject { ["type"] = "string" },
+            };
+            if (guide is { Fields: not Music.MusicPromptField.None } asked)
+            {
+                foreach (var (name, field) in pieces.Properties(asked.Fields).ToList())
+                {
+                    properties[name] = field?.DeepClone();
+                }
+            }
+
             ((JsonObject)schema["properties"]!)["music"] = new JsonObject
             {
                 ["type"] = "object",
-                ["properties"] = new JsonObject
-                {
-                    ["mood"] = new JsonObject { ["type"] = "string" },
-                    ["style"] = new JsonObject { ["type"] = "string" },
-                    ["tempo"] = new JsonObject { ["type"] = "string" },
-                },
-                ["required"] = new JsonArray("mood", "style", "tempo"),
+                ["properties"] = properties,
+                ["required"] = new JsonArray([.. properties.Select(p => (JsonNode)JsonValue.Create(p.Key)!)]),
                 ["additionalProperties"] = false,
             };
             required.Add((JsonNode)JsonValue.Create("music"));
@@ -188,7 +210,8 @@ public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyl
 
     /// <summary>
     /// The music an answer chose for an unplanned video (0.1.72, <see cref="Schema"/> with music): only the known tag words are kept
-    /// (<see cref="Music.MusicTags"/>); null when the answer has none, so the music keeps its defaults.
+    /// (<see cref="Music.MusicTags"/>); null when the answer has none, so the music keeps its defaults. Music 4: the whole piece's details
+    /// asked after the music model's guide go into <see cref="Music.MusicHint.Piece"/> (vocabulary words only).
     /// </summary>
     public Music.MusicHint? ReadMusic(string? answer)
     {
@@ -205,8 +228,25 @@ public sealed partial class ImagePromptBuilder(Styles.IDrawStyleCatalog drawStyl
             Style = Known("style", Music.MusicTags.Styles),
             Tempo = Known("tempo", Music.MusicTags.Tempos),
             Start = true,
+            Piece = pieces.Read(music),
         };
-        return hint.Mood.Length + hint.Style.Length + hint.Tempo.Length == 0 ? null : hint;
+        return hint.Mood.Length + hint.Style.Length + hint.Tempo.Length == 0 && hint.Piece is null ? null : hint;
+    }
+
+    /// <inheritdoc />
+    public string KeepMusic(Music.IMusicHint hint)
+    {
+        ArgumentNullException.ThrowIfNull(hint);
+        var music = new JsonObject { ["mood"] = hint.Mood, ["style"] = hint.Style, ["tempo"] = hint.Tempo };
+        if (hint.Piece is { } piece)
+        {
+            foreach (var (name, value) in pieces.Json(piece).ToList())
+            {
+                music[name] = value?.DeepClone();
+            }
+        }
+
+        return new JsonObject { ["music"] = music }.ToJsonString();
     }
 
     /// <summary>

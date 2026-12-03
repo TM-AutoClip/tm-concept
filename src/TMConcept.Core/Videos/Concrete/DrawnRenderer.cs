@@ -36,7 +36,7 @@ public sealed class DrawnRenderer(IStyleResolver styles, IRenderStyleBuilder ren
         writer.PlaceFonts(project, style, input.Language);
         steps.Report(VideoStepKind.Code, 0.1);
         var planRequest = new Plans.PlanRequest(codeModel, context.PointsModel, input, style, context.Spans, context.ImagePrompts, project, id,
-            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, ContentKind: context.ContentKind,
+            context.Music?.Guide, styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, ContentKind: context.ContentKind,
             TargetSeconds: context.TargetSeconds);
         if (context.Planned)
         {
@@ -113,8 +113,8 @@ public sealed class DrawnRenderer(IStyleResolver styles, IRenderStyleBuilder ren
         writer.PlaceFonts(project, style, input.Language);
         steps.Report(VideoStepKind.Code, 0.1);
         var (_, answer) = await planner.DraftAsync(new Plans.PlanRequest(codeModel, null, input, style, context.Spans, context.ImagePrompts, project, id,
-            styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous, ContentKind: context.ContentKind,
-            TargetSeconds: context.TargetSeconds), steps,
+            context.Music?.Guide, styles.SubtitlesOn(options), MusicHints: context.Music is { Automatic: true }, Notes: notes, Previous: previous,
+            ContentKind: context.ContentKind, TargetSeconds: context.TargetSeconds), steps,
             cancellationToken).ConfigureAwait(false);
         return answer;
     }
