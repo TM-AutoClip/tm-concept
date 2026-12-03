@@ -13,8 +13,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// The chosen music model's settings and notes under the model choice of the "Müzik üret" page (music 1, 2 Dec 2026; TODO 2, 3, 7): a row per
 /// setting the model declares (<see cref="IMusicModel.Settings"/>), filled with the values saved for the model (recommended ones the first
 /// time), a short note when the model does not understand the interface's language ("istemi İngilizce yazın; bilmiyorsanız çeviri kullanın"),
-/// what the model makes of the asked length (its longest piece, how many pieces are joined; written words are sung once, in one piece) and the
-/// section tags its words understand. Everything comes from the model's contract: a new model changes nothing here.
+/// what the model makes of the asked length (its longest piece, how many pieces are joined; written words are sung once, in one piece).
+/// Everything comes from the model's contract: a new model changes nothing here. Music 2: the tags its words understand moved to the words
+/// box of the prompt form (<see cref="MusicLyricsViewModel"/>), where they are put in the words.
 /// </summary>
 public sealed partial class MusicSettingsViewModel : ViewModelBase
 {
@@ -67,10 +68,6 @@ public sealed partial class MusicSettingsViewModel : ViewModelBase
     [ObservableProperty]
     public partial string LengthNote { get; private set; } = string.Empty;
 
-    /// <summary>The section tags the model's words understand (empty when it has none).</summary>
-    [ObservableProperty]
-    public partial string LyricTags { get; private set; } = string.Empty;
-
     /// <summary>The values as shown (what a piece is made with and what is saved).</summary>
     public MusicSettingValues Values => new(Rows.ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal));
 
@@ -88,7 +85,7 @@ public sealed partial class MusicSettingsViewModel : ViewModelBase
         if (Model is null)
         {
             HasRows = false;
-            LanguageNote = LengthNote = LyricTags = string.Empty;
+            LanguageNote = LengthNote = string.Empty;
             return;
         }
 
@@ -185,7 +182,6 @@ public sealed partial class MusicSettingsViewModel : ViewModelBase
         }
 
         LengthNote = line;
-        LyricTags = abilities.Lyrics && abilities.LyricTags.Count > 0 ? _text.Format("music.lyrics.tags", string.Join(' ', abilities.LyricTags)) : string.Empty;
     }
 
     private string Language(string code) => _text.Has("music.language." + code) ? _text["music.language." + code] : code;

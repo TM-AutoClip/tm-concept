@@ -53,4 +53,7 @@ public enum RunKind
 
     /// <summary>A piece made by an online music model on the "Müzik üret" page (0.1.55; a video's music is in the video's own cost lines).</summary>
     Music = 14,
+
+    /// <summary>"İngilizceye çevir" on the music prompt form (music 2, K9): one call of the profile's concept model.</summary>
+    MusicTranslation = 15,
 }

@@ -1,0 +1,278 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TMConcept.Desktop.ViewModels"
+             xmlns:views="using:TMConcept.Desktop.Views"
+             x:Class="TMConcept.Desktop.Views.MusicComposerView"
+             x:DataType="vm:MusicComposerViewModel">
+  <!-- Music 2 (3 Dec 2026): the music prompt form, one component (the Müzik üret page; the video page's music section from music 3): the
+       prompt, the negative prompt of a model that takes one, the details the chosen model reads, "Sözlü" with the words and their tags, and
+       the prompt exactly as it is sent. -->
+  <StackPanel Spacing="8">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{DynamicResource music.prompt}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <views:HelpTip Text="{DynamicResource music.make.tip}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+        <Button Name="MusicTranslate" Classes="small" Content="{DynamicResource music.translate}" Command="{Binding TranslateCommand}"
+                IsVisible="{Binding CanTranslate}" ToolTip.Tip="{DynamicResource music.translate.tip}" />
+        <Button Name="MusicTranslateUndo" Classes="small" Content="{DynamicResource music.translate.undo}" Command="{Binding UndoTranslationCommand}"
+                IsVisible="{Binding CanUndoTranslation}" />
+      </StackPanel>
+    </Grid>
+    <TextBox Name="MusicPrompt" Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" MaxLength="{Binding MaxPromptCharacters}"
+             PlaceholderText="{DynamicResource music.prompt.hint}" />
+    <TextBlock Name="MusicTranslateNote" Text="{Binding TranslateNote}" Classes="small" TextWrapping="Wrap"
+               IsVisible="{Binding TranslateNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <StackPanel Spacing="4" IsVisible="{Binding ShowNegative}">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{DynamicResource music.negative}" VerticalAlignment="Center" />
+        <views:HelpTip Text="{DynamicResource music.negative.tip}" />
+      </StackPanel>
+      <TextBox Name="MusicNegative" Text="{Binding Negative}" TextWrapping="Wrap" MaxLength="{Binding MaxPromptCharacters}" PlaceholderText="{Binding NegativeHint}" />
+    </StackPanel>
+
+    <!-- The details: only the fields the chosen model reads. -->
+    <Expander Name="MusicDetails" IsVisible="{Binding Details.HasFields}" HorizontalAlignment="Stretch">
+      <Expander.Header>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{DynamicResource music.details}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <views:HelpTip Text="{DynamicResource music.details.tip}" />
+        </StackPanel>
+      </Expander.Header>
+      <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+        <TextBlock Text="{DynamicResource music.genre}" VerticalAlignment="Center" IsVisible="{Binding Details.ShowGenre}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Details.ShowGenre}">
+          <ComboBox Name="MusicGenre" ItemsSource="{Binding Details.Genres}" SelectedItem="{Binding Details.Genre}" MinWidth="170">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChoiceOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <ComboBox Name="MusicSubgenre" ItemsSource="{Binding Details.Subgenres}" SelectedItem="{Binding Details.Subgenre}" MinWidth="170"
+                    ToolTip.Tip="{DynamicResource music.subgenre}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChoiceOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Text="{DynamicResource music.moods}" VerticalAlignment="Top" Margin="0,3,0,0" IsVisible="{Binding Details.ShowMood}" />
+        <ItemsControl Name="MusicMoods" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Details.Moods}" IsVisible="{Binding Details.ShowMood}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MusicChipViewModel">
+              <ToggleButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding On}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Grid.Row="2" Text="{DynamicResource music.instruments}" VerticalAlignment="Top" Margin="0,3,0,0" IsVisible="{Binding Details.ShowInstruments}" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsVisible="{Binding Details.ShowInstruments}">
+          <ItemsControl Name="MusicInstruments" ItemsSource="{Binding Details.Instruments}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MusicChipViewModel">
+                <ToggleButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding On}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl Name="MusicOwnInstruments" ItemsSource="{Binding Details.OwnInstruments}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChoiceOption">
+                <Border Classes="chip">
+                  <StackPanel Orientation="Horizontal" Spacing="2">
+                    <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" />
+                    <Button Classes="link small" Content="×" VerticalAlignment="Center" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:MusicComposerViewModel)DataContext).Details.RemoveInstrumentCommand}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBox Name="MusicInstrumentEntry" Text="{Binding Details.InstrumentEntry}" Width="220" MaxLength="60" PlaceholderText="{DynamicResource music.instruments.hint}" />
+            <Button Name="MusicInstrumentAdd" Classes="small" Content="{DynamicResource music.add}" Command="{Binding Details.AddInstrumentCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <TextBlock Grid.Row="3" Text="{DynamicResource music.tempo}" VerticalAlignment="Center" IsVisible="{Binding Details.ShowTempo}" />
+        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Details.ShowTempo}">
+          <NumericUpDown Name="MusicBpm" Value="{Binding Details.Bpm}" Minimum="30" Maximum="300" Increment="5" FormatString="0" Width="130"
+                         IsEnabled="{Binding Details.TempoOpen}" />
+          <TextBlock Name="MusicTempoHint" Text="{Binding Details.TempoHint}" Classes="small" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="320" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="4" Text="{DynamicResource music.key}" VerticalAlignment="Center" IsVisible="{Binding Details.ShowKey}" />
+        <ComboBox Name="MusicKey" Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Details.Keys}" SelectedItem="{Binding Details.Key}" MinWidth="140"
+                  IsVisible="{Binding Details.ShowKey}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChoiceOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="5" Text="{DynamicResource music.vocal}" VerticalAlignment="Center" IsVisible="{Binding Details.ShowVocal}" />
+        <ComboBox Name="MusicVocal" Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Details.Vocals}" SelectedItem="{Binding Details.Vocal}" MinWidth="200"
+                  IsVisible="{Binding Details.ShowVocal}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChoiceOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="6" Text="{DynamicResource music.structure}" VerticalAlignment="Center" IsVisible="{Binding Details.ShowStructure}" />
+        <ComboBox Name="MusicStructure" Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Details.Structures}" SelectedItem="{Binding Details.Structure}" MinWidth="260"
+                  IsVisible="{Binding Details.ShowStructure}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChoiceOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="7" Text="{DynamicResource music.themes.focus}" VerticalAlignment="Top" Margin="0,3,0,0" IsVisible="{Binding Details.ShowThemes}" />
+        <StackPanel Grid.Row="7" Grid.Column="1" Spacing="4" IsVisible="{Binding Details.ShowThemes}">
+          <ItemsControl Name="MusicFocusThemes" ItemsSource="{Binding Details.FocusThemes}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChoiceOption">
+                <Border Classes="chip">
+                  <StackPanel Orientation="Horizontal" Spacing="2">
+                    <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" />
+                    <Button Classes="link small" Content="×" VerticalAlignment="Center" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:MusicComposerViewModel)DataContext).Details.RemoveFocusCommand}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBox Name="MusicFocusEntry" Text="{Binding Details.FocusEntry}" Width="220" MaxLength="80" PlaceholderText="{DynamicResource music.themes.focus.hint}" />
+            <Button Classes="small" Content="{DynamicResource music.add}" Command="{Binding Details.AddFocusCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <TextBlock Grid.Row="8" Text="{DynamicResource music.themes.excluded}" VerticalAlignment="Top" Margin="0,3,0,0" IsVisible="{Binding Details.ShowExclusions}" />
+        <StackPanel Grid.Row="8" Grid.Column="1" Spacing="4" IsVisible="{Binding Details.ShowExclusions}">
+          <ItemsControl Name="MusicExcludedThemes" ItemsSource="{Binding Details.ExcludedThemes}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChoiceOption">
+                <Border Classes="chip">
+                  <StackPanel Orientation="Horizontal" Spacing="2">
+                    <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" />
+                    <Button Classes="link small" Content="×" VerticalAlignment="Center" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:MusicComposerViewModel)DataContext).Details.RemoveExcludedCommand}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBox Name="MusicExcludedEntry" Text="{Binding Details.ExcludedEntry}" Width="220" MaxLength="80" PlaceholderText="{DynamicResource music.themes.excluded.hint}" />
+            <Button Classes="small" Content="{DynamicResource music.add}" Command="{Binding Details.AddExcludedCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Expander>
+
+    <!-- "Sözlü": only a model that sings; the words box with the model's tags, the words coloured as the model reads them. -->
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding CanSing}">
+      <CheckBox Name="MusicWithWords" IsChecked="{Binding WithWords}" Content="{DynamicResource music.words}" />
+      <views:HelpTip Text="{DynamicResource music.words.tip}" />
+    </StackPanel>
+    <StackPanel Spacing="4" IsVisible="{Binding ShowWords}">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{DynamicResource music.lyrics}" VerticalAlignment="Center" />
+        <views:HelpTip Text="{DynamicResource music.lyrics.tip}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Words.HasLanguages}">
+        <TextBlock Text="{DynamicResource music.lyrics.language}" VerticalAlignment="Center" />
+        <ComboBox Name="MusicLyricsLanguage" ItemsSource="{Binding Words.Languages}" SelectedItem="{Binding Words.Language}" MinWidth="140">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChoiceOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <ItemsControl Name="MusicLyricTags" ItemsSource="{Binding Words.Tags}" IsVisible="{Binding Words.HasTags}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MusicTagOption">
+            <Button Classes="chip" Content="{Binding Insert}" ToolTip.Tip="{Binding Written}" CommandParameter="{Binding}"
+                    Command="{Binding $parent[ItemsControl].((vm:MusicComposerViewModel)DataContext).Words.InsertCommand}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBox Name="MusicLyrics" Text="{Binding Words.Lyrics}" CaretIndex="{Binding Words.Caret, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap"
+               MinHeight="120" MaxLength="{Binding Words.MaxCharacters}" PlaceholderText="{DynamicResource music.lyrics.hint}" />
+      <TextBlock Text="{DynamicResource music.lyrics.own}" Classes="small" TextWrapping="Wrap" IsVisible="{Binding WritesOwnWords}" />
+      <Border Classes="inset" IsVisible="{Binding Words.Lyrics, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <ItemsControl Name="MusicLyricLines" ItemsSource="{Binding Words.Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MusicLyricsLine">
+              <ItemsControl ItemsSource="{Binding Pieces}" MinHeight="14">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:MusicLyricsPiece">
+                    <TextBlock Text="{Binding Text}" FontSize="12" Classes.lyric-tag="{Binding Tag}" Classes.lyric-unknown="{Binding Unknown}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+      <TextBlock Name="MusicUnknownTags" Text="{Binding Words.UnknownNote}" Classes="small warning" TextWrapping="Wrap"
+                 IsVisible="{Binding Words.UnknownNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+
+    <!-- Exactly what the chosen model gets (the piece is made with the same composition). -->
+    <StackPanel Spacing="4">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{DynamicResource music.preview}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <views:HelpTip Text="{DynamicResource music.preview.tip}" />
+      </StackPanel>
+      <Border Classes="inset">
+        <SelectableTextBlock Name="MusicPreview" Text="{Binding Preview}" TextWrapping="Wrap" FontSize="12" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

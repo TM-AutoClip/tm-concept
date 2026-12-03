@@ -15,6 +15,12 @@ public interface IMusicFormFactory
     /// <summary>A new, empty settings panel of the chosen music model (music 1; <see cref="MusicSettingsViewModel.ShowAsync"/> fills it).</summary>
     MusicSettingsViewModel Settings();
 
+    /// <summary>
+    /// A new, empty music prompt form (music 2: the prompt, the details, the words, the preview of what is sent;
+    /// <see cref="MusicComposerViewModel.Show"/> gives it a model).
+    /// </summary>
+    MusicComposerViewModel Composer();
+
     /// <summary>The library music's part showing <paramref name="track"/> (null = chosen by each video's concept).</summary>
     MusicPickerViewModel Picker(MusicTrack? track);
 

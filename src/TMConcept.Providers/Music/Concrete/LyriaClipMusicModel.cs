@@ -9,11 +9,21 @@ namespace TMConcept.Providers.Music;
 /// </summary>
 public sealed class LyriaClipMusicModel(CatalogModel catalog) : LyriaMusicModelBase(catalog)
 {
+    // Its length is always its own: the prompt never says one.
+    private static readonly SongMusicPromptStyle Song = new();
+
     private readonly MusicAbilities _abilities = new(catalog.MusicSeconds, catalog.MusicSeconds, MusicLengthKind.Fixed, MusicAbilities.AnyLanguage)
     {
+        Lyrics = catalog.MusicLyrics,
         LyricTags = Tags,
+        KeepsUnknownTags = true,
+        WritesLyrics = true,
+        Fields = PromptFields,
     };
 
     /// <inheritdoc />
     public override IMusicAbilities Abilities => _abilities;
+
+    /// <inheritdoc />
+    protected override IMusicPromptStyle PromptStyle => Song;
 }

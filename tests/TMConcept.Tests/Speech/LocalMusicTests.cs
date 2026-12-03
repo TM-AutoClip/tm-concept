@@ -359,11 +359,31 @@ public sealed class LocalMusicTests : IDisposable
         Value(run, "--extra").ShouldBe("yes", "the family's own arguments come last");
         (await File.ReadAllTextAsync(Value(run, "--prompt-file"), TestContext.Current.CancellationToken)).ShouldBe("sakin bir piyano, sözsüz");
         run.Arguments.ShouldNotContain("sakin bir piyano, sözsüz", "never on the command line");
+        run.Arguments.ShouldNotContain("--negative-file", "music 2: only a model that takes a negative prompt gets one");
         run.Environment["HF_HUB_OFFLINE"].ShouldBe("1");
         run.Environment["TRANSFORMERS_OFFLINE"].ShouldBe("1");
         run.Environment["HF_HOME"].ShouldStartWith(_layout.Root);
         piece.File.ShouldBe(Path.Combine(output, LocalMusicRunRules.PieceFile));
         piece.Usd.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task AModelWithANegativePromptGetsItInAFileAndAVideosRequestItsRecommendedOne()
+    {
+        // Music 2: AudioLDM 2's negative prompt was a fixed "Low quality." in its script; now the form's text goes in a UTF-8 file, and a
+        // request without one (a video's music) gets the model's recommended text, as before.
+        var runner = new FakeRunner { WritesWav = true };
+        var abilities = TMConcept.Tests.Fakes.FakeMusicModel.Anything with { NegativePrompt = true, RecommendedNegative = "Low quality." };
+        var (generator, model) = await ReadyAsync(runner, abilities: abilities);
+        var output = Path.Combine(_paths.WorkDirectory, "negative");
+
+        await generator.GenerateAsync(Request(model, output, "calm sea", 10) with { Negative = "noise, drums" }, CancellationToken.None);
+        await generator.GenerateAsync(Request(model, Path.Combine(_paths.WorkDirectory, "video"), "calm sea", 10), CancellationToken.None);
+
+        Value(runner.Runs[0], "--negative-file").ShouldBe(Path.Combine(output, LocalMusicRunRules.NegativeFile));
+        (await File.ReadAllTextAsync(Value(runner.Runs[0], "--negative-file"), TestContext.Current.CancellationToken)).ShouldBe("noise, drums");
+        runner.Runs[0].Arguments.ShouldNotContain("noise, drums", "never on the command line");
+        (await File.ReadAllTextAsync(Value(runner.Runs[1], "--negative-file"), TestContext.Current.CancellationToken)).ShouldBe("Low quality.");
     }
 
     [Fact]
@@ -591,7 +611,8 @@ public sealed class LocalMusicTests : IDisposable
         : family == LocalMusicFamilies.Yue ? "apache-2.0"
         : "cc-by-nc-4.0";
 
-    private async Task<(TestGenerator Generator, CatalogModel Model)> ReadyAsync(FakeRunner runner, bool lyrics = false, ILogger? logger = null)
+    private async Task<(TestGenerator Generator, CatalogModel Model)> ReadyAsync(FakeRunner runner, bool lyrics = false, ILogger? logger = null,
+        IMusicAbilities? abilities = null)
     {
         var installer = Installer(new FakeGpu(6 * GiB), runner);
         var store = Store(new FakeDownloader());
@@ -602,7 +623,7 @@ public sealed class LocalMusicTests : IDisposable
         await File.WriteAllTextAsync(_python.EnvironmentMarker(family.Environment.Key), Rules.Fingerprint(family.Environment, "cu128"),
             TestContext.Current.CancellationToken);
         await store.InstallModelAsync(family, family.Variants[0], null, CancellationToken.None);
-        var generator = new TestGenerator(family, store, _layout, installer, _python, runner, logger);
+        var generator = new TestGenerator(family, store, _layout, installer, _python, runner, logger, abilities);
         var model = new CatalogModel { Provider = ModelProviders.Local, Id = family.Variants[0].Id, Name = "Test", Capabilities = ModelCapability.Music };
         generator.Ready(model).ShouldBeTrue();
         return (generator, model);
@@ -639,12 +660,12 @@ public sealed class LocalMusicTests : IDisposable
 
     /// <summary>A generator of the test family whose own argument is "--extra yes".</summary>
     private sealed class TestGenerator(LocalMusicFamily family, LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python, PythonLayout pythonLayout,
-        IProcessRunner runner, ILogger? logger = null)
+        IProcessRunner runner, ILogger? logger = null, IMusicAbilities? abilities = null)
         : LocalMusicGeneratorBase(family, store, layout, python, pythonLayout, runner, new MusicProgressLineParser(), logger ?? NullLogger.Instance)
     {
         protected override IReadOnlyList<string> FamilyArguments(LocalMusicVariant variant) => ["--extra", "yes"];
 
-        protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new TMConcept.Tests.Fakes.FakeMusicModel(model);
+        protected override IMusicModel Describe(CatalogModel model, LocalMusicVariant variant) => new TMConcept.Tests.Fakes.FakeMusicModel(model, abilities);
     }
 
     /// <summary>Writes a source archive with its top folder and check file, or a weight file of its pinned size (no network).</summary>

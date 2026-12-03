@@ -28,6 +28,9 @@ public static class LocalMusicRunRules
     /// <summary>The words' file in the piece's folder (UTF-8; a family that sings; empty for an instrumental piece).</summary>
     public const string LyricsFile = "lyrics.txt";
 
+    /// <summary>The negative prompt's file in a piece's folder (music 2; only a model that takes one, UTF-8, never on the command line).</summary>
+    public const string NegativeFile = "negative.txt";
+
     /// <summary>The piece's file in the piece's folder.</summary>
     public const string PieceFile = "piece.wav";
 

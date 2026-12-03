@@ -244,6 +244,34 @@
     <Setter Property="Padding" Value="10,3" />
     <Setter Property="FontSize" Value="12" />
   </Style>
+  <!-- Music 2: a chip of the music prompt form (a mood, an instrument, a tag to put in the words): small, rounded, the chosen one in the accent. -->
+  <Style Selector="ToggleButton.chip, Button.chip">
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Margin" Value="0,0,4,4" />
+  </Style>
+  <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource tm-accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource tm-on-accent}" />
+  </Style>
+  <!-- A written word of the form with a small remove button (a theme, an own instrument). -->
+  <Style Selector="Border.chip">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="8,1,2,1" />
+    <Setter Property="Margin" Value="0,0,4,4" />
+    <Setter Property="Background" Value="{DynamicResource tm-surface-2}" />
+  </Style>
+  <!-- The coloured words under the words box: a tag the model knows in the accent, one it does not know in the danger colour. -->
+  <Style Selector="TextBlock.lyric-tag">
+    <Setter Property="Foreground" Value="{DynamicResource tm-accent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.lyric-unknown">
+    <Setter Property="Foreground" Value="{DynamicResource tm-danger}" />
+    <Setter Property="TextDecorations" Value="Underline" />
+  </Style>
   <!-- A small link stays flush with the text around it (after "Button.small" so its padding wins). -->
   <Style Selector="Button.link.small">
     <Setter Property="Padding" Value="0" />

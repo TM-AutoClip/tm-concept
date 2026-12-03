@@ -14,7 +14,9 @@ namespace TMConcept.Speech.Music;
 /// the time signature as a string, <c>shift</c>; the first seven are required, see <see cref="RakkasePlanRules"/>; no <c>lyrics</c> = without words), then <c>python -X utf8 rakkase.py uret --plan P --cikti O --ad tmc --panel-yok</c> with ACE-Step's own environment, in rakkase's
 /// folder. The WAV it writes under <c>O</c> is the piece; rakkase's own archive copy is removed afterwards. Made for NVIDIA cards (measured on
 /// a 4 GB GTX 1050 Ti, about 2.6 GB at its peak; 16 GB main memory); the caller holds the graphics card's lock. Never tried on Linux.
-/// Words (lyrics) are not offered yet: the piece is always instrumental. A failed run writes its last lines to the log and its plan check's
+/// Music 2 (3 Dec 2026; rakkase's <c>docs/KULLANIM.md</c> at 51b1375): a sung piece's part carries <c>lyrics</c> (the words with ACE-Step's
+/// tags, each on its own line) and <c>vocal_language</c> (an ISO code, <c>tr</c> valid; "unknown" when not said), both required for a vocal
+/// part; an instrumental part stays without them, as before. A failed run writes its last lines to the log and its plan check's
 /// findings into the error (<see cref="RakkaseOutput"/>). Progress (0.1.61): none — rakkase prints no step lines (it counts the DiT steps only
 /// for its final record) and ACE-Step turns its own bars off when its output is not a terminal, so the screen shows an indeterminate bar with
 /// the time so far, like an online model.
@@ -60,6 +62,13 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
             ["tohum"] = request.Seed,
             ["bpm"] = Math.Clamp(request.Bpm ?? prompts.Bpm(MusicTags.Medium), RakkasePlanRules.MinBpm, RakkasePlanRules.MaxBpm),
         };
+        // Music 2: the words of a sung piece and their language (rakkase requires both for a vocal part).
+        if (!request.Instrumental && request.Lyrics.Trim().Length > 0)
+        {
+            part["lyrics"] = request.Lyrics.Trim();
+            part["vocal_language"] = request.LyricsLanguage.Trim().Length > 0 ? request.LyricsLanguage.Trim() : RakkasePlanRules.UnknownLanguage;
+        }
+
         var values = request.Settings ?? MusicSettingValues.Recommended;
         foreach (var setting in model.Settings)
         {
@@ -71,8 +80,8 @@ public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLay
 
     /// <summary>
     /// The prompt as a plan's <c>caption</c>: at most <see cref="RakkasePlanRules.MaxCaptionCharacters"/>, cut at the last space before the
-    /// limit (and without a trailing comma), so rakkase's 256-token check never stops a long Turkish prompt. The plan has no <c>lyrics</c>, so a
-    /// cut-off "instrumental only" note changes nothing: the piece is without words anyway.
+    /// limit (and without a trailing comma), so rakkase's 256-token check never stops a long Turkish prompt. An instrumental plan has no
+    /// <c>lyrics</c>, so a cut-off "instrumental only" note changes nothing: the piece is without words anyway.
     /// </summary>
     public static string Caption(string prompt)
     {

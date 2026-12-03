@@ -25,5 +25,6 @@ namespace TMConcept.Core.Render;
 [JsonSerializable(typeof(Styles.VideoSettings))]
 [JsonSerializable(typeof(Styles.TemplateChoice))]
 [JsonSerializable(typeof(List<Music.MyMusicEntry>))]
+[JsonSerializable(typeof(Music.MusicPromptForm))]
 [JsonSerializable(typeof(Videos.QualityReport))]
 public sealed partial class CoreJsonContext : JsonSerializerContext;

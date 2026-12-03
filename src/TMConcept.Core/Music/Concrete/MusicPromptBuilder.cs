@@ -24,7 +24,7 @@ public sealed class MusicPromptBuilder : IMusicPromptBuilder
         var (mood, style, pace) = Choose(hints, tempo);
         var text = string.Create(CultureInfo.InvariantCulture,
             $"{mood} {style} background music for a narrated video, {pace} tempo, about {seconds} seconds, steady and unobtrusive under a voice-over, sparse arrangement, no sudden loud hits")
-            + (instrumental ? ", instrumental only, no vocals, no singing" : string.Empty);
+            + (instrumental ? ", " + MusicPromptStyleBase.InstrumentalNote : string.Empty);
         return text.Length > MusicGenerationRules.MaxPromptCharacters ? text[..MusicGenerationRules.MaxPromptCharacters] : text;
     }
 

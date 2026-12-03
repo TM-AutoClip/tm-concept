@@ -13,13 +13,13 @@ namespace TMConcept.Core.Channels;
 
 /// <summary>
 /// <see cref="IChannelStyleWriter"/>: ONE call (no retry, no second call) with <see cref="ChannelPromptBuilder"/>'s prompt, effort low like the
-/// topic suggestions (<see cref="TopicSuggester.EffortFor"/>), streamed and cancelable. A cut answer keeps its complete content when there is
+/// topic suggestions (<see cref="IChatEffortPolicy.Cheap"/>), streamed and cancelable. A cut answer keeps its complete content when there is
 /// some. The call is kept as a run (<see cref="RunKind.ChannelInspiration"/>, no profile yet) whatever happens — succeeded, failed or canceled
 /// (the prompt counted as an estimate then) — so the month's spending counts it. Only the numbers and the outcome are logged, never the
 /// channel's texts or the answer.
 /// </summary>
 public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator costs, IRunStore runs, TimeProvider clock, Frames.IFrameShapeCatalog frames,
-    ILogger<ChannelStyleWriter> logger)
+    IChatEffortPolicy efforts, ILogger<ChannelStyleWriter> logger)
     : IChannelStyleWriter
 {
     /// <summary>max_tokens for <paramref name="model"/>: <see cref="ChannelLimits.OutputMax"/>, or the model's limit when it is smaller.</summary>
@@ -79,7 +79,7 @@ public sealed class ChannelStyleWriter(IChatClientFactory chats, ICostCalculator
             try
             {
                 var response = await client.SendAsync(new ChatRequest(prompt.System, prompt.User, Schema: ChannelPromptBuilder.Schema(), MaxOutputTokens: OutputFor(model.Model),
-                    Effort: TopicSuggester.EffortFor(model.Model), Stream: true, Progress: progress), cancellationToken).ConfigureAwait(false);
+                    Effort: efforts.Cheap(model.Model), Stream: true, Progress: progress), cancellationToken).ConfigureAwait(false);
                 answer = response.Text;
                 usage = response.Usage;
                 reported = response.ReportedCostUsd;

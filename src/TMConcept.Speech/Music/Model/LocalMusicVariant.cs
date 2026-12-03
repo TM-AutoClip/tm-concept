@@ -23,4 +23,10 @@ public sealed record LocalMusicVariant(string Id, string Folder, int MaxSeconds,
 {
     /// <summary>The arguments of its own its family's script reads (empty when none).</summary>
     public IReadOnlyList<LocalMusicOption> Options => RunOptions ?? [];
+
+    /// <summary>
+    /// The languages the model sings (music 2, ISO 639-1; its README); empty = the family's model class says it (one language list for the
+    /// whole family) or the model sings nothing.
+    /// </summary>
+    public IReadOnlyList<string> Sings { get; init; } = [];
 }

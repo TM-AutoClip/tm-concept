@@ -9,7 +9,7 @@ namespace TMConcept.Speech.Music;
 /// </summary>
 public sealed class DiffRhythmAskedMusicModel(CatalogModel catalog, LocalMusicVariant variant) : DiffRhythmMusicModelBase(catalog, variant)
 {
-    private readonly MusicAbilities _abilities = new(variant.MaxSeconds, DiffRhythmModels.FullShortestSeconds, MusicLengthKind.Asked, Languages);
+    private readonly MusicAbilities _abilities = new(variant.MaxSeconds, DiffRhythmModels.FullShortestSeconds, MusicLengthKind.Asked, Languages) { Fields = StyleFields };
 
     /// <inheritdoc />
     public override IMusicAbilities Abilities => _abilities;

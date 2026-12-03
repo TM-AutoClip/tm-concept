@@ -126,33 +126,42 @@ public static class SongGenerationModels
         new("third_party/stable_audio_tools/unwrap_model.py", Sha256: "c813cf16c6fc7589016c6313683c546c63e474b373bef61a28386c2ce587e2ef", 5_512),
     ]);
 
+    /// <summary>
+    /// The languages base-new, base-full and large sing (music 2; the README at the pinned commit: "SongGeneration-base-new and base-full: zh,
+    /// en", large "zh, en").
+    /// </summary>
+    private static readonly string[] ChineseAndEnglish = ["zh", "en"];
+
+    /// <summary>The languages SongGeneration 2 sings (music 2; the README: "zh, en, es, ja, etc." — only the named ones are offered).</summary>
+    private static readonly string[] Many = ["zh", "en", "es", "ja"];
+
     /// <summary>SongGeneration base (Chinese, up to 2:30): <c>lglg666/SongGeneration-base</c> at 0730c18; 11.3 GB plus the runtime.</summary>
     public static readonly LocalMusicVariant Base = new("songgeneration-base", "songgeneration_base", 150, [.. LocalMusicFiles.From("lglg666/SongGeneration-base", "0730c1874831a6e7aca481be1fd9852c46be46cd", "songgeneration_base",
     [
         new("model.pt", Sha256: "8763fc75e5db768c334a9fbadd08e2004eccb6e15156c76b4c2a3984f8fbb884", 11_318_365_872),
         new("config.yaml", Sha256: "d846b27d83a9ba33648d51fc5a2db451a89100b66b7007a91d701dfaf3fdf603", 3_349),
-    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]);
+    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]) { Sings = ["zh"] };
 
     /// <summary>SongGeneration base-new (Chinese and English, up to 2:30): <c>lglg666/SongGeneration-base-new</c> at 6f5da44; 11.3 GB plus the runtime.</summary>
     public static readonly LocalMusicVariant BaseNew = new("songgeneration-base-new", "songgeneration_base_new", 150, [.. LocalMusicFiles.From("lglg666/SongGeneration-base-new", "6f5da44b2ec38c5599d475d16cbe89c1af858284", "songgeneration_base_new",
     [
         new("model.pt", Sha256: "4ba918b85a34acc9a5fab564e5120eb8588add2d20337040f8a61fd1dbae46ca", 11_318_365_836),
         new("config.yaml", Sha256: "d846b27d83a9ba33648d51fc5a2db451a89100b66b7007a91d701dfaf3fdf603", 3_349),
-    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]);
+    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]) { Sings = ChineseAndEnglish };
 
     /// <summary>SongGeneration base-full (Chinese and English, up to 4:30): <c>lglg666/SongGeneration-base-full</c> at 19ebdb6; 11.3 GB plus the runtime.</summary>
     public static readonly LocalMusicVariant BaseFull = new("songgeneration-base-full", "songgeneration_base_full", 270, [.. LocalMusicFiles.From("lglg666/SongGeneration-base-full", "19ebdb6090e4df5c1e211ffb9588f9c8d98c9279", "songgeneration_base_full",
     [
         new("model.pt", Sha256: "ee3a2f0a38b5f99ee82b7e08406b50389407caaf3749bd11007c27ea1b6e0806", 11_318_365_836),
         new("config.yaml", Sha256: "1932a4b1e8e7396d825e077155cfa7494739ab8f1ab455e8a6fba95902174878", 3_351),
-    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]);
+    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]) { Sings = ChineseAndEnglish };
 
     /// <summary>SongGeneration large (Chinese and English, up to 4:30): <c>lglg666/SongGeneration-large</c> at 75e2043; 20.5 GB plus the runtime.</summary>
     public static readonly LocalMusicVariant Large = new("songgeneration-large", "songgeneration_large", 270, [.. LocalMusicFiles.From("lglg666/SongGeneration-large", "75e20435b1cc7f97339f453c84ae5cffba58f5ea", "songgeneration_large",
     [
         new("model.pt", Sha256: "cce9120765bae326d568fb39bf0cb20b6ccc983024ce42e358aa7e04532986d4", 20_489_347_676),
         new("config.yaml", Sha256: "6fbcb212f5bc98dc8a09a0a6be4aea3f1b13098c25a60b0672046f3c3428f641", 3_352),
-    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]);
+    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version1Code)]) { Sings = ChineseAndEnglish };
 
     /// <summary>
     /// SongGeneration 2 (LeVo 2) large, 4B (multilingual, up to 4:30): <c>lglg666/SongGeneration-v2-large</c> at 1158053 (the 9 Mar 2026
@@ -162,14 +171,14 @@ public static class SongGenerationModels
     [
         new("model.pt", Sha256: "dc763aa9a76a22a87597c2faf9a51c24d13349ac754699b37e9068b483639def", 12_899_965_446),
         new("config.yaml", Sha256: "14a991bd7342b9dde348e6324afd44b5c6ecb1db8d0ed4d2dbe666b220b04c59", 3_352),
-    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version2Code)]);
+    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version2Code)]) { Sings = Many };
 
     /// <summary>SongGeneration 2 (LeVo 2) medium (multilingual, up to 4:30): <c>lglg666/SongGeneration-v2-medium</c> at 7d91660; 7.3 GB plus the runtime.</summary>
     public static readonly LocalMusicVariant V2Medium = new("songgeneration-v2-medium", "songgeneration_v2_medium", 270, [.. LocalMusicFiles.From("lglg666/SongGeneration-v2-medium", "7d91660ebfa041e29bace194f5631e775796f600", "songgeneration_v2_medium",
     [
         new("model.pt", Sha256: "4ef2be41f6d838824f5432491408f68d9ffbeda3b1349e1208f9cdfcc64445b1", 7_343_951_582),
         new("config.yaml", Sha256: "9b1e1cb79b9824816e9f119e1d3e1c3dbb91265121fdd4219667f8e0158a563f", 3_351),
-    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version2Code)]);
+    ]), .. Runtime], RuntimeFolder, [new LocalMusicOption("--version", Version2Code)]) { Sings = Many };
 
     /// <summary>Every SongGeneration model, in the catalog's order.</summary>
     public static readonly IReadOnlyList<LocalMusicVariant> All = [Base, BaseNew, BaseFull, Large, V2Large, V2Medium];

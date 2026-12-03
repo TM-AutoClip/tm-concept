@@ -32,6 +32,9 @@ namespace TMConcept.Desktop.ViewModels;
 /// the model makes at once is made in pieces joined by a cross-fade (ffmpeg is asked for when the pieces are measured or joined). What the
 /// model can do (its words, its length) is read from the panel's model contract only (<see cref="MusicSettingsViewModel.Model"/>), never from
 /// the catalog's flags (review of music 1), and written words count in the estimate and the length note (sung once: one piece).
+/// Music 2 (3 Dec 2026): the prompt is the shared music prompt form (<see cref="Composer"/>: the prompt, the negative prompt of a model that
+/// takes one, the details, "Sözlü" with the words and their tags, the prompt exactly as it is sent, "İngilizceye çevir"); the page keeps its
+/// last form (<see cref="IMusicFormStore"/>, written when a piece is made) and offers the reference sound only for a model that reads a tempo.
 /// </summary>
 public sealed partial class MusicViewModel : PageViewModelBase
 {
@@ -45,13 +48,15 @@ public sealed partial class MusicViewModel : PageViewModelBase
     private readonly Os.IShellLauncher _shell;
     private readonly IAppText _text;
     private readonly Startup.ISettingsAccess _session;
+    private readonly IMusicFormStore _forms;
     private readonly ILogger<MusicViewModel> _logger;
     private CancellationTokenSource? _work;
+    private bool _formLoaded;
 
     /// <summary>Creates the page (its model choice from <paramref name="forms"/>; <see cref="ActivateAsync"/> fills it).</summary>
     public MusicViewModel(IMusicFormFactory forms, IFilePicker files, IMusicMaker maker, IMyMusic myMusic, IModelStartGate gate, IMusicChoiceText labels,
         IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, IAppText text, Startup.ISettingsAccess session,
-        ILogger<MusicViewModel> logger)
+        IMusicFormStore formStore, ILogger<MusicViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(forms);
         ArgumentNullException.ThrowIfNull(session);
@@ -65,16 +70,26 @@ public sealed partial class MusicViewModel : PageViewModelBase
         _confirm = confirm;
         _shell = shell;
         _text = text;
+        _forms = formStore;
         _logger = logger;
         Piece = new MusicProgressViewModel(progressText);
         Generate = forms.Generate();
         Settings = forms.Settings();
+        Composer = forms.Composer();
+        Composer.Changed += (_, _) =>
+        {
+            // What is sent changed: whether it sings decides the plan, the estimate and the length note (and the length in the prompt).
+            OnPropertyChanged(nameof(EstimateText));
+            OnPropertyChanged(nameof(TakesReference));
+            GenerateCommand.NotifyCanExecuteChanged();
+            Settings.SetSeconds(AskedSeconds, Sung);
+            PlanLength();
+        };
         Generate.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MusicGenerateViewModel.Model))
             {
                 OnPropertyChanged(nameof(EstimateText));
-                OnPropertyChanged(nameof(ShowLyrics));
                 GenerateCommand.NotifyCanExecuteChanged();
                 SettingsLoading = ShowSettingsAsync(SettingsLoading);
             }
@@ -84,8 +99,10 @@ public sealed partial class MusicViewModel : PageViewModelBase
         {
             if (e.PropertyName == nameof(MusicSettingsViewModel.Model))
             {
-                // The panel now shows the chosen model: whether it sings and how it makes the length follow it.
-                OnPropertyChanged(nameof(ShowLyrics));
+                // The panel now shows the chosen model: the form shows its fields, whether it sings and what it is sent.
+                Composer.Show(Settings.Model);
+                Composer.ReferenceTempo = UsesReference;
+                OnPropertyChanged(nameof(UsesReference));
                 OnPropertyChanged(nameof(EstimateText));
             }
         };
@@ -96,11 +113,6 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
     /// <inheritdoc />
     public override int Order => 25;
-
-    /// <summary>What the music should be like (free words).</summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(GenerateCommand))]
-    public partial string Prompt { get; set; } = string.Empty;
 
     /// <summary>The piece's name in "Müziklerim" (empty = the prompt's first words).</summary>
     [ObservableProperty]
@@ -117,31 +129,12 @@ public sealed partial class MusicViewModel : PageViewModelBase
     /// <summary>The longest length offered (seconds).</summary>
     public int MaxSeconds => MusicGenerationRules.MaxSeconds;
 
-    /// <summary>The most characters of a prompt.</summary>
-    public int MaxPromptCharacters => MusicGenerationRules.MaxPromptCharacters;
-
-    /// <summary>Without words (the default: it lies under a narration).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLyrics), nameof(EstimateText))]
-    public partial bool Instrumental { get; set; } = true;
-
-    /// <summary>The words to sing (28 Nov 2026; only a model that sings them takes them, <see cref="ShowLyrics"/>).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EstimateText))]
-    public partial string Lyrics { get; set; } = string.Empty;
-
-    /// <summary>
-    /// The lyrics field is shown: the chosen model sings words (SongGeneration, YuE; its <see cref="Core.Music.IMusicAbilities.Lyrics"/>) and
-    /// "Instrumental" is off.
-    /// </summary>
-    public bool ShowLyrics => !Instrumental && Settings.Model?.Abilities.Lyrics == true;
-
-    /// <summary>The most characters of a song's words.</summary>
-    public int MaxLyricsCharacters => MusicGenerationRules.MaxLyricsCharacters;
+    /// <summary>The music prompt form (music 2; the component the video page's music section uses too).</summary>
+    public MusicComposerViewModel Composer { get; }
 
     /// <summary>The reference sound (full path; empty = none).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ReferenceName), nameof(HasReference))]
+    [NotifyPropertyChangedFor(nameof(ReferenceName), nameof(HasReference), nameof(UsesReference))]
     public partial string ReferenceFile { get; set; } = string.Empty;
 
     /// <summary>The reference sound's name, or "none".</summary>
@@ -149,6 +142,12 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
     /// <summary>A reference sound is chosen.</summary>
     public bool HasReference => ReferenceFile.Length > 0;
+
+    /// <summary>The chosen model reads a tempo, so a reference sound is offered (music 2: a field the model does not read is not shown).</summary>
+    public bool TakesReference => Composer.TakesTempo;
+
+    /// <summary>The reference sound is measured and its tempo asked for (chosen, and the model reads a tempo).</summary>
+    public bool UsesReference => HasReference && TakesReference;
 
     /// <summary>
     /// The music models (the local ones with their install state, the online ones with their prices) and the chosen one with its yellow note on
@@ -204,11 +203,16 @@ public sealed partial class MusicViewModel : PageViewModelBase
     {
         // No default model (K12): the model chosen last time (this session's, else the saved one); the first time the user chooses.
         await Generate.LoadAsync(null, Generate.Model?.Key ?? _session.Settings.MusicPageModel).ConfigureAwait(true);
+        await LoadFormAsync().ConfigureAwait(true);
         await LoadPiecesAsync().ConfigureAwait(true);
     }
 
     /// <inheritdoc />
-    public override void CancelWork() => _work?.Cancel();
+    public override void CancelWork()
+    {
+        _work?.Cancel();
+        Composer.CancelTranslation();
+    }
 
     /// <summary>Asks for a reference sound (its tempo is measured when the piece is made).</summary>
     [RelayCommand]
@@ -251,7 +255,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
             // ffmpeg reads a reference sound's tempo, measures the pieces and joins them (music 1; review: also one piece of a free model,
             // which gets another when it made less than asked).
-            var components = HasReference || _maker.Estimate(choice.Model, AskedSeconds, Sung).Joins ? new[] { ComponentCodes.Ffmpeg } : [];
+            var components = UsesReference || _maker.Estimate(choice.Model, AskedSeconds, Sung).Joins ? new[] { ComponentCodes.Ffmpeg } : [];
             var ready = await _gate.PrepareAsync([choice.Model], components, "install.purpose.music_make", null, token).ConfigureAwait(true);
             if (!ready.Ready)
             {
@@ -269,12 +273,14 @@ public sealed partial class MusicViewModel : PageViewModelBase
 
             Status = _text["music.stage.generate"];
 
-            // The panel's values go with the piece and are kept for the model (the next time, here or in a video).
+            // The panel's values go with the piece and are kept for the model (the next time, here or in a video); the form is kept for the page.
             await Settings.SaveAsync().ConfigureAwait(true);
-            var request = new MusicMakeRequest(choice.Model, Prompt, AskedSeconds, Instrumental, HasReference ? ReferenceFile : null, PieceTitle,
-                ShowLyrics ? Lyrics : string.Empty)
+            var form = Composer.Form;
+            await SaveFormAsync(form).ConfigureAwait(true);
+            var request = new MusicMakeRequest(choice.Model, form, AskedSeconds, UsesReference ? ReferenceFile : null, PieceTitle)
             {
                 Settings = Settings.Model?.Key == choice.Key ? Settings.Values : null,
+                TagNames = Composer.TagNames,
             };
             Piece.Begin();
             var reporter = Piece.Reporter;
@@ -391,29 +397,73 @@ public sealed partial class MusicViewModel : PageViewModelBase
         }
     }
 
-    private bool CanGenerate() => !Busy && Generate.Model is not null && !string.IsNullOrWhiteSpace(Prompt);
+    private bool CanGenerate() => !Busy && Generate.Model is not null && Composer.HasContent;
 
     /// <summary>The length asked (seconds).</summary>
     private int AskedSeconds => (int)(Seconds ?? MusicGenerationRules.DefaultSeconds);
 
-    /// <summary>Words are written to be sung ("Instrumental" off); whether the model sings them is its own (<see cref="ShowLyrics"/>).</summary>
-    private bool Words => !Instrumental && Lyrics.Trim().Length > 0;
+    /// <summary>
+    /// The piece sings (the written words, or words an online model writes itself): one piece, never joined (review of music 1; as the
+    /// producer plans it). Read from what the chosen model is sent (music 2).
+    /// </summary>
+    private bool Sung => Composer.Sung;
 
-    /// <summary>The piece sings the written words: one piece, never joined (review of music 1; as the producer plans it).</summary>
-    private bool Sung => ShowLyrics && Words;
+    partial void OnSecondsChanged(decimal? value)
+    {
+        Settings.SetSeconds(AskedSeconds, Sung);
+        PlanLength();
+    }
 
-    partial void OnSecondsChanged(decimal? value) => Settings.SetSeconds(AskedSeconds, Words);
+    /// <summary>
+    /// Tells the form the planned length of the piece (review of music 2: a model that reads its length in the prompt, Lyria 3.5, is asked it
+    /// there, the preview shows it and the piece is made with the same plan; it changes only with the length, the model or whether it sings).
+    /// </summary>
+    private void PlanLength() =>
+        Composer.Seconds = Generate.Model is { } choice ? _maker.Estimate(choice.Model, AskedSeconds, Sung).Seconds : 0;
 
-    partial void OnInstrumentalChanged(bool value) => Settings.SetSeconds(AskedSeconds, Words);
+    partial void OnReferenceFileChanged(string value) => Composer.ReferenceTempo = UsesReference;
 
-    partial void OnLyricsChanged(string value) => Settings.SetSeconds(AskedSeconds, Words);
+    // The page's last form, read once (music 2); a form that cannot be read leaves the empty one.
+    private async Task LoadFormAsync()
+    {
+        if (_formLoaded)
+        {
+            return;
+        }
+
+        _formLoaded = true;
+        try
+        {
+            if (await Task.Run(() => _forms.LoadAsync(CancellationToken.None)).ConfigureAwait(true) is { } form)
+            {
+                Composer.Load(form);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or System.Text.Json.JsonException
+            or System.Data.Common.DbException)
+        {
+            _logger.LogWarning(ex, "The music page's last form could not be read; it starts empty");
+        }
+    }
+
+    private async Task SaveFormAsync(IMusicPromptForm form)
+    {
+        try
+        {
+            await Task.Run(() => _forms.SaveAsync(form, CancellationToken.None)).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or System.Data.Common.DbException)
+        {
+            _logger.LogWarning(ex, "The music page's form could not be kept");
+        }
+    }
 
     // The panel keeps the values of the model shown until now, then shows the chosen one (fills run one after the other).
     private async Task ShowSettingsAsync(Task previous)
     {
         await previous.ConfigureAwait(true);
         await Settings.SaveAsync().ConfigureAwait(true);
-        await Settings.ShowAsync(Generate.Model?.Model, AskedSeconds, Words).ConfigureAwait(true);
+        await Settings.ShowAsync(Generate.Model?.Model, AskedSeconds, Sung).ConfigureAwait(true);
     }
 
     private async Task LoadPiecesAsync()

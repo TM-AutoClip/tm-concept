@@ -157,8 +157,9 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
     private async Task<PreparedMusic> GenerateAsync(ResolvedModel model, VideoMusic settings, IReadOnlyList<MusicHint?> hints, ITempoProfile tempo,
         double videoSeconds, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
     {
-        // A video's music sings no words (its request carries none).
-        var seconds = producer.Estimate(model.Model, videoSeconds, sung: false).Seconds;
+        // Its request carries no words, yet a model that writes its own (Lyria, ElevenLabs) sings when the music is not instrumental: planned
+        // as one piece, as the producer makes it (review of music 2: the one rule, IMusicProducer.Sung).
+        var seconds = producer.Estimate(model.Model, videoSeconds, producer.Sung(model.Model, settings.Instrumental, string.Empty)).Seconds;
         var (_, _, pace) = musicPrompts.Choose(hints, tempo);
         var prompt = musicPrompts.Build(hints, tempo, settings.Instrumental, seconds);
         var folder = Path.Combine(work, MusicGenerationRules.WorkFolder);

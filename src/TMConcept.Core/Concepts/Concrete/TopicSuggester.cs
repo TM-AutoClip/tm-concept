@@ -36,7 +36,7 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMemorySource memory, IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock,
     ISettingsStore settings, PromptStyles.IPromptGuidance guidance, ITopicHistorySource topicHistory, IInterestReader interest, IJsonAnswerRetry retry,
-    Profiles.IContentLanguageProvider languages, ILogger<TopicSuggester> logger, ITopicPrompts topicPrompts) : ITopicSuggester
+    Profiles.IContentLanguageProvider languages, ILogger<TopicSuggester> logger, ITopicPrompts topicPrompts, IChatEffortPolicy efforts) : ITopicSuggester
 {
 
     /// <summary>
@@ -61,27 +61,6 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
 
     /// <summary>The asked number of topics kept within <see cref="TopicLimits"/>.</summary>
     public static int Clamp(int count) => Math.Clamp(count, TopicLimits.CountMin, TopicLimits.CountMax);
-
-    /// <summary>The effort sent when the model has it (otherwise its lowest known level, see <see cref="EffortFor"/>).</summary>
-    public const string Effort = "low";
-
-    /// <summary>Effort levels from the cheapest up (a model's own list may hold only some of them).</summary>
-    private static readonly string[] EffortOrder = ["minimal", "low", "medium", "high", "xhigh", "max"];
-
-    /// <summary>
-    /// The effort sent with <paramref name="model"/>: <see cref="Effort"/> when it has it, otherwise the lowest of its levels known to
-    /// <see cref="EffortOrder"/> (a model with "minimal, medium, high" gets minimal, not the automatic high); none without effort levels.
-    /// </summary>
-    public static string EffortFor(CatalogModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        if (model.Efforts.Contains(Effort))
-        {
-            return Effort;
-        }
-
-        return EffortOrder.FirstOrDefault(model.Efforts.Contains) ?? string.Empty;
-    }
 
     /// <summary>
     /// max_tokens for <paramref name="model"/>: <paramref name="roof"/> (the setting; default <see cref="OutputMax"/>), or the model's limit when
@@ -149,7 +128,7 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
         IReadOnlyList<string> parsed;
         try
         {
-            var effort = EffortFor(model.Model);
+            var effort = efforts.Cheap(model.Model);
             var roof = await OutputMaxAsync(cancellationToken).ConfigureAwait(false);
             var client = chats.Create(model.Model, model.Key.Secret);
 

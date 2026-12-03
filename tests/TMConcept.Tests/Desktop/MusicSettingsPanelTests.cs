@@ -186,7 +186,7 @@ public sealed class MusicSettingsPanelTests
         await page.ActivateAsync();
         page.Generate.Model = page.Generate.Models.Single(m => m.Key == ModelBase.KeyOf(Entry));
         await page.SettingsLoading;
-        page.Prompt = "calm strings";
+        page.Composer.Prompt = "calm strings";
 
         await page.GenerateCommand.ExecuteAsync(null);
 
@@ -219,7 +219,7 @@ public sealed class MusicSettingsPanelTests
         page.Settings.LanguageNote.ShouldNotBeEmpty("the interface is Turkish, the model understands English only");
         page.EstimateText.ShouldEndWith("4 parça");
         ((NumberSettingRowViewModel)page.Settings.Rows[0]).Number = 80;
-        page.Prompt = "calm strings";
+        page.Composer.Prompt = "calm strings";
 
         await page.GenerateCommand.ExecuteAsync(null);
 

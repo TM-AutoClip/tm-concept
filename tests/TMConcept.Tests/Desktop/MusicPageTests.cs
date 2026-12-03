@@ -72,7 +72,7 @@ public sealed class MusicPageTests
         page.Generate.Model.Ready.ShouldBeTrue("the fake local model counts as installed");
         page.EstimateText.ShouldBe(text.Format("music.estimate.free", 60));
         page.GenerateCommand.CanExecute(null).ShouldBeFalse("nothing written yet");
-        page.Prompt = "antik Mısır'da disko";
+        page.Composer.Prompt = "antik Mısır'da disko";
         page.ReferenceFile = reference;
         page.GenerateCommand.CanExecute(null).ShouldBeTrue();
 
@@ -111,39 +111,108 @@ public sealed class MusicPageTests
     }
 
     [AvaloniaFact]
-    public async Task TheLyricsFieldIsOnlyForAModelThatSingsWithInstrumentalOff()
+    public async Task WithAReferenceSoundThePreviewIsWhatIsSentButForTheMeasuredTempo()
     {
-        // 28 Nov 2026: SongGeneration and YuE sing the user's words; every other model gets none.
+        // Review of music 2: the preview carried the closed tempo box's value or the genre's range while the model got the measured tempo.
+        var generator = new FakeGenerator();
+        using var h = Harness(generator);
+        await FirstRunTests.CreateAsync(h);
+        var text = h.Get<IAppText>();
+        var reference = Path.Combine(h.Paths.DataDirectory, "ref.wav");
+        await File.WriteAllBytesAsync(reference, [1, 2, 3]);
+        var page = h.Get<MusicViewModel>();
+        await page.ActivateAsync();
+        page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "musicgen-small");
+        await page.SettingsLoading;
+        page.Composer.Prompt = "çöl gecesi";
+        page.Composer.Details.Genre = page.Composer.Details.Genres.Single(g => g.Value == "electronic");
+        page.Composer.Details.Subgenre = page.Composer.Details.Subgenres.Single(s => s.Value == "techno");
+        page.Composer.Composed.ShouldNotBeNull().Text.ShouldContain("125-140 BPM");
+        page.Composer.Details.Bpm = 70;
+        page.Composer.Composed.ShouldNotBeNull().Text.ShouldContain("about 70 BPM");
+
+        page.ReferenceFile = reference;
+
+        var preview = page.Composer.Composed.ShouldNotBeNull().Text;
+        preview.ShouldNotContain("BPM", Case.Sensitive, "neither the closed box's tempo nor the genre's range");
+        page.Composer.Preview.ShouldContain(text["music.preview.reference"]);
+        await page.GenerateCommand.ExecuteAsync(null);
+
+        var expected = (int)Math.Round(BeatTracker.Analyze(Clicks(), Rate)!.Bpm);
+        var asked = generator.Requests.ShouldHaveSingleItem();
+        asked.Prompt.ShouldContain("about " + expected + " BPM");
+        asked.Prompt.Replace(", about " + expected + " BPM", string.Empty, StringComparison.Ordinal).ShouldBe(preview, "the preview is what is sent but for the measured tempo");
+        (await h.Get<IMusicFormStore>().LoadAsync(CancellationToken.None)).ShouldNotBeNull().Bpm.ShouldBe(70, "the form as written keeps the box's tempo");
+    }
+
+    [AvaloniaFact]
+    public async Task TheLyricsFieldIsOnlyForAModelThatSingsWithWordsOn()
+    {
+        // 28 Nov 2026: SongGeneration and YuE sing the user's words; every other model gets none. Music 2: "Sözlü" is offered only for a model
+        // that sings, and the words box is shown only with it on.
         var generator = new FakeGenerator();
         using var h = Harness(generator);
         await FirstRunTests.CreateAsync(h);
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
-        page.Prompt = "upbeat pop";
+        page.Composer.Prompt = "upbeat pop";
         page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "yue-v1-exl2");
         await page.SettingsLoading;
 
-        page.ShowLyrics.ShouldBeFalse("instrumental is the default");
-        page.Instrumental = false;
-        page.ShowLyrics.ShouldBeTrue();
-        page.MaxLyricsCharacters.ShouldBe(MusicGenerationRules.MaxLyricsCharacters);
-        page.Lyrics = "[verse]\nla la la";
+        page.Composer.CanSing.ShouldBeTrue();
+        page.Composer.ShowWords.ShouldBeFalse("instrumental is the default");
+        page.Composer.WithWords = true;
+        page.Composer.ShowWords.ShouldBeTrue();
+        page.Composer.Words.MaxCharacters.ShouldBe(MusicGenerationRules.MaxLyricsCharacters);
+        page.Composer.Words.Lyrics = "[verse]\nla la la";
         await page.GenerateCommand.ExecuteAsync(null);
         generator.Requests.ShouldHaveSingleItem().Lyrics.ShouldBe("[verse]\nla la la");
+        generator.Requests[0].Instrumental.ShouldBeFalse();
 
         page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "diffrhythm-1.2-base");
         await page.SettingsLoading;
-        page.ShowLyrics.ShouldBeFalse("DiffRhythm makes instrumental pieces only");
+        page.Composer.CanSing.ShouldBeFalse("DiffRhythm makes instrumental pieces only");
+        page.Composer.ShowWords.ShouldBeFalse();
         page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "yue-v1-exl2");
         await page.SettingsLoading;
-        page.ShowLyrics.ShouldBeTrue("read from the model's abilities, as the panel shows it");
-        page.Instrumental = true;
-        page.ShowLyrics.ShouldBeFalse();
+        page.Composer.ShowWords.ShouldBeTrue("read from the model's abilities, as the panel shows it");
+        page.Composer.WithWords = false;
+        page.Composer.ShowWords.ShouldBeFalse();
         await page.GenerateCommand.ExecuteAsync(null);
         generator.Requests[^1].Lyrics.ShouldBeEmpty("an instrumental piece gets no words");
+        generator.Requests[^1].Instrumental.ShouldBeTrue();
         var musicgen = page.Generate.Models.Single(m => m.Model.Id == "musicgen-small").Model;
-        MusicMaker.Lyrics(new MusicMakeRequest(musicgen, "x", 30, false, null, string.Empty, "la"), h.Get<IMusicProducer>().Model(musicgen).ShouldNotBeNull().Abilities)
-            .ShouldBeEmpty("a model that does not sing gets no words");
+        h.Get<IMusicProducer>().Model(musicgen).ShouldNotBeNull().Compose(new MusicPromptForm { Prompt = "x", Instrumental = false, Lyrics = "la" }, MusicTagNames.None, 0, h.Get<IMusicLyricsReader>())
+            .Lyrics.ShouldBeEmpty("a model that does not sing gets no words");
+    }
+
+    [AvaloniaFact]
+    public async Task ThePageSendsWhatItPreviewsAndKeepsItsForm()
+    {
+        // Music 2: the prompt the form shows as "Gönderilecek istem" is the one the model gets; the form is kept for the next time.
+        var generator = new FakeGenerator();
+        using var h = Harness(generator);
+        await FirstRunTests.CreateAsync(h);
+        var page = h.Get<MusicViewModel>();
+        await page.ActivateAsync();
+        page.Generate.Model = page.Generate.Models.Single(m => m.Model.Id == "musicgen-small");
+        await page.SettingsLoading;
+        page.GenerateCommand.CanExecute(null).ShouldBeFalse("nothing written or chosen");
+        page.Composer.Details.Instruments.Single(i => i.Word == "piano").On = true;
+        page.GenerateCommand.CanExecute(null).ShouldBeTrue("a chosen instrument is something to send");
+        page.Composer.Prompt = "rainy night";
+        page.Composer.Details.Bpm = 70;
+
+        await page.GenerateCommand.ExecuteAsync(null);
+
+        var asked = generator.Requests.ShouldHaveSingleItem();
+        asked.Prompt.ShouldBe(page.Composer.Composed!.Text);
+        asked.Prompt.ShouldBe("rainy night, with piano, about 70 BPM, " + MusicPromptStyleBase.InstrumentalNote);
+        page.Composer.Preview.ShouldStartWith(asked.Prompt);
+        var kept = (await h.Get<IMusicFormStore>().LoadAsync(CancellationToken.None)).ShouldNotBeNull();
+        kept.Prompt.ShouldBe("rainy night");
+        kept.Instruments.ShouldBe(["piano"]);
+        kept.Bpm.ShouldBe(70);
     }
 
     [AvaloniaFact]
@@ -155,7 +224,7 @@ public sealed class MusicPageTests
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         page.Generate.Model = page.Generate.Models.First(m => m.Local);
-        page.Prompt = "calm sea";
+        page.Composer.Prompt = "calm sea";
 
         await page.GenerateCommand.ExecuteAsync(null);
 

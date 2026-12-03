@@ -38,6 +38,9 @@ public static class SettingKeys
     /// <summary>What the automatic backups hold (with the settings).</summary>
     public const string BackupContents = "backup-contents";
 
+    /// <summary>The Müzik üret page's last prompt form (music 2, <see cref="MusicFormStore"/>).</summary>
+    public const string MusicPageForm = "music-page-form";
+
     /// <summary>Every key with its backup part (catalog data).</summary>
     internal static IReadOnlyList<SettingKey> All { get; } =
     [
@@ -51,5 +54,6 @@ public static class SettingKeys
         new(BackupLast, false, BackupParts.Never),
         new(BackupLastManual, false, BackupParts.Never),
         new(BackupContents, false, BackupParts.Settings),
+        new(MusicPageForm, false, BackupParts.Settings),
     ];
 }

@@ -11,7 +11,8 @@ namespace TMConcept.Speech.Music;
 /// A local music family's generator (28 Nov 2026: MusicGen, MAGNeT, AudioLDM 2, DiffRhythm, SongGeneration, YuE): one piece is one run of the
 /// family's script, shipped with the app, with the family's own environment, in the piece's folder: <c>python -X utf8 -I &lt;script&gt; --model
 /// &lt;model folder&gt; --prompt-file &lt;prompt.txt&gt; --seconds S --seed N --out &lt;piece.wav&gt;</c>, for a family that sings
-/// (<see cref="LocalMusicFamily.Lyrics"/>) <c>--lyrics-file &lt;lyrics.txt&gt;</c> (empty for an instrumental piece), what the family adds
+/// (<see cref="LocalMusicFamily.Lyrics"/>) <c>--lyrics-file &lt;lyrics.txt&gt;</c> (empty for an instrumental piece), for a model that takes a
+/// negative prompt (music 2, <see cref="IMusicAbilities.NegativePrompt"/>) <c>--negative-file &lt;negative.txt&gt;</c>, what the family adds
 /// (<see cref="FamilyArguments"/>) and, last, the model's own settings (music 1: <c>--key value</c> of its <see cref="IMusicModel"/>, the
 /// request's values or the recommended ones). The prompt and the words go in UTF-8 files, never on the command line. Offline: Hugging Face and transformers may not reach the network, the libraries write under the
 /// app's folder. The length is the model's longest at most (<see cref="LocalMusicVariant.MaxSeconds"/>; music 1: a longer length is made in
@@ -71,11 +72,11 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     }
 
     /// <summary>
-    /// The run's arguments (the words' file when the family sings, then the family's own ones, then the model's own ones, then its settings'
-    /// <paramref name="settings"/> last: <see cref="IMusicModel.Arguments"/>).
+    /// The run's arguments (the words' file when the family sings, the negative prompt's file when the model takes one, then the family's own
+    /// ones, then the model's own ones, then its settings' <paramref name="settings"/> last: <see cref="IMusicModel.Arguments"/>).
     /// </summary>
     public IReadOnlyList<string> Arguments(LocalMusicVariant variant, string script, string prompt, int seconds, int seed, string output, string? lyrics,
-        IReadOnlyList<string> settings)
+        IReadOnlyList<string> settings, string? negative = null)
     {
         ArgumentNullException.ThrowIfNull(variant);
         ArgumentNullException.ThrowIfNull(settings);
@@ -84,6 +85,7 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
             "-X", "utf8", "-I", script, "--model", Layout.ModelFolder(Family, variant), "--prompt-file", prompt,
             "--seconds", seconds.ToString(CultureInfo.InvariantCulture), "--seed", seed.ToString(CultureInfo.InvariantCulture), "--out", output,
             .. Family.Lyrics && lyrics is not null ? new[] { "--lyrics-file", lyrics } : [],
+            .. negative is not null ? new[] { "--negative-file", negative } : [],
             .. FamilyArguments(variant),
             .. Layout.OptionArguments(Family, variant),
             .. settings,
@@ -144,6 +146,17 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
             await File.WriteAllTextAsync(lyrics, request.Instrumental ? string.Empty : request.Lyrics.Trim(), cancellationToken).ConfigureAwait(false);
         }
 
+        // Music 2: the negative prompt as the model composed it; a request without one (a video's music) gets the model's recommended one, as
+        // the script sent it before music 2.
+        var model = Describe(request.Model.Model, variant);
+        string? negative = null;
+        if (model.Abilities.NegativePrompt)
+        {
+            negative = Path.Combine(request.OutputFolder, LocalMusicRunRules.NegativeFile);
+            var text = request.Negative.Trim().Length > 0 ? request.Negative.Trim() : model.Abilities.RecommendedNegative;
+            await File.WriteAllTextAsync(negative, text, cancellationToken).ConfigureAwait(false);
+        }
+
         var output = Path.Combine(request.OutputFolder, LocalMusicRunRules.PieceFile);
         if (File.Exists(output))
         {
@@ -153,9 +166,10 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
         await python.Files.WriteScriptsAsync(pythonLayout.ScriptsFolder, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(Layout.Home);
         var seconds = Seconds(variant, request.Seconds);
-        var settings = Describe(request.Model.Model, variant).Arguments(request.Settings ?? MusicSettingValues.Recommended);
+        var settings = model.Arguments(request.Settings ?? MusicSettingValues.Recommended);
         var start = new ProcessStart(pythonLayout.EnvironmentPython(Family.Environment.Key),
-            Arguments(variant, Path.Combine(pythonLayout.ScriptsFolder, Family.Script), prompt, seconds, request.Seed, output, lyrics, settings), request.OutputFolder)
+            Arguments(variant, Path.Combine(pythonLayout.ScriptsFolder, Family.Script), prompt, seconds, request.Seed, output, lyrics, settings, negative),
+            request.OutputFolder)
         {
             Environment = RunEnvironment(),
             Heartbeat = MusicGenerationRules.Heartbeat,

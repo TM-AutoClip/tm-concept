@@ -56,7 +56,7 @@ public sealed class MusicGenerateFlowTests
         page.Generate.Model.Label.ShouldContain(text["models.not_installed"]);
         typeof(MusicViewModel).GetProperty("InstallLocalCommand").ShouldBeNull("no install button under the model");
         typeof(MusicViewModel).GetProperty("NeedsLocalInstall").ShouldBeNull();
-        page.Prompt = "calm sea";
+        page.Composer.Prompt = "calm sea";
         page.GenerateCommand.CanExecute(null).ShouldBeTrue("a model that is not installed is installed when it starts");
 
         await page.GenerateCommand.ExecuteAsync(null);
@@ -85,7 +85,7 @@ public sealed class MusicGenerateFlowTests
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         page.Generate.Model = page.Generate.Models.Single(m => m.Key == "local/ace-step-1.5");
-        page.Prompt = "calm sea";
+        page.Composer.Prompt = "calm sea";
 
         await page.GenerateCommand.ExecuteAsync(null);
 
@@ -116,7 +116,7 @@ public sealed class MusicGenerateFlowTests
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
         page.Generate.Model = page.Generate.Models.Single(m => m.Key == "elevenlabs/music_v1");
-        page.Prompt = "epic drums";
+        page.Composer.Prompt = "epic drums";
 
         await page.GenerateCommand.ExecuteAsync(null);
 
@@ -155,7 +155,7 @@ public sealed class MusicGenerateFlowTests
         await FirstRunTests.CreateAsync(h);
 
         var error = await Should.ThrowAsync<MusicGenerationException>(() => h.Get<IMusicMaker>().MakeAsync(
-            new MusicMakeRequest(clip, "calm strings", 60, true, null, string.Empty, string.Empty), null, null, CancellationToken.None));
+            new MusicMakeRequest(clip, new MusicPromptForm { Prompt = "calm strings" }, 60, null, string.Empty), null, null, CancellationToken.None));
 
         error.ChargedUsd.ShouldBe(0.04m);
         generator.Requests.Count.ShouldBe(2, "the third clip is never asked");

@@ -14,10 +14,11 @@ namespace TMConcept.Core.Music;
 /// card's lock, every failure as a <see cref="MusicGenerationException"/>), the same as a video's music. A piece of an online model is a run of its own
 /// (<see cref="RunKind.Music"/>), so the month's spending counts it with its exact or estimated price. The piece's work folder is removed when
 /// it ends however it ends (<see cref="IWorkFolderRemover"/>: a stopped script's process has exited by then, the remover still tries a few
-/// times); a folder a closed app left is removed by the start-up sweep (<see cref="ActiveFolders"/> are never swept).
+/// times); a folder a closed app left is removed by the start-up sweep (<see cref="ActiveFolders"/> are never swept). The words are read by
+/// the container's <see cref="IMusicLyricsReader"/>, the one the page's words box colours them with (review of music 2).
 /// </remarks>
 public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMusic collection, IRunStore runs, IAppPaths paths,
-    IWorkFolderRemover remover, TimeProvider clock, ILogger<MusicMaker> logger) : IMusicMaker
+    IWorkFolderRemover remover, IMusicLyricsReader reader, TimeProvider clock, ILogger<MusicMaker> logger) : IMusicMaker
 {
     private readonly ConcurrentDictionary<string, byte> _active = new(StringComparer.OrdinalIgnoreCase);
 
@@ -29,34 +30,6 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
     {
         ArgumentNullException.ThrowIfNull(model);
         return producer.Estimate(model, seconds, sung);
-    }
-
-    /// <summary>The prompt sent to the model: the user's words, the measured tempo and, without words, the instrumental note.</summary>
-    public static string Prompt(string prompt, int? bpm, bool instrumental)
-    {
-        ArgumentNullException.ThrowIfNull(prompt);
-        var text = prompt.Trim()
-            + (bpm is { } b ? string.Create(CultureInfo.InvariantCulture, $", about {b} BPM") : string.Empty)
-            + (instrumental ? ", instrumental only, no vocals, no singing" : string.Empty);
-        return text.Length > MusicGenerationRules.MaxPromptCharacters ? text[..MusicGenerationRules.MaxPromptCharacters] : text;
-    }
-
-    /// <summary>
-    /// The words a piece sings (28 Nov 2026): the request's own, trimmed and cut to <see cref="MusicGenerationRules.MaxLyricsCharacters"/>, only
-    /// for a model that sings them (its <paramref name="abilities"/>, review of music 1: never the catalog's flag) with "Instrumental" off; empty
-    /// otherwise (an instrumental piece).
-    /// </summary>
-    public static string Lyrics(MusicMakeRequest request, IMusicAbilities abilities)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(abilities);
-        if (request.Instrumental || !abilities.Lyrics)
-        {
-            return string.Empty;
-        }
-
-        var text = request.Lyrics.Trim();
-        return text.Length > MusicGenerationRules.MaxLyricsCharacters ? text[..MusicGenerationRules.MaxLyricsCharacters] : text;
     }
 
     /// <summary>The name of a piece without one: the prompt's first words.</summary>
@@ -73,7 +46,11 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.Prompt))
+
+        // Music 2: the model composes what it gets from the form (only the fields it reads); nothing it reads is refused before anything starts.
+        var music = producer.Model(request.Model)
+            ?? throw new MusicGenerationException("The music model is not installed: " + request.Model.Name) { Code = MusicFailure.Missing };
+        if (string.IsNullOrWhiteSpace(music.Compose(request.Form, request.TagNames, 0, reader).Text))
         {
             throw new MusicGenerationException("Write what the music should be like.") { Code = MusicFailure.Prompt };
         }
@@ -84,39 +61,44 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
         _active[folder] = 0;
         try
         {
-            int? bpm = null;
+            int? measured = null;
             var referenceName = string.Empty;
             if (request.ReferenceFile is { Length: > 0 } reference)
             {
                 progress?.Report("reference");
                 referenceName = Path.GetFileName(reference);
-                bpm = await TempoAsync(reference, folder, cancellationToken).ConfigureAwait(false);
+                measured = await TempoAsync(reference, folder, cancellationToken).ConfigureAwait(false);
             }
 
-            // The words decide the plan as they decide the piece: sung once, one piece.
-            var music = producer.Model(request.Model)
-                ?? throw new MusicGenerationException("The music model is not installed: " + request.Model.Name) { Code = MusicFailure.Missing };
-            var lyrics = Lyrics(request, music.Abilities);
-            var estimate = Estimate(request.Model, request.Seconds, sung: lyrics.Length > 0);
+            // A reference sound's tempo stands for the tempo box and the genre's range (review of music 2: the page's preview is composed the
+            // same way without the measured number, so the preview is what is sent but for the tempo it announces).
+            var form = request.ReferenceFile is { Length: > 0 } ? new MeasuredTempoForm(request.Form, measured) : request.Form;
+
+            // The words decide the plan as they decide the piece (sung once, one piece); the planned length goes into the prompt of a model
+            // that reads it there (Lyria 3.5), so the prompt is composed once the plan is known.
+            var estimate = Estimate(request.Model, request.Seconds, music.Compose(form, request.TagNames, 0, reader).Sung);
             var (usd, seconds) = (estimate.Usd, estimate.Seconds);
-            var prompt = Prompt(request.Prompt, bpm, request.Instrumental);
+            var composed = music.Compose(form, request.TagNames, seconds, reader);
             var output = Path.Combine(folder, "out");
 
             // A new seed for every press: "Üret" again with the same words makes another piece (the seed is in the log to make it again).
             var seed = Random.Shared.Next(1, int.MaxValue);
             logger.LogInformation("Music page: {Model}, {Seconds} s, {Bpm} bpm, {Words}, seed {Seed}", ModelBase.KeyOf(request.Model), seconds,
-                bpm?.ToString(CultureInfo.InvariantCulture) ?? "-", request.Instrumental ? "instrumental" : "with words", seed);
+                (measured ?? composed.Bpm)?.ToString(CultureInfo.InvariantCulture) ?? "-", composed.Sung ? "with words" : "instrumental", seed);
             progress?.Report("generate");
-            var asked = new MusicGenerationRequest(resolved, prompt, seconds, bpm, request.Instrumental, output, seed, lyrics)
+            var asked = new MusicGenerationRequest(resolved, composed.Text, seconds, composed.Bpm ?? measured, !composed.Sung, output, seed, composed.Lyrics)
             {
                 Progress = piece,
                 Settings = request.Settings,
+                Negative = composed.Negative,
+                LyricsLanguage = composed.LyricsLanguage,
             };
-            var made = await GenerateAsync(asked, request.Prompt.Trim(), usd, cancellationToken).ConfigureAwait(false);
+            var prompt = request.Form.Prompt.Trim();
+            var made = await GenerateAsync(asked, prompt, usd, cancellationToken).ConfigureAwait(false);
             progress?.Report("save");
-            var title = request.Title.Trim().Length > 0 ? request.Title.Trim() : TitleOf(request.Prompt);
-            return await collection.AddGeneratedAsync(new GeneratedPiece(made.File, title, ModelBase.KeyOf(request.Model), request.Prompt.Trim(), referenceName,
-                made.Usd, bpm ?? 0), cancellationToken).ConfigureAwait(false);
+            var title = request.Title.Trim().Length > 0 ? request.Title.Trim() : TitleOf(prompt.Length > 0 ? prompt : composed.Text);
+            return await collection.AddGeneratedAsync(new GeneratedPiece(made.File, title, ModelBase.KeyOf(request.Model), prompt.Length > 0 ? prompt : composed.Text,
+                referenceName, made.Usd, measured ?? composed.Bpm ?? 0), cancellationToken).ConfigureAwait(false);
         }
         finally
         {

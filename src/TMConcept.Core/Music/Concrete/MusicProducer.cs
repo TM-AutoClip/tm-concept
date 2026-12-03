@@ -29,6 +29,14 @@ public sealed class MusicProducer(IMusicGenerators generators, IMusicLengthPlann
     }
 
     /// <inheritdoc />
+    public bool Sung(CatalogModel model, bool instrumental, string words)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(words);
+        return Model(model)?.Abilities.Sings(instrumental, words) == true;
+    }
+
+    /// <inheritdoc />
     public IMusicModel? Model(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -62,7 +70,9 @@ public sealed class MusicProducer(IMusicGenerators generators, IMusicLengthPlann
             ?? throw new MusicGenerationException("The music model is not installed: " + request.Model.Model.Name) { Code = MusicFailure.Missing };
         var music = generator.Model(request.Model.Model);
         var values = request.Settings ?? await settings.LoadAsync(music, cancellationToken).ConfigureAwait(false);
-        var sung = !request.Instrumental && request.Lyrics.Trim().Length > 0;
+        // Sung: the user's words, or (music 2, K11) words an online model writes itself; sung once, so one piece. The model's one rule, the
+        // same the estimate and the prompt use (review of music 2).
+        var sung = music.Abilities.Sings(request.Instrumental, request.Lyrics);
         var plan = planner.Plan(music.Abilities, request.Seconds, sung);
         return await pieces.MakeAsync(generator, request with { Settings = values }, plan, cancellationToken).ConfigureAwait(false);
     }

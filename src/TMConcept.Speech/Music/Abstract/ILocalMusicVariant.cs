@@ -19,4 +19,7 @@ public interface ILocalMusicVariant
 
     /// <summary>Its run options.</summary>
     IReadOnlyList<LocalMusicOption> Options { get; }
+
+    /// <summary>The languages the model sings (music 2, ISO 639-1); empty = the family's model class says it, or it sings nothing.</summary>
+    IReadOnlyList<string> Sings { get; }
 }

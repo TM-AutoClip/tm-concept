@@ -8,13 +8,23 @@ namespace TMConcept.Speech.Music;
 /// not perform as well in other languages"), no realistic vocals, no negative prompt, at most 30 s a run ("cannot generate more than 30
 /// seconds of audio (1503 tokens)"; a longer length is joined from pieces). Settings: the guidance (the checkpoints' <c>generation_config</c>:
 /// 3.0, "for best results"), the sampling temperature and top-k (audiocraft's own defaults 1.0 and 250; transformers without them used 50).
+/// Music 2: a description with the themes, genre, mood, instruments, tempo and key (MusicGen's training texts carried the tempo and key of
+/// the tracks); no negative prompt, so the themes to leave out are not offered.
 /// </summary>
 public sealed class MusicGenMusicModel(CatalogModel catalog, LocalMusicVariant variant) : LocalMusicModelBase(catalog, variant)
 {
-    private readonly MusicAbilities _abilities = new(variant.MaxSeconds, MusicAbilities.NoShortest, MusicLengthKind.Asked, MusicAbilities.EnglishOnly);
+    private static readonly DescriptionMusicPromptStyle Description = new();
+
+    private readonly MusicAbilities _abilities = new(variant.MaxSeconds, MusicAbilities.NoShortest, MusicLengthKind.Asked, MusicAbilities.EnglishOnly)
+    {
+        Fields = MusicAbilities.Described | MusicPromptField.Tempo | MusicPromptField.Key,
+    };
 
     /// <inheritdoc />
     public override IMusicAbilities Abilities => _abilities;
+
+    /// <inheritdoc />
+    protected override IMusicPromptStyle PromptStyle => Description;
 
     /// <inheritdoc />
     protected override void Declare()

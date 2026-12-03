@@ -60,6 +60,7 @@ public sealed class AppBaseModule(AppPaths paths, IOsModule os) : IServiceModule
         services.AddSingleton<ILogRetention>(new LogRetention());
         services.AddSingleton<Core.Diagnostics.IFailedAnswerLog, Diagnostics.FileFailedAnswerLog>();
         services.AddSingleton<Core.Chat.IJsonAnswerRetry, Core.Chat.JsonAnswerRetry>();
+        services.AddSingleton<Core.Chat.IChatEffortPolicy, Core.Chat.ChatEffortPolicy>();
         services.AddSingleton<ICrashLog>(s => new CrashLog(s.GetRequiredService<ILoggerFactory>().CreateLogger("TMConcept.Crash")));
         services.AddSingleton(paths);
         services.AddSingleton<IAppPaths>(paths);

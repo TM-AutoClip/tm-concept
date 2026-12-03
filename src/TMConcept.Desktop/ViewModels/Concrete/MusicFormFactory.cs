@@ -13,13 +13,18 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed class MusicFormFactory(IMusicModelList models, IMusicLibrary library, IMusicSearch search, IMusicLibraryInstaller libraryInstaller,
     IReferenceMeasurer measurer, IReferenceTempoMapper references, IFilePicker files, IReferenceToolsInstaller referenceTools, IActivityLog activity, IAppText text,
     IMusicSettingRowMaker settingRows, IMusicModelSettings settingStore, IMusicGenerators generators, IMusicLengthPlanner planner,
-    ILogger<MusicSettingsViewModel> settingsLogger) : IMusicFormFactory
+    ILogger<MusicSettingsViewModel> settingsLogger, IMusicPromptVocabulary vocabulary, IMusicLyricsReader lyricsReader, IMusicPromptTranslator translator,
+    Startup.ICurrentProfile profile, ILogger<MusicComposerViewModel> composerLogger) : IMusicFormFactory
 {
     /// <inheritdoc />
     public MusicGenerateViewModel Generate() => new(models);
 
     /// <inheritdoc />
     public MusicSettingsViewModel Settings() => new(settingRows, settingStore, generators, planner, text, settingsLogger);
+
+    /// <inheritdoc />
+    public MusicComposerViewModel Composer() =>
+        new(new MusicDetailsViewModel(vocabulary, text), new MusicLyricsViewModel(lyricsReader, text), translator, profile, lyricsReader, text, composerLogger);
 
     /// <inheritdoc />
     public MusicPickerViewModel Picker(MusicTrack? track) => new(library, search, libraryInstaller, activity, text, track);

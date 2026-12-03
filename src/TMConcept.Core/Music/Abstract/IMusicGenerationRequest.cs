@@ -34,4 +34,10 @@ public interface IMusicGenerationRequest
 
     /// <summary>The model's setting values (music 1); null = the values saved for the model.</summary>
     IMusicSettingValues? Settings { get; }
+
+    /// <summary>The negative prompt (music 2; only a model that takes one, <see cref="IMusicAbilities.NegativePrompt"/>); empty = none.</summary>
+    string Negative { get; }
+
+    /// <summary>The language the words are sung in (music 2, ISO 639-1; ACE-Step's <c>vocal_language</c>); empty = not said.</summary>
+    string LyricsLanguage { get; }
 }

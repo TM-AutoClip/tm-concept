@@ -198,7 +198,7 @@ public sealed class RakkaseInstallTests : IDisposable
         // (rakkase stops above 256), so the caption is cut to 400 characters at a word.
         const string Sentence = "Antik Mısır tapınaklarında geçen gizemli, yavaş ve derin bir müzik; neyler, uzak davullar ve çöl rüzgârı duyulsun. ";
         var words = string.Concat(Enumerable.Repeat(Sentence, 8))[..MusicGenerationRules.MaxPromptCharacters];
-        var prompt = MusicMaker.Prompt(words, 90, instrumental: true);
+        var prompt = new AceStepMusicModel(Request("out").Model.Model).Compose(new MusicPromptForm { Prompt = words, Bpm = 90 }, MusicTagNames.None, 0, new MusicLyricsReader()).Text;
         var request = Request("out") with { Prompt = prompt };
 
         var caption = JsonNode.Parse(RakkaseMusicGenerator.Plan(request, new TMConcept.Core.Music.MusicPromptBuilder(), new AceStepMusicModel(request.Model.Model)))!["parcalar"]!.AsArray().ShouldHaveSingleItem()!["caption"]!.GetValue<string>();

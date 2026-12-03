@@ -20,6 +20,14 @@ public interface IMusicProducer
     MusicEstimate Estimate(CatalogModel model, double seconds, bool sung);
 
     /// <summary>
+    /// Whether a piece of <paramref name="model"/> sings (review of music 2: the one decision for the page, a video's estimate and length, and
+    /// <see cref="ProduceAsync"/>): <see cref="IMusicAbilities.Sings"/> of the model, with <paramref name="instrumental"/> and the
+    /// <paramref name="words"/> to sing (empty: none; a model that writes its own words still sings, Lyria and ElevenLabs). False for a model
+    /// without a generator.
+    /// </summary>
+    bool Sung(CatalogModel model, bool instrumental, string words);
+
+    /// <summary>
     /// The music model of <paramref name="model"/> as its generator gives it (what it can do, its settings; <see cref="IAudioGenerator.Model"/>);
     /// null when no generator makes it.
     /// </summary>

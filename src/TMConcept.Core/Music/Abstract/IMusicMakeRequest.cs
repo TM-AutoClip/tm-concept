@@ -6,14 +6,11 @@ public interface IMusicMakeRequest
     /// <summary>The music model (local or online).</summary>
     Models.CatalogModel Model { get; }
 
-    /// <summary>The prompt.</summary>
-    string Prompt { get; }
+    /// <summary>The prompt form (music 2: the free prompt, the details, the words); the model composes what it gets from it.</summary>
+    IMusicPromptForm Form { get; }
 
     /// <summary>The length asked for.</summary>
     int Seconds { get; }
-
-    /// <summary>Without words.</summary>
-    bool Instrumental { get; }
 
     /// <summary>A sound whose tempo the piece follows; null = none.</summary>
     string? ReferenceFile { get; }
@@ -21,9 +18,9 @@ public interface IMusicMakeRequest
     /// <summary>The piece's name in "Müziklerim" (empty = from the prompt).</summary>
     string Title { get; }
 
-    /// <summary>The words to sing (28 Nov 2026, a model that sings them and "Instrumental" off); empty = none.</summary>
-    string Lyrics { get; }
-
     /// <summary>The model's setting values as the page's panel shows them (music 1); null = the values saved for the model.</summary>
     IMusicSettingValues? Settings { get; }
+
+    /// <summary>The names on screen of the words' tags (music 2; <c>[koro]</c> = the model's chorus tag).</summary>
+    IMusicTagNames TagNames { get; }
 }

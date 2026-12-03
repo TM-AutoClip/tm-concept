@@ -95,6 +95,10 @@ public sealed class MusicModule : IServiceModule
         services.AddSingleton<Core.Music.IMusicJoiner, Engines.Media.FfmpegMusicJoiner>();
         services.AddSingleton<Core.Music.IMusicPieceSet, Core.Music.MusicPieceSet>();
         services.AddSingleton<Core.Music.IMusicModelSettings, Core.Music.MusicModelSettings>();
+        // Music 2 (3 Dec 2026): the prompt form's choices, the reader of the written words (their tags) and the "translate to English" call.
+        services.AddSingleton<Core.Music.IMusicPromptVocabulary, Core.Music.MusicPromptVocabulary>();
+        services.AddSingleton<Core.Music.IMusicLyricsReader, Core.Music.MusicLyricsReader>();
+        services.AddSingleton<Core.Music.IMusicPromptTranslator, Core.Music.MusicPromptTranslator>();
         services.AddSingleton<Core.Music.IMusicProducer, Core.Music.MusicProducer>();
         services.AddSingleton<Core.Music.IMusicFileCopier, Core.Music.MusicFileCopier>();
 

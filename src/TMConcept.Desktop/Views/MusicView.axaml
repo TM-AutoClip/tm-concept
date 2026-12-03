@@ -12,9 +12,7 @@
           <TextBlock Text="{DynamicResource music.make}" FontWeight="SemiBold" VerticalAlignment="Center" />
           <views:HelpTip Text="{DynamicResource music.make.tip}" />
         </StackPanel>
-        <TextBox Name="MusicPrompt" Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" MaxLength="{Binding MaxPromptCharacters}"
-                 PlaceholderText="{DynamicResource music.prompt.hint}" IsEnabled="{Binding Idle}" />
-        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+        <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
           <TextBlock Text="{DynamicResource music.model}" VerticalAlignment="Top" Margin="0,6,0,0" />
           <!-- Music 1 (2 Dec 2026): the chosen model's notes and its own settings under the model choice. -->
           <StackPanel Grid.Column="1" Spacing="8" IsEnabled="{Binding Idle}">
@@ -22,13 +20,11 @@
             <views:MusicSettingsView Name="MusicModelSettings" DataContext="{Binding Settings}" />
           </StackPanel>
           <TextBlock Grid.Row="1" Text="{DynamicResource music.seconds}" VerticalAlignment="Center" />
-          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-            <NumericUpDown Name="MusicSeconds" Value="{Binding Seconds}" Minimum="{Binding MinSeconds}" Maximum="{Binding MaxSeconds}" Increment="10" FormatString="0" Width="140"
-                           IsEnabled="{Binding Idle}" />
-            <CheckBox Name="MusicInstrumental" IsChecked="{Binding Instrumental}" Content="{DynamicResource music.instrumental}" IsEnabled="{Binding Idle}" />
-          </StackPanel>
-          <TextBlock Grid.Row="2" Text="{DynamicResource music.reference}" VerticalAlignment="Center" />
-          <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <NumericUpDown Name="MusicSeconds" Grid.Row="1" Grid.Column="1" Value="{Binding Seconds}" Minimum="{Binding MinSeconds}" Maximum="{Binding MaxSeconds}" Increment="10"
+                         FormatString="0" Width="140" HorizontalAlignment="Left" IsEnabled="{Binding Idle}" />
+          <!-- Music 2: the reference sound only for a model that reads a tempo. -->
+          <TextBlock Grid.Row="2" Text="{DynamicResource music.reference}" VerticalAlignment="Center" IsVisible="{Binding TakesReference}" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding TakesReference}">
             <Button Name="MusicReferencePick" Classes="small" Content="{DynamicResource music.reference.pick}" Command="{Binding PickReferenceCommand}"
                     IsEnabled="{Binding Idle}" />
             <TextBlock Name="MusicReferenceName" Text="{Binding ReferenceName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="260" />
@@ -40,17 +36,10 @@
           <TextBox Name="MusicTitle" Grid.Row="3" Grid.Column="1" Text="{Binding PieceTitle}" MaxLength="80" MaxWidth="360" HorizontalAlignment="Left" MinWidth="260"
                    PlaceholderText="{DynamicResource music.title.hint}" IsEnabled="{Binding Idle}" />
         </Grid>
-        <!-- 28 Nov 2026: the words of a model that sings them (SongGeneration, YuE), only with "Instrumental" off. -->
-        <StackPanel Spacing="4" IsVisible="{Binding ShowLyrics}">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{DynamicResource music.lyrics}" VerticalAlignment="Center" />
-            <views:HelpTip Text="{DynamicResource music.lyrics.tip}" />
-          </StackPanel>
-          <TextBox Name="MusicLyrics" Text="{Binding Lyrics}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" MaxLength="{Binding MaxLyricsCharacters}"
-                   PlaceholderText="{DynamicResource music.lyrics.hint}" IsEnabled="{Binding Idle}" />
-          <TextBlock Name="MusicLyricTags" Text="{Binding Settings.LyricTags}" Classes="tiny muted" TextWrapping="Wrap"
-                     IsVisible="{Binding Settings.LyricTags, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
+        <!-- Music 2 (3 Dec 2026): the prompt form (prompt, negative prompt, details, words with their tags, the prompt as it is sent). -->
+        <Panel IsEnabled="{Binding Idle}">
+          <views:MusicComposerView Name="MusicComposer" DataContext="{Binding Composer}" />
+        </Panel>
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button Name="MusicGenerate" Classes="accent" Content="{DynamicResource music.generate}" Command="{Binding GenerateCommand}" />
           <Button Name="MusicCancel" Content="{DynamicResource common.cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding Busy}" />

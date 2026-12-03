@@ -24,7 +24,7 @@ namespace TMConcept.Core.Documents;
 public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemorySource memory, ITopicHistorySource topicHistory,
     IRunStore runs, IChatClientFactory chats, ICostCalculator costs, TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry,
     IDocumentTopicParser topicParser, Profiles.IContentLanguageProvider languages, ILogger<DocumentTopicFinder> logger,
-    Concepts.IDocumentTopicPrompts topicPrompts) : IDocumentTopicFinder
+    Concepts.IDocumentTopicPrompts topicPrompts, IChatEffortPolicy efforts) : IDocumentTopicFinder
 {
     /// <summary>The asked number of topics kept within <see cref="DocumentLimits.TopicCountMin"/>–<see cref="DocumentLimits.TopicCountMax"/>.</summary>
     public static int Clamp(int count) => Math.Clamp(count, DocumentLimits.TopicCountMin, DocumentLimits.TopicCountMax);
@@ -85,7 +85,7 @@ public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemor
                 try
                 {
                     var answer = await client.SendAsync(new ChatRequest(prompt.System, prompt.User, Schema: prompt.Schema, MaxOutputTokens: maxOutput,
-                        Effort: TopicSuggester.EffortFor(model.Model), Stream: true, Progress: progress), token).ConfigureAwait(false);
+                        Effort: efforts.Cheap(model.Model), Stream: true, Progress: progress), token).ConfigureAwait(false);
                     Charge(run, model.Model, answer.Usage, answer.ReportedCostUsd);
                     text = answer.Text;
                 }

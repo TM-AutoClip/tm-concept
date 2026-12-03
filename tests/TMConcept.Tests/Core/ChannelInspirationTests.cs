@@ -178,7 +178,7 @@ public sealed class ChannelInspirationTests
         var chat = new FakeChat().Answer(_ => new ChatResponse("{\"concept_text\": \"Calm history narration for curious adults.\"}", new ChatUsage(900, 0, 0, 300), null,
             "end_turn", "req-1"));
         var runs = new MemoryRuns();
-        var writer = new ChannelStyleWriter(chat, new CostCalculator(), runs, TimeProvider.System, Styled.Frames, NullLogger<ChannelStyleWriter>.Instance);
+        var writer = new ChannelStyleWriter(chat, new CostCalculator(), runs, TimeProvider.System, Styled.Frames, new TMConcept.Core.Chat.ChatEffortPolicy(), NullLogger<ChannelStyleWriter>.Instance);
 
         var result = await writer.WriteAsync(inspiration, Model(), ContentLanguages.Turkish, null, ct);
 
@@ -198,7 +198,7 @@ public sealed class ChannelInspirationTests
         // An answer without content is not asked again: still one call, a failed run.
         var empty = new FakeChat().Answer(_ => new ChatResponse("{\"other\": 1}", new ChatUsage(900, 0, 0, 10), null, "end_turn", "req-2"));
         var emptyRuns = new MemoryRuns();
-        var second = new ChannelStyleWriter(empty, new CostCalculator(), emptyRuns, TimeProvider.System, Styled.Frames, NullLogger<ChannelStyleWriter>.Instance);
+        var second = new ChannelStyleWriter(empty, new CostCalculator(), emptyRuns, TimeProvider.System, Styled.Frames, new TMConcept.Core.Chat.ChatEffortPolicy(), NullLogger<ChannelStyleWriter>.Instance);
         (await Should.ThrowAsync<ChannelInspireException>(() => second.WriteAsync(inspiration, Model(), ContentLanguages.English, null, ct))).Code.ShouldBe("answer");
         empty.Requests.Count.ShouldBe(1);
         emptyRuns.Added.Single().Status.ShouldBe(RunStatus.Failed);
@@ -210,7 +210,7 @@ public sealed class ChannelInspirationTests
             Code = "truncated", ChargedUsage = new ChatUsage(900, 0, 0, 6000), PartialText = "{\"concept_text\": \"Half a text",
         });
         var cutRuns = new MemoryRuns();
-        var third = new ChannelStyleWriter(cut, new CostCalculator(), cutRuns, TimeProvider.System, Styled.Frames, NullLogger<ChannelStyleWriter>.Instance);
+        var third = new ChannelStyleWriter(cut, new CostCalculator(), cutRuns, TimeProvider.System, Styled.Frames, new TMConcept.Core.Chat.ChatEffortPolicy(), NullLogger<ChannelStyleWriter>.Instance);
         (await third.WriteAsync(inspiration, Model(), ContentLanguages.English, null, ct)).ConceptText.ShouldBe("Half a text");
         cut.Requests.Count.ShouldBe(1);
     }

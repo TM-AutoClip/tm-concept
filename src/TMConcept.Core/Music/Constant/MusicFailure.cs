@@ -26,4 +26,7 @@ public enum MusicFailure
 
     /// <summary>The graphics card and the main memory together do not hold the model.</summary>
     Memory,
+
+    /// <summary>The translation of the prompt came back unreadable or incomplete (music 2; nothing on the form changed).</summary>
+    Translation,
 }

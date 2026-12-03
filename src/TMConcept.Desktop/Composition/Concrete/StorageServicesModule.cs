@@ -67,6 +67,7 @@ public sealed class StorageServicesModule(IOsModule os) : IServiceModule
         services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.VideoLook>, Core.Styles.VideoLookStore>();
         services.AddSingleton<Core.Profiles.IProfileChoiceStore<Core.Styles.VideoMedia>, Core.Styles.VideoMediaStore>();
         services.AddSingleton<Core.Styles.IVideoPaletteStore, VideoPaletteStore>();
+        services.AddSingleton<Core.Music.IMusicFormStore, MusicFormStore>(); // music 2: the Müzik üret page's last form
         services.AddSingleton<IApiKeyStore, ApiKeyStore>();
         services.AddSingleton<IStepModelStore, StepModelStore>();
         services.AddSingleton<Core.Pronunciation.IPronunciationStore, PronunciationStore>();

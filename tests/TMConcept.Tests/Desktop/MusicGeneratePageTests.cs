@@ -303,7 +303,7 @@ public sealed class MusicGeneratePageTests
         await FirstRunTests.CreateAsync(h);
         var page = h.Get<MusicViewModel>();
         await page.ActivateAsync();
-        page.Prompt = "calm piano";
+        page.Composer.Prompt = "calm piano";
 
         page.Generate.Model.ShouldBeNull();
         page.GenerateCommand.CanExecute(null).ShouldBeFalse("nothing is made before the user chooses a model");

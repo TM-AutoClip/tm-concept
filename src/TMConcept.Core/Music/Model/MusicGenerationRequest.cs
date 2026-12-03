@@ -3,7 +3,8 @@ using TMConcept.Core.Models;
 namespace TMConcept.Core.Music;
 
 /// <summary>
-/// What to make (0.1.46, C5): the model with its key, the English prompt (<see cref="MusicPromptBuilder"/>), the length asked for (a model with
+/// What to make (0.1.46, C5): the model with its key, the prompt (the video's from <see cref="MusicPromptBuilder"/>, the music page's from the
+/// model's <see cref="IMusicModel.Compose"/>), the length asked for (a model with
 /// a fixed piece length ignores it), the tempo when the hints give one, whether it is without words, the folder the piece is written into and
 /// a seed (the local model makes the same piece again with the same seed).
 /// </summary>
@@ -32,4 +33,10 @@ public sealed record MusicGenerationRequest(ResolvedModel Model, string Prompt, 
     /// music step), read by <see cref="IMusicProducer"/> before the piece is made, so a generator always gets them set.
     /// </summary>
     public IMusicSettingValues? Settings { get; init; }
+
+    /// <summary>The negative prompt (music 2; the model's <see cref="IMusicModel.Compose"/> fills it only for a model that takes one); empty = none.</summary>
+    public string Negative { get; init; } = string.Empty;
+
+    /// <summary>The language the words are sung in (music 2, ISO 639-1); empty = not said.</summary>
+    public string LyricsLanguage { get; init; } = string.Empty;
 }

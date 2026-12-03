@@ -26,6 +26,9 @@ public static class RakkasePlanRules
     /// </summary>
     public const int MaxCaptionCharacters = 400;
 
+    /// <summary>The <c>vocal_language</c> of words whose language is not said (music 2; <c>docs/KULLANIM.md</c>: "Otherwise unknown").</summary>
+    public const string UnknownLanguage = "unknown";
+
     /// <summary>The share of <see cref="MaxCaptionCharacters"/> below which a cut does not go back to a space (one very long word).</summary>
     public const double WordCutShare = 0.5;
 

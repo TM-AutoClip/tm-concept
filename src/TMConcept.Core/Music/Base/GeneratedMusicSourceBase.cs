@@ -28,8 +28,12 @@ public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMus
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Review of music 2: planned as the piece is made: a video's music carries no words, but a model that writes its own sings when the music
+    /// is not instrumental (one piece; <see cref="IMusicProducer.Sung"/>).
+    /// </remarks>
     public override decimal EstimateUsd(VideoMusic music, double videoSeconds) =>
-        Model(music) is { } model ? producer.Estimate(model, videoSeconds, sung: false).Usd : 0;
+        Model(music) is { } model ? producer.Estimate(model, videoSeconds, producer.Sung(model, music.Instrumental, string.Empty)).Usd : 0;
 
     /// <inheritdoc />
     public override async Task<PreparedMusic?> PrepareAsync(VideoMusic music, string work, CancellationToken cancellationToken)

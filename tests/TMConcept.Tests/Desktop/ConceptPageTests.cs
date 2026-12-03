@@ -347,10 +347,10 @@ public sealed class ConceptPageTests
         run.ActualUsd.ShouldBeGreaterThan(0, "the prompt may be billed: it is counted in the month's spending");
         canceled.EstimatedUsd.ShouldBe(run.ActualUsd);
 
-        TopicSuggester.EffortFor(new TMConcept.Core.Models.CatalogModel { Efforts = ["minimal", "medium", "high"] }).ShouldBe("minimal");
-        TopicSuggester.EffortFor(new TMConcept.Core.Models.CatalogModel { Efforts = ["medium", "high"] }).ShouldBe("medium");
-        TopicSuggester.EffortFor(haiku).ShouldBe(TopicSuggester.Effort);
-        TopicSuggester.EffortFor(new TMConcept.Core.Models.CatalogModel()).ShouldBeEmpty();
+        new TMConcept.Core.Chat.ChatEffortPolicy().Cheap(new TMConcept.Core.Models.CatalogModel { Efforts = ["minimal", "medium", "high"] }).ShouldBe("minimal");
+        new TMConcept.Core.Chat.ChatEffortPolicy().Cheap(new TMConcept.Core.Models.CatalogModel { Efforts = ["medium", "high"] }).ShouldBe("medium");
+        new TMConcept.Core.Chat.ChatEffortPolicy().Cheap(haiku).ShouldBe(TMConcept.Core.Chat.ChatEffortPolicy.Low);
+        new TMConcept.Core.Chat.ChatEffortPolicy().Cheap(new TMConcept.Core.Models.CatalogModel()).ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -391,7 +391,7 @@ public sealed class ConceptPageTests
         request.User.ShouldNotContain("EXTRA REQUEST");
         request.MaxOutputTokens.ShouldBe(TopicSuggester.OutputMax, "room for thinking (1 500 cut Haiku at effort high before the first topic)");
         request.Stream.ShouldBeTrue();
-        request.Effort.ShouldBe(TopicSuggester.Effort, "a cheap, quick call: always effort low");
+        request.Effort.ShouldBe(TMConcept.Core.Chat.ChatEffortPolicy.Low, "a cheap, quick call: always effort low");
         var run = (await h.Get<IRunStore>().ListAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None)).Single(r => r.Kind == RunKind.Topics);
         section.SuggestStatus.ShouldContain(text.Usd(run.ActualUsd));
 

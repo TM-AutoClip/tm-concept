@@ -23,6 +23,12 @@ public sealed record MusicAbilities(int MaxSeconds, int ShortestSeconds, MusicLe
     /// <summary>No limit on the prompt's language.</summary>
     public static IReadOnlyList<string> AnyLanguage { get; } = [];
 
+    /// <summary>The detail fields every model that reads a description takes as words (music 2): themes, genre, mood, instruments.</summary>
+    public const MusicPromptField Described = MusicPromptField.Themes | MusicPromptField.Genre | MusicPromptField.Mood | MusicPromptField.Instruments;
+
+    /// <summary>The detail fields of a model that reads comma or space separated tags of a song (music 2): genre, mood, instruments, voice.</summary>
+    public const MusicPromptField Tagged = MusicPromptField.Genre | MusicPromptField.Mood | MusicPromptField.Instruments | MusicPromptField.Vocal;
+
     /// <inheritdoc />
     public bool NegativePrompt { get; init; }
 
@@ -30,7 +36,25 @@ public sealed record MusicAbilities(int MaxSeconds, int ShortestSeconds, MusicLe
     public bool Lyrics { get; init; }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> LyricTags { get; init; } = [];
+    public IReadOnlyList<IMusicLyricTag> LyricTags { get; init; } = [];
+
+    /// <inheritdoc />
+    public bool KeepsUnknownTags { get; init; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> LyricLanguages { get; init; } = [];
+
+    /// <inheritdoc />
+    public bool WritesLyrics { get; init; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<IMusicWord> Vocals { get; init; } = [];
+
+    /// <inheritdoc />
+    public string RecommendedNegative { get; init; } = string.Empty;
+
+    /// <inheritdoc />
+    public MusicPromptField Fields { get; init; }
 
     /// <inheritdoc />
     public bool JoinsPieces { get; init; } = true;
@@ -40,5 +64,12 @@ public sealed record MusicAbilities(int MaxSeconds, int ShortestSeconds, MusicLe
     {
         ArgumentNullException.ThrowIfNull(language);
         return PromptLanguages.Count == 0 || PromptLanguages.Contains(language, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <inheritdoc />
+    public bool Sings(bool instrumental, string words)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        return Lyrics && !instrumental && (words.Trim().Length > 0 || WritesLyrics);
     }
 }

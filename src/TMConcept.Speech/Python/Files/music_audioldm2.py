@@ -7,7 +7,8 @@ accelerate's model offload (only the working part on the card), switches to the 
 and --candidates are the model's settings (the app passes them; the defaults here are the recommended ones); with more than one candidate
 they are ranked against the prompt (CLAP) and the best one is written. The ranking is the pipeline's own score_waveforms with SciPy's
 polyphase resampling in place of librosa's (review of music 1: diffusers 0.32.2 ranks only when librosa is installed, otherwise it returns
-the candidates unranked, and the audioldm2 environment has SciPy, not librosa).
+the candidates unranked, and the audioldm2 environment has SciPy, not librosa). Music 2 (3 Dec 2026): the negative prompt comes from
+--negative-file (UTF-8, written by the app from the user's form; empty = none); without the argument it is the documentation's "Low quality.".
 """
 import argparse
 import os
@@ -60,12 +61,17 @@ def main():
     parser.add_argument("--steps", type=int, default=50)
     parser.add_argument("--guidance", type=float, default=3.5)
     parser.add_argument("--candidates", type=int, default=1)
+    parser.add_argument("--negative-file", default=None)
     args = parser.parse_args()
 
     with open(args.prompt_file, encoding="utf-8") as handle:
         prompt = handle.read().strip()
     if not prompt:
         fail("PROMPT", "the prompt is empty")
+    negative = NEGATIVE
+    if args.negative_file is not None:
+        with open(args.negative_file, encoding="utf-8") as handle:
+            negative = handle.read().strip() or None
     if not os.path.isfile(os.path.join(args.model, "model_index.json")):
         fail("MISSING", "the model folder has no model_index.json: " + args.model)
 
@@ -97,7 +103,7 @@ def main():
     progress.begin(1, "steps", args.steps)
     with torch.inference_mode():
         # The pipeline calls back after each step with its index (0-based).
-        audio = pipe(prompt, negative_prompt=NEGATIVE, num_inference_steps=args.steps, audio_length_in_s=args.seconds, guidance_scale=args.guidance,
+        audio = pipe(prompt, negative_prompt=negative, num_inference_steps=args.steps, audio_length_in_s=args.seconds, guidance_scale=args.guidance,
                      num_waveforms_per_prompt=max(1, args.candidates), generator=generator, callback=lambda index, _t, _latents: progress.update(index + 1),
                      callback_steps=1).audios[0]
     progress.finish()
