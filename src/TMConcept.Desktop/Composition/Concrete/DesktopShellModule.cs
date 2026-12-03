@@ -109,5 +109,10 @@ public sealed class DesktopShellModule : IServiceModule
         services.AddSingleton<Components.IReferenceToolsInstaller>(s => s.GetRequiredService<Components.MediaToolInstaller>());
         services.AddSingleton<IMusicFormFactory, MusicFormFactory>();
         services.AddSingleton<IMusicProgressText, MusicProgressText>();
+        // Music 3 (3 Dec 2026): the searchable drop-down lists (the video page's "Müziklerim" first) and what a row of "Müziklerim" can do
+        // besides listen, delete and clean (a new name, its video, an edit outside the app put back).
+        services.AddSingleton<Search.ISearchMatcher, Search.SearchMatcher>();
+        services.AddSingleton<Search.ISearchPickers, Search.SearchPickers>();
+        services.AddSingleton<Music.IMyMusicEditor, Music.MyMusicEditor>();
     }
 }

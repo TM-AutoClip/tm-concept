@@ -9,14 +9,11 @@ public interface IMusicFormValues
     /// <summary>The attribution the track asks for.</summary>
     string Attribution { get; }
 
-    /// <summary>Generated music without words.</summary>
-    bool Instrumental { get; }
-
     /// <summary>The music's level where nobody speaks (dB).</summary>
     double LevelDb { get; }
 
-    /// <summary>How much lower the music is under narration (dB).</summary>
-    double DuckDb { get; }
+    /// <summary>How much lower the music is under narration (0–100 % of its level).</summary>
+    double DuckPercent { get; }
 
     /// <summary>The fade-out at the end of the video.</summary>
     double FadeOutSeconds { get; }
@@ -27,9 +24,12 @@ public interface IMusicFormValues
     /// <summary>The piece of "Müziklerim" chosen.</summary>
     MusicTrack? MyTrack { get; }
 
-    /// <summary>The local music model's key ("provider/id").</summary>
-    string LocalModel { get; }
+    /// <summary>The music model's key ("provider/id"; empty = none chosen).</summary>
+    string Model { get; }
 
-    /// <summary>The online music model's key.</summary>
-    string OnlineModel { get; }
+    /// <summary>The prompt form of generated music (kept for every source).</summary>
+    MusicPromptForm Form { get; }
+
+    /// <summary>The names on screen of the chosen model's lyric tags (tag key → its names).</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<string>> TagNames { get; }
 }

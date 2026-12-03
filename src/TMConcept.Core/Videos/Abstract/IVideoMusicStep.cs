@@ -28,5 +28,6 @@ public interface IVideoMusicStep
     /// style and tempo when no scene has a plan hint (before, such a video always got the calm cinematic defaults). The music still covers the
     /// whole video (the window comes from the scene plans only).
     /// </param>
-    Task<PreparedMusic?> SettleAsync(PreparedMusic? music, IVideoSettings? style, RenderInput input, IReadOnlyList<SpeechClip?> clips, string work, bool align, CancellationToken cancellationToken, Action<decimal, bool>? spend = null, IProgress<MusicProgress>? progress = null, MusicHint? videoHint = null);
+    /// <param name="videoId">The video a generated piece is made for (music 3: its link in "Müziklerim", where every piece a video makes is kept); null = none.</param>
+    Task<PreparedMusic?> SettleAsync(PreparedMusic? music, IVideoSettings? style, RenderInput input, IReadOnlyList<SpeechClip?> clips, string work, bool align, CancellationToken cancellationToken, Action<decimal, bool>? spend = null, IProgress<MusicProgress>? progress = null, MusicHint? videoHint = null, Guid? videoId = null);
 }

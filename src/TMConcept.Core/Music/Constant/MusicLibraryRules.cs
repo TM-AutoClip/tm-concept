@@ -23,6 +23,9 @@ public static class MusicLibraryRules
     /// <summary>The list of the user's own collection inside <see cref="MineFolder"/>.</summary>
     public const string MineIndex = "my-music.json";
 
+    /// <summary>The longest name of a piece of the user's own collection (music 3: the name can be changed; the page's box allows as many).</summary>
+    public const int MineTitleMax = 80;
+
     /// <summary>The catalog format this app reads.</summary>
     public const int CatalogSchema = 1;
 

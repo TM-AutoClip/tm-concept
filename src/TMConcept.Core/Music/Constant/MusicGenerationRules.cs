@@ -76,6 +76,18 @@ public static class MusicGenerationRules
     public const int TitleCharacters = 60;
 
     /// <summary>
+    /// The most characters of the video's title in the name of a piece a video made (music 3, TODO "video sayfası müziği" (5): "hangi video
+    /// (kısa) + müziğin teması"), cut at a word.
+    /// </summary>
+    public const int VideoTitleCharacters = 32;
+
+    /// <summary>The most characters of a piece's theme in its name (music 3), cut at a word.</summary>
+    public const int ThemeCharacters = 40;
+
+    /// <summary>Between the video's short title and the theme in the name of a piece a video made (music 3).</summary>
+    public const string TitleSeparator = " — ";
+
+    /// <summary>
     /// The integrated loudness every made piece is levelled to (music 5, 3 Dec 2026; EBU R128 / ITU-R BS.1770, LUFS) by one linear gain
     /// (<see cref="IMusicLevel"/>, <see cref="IMusicGain"/>). Until music 5 every script set its own level (DiffRhythm's peak at full scale ≈
     /// −12 LUFS, MAGNeT −14 LUFS, AudioLDM 2 as made, −20 to −22 LUFS on the developer's two pieces). −18 LUFS sits under a narration and

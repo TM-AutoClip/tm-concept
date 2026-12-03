@@ -18,7 +18,7 @@ namespace TMConcept.Core.Music;
 /// the container's <see cref="IMusicLyricsReader"/>, the one the page's words box colours them with (review of music 2).
 /// </remarks>
 public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMusic collection, IRunStore runs, IAppPaths paths,
-    IWorkFolderRemover remover, IMusicLyricsReader reader, TimeProvider clock, ILogger<MusicMaker> logger) : IMusicMaker
+    IWorkFolderRemover remover, IMusicLyricsReader reader, IMusicRequestComposer composer, TimeProvider clock, ILogger<MusicMaker> logger) : IMusicMaker
 {
     private readonly ConcurrentDictionary<string, byte> _active = new(StringComparer.OrdinalIgnoreCase);
 
@@ -74,25 +74,15 @@ public sealed class MusicMaker(IMusicProducer producer, IMusicAudio audio, IMyMu
             // same way without the measured number, so the preview is what is sent but for the tempo it announces).
             var form = request.ReferenceFile is { Length: > 0 } ? new MeasuredTempoForm(request.Form, measured) : request.Form;
 
-            // The words decide the plan as they decide the piece (sung once, one piece); the planned length goes into the prompt of a model
-            // that reads it there (Lyria 3.5), so the prompt is composed once the plan is known.
-            var estimate = Estimate(request.Model, request.Seconds, music.Compose(form, request.TagNames, 0, reader).Sung);
-            var (usd, seconds) = (estimate.Usd, estimate.Seconds);
-            var composed = music.Compose(form, request.TagNames, seconds, reader);
-            var output = Path.Combine(folder, "out");
-
-            // A new seed for every press: "Üret" again with the same words makes another piece (the seed is in the log to make it again).
+            // A new seed for every press: "Üret" again with the same words makes another piece (the seed is in the log to make it again). The
+            // plan, the prompt and the request are the shared composer's (music 3: a video's piece is asked the same way).
             var seed = Random.Shared.Next(1, int.MaxValue);
+            var ask = composer.Compose(resolved, form, request.TagNames, request.Seconds, Path.Combine(folder, "out"), seed, measured);
+            var (usd, seconds, composed) = (ask.Estimate.Usd, ask.Estimate.Seconds, ask.Prompt);
             logger.LogInformation("Music page: {Model}, {Seconds} s, {Bpm} bpm, {Words}, seed {Seed}", ModelBase.KeyOf(request.Model), seconds,
                 (measured ?? composed.Bpm)?.ToString(CultureInfo.InvariantCulture) ?? "-", composed.Sung ? "with words" : "instrumental", seed);
             progress?.Report("generate");
-            var asked = new MusicGenerationRequest(resolved, composed.Text, seconds, composed.Bpm ?? measured, !composed.Sung, output, seed, composed.Lyrics)
-            {
-                Progress = piece,
-                Settings = request.Settings,
-                Negative = composed.Negative,
-                LyricsLanguage = composed.LyricsLanguage,
-            };
+            var asked = ask.Request with { Progress = piece, Settings = request.Settings };
             var prompt = request.Form.Prompt.Trim();
             var made = await GenerateAsync(asked, prompt, usd, cancellationToken).ConfigureAwait(false);
             progress?.Report("save");

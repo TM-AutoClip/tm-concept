@@ -17,4 +17,10 @@ public interface IMyMusicRow
 
     /// <summary>See <see cref="MyMusicRowViewModel.Cleaner"/>.</summary>
     IMusicCleanerOption? Cleaner { get; set; }
+
+    /// <summary>See <see cref="MyMusicRowViewModel.EditTitle"/>.</summary>
+    string EditTitle { get; set; }
+
+    /// <summary>See <see cref="MyMusicRowViewModel.HasVideo"/>.</summary>
+    bool HasVideo { get; }
 }

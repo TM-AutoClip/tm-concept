@@ -13,7 +13,7 @@ public sealed class OwnFileMusicSource(IMusicFileCopier copier, IMusicAssetEntri
     public override MusicSource Source => MusicSource.OwnFile;
 
     /// <inheritdoc />
-    public override int Order => 5;
+    public override int Order => 1;
 
     /// <inheritdoc />
     public override MusicInputs Inputs => MusicInputs.Levels | MusicInputs.File;

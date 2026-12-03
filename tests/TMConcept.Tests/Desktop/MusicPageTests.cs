@@ -103,7 +103,7 @@ public sealed class MusicPageTests
         media.MusicSources.ShouldContain(c => c.Value == (int)MusicSource.MyMusic && c.Label == text["style.music.mymusic"]);
         media.MusicSource = media.MusicSources.Single(c => c.Value == (int)MusicSource.MyMusic);
         media.MusicMine.ShouldBeTrue();
-        media.MyTrack.ShouldNotBeNull().Track!.Id.ShouldBe(piece.Entry.Track.Id);
+        media.MyMusic.Selected.ShouldBeAssignableTo<IMusicTrackOption>().ShouldNotBeNull().Track!.Id.ShouldBe(piece.Entry.Track.Id);
         var chosen = media.ToMedia();
         chosen.Music.Source.ShouldBe(MusicSource.MyMusic);
         chosen.Music.Track!.File.ShouldBe(piece.Entry.Track.File);

@@ -23,4 +23,13 @@ public interface IGeneratedPiece
 
     /// <summary>The tempo asked for (0 = none).</summary>
     int Bpm { get; }
+
+    /// <summary>The video it was made for (music 3); null = the "Müzik üret" page.</summary>
+    Guid? VideoId { get; }
+
+    /// <summary>The video's title when it was made (music 3); empty = no video.</summary>
+    string VideoTitle { get; }
+
+    /// <summary>What it is about (music 3); empty = not known.</summary>
+    string Theme { get; }
 }

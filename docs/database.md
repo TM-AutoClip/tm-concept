@@ -86,6 +86,11 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    `Version0189` (music 1, 2 Dec 2026: the music models' own settings, `music_model_settings`, one row per model key with its values as
    one JSON object of invariant texts) adds the table and needs no data step: no model has saved values before it, and a model without a
    row uses its recommended values. The table belongs to the settings part of a backup.
+   `Version0192` (music 3, 3 Dec 2026: the video page's music section) changes no table; its data step carries every profile's music
+   choice (`profile_choices`, kind Media) and every made video's frozen music (`videos.SettingsJson`) into the new shape: the online
+   generated source (3) becomes the one generated source (2) with its model, the ducking in dB (`duckDb`) becomes its share of the level
+   (`duckPercent` = (1 − 10^(dB/20)) × 100, −12 dB → 75) and the old `instrumental` flag goes (the prompt form's default is instrumental).
+   Nothing is chosen again; a document that cannot be read is left as it is.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

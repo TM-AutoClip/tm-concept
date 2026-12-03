@@ -148,7 +148,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
 
             // 0.1.45: the kept music is laid again under the new timing, its scene changes on the beats.
             music = await assembler.Music.SettleAsync(music, options.Settings, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
-                steps.MusicReporter)
+                steps.MusicReporter, videoId: id)
                 .ConfigureAwait(false);
             steps.Finish(VideoStepKind.Timing);
             var rendered = await assembler.RenderKeptAsync(source.Engine, source.Code, options, timed, work, steps, cancellationToken)
@@ -195,7 +195,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
 
             // 0.1.45: the kept timing stays (its scene changes were on the beats already); only the track is laid out again.
             music = await assembler.Music.SettleAsync(music, options.Settings, input, clips, work, align: false, cancellationToken, VideoMusicStep.Spender(steps, id),
-                steps.MusicReporter)
+                steps.MusicReporter, videoId: id)
                 .ConfigureAwait(false);
             // Review of 0.1.72: a new version drawn by the app gets the profile's content kind in its plan prompt like the first one.
             var rendered = await assembler.CodeAndRenderAsync(job.Engine, job.CodeModel, options, input, work, id, steps, cancellationToken,

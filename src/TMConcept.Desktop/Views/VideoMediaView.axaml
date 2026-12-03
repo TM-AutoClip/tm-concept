@@ -60,13 +60,16 @@
       </StackPanel>
     </Border>
 
+    <!-- Music 3 (3 Dec 2026): the source list (no music, own file at the top with the ready library right under it, Müziklerim, made by a
+         model), then the source's parts, then the levels. Generated music uses the "Müzik üret" page's components: one model list (local
+         and online together, the page's order), the model's settings panel and the prompt form. -->
     <Border Classes="card">
       <StackPanel Spacing="8">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{DynamicResource styles.music}" FontWeight="SemiBold" VerticalAlignment="Center" />
           <views:HelpTip Text="{DynamicResource styles.music.tip}" />
         </StackPanel>
-        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
           <TextBlock Text="{DynamicResource styles.music.source}" VerticalAlignment="Center" />
           <ComboBox Name="MediaMusicSource" Grid.Column="1" ItemsSource="{Binding MusicSources}" SelectedItem="{Binding MusicSource}" MinWidth="240">
             <!-- 0.1.45: "Kütüphaneden seç" is greyed out until the library is installed. -->
@@ -94,54 +97,34 @@
                      PlaceholderText="{DynamicResource styles.music.attribution.hint}" />
             <views:HelpTip Text="{DynamicResource styles.music.attribution.tip}" />
           </StackPanel>
-          <TextBlock Grid.Row="3" Text="{DynamicResource styles.music.level}" VerticalAlignment="Center" IsVisible="{Binding MusicOn}" />
-          <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" IsVisible="{Binding MusicOn}">
-            <NumericUpDown Name="MediaMusicLevel" Value="{Binding MusicLevel}" Minimum="-40" Maximum="0" Increment="1" FormatString="0.#" Width="140" />
-            <views:HelpTip Text="{DynamicResource styles.music.level.tip}" />
-          </StackPanel>
-          <TextBlock Grid.Row="4" Text="{DynamicResource styles.music.duck}" VerticalAlignment="Center" IsVisible="{Binding MusicOn}" />
-          <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" IsVisible="{Binding MusicOn}">
-            <NumericUpDown Name="MediaMusicDuck" Value="{Binding MusicDuck}" Minimum="-40" Maximum="0" Increment="1" FormatString="0.#" Width="140" />
-            <views:HelpTip Text="{DynamicResource styles.music.duck.tip}" />
-          </StackPanel>
-          <TextBlock Grid.Row="5" Text="{DynamicResource styles.music.fade}" VerticalAlignment="Center" IsVisible="{Binding MusicOn}" />
-          <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" IsVisible="{Binding MusicOn}">
-            <NumericUpDown Name="MediaMusicFade" Value="{Binding MusicFadeOut}" Minimum="0" Maximum="10" Increment="0.5" FormatString="0.#" Width="140" />
-            <views:HelpTip Text="{DynamicResource styles.music.fade.tip}" />
-          </StackPanel>
         </Grid>
         <TextBlock Name="MediaMusicNote" Text="{Binding MusicNote}" Classes="small warning" TextWrapping="Wrap"
                    IsVisible="{Binding MusicNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <!-- 0.1.54: a piece of "Müziklerim" (made or added on the Müzik üret page). -->
-        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding MusicMine}">
+        <!-- 0.1.54: a piece of "Müziklerim"; music 3: a searchable list (typing filters; 100 pieces and more). -->
+        <Grid ColumnDefinitions="160,*" ColumnSpacing="12" IsVisible="{Binding MusicMine}">
           <TextBlock Text="{DynamicResource media.mine.track}" VerticalAlignment="Center" />
-          <ComboBox Name="MediaMyMusic" ItemsSource="{Binding MyTracks}" SelectedItem="{Binding MyTrack}" MinWidth="360" MaxWidth="520">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:MusicTrackOption">
-                <StackPanel>
-                  <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Detail}" Classes="tiny muted" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <views:HelpTip Text="{DynamicResource media.mine.tip}" />
-        </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <views:SearchablePickerView Name="MediaMyMusic" DataContext="{Binding MyMusic}" />
+            <views:HelpTip Text="{DynamicResource media.mine.tip}" />
+          </StackPanel>
+        </Grid>
         <TextBlock Name="MediaMyMusicEmpty" Text="{DynamicResource media.mine.empty}" Classes="small muted" TextWrapping="Wrap" IsVisible="{Binding MyMusicEmpty}" />
 
-        <!-- 0.1.46 (C5): generated music; 0.1.55: a local model is chosen like any other model (one not installed yet says so and is
-             installed, in the video's one confirmation, when the video starts; no install button of its own). -->
-        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding MusicGenerateLocal}">
-          <TextBlock Text="{DynamicResource styles.music.generate.model}" VerticalAlignment="Top" Margin="0,6,0,0" />
-          <views:MusicGenerateView Name="MediaMusicLocalModel" DataContext="{Binding LocalMusic}" Tip="{DynamicResource styles.music.generate.local.tip}" />
+        <!-- Music 3: generated music with ONE model list (local and online together, the music page's order: what runs here, online, red
+             last), the chosen model's settings and the music page's prompt form. A model not installed yet is installed, in the video's one
+             confirmation, when the video starts (no install button of its own). -->
+        <StackPanel Spacing="8" IsVisible="{Binding MusicGenerated}">
+          <Grid ColumnDefinitions="160,*" ColumnSpacing="12">
+            <TextBlock Text="{DynamicResource styles.music.generate.model}" VerticalAlignment="Top" Margin="0,6,0,0" />
+            <StackPanel Grid.Column="1" Spacing="8">
+              <views:MusicGenerateView Name="MediaMusicModel" DataContext="{Binding Music}" Tip="{DynamicResource styles.music.generate.model.tip}" />
+              <views:MusicSettingsView Name="MediaMusicSettings" DataContext="{Binding Settings}" />
+            </StackPanel>
+          </Grid>
+          <views:MusicComposerView Name="MediaMusicComposer" DataContext="{Binding Composer}" />
+          <TextBlock Name="MediaMusicGeneratedNote" Text="{DynamicResource styles.music.generate.note}" Classes="small muted" TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding MusicGenerateOnline}">
-          <TextBlock Text="{DynamicResource styles.music.generate.model}" VerticalAlignment="Top" Margin="0,6,0,0" />
-          <views:MusicGenerateView Name="MediaMusicModel" DataContext="{Binding OnlineMusic}" Tip="{DynamicResource styles.music.generate.model.tip}" />
-        </StackPanel>
-        <TextBlock Name="MediaMusicGeneratedNote" Text="{DynamicResource styles.music.generate.note}" Classes="small muted" TextWrapping="Wrap"
-                   IsVisible="{Binding MusicGenerated}" />
 
         <!-- 0.1.45 (C4, S6): the ready library (installed after one confirmation), its track and the Openverse search. -->
         <StackPanel Spacing="8" IsVisible="{Binding MusicPicker, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -207,6 +190,25 @@
             </StackPanel>
           </StackPanel>
         </StackPanel>
+
+        <!-- The levels of every source that plays (music 3: "Düzey dB ve kısma öntanımı 50" — the level in dB, the ducking a share of it). -->
+        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12" IsVisible="{Binding MusicOn}">
+          <TextBlock Text="{DynamicResource styles.music.level}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <NumericUpDown Name="MediaMusicLevel" Value="{Binding MusicLevel}" Minimum="-40" Maximum="0" Increment="1" FormatString="0.#" Width="140" />
+            <views:HelpTip Text="{DynamicResource styles.music.level.tip}" />
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="{DynamicResource styles.music.duck}" VerticalAlignment="Center" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+            <NumericUpDown Name="MediaMusicDuck" Value="{Binding MusicDuck}" Minimum="0" Maximum="{Binding MaxDuck}" Increment="5" FormatString="0" Width="140" />
+            <views:HelpTip Text="{DynamicResource styles.music.duck.tip}" />
+          </StackPanel>
+          <TextBlock Grid.Row="2" Text="{DynamicResource styles.music.fade}" VerticalAlignment="Center" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+            <NumericUpDown Name="MediaMusicFade" Value="{Binding MusicFadeOut}" Minimum="0" Maximum="10" Increment="0.5" FormatString="0.#" Width="140" />
+            <views:HelpTip Text="{DynamicResource styles.music.fade.tip}" />
+          </StackPanel>
+        </Grid>
       </StackPanel>
     </Border>
   </StackPanel>

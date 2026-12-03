@@ -1,19 +1,21 @@
 namespace TMConcept.Core.Styles;
 
 /// <summary>
-/// The music mix (0.1.44, C3 + F4). The ducking numbers follow ReelMimic's tried values (Apache-2.0; numbers only, no code): narration
-/// parts closer than <see cref="MergeGapMs"/> are one part, so the music does not rise in a breath between sentences; under narration the
-/// music is <see cref="DuckDb"/> (0.25×) below its level, it goes down over <see cref="AttackMs"/> before the narration starts and comes
-/// back over <see cref="ReleaseMs"/> after it ends. With the default level (−6 dB) the music under narration is about −18 dB (0.12×), the
-/// bed level ReelMimic uses under a voice. The level, the ducking and the fade-out are template settings; the times are fixed.
+/// The music mix (0.1.44, C3 + F4). The timing follows ReelMimic's tried values (Apache-2.0; numbers only, no code): narration parts closer
+/// than <see cref="MergeGapMs"/> are one part, so the music does not rise in a breath between sentences; under narration the music goes down
+/// over <see cref="AttackMs"/> before the narration starts and comes back over <see cref="ReleaseMs"/> after it ends. Music 3 (3 Dec 2026,
+/// TODO "video sayfası müziği" (4): "Düzey dB ve kısma öntanımı 50"): the ducking is a share of the music's level, 0–100 %, the default
+/// <see cref="DuckPercent"/> 50 (the music under narration plays at half its level: −6 dB; with the default level −6 dB it is about
+/// −12 dB, 0.25×). Until music 3 it was −12 dB (0.25× of the level, about −18 dB under a voice). The level stays in dB. The level, the
+/// ducking and the fade-out are the profile's music settings; the times are fixed.
 /// </summary>
 public static class MusicMixDefaults
 {
     /// <summary>The music's level where nobody speaks (dB; 0 = the file as it is).</summary>
     public const double LevelDb = -6;
 
-    /// <summary>How much lower the music is under narration (dB; −12 dB ≈ 0.25×).</summary>
-    public const double DuckDb = -12;
+    /// <summary>How much lower the music is under narration (a share of its level: 50 % = half, −6 dB; 0 = not lowered, 100 = silent).</summary>
+    public const double DuckPercent = 50;
 
     /// <summary>The fade-out at the end of the video (seconds).</summary>
     public const double FadeOutSeconds = 2;
@@ -33,8 +35,8 @@ public static class MusicMixDefaults
     /// <summary>Highest level the editor allows (dB).</summary>
     public const double MaxLevelDb = 0;
 
-    /// <summary>Deepest ducking the editor allows (dB).</summary>
-    public const double MinDuckDb = -40;
+    /// <summary>Deepest ducking the editor allows (%: the music is silent under narration).</summary>
+    public const double MaxDuckPercent = 100;
 
     /// <summary>Longest fade-out the editor allows (seconds).</summary>
     public const double MaxFadeOutSeconds = 10;

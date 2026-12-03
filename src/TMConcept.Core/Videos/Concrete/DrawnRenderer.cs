@@ -52,7 +52,7 @@ public sealed class DrawnRenderer(IStyleResolver styles, IRenderStyleBuilder ren
         // 0.1.46: generated music is made here from the same hints (after the narration), its price spent as the "music" line.
         var chosen = context.Music is { Automatic: true }
             ? await musicStep.SettleAsync(context.Music, style, input, context.Clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
-                steps.MusicReporter)
+                steps.MusicReporter, videoId: id)
                 .ConfigureAwait(false)
             : null;
         steps.Finish(VideoStepKind.Code);

@@ -7,6 +7,9 @@ internal sealed class RecordingLogger<T> : ILogger<T>
 {
     public List<string> Lines { get; } = [];
 
+    /// <summary>The level and event of every line, in the order of <see cref="Lines"/> (whether a line is meant for the screen).</summary>
+    public List<(LogLevel Level, EventId Event)> Entries { get; } = [];
+
     public string All => string.Join("\n", Lines);
 
     public IDisposable? BeginScope<TState>(TState state)
@@ -18,5 +21,6 @@ internal sealed class RecordingLogger<T> : ILogger<T>
     {
         ArgumentNullException.ThrowIfNull(formatter);
         Lines.Add($"{logLevel}: {formatter(state, exception)} {exception}");
+        Entries.Add((logLevel, eventId));
     }
 }

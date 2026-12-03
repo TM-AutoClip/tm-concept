@@ -37,8 +37,10 @@ namespace TMConcept.Desktop.ViewModels;
 /// last form (<see cref="IMusicFormStore"/>, written when a piece is made) and offers the reference sound only for a model that reads a tempo.
 /// Music 5 (3 Dec 2026): every piece is levelled by ffmpeg (so ffmpeg is made ready with the model), and each row of Müziklerim has its own
 /// choice of sound cleaner and "Sesi temizle" next to "Dinle" and "Sil" (<see cref="CleanAsync"/>: a cleaned copy, the original stays).
+/// Music 3 (3 Dec 2026): a row's name can be changed, a piece a video made opens its video, and a piece edited outside the app is put back in
+/// its place (the row's commands, <see cref="IMyMusicEditor"/>; this page is the rows' host).
 /// </summary>
-public sealed partial class MusicViewModel : PageViewModelBase
+public sealed partial class MusicViewModel : PageViewModelBase, IMyMusicRowHost
 {
     private readonly IFilePicker _files;
     private readonly IMusicMaker _maker;
@@ -52,6 +54,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
     private readonly Startup.ISettingsAccess _session;
     private readonly IMusicFormStore _forms;
     private readonly IMusicCleaning _cleaning;
+    private readonly IMyMusicEditor _editor;
     private readonly ILogger<MusicViewModel> _logger;
     private CancellationTokenSource? _work;
     private bool _formLoaded;
@@ -59,7 +62,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
     /// <summary>Creates the page (its model choice from <paramref name="forms"/>; <see cref="ActivateAsync"/> fills it).</summary>
     public MusicViewModel(IMusicFormFactory forms, IFilePicker files, IMusicMaker maker, IMyMusic myMusic, IModelStartGate gate, IMusicChoiceText labels,
         IMusicProgressText progressText, IActivityLog activity, IConfirmDialog confirm, Os.IShellLauncher shell, IAppText text, Startup.ISettingsAccess session,
-        IMusicFormStore formStore, IMusicCleaning cleaning, ILogger<MusicViewModel> logger)
+        IMusicFormStore formStore, IMusicCleaning cleaning, IMyMusicEditor editor, ILogger<MusicViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(forms);
         ArgumentNullException.ThrowIfNull(session);
@@ -75,6 +78,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
         _text = text;
         _forms = formStore;
         _cleaning = cleaning;
+        _editor = editor;
         _logger = logger;
         Piece = new MusicProgressViewModel(progressText);
         Generate = forms.Generate();
@@ -210,6 +214,12 @@ public sealed partial class MusicViewModel : PageViewModelBase
         await LoadFormAsync().ConfigureAwait(true);
         await LoadPiecesAsync().ConfigureAwait(true);
     }
+
+    /// <inheritdoc />
+    public void Say(string status) => Status = status;
+
+    /// <inheritdoc />
+    public Task ReloadPiecesAsync() => LoadPiecesAsync();
 
     /// <inheritdoc />
     public override void CancelWork()
@@ -551,7 +561,7 @@ public sealed partial class MusicViewModel : PageViewModelBase
         Pieces.Clear();
         foreach (var entry in entries)
         {
-            Pieces.Add(new MyMusicRowViewModel(entry, _labels.PieceDetail(entry, full: true), cleaners));
+            Pieces.Add(new MyMusicRowViewModel(entry, _labels.PieceDetail(entry, full: true), cleaners, _editor, this));
         }
 
         Empty = Pieces.Count == 0;

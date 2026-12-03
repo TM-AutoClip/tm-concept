@@ -271,7 +271,7 @@ public sealed class MusicLibraryTests
     [Fact]
     public void ALibrarySourceIsOfferedAndAPickedOpenverseTrackNeedsItsFile()
     {
-        Styled.MusicSources.All.Select(h => h.Source).ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
+        Styled.MusicSources.All.Select(h => h.Source).ShouldBe([MusicSource.Off, MusicSource.OwnFile, MusicSource.Library, MusicSource.MyMusic, MusicSource.Generate]);
         var media = new VideoMedia { Music = new VideoMusic { Source = MusicSource.Library } };
         Styled.MediaChecks.Problems(media).ShouldBeEmpty("chosen by the concept");
 

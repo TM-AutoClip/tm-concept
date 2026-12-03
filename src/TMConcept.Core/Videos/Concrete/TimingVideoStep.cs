@@ -33,7 +33,7 @@ public sealed class TimingVideoStep(IVideoAssembler assembler, Styles.IStyleReso
         if (!planChooses)
         {
             run.Music = await assembler.Music.SettleAsync(run.Music, options.Settings, input, run.Clips, run.Work, align: true, cancellationToken,
-                    VideoMusicStep.Spender(run.Steps, run.Id), run.Steps.MusicReporter, run.MusicHint)
+                    VideoMusicStep.Spender(run.Steps, run.Id), run.Steps.MusicReporter, run.MusicHint, run.Id)
                 .ConfigureAwait(false);
         }
 

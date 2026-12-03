@@ -182,10 +182,15 @@ public sealed class MusicLibraryStoreTests : IDisposable
     private static VideoMusicStep Step(MusicLibraryStore store, IMusicAudio? audio = null)
     {
         var models = new NoMusicModels();
-        return new(store, audio ?? new SilentAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(new TMConcept.Core.Speech.WaveFile()),
-            NullLogger<VideoMusicStep>.Instance, MusicSourcesFor.Of(models, store, new LengthOnlyMedia()),
-            MusicSourcesFor.Producer(models), new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance, new FileCopier()), Styled.Tempos,
-            new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
+        var producer = MusicSourcesFor.Producer(models);
+        return new(store, audio ?? new SilentAudio(), new TMConcept.Core.Music.MusicAssetEntries(),
+            new TMConcept.Core.Music.VideoMusicBrief(new TMConcept.Core.Music.MusicPromptBuilder()),
+            new TMConcept.Core.Speech.NarrationSilence(new TMConcept.Core.Speech.WaveFile()), NullLogger<VideoMusicStep>.Instance,
+            MusicSourcesFor.Of(models, store, new LengthOnlyMedia()), producer,
+            new MusicFileCopier(new LengthOnlyMedia(), NullLogger<MusicFileCopier>.Instance, new FileCopier()), Styled.Tempos,
+            new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher(),
+            new TMConcept.Core.Music.MusicRequestComposer(producer, new TMConcept.Core.Music.MusicLyricsReader()),
+            new TMConcept.Core.Music.VideoMusicKeeper(new Fakes.FakeMyMusic(), NullLogger<TMConcept.Core.Music.VideoMusicKeeper>.Instance));
     }
 
     /// <summary>Writes a file of the pinned size (no network).</summary>

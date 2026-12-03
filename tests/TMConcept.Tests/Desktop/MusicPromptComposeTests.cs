@@ -247,10 +247,17 @@ public sealed class MusicPromptComposeTests
         producer.Sung(clip, instrumental: true, string.Empty).ShouldBeFalse();
         producer.Sung(Catalog(app, "musicgen-small"), instrumental: false, "la").ShouldBeFalse("MusicGen sings nothing");
 
-        var online = app.Get<IMusicSourceCatalog>().Find(TMConcept.Core.Styles.MusicSource.GenerateOnline).ShouldNotBeNull();
+        // Music 3: one generated source; "without words" is the profile's prompt form's.
+        var generated = app.Get<IMusicSourceCatalog>().Find(TMConcept.Core.Styles.MusicSource.Generate).ShouldNotBeNull();
         var key = ModelBase.KeyOf(clip);
-        var sung = online.EstimateUsd(new TMConcept.Core.Styles.VideoMusic { Source = TMConcept.Core.Styles.MusicSource.GenerateOnline, Generator = key, Instrumental = false }, 60);
-        var instrumental = online.EstimateUsd(new TMConcept.Core.Styles.VideoMusic { Source = TMConcept.Core.Styles.MusicSource.GenerateOnline, Generator = key, Instrumental = true }, 60);
+        var sung = generated.EstimateUsd(new TMConcept.Core.Styles.VideoMusic
+        {
+            Source = TMConcept.Core.Styles.MusicSource.Generate, Generator = key, Form = new MusicPromptForm { Instrumental = false },
+        }, 60);
+        var instrumental = generated.EstimateUsd(new TMConcept.Core.Styles.VideoMusic
+        {
+            Source = TMConcept.Core.Styles.MusicSource.Generate, Generator = key, Form = new MusicPromptForm { Instrumental = true },
+        }, 60);
         sung.ShouldBeGreaterThan(0);
         sung.ShouldBe(producer.Estimate(clip, 60, sung: true).Usd, "one clip, as the producer makes it");
         instrumental.ShouldBe(sung * 3, "three clips joined");

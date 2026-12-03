@@ -6,7 +6,8 @@ namespace TMConcept.Core.Music;
 
 /// <summary>
 /// What every music source shares (S2, 28 Nov 2026): its label key from its name, "plays" and "the user's file" from its inputs, no problem,
-/// no model and no price unless it says otherwise, and the form's common parts (file, attribution, levels) in its choice.
+/// no model and no price unless it says otherwise, and the form's common parts (file, attribution, levels; music 3: the prompt form and its
+/// tag names, kept like the file so switching sources back finds them) in its choice.
 /// </summary>
 public abstract class MusicSourceHandlerBase : IMusicSourceHandler
 {
@@ -62,10 +63,11 @@ public abstract class MusicSourceHandlerBase : IMusicSourceHandler
             File = values.File,
             Track = TrackOf(values),
             Generator = GeneratorOf(values),
-            Instrumental = values.Instrumental,
+            Form = values.Form,
+            TagNames = values.TagNames.ToDictionary(n => n.Key, n => n.Value.ToList(), StringComparer.Ordinal),
             Attribution = values.Attribution,
             LevelDb = values.LevelDb,
-            DuckDb = values.DuckDb,
+            DuckPercent = values.DuckPercent,
             FadeOutSeconds = values.FadeOutSeconds,
         };
     }

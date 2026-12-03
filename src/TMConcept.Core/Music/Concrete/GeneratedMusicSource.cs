@@ -6,13 +6,24 @@ using TMConcept.Core.Videos;
 namespace TMConcept.Core.Music;
 
 /// <summary>
-/// Music made for the video by a music model (0.1.46, C5): its model must be chosen; before anything is paid for the model is checked to be in
-/// the catalog, of this source (<see cref="Fits"/>), installed (never installed here, rule 18) and with a key (an online model,
-/// <see cref="IMusicProducer.ReadyAsync"/>); the piece itself is made after the narration by the music step. Anything missing stops the video
-/// with <c>music</c>. The price is the model's (<see cref="IMusicProducer.Estimate"/>).
+/// Music made for the video by a music model (0.1.46, C5). Music 3 (3 Dec 2026; TODO "video sayfası müziği" (4)): one source for the local and
+/// the online models (until then one source each, with a check that the model fitted its source), chosen from the one list of the "Müzik
+/// üret" page and asked with its prompt form (<see cref="VideoMusic.Form"/>). Its model must be chosen (no default model); before anything is
+/// paid for the model is checked to be in the catalog, installed (never installed here, rule 18) and, online, with a key
+/// (<see cref="IMusicProducer.ReadyAsync"/>); the piece itself is made after the narration by the music step. Anything missing stops the
+/// video with <c>music</c>. The price is the model's (<see cref="IMusicProducer.Estimate"/>).
 /// </summary>
-public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMusicProducer producer, ILogger logger) : MusicSourceHandlerBase
+public sealed class GeneratedMusicSource(IMusicGenerators generators, IMusicProducer producer, ILogger<GeneratedMusicSource> logger) : MusicSourceHandlerBase
 {
+    /// <inheritdoc />
+    public override MusicSource Source => MusicSource.Generate;
+
+    /// <inheritdoc />
+    public override int Order => 4;
+
+    /// <inheritdoc />
+    public override MusicInputs Inputs => MusicInputs.Levels | MusicInputs.Model;
+
     /// <inheritdoc />
     public override IEnumerable<VideoStyleProblem> Check(VideoMusic music)
     {
@@ -29,11 +40,11 @@ public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMus
 
     /// <inheritdoc />
     /// <remarks>
-    /// Review of music 2: planned as the piece is made: a video's music carries no words, but a model that writes its own sings when the music
-    /// is not instrumental (one piece; <see cref="IMusicProducer.Sung"/>).
+    /// Planned as the piece is made (review of music 2: the one rule, <see cref="IMusicProducer.Sung"/>): the form's words, or words a model
+    /// writes itself when the form is not instrumental, are sung once, in one piece.
     /// </remarks>
     public override decimal EstimateUsd(VideoMusic music, double videoSeconds) =>
-        Model(music) is { } model ? producer.Estimate(model, videoSeconds, producer.Sung(model, music.Instrumental, string.Empty)).Usd : 0;
+        Model(music) is { } model ? producer.Estimate(model, videoSeconds, producer.Sung(model, music.Form.Instrumental, music.Form.Lyrics)).Usd : 0;
 
     /// <inheritdoc />
     public override async Task<PreparedMusic?> PrepareAsync(VideoMusic music, string work, CancellationToken cancellationToken)
@@ -41,16 +52,9 @@ public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMus
         ArgumentNullException.ThrowIfNull(music);
         if (generators.Find(music.Generator) is not { } model)
         {
-            logger.LogError(Activity.LogEvents.OnScreen, "The template's music model {Model} is not known; the video is stopped",
+            logger.LogError(Activity.LogEvents.OnScreen, "The profile's music model {Model} is not known; the video is stopped",
                 music.Generator.Length > 0 ? music.Generator : "(none)");
             throw new VideoException("No music model is chosen for the generated music.") { Code = "music" };
-        }
-
-        if (!Fits(model))
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The template's music model {Model} does not fit its source {Source}; the video is stopped",
-                ModelBase.KeyOf(model), music.Source);
-            throw new VideoException("The music model does not fit the music source: " + model.Name) { Code = "music" };
         }
 
         ResolvedModel resolved;
@@ -73,16 +77,10 @@ public abstract class GeneratedMusicSourceBase(IMusicGenerators generators, IMus
         return new PreparedMusic(string.Empty, 0, new AssetEntry { Kind = AssetKinds.Music }) { Automatic = true, Generate = resolved };
     }
 
-    /// <summary>Whether <paramref name="model"/> belongs to this source (a local model to the local source, an online one to the online source).</summary>
-    protected abstract bool Fits(CatalogModel model);
-
     /// <inheritdoc />
     protected override string GeneratorOf(MusicFormValues values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return ModelKey(values);
+        return values.Model;
     }
-
-    /// <summary>The form's model key of this source.</summary>
-    protected abstract string ModelKey(MusicFormValues values);
 }

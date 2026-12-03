@@ -8,15 +8,15 @@ using TMConcept.Core.Paths;
 namespace TMConcept.Tests;
 
 /// <summary>
-/// The app's music source handlers (S2, 28 Nov 2026) over the services a test gives: the same six classes and order as the app's DI. Without a
-/// service the handlers get one that has nothing (no music model, no library); without media tools a file is never copied (the checks and the
-/// estimate never copy).
+/// The app's music source handlers (S2, 28 Nov 2026) over the services a test gives: the same five classes and order as the app's DI (music 3:
+/// one generated source). Without a service the handlers get one that has nothing (no music model, no library, an empty "Müziklerim");
+/// without media tools a file is never copied (the checks and the estimate never copy).
 /// </summary>
 internal static class MusicSourcesFor
 {
     /// <summary>The catalog of the sources over these services.</summary>
     public static IMusicSourceCatalog Of(IMusicGenerators? generators = null, IMusicLibrary? library = null, IMediaTools? media = null,
-        IMusicPieceRunner? pieces = null)
+        IMusicPieceRunner? pieces = null, IMyMusic? mine = null)
     {
         var models = generators ?? new NoGenerators();
         var producer = Producer(models, pieces);
@@ -24,10 +24,9 @@ internal static class MusicSourcesFor
         return new MusicSourceCatalog(
         [
             new OffMusicSource(),
-            new MyMusicSource(copier, new MusicAssetEntries(), NullLogger<MyMusicSource>.Instance),
+            new MyMusicSource(copier, new MusicAssetEntries(), mine ?? new Fakes.FakeMyMusic(), NullLogger<MyMusicSource>.Instance),
             new LibraryMusicSource(library ?? new NoLibrary(), copier, new MusicAssetEntries(), NullLogger<LibraryMusicSource>.Instance),
-            new LocalGeneratedMusicSource(models, producer, NullLogger<LocalGeneratedMusicSource>.Instance),
-            new OnlineGeneratedMusicSource(models, producer, NullLogger<OnlineGeneratedMusicSource>.Instance),
+            new GeneratedMusicSource(models, producer, NullLogger<GeneratedMusicSource>.Instance),
             new OwnFileMusicSource(copier, new MusicAssetEntries()),
         ]);
     }

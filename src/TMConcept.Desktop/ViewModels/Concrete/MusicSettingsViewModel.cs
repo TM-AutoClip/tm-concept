@@ -40,6 +40,9 @@ public sealed partial class MusicSettingsViewModel : ViewModelBase
         _logger = logger;
     }
 
+    /// <summary>A value was changed by the user (or "Önerilenlere dön"); not raised while the panel is filled (music 3: the video page saves then).</summary>
+    public event EventHandler? ValuesChanged;
+
     /// <summary>The chosen model's settings, in its order.</summary>
     public ObservableCollection<MusicSettingRowViewModelBase> Rows { get; } = [];
 
@@ -101,6 +104,7 @@ public sealed partial class MusicSettingsViewModel : ViewModelBase
         {
             var row = _rows.Make(setting);
             row.Value = values.Of(setting);
+            row.Changed += (_, _) => ValuesChanged?.Invoke(this, EventArgs.Empty);
             Rows.Add(row);
         }
 

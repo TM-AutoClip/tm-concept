@@ -118,10 +118,15 @@ public sealed class MusicModule : IServiceModule
         services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OffMusicSource>();
         services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.MyMusicSource>();
         services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.LibraryMusicSource>();
-        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.LocalGeneratedMusicSource>();
-        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OnlineGeneratedMusicSource>();
+        // Music 3 (3 Dec 2026): generated music is one source, its model from the one list of the music page.
+        services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.GeneratedMusicSource>();
         services.AddSingleton<Core.Music.IMusicSourceHandler, Core.Music.OwnFileMusicSource>();
         services.AddSingleton<Core.Music.IMusicSourceCatalog, Core.Music.MusicSourceCatalog>();
+        // Music 3: a piece is asked the same way on the music page and for a video (the shared composer); a video's piece is asked with the
+        // profile's form and the scene plan's hints, and kept in Müziklerim named after its video.
+        services.AddSingleton<Core.Music.IMusicRequestComposer, Core.Music.MusicRequestComposer>();
+        services.AddSingleton<Core.Music.IVideoMusicBrief, Core.Music.VideoMusicBrief>();
+        services.AddSingleton<Core.Music.IVideoMusicKeeper, Core.Music.VideoMusicKeeper>();
         services.AddSingleton<Core.Music.IMusicMaker, Core.Music.MusicMaker>();
         services.AddSingleton<Core.Videos.IVideoMusicStep, Core.Videos.VideoMusicStep>();
     }

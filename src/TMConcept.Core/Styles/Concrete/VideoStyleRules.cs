@@ -51,15 +51,15 @@ public static class VideoStyleRules
 
     /// <summary>
     /// The music's levels as factors and its fade-out, kept inside the editor's bounds (<see cref="MusicMixDefaults"/>): the level where
-    /// nobody speaks, the level under narration (the level lowered by the ducking) and the fade-out in seconds.
+    /// nobody speaks, the level under narration (music 3: the level less the ducking's share of it, 50 % = half) and the fade-out in seconds.
     /// </summary>
     public static (double Level, double Ducked, double FadeOutSeconds) MusicMix(VideoMusic music)
     {
         ArgumentNullException.ThrowIfNull(music);
-        var level = Math.Clamp(Finite(music.LevelDb, MusicMixDefaults.LevelDb), MusicMixDefaults.MinLevelDb, MusicMixDefaults.MaxLevelDb);
-        var duck = Math.Clamp(Finite(music.DuckDb, MusicMixDefaults.DuckDb), MusicMixDefaults.MinDuckDb, 0);
+        var level = Media.MusicEnvelope.Linear(Math.Clamp(Finite(music.LevelDb, MusicMixDefaults.LevelDb), MusicMixDefaults.MinLevelDb, MusicMixDefaults.MaxLevelDb));
+        var duck = Math.Clamp(Finite(music.DuckPercent, MusicMixDefaults.DuckPercent), 0, MusicMixDefaults.MaxDuckPercent);
         var fade = Math.Clamp(Finite(music.FadeOutSeconds, MusicMixDefaults.FadeOutSeconds), 0, MusicMixDefaults.MaxFadeOutSeconds);
-        return (Media.MusicEnvelope.Linear(level), Media.MusicEnvelope.Linear(level + duck), fade);
+        return (level, level * (1 - (duck / 100)), fade);
     }
 
     private static double Finite(double value, double fallback) => double.IsFinite(value) ? value : fallback;

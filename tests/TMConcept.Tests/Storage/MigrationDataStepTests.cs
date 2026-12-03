@@ -9,7 +9,8 @@ namespace TMConcept.Tests.Storage;
 /// <summary>
 /// 0.1.83: the data part of a schema step is one sealed class per step (<see cref="IMigrationDataStep"/>), looked up by the step's name in
 /// <see cref="EfSchemaSteps"/> instead of an if/else chain on the name. The steps' own results are checked by their tests
-/// (Version0118: SchemaUpgradeTests, Version0163: StyleStorageTests, Version0165: AcceptedLicensesStepTests), which run through these classes.
+/// (Version0118: SchemaUpgradeTests, Version0163: StyleStorageTests, Version0165: AcceptedLicensesStepTests, Version0192: MusicChoiceStepTests),
+/// which run through these classes.
 /// </summary>
 public sealed class MigrationDataStepTests
 {
@@ -27,8 +28,8 @@ public sealed class MigrationDataStepTests
         StorageModule.AddDataSteps(services);
         using var provider = services.BuildServiceProvider();
         var steps = provider.GetServices<IMigrationDataStep>().Select(s => s.Migration).ToList();
-        steps.ShouldBe(["Version0118", "Version0163", "Version0165"], ignoreOrder: true);
-        new EfSchemaSteps(provider.GetServices<IMigrationDataStep>()).DataSteps.Count.ShouldBe(3);
+        steps.ShouldBe(["Version0118", "Version0163", "Version0165", "Version0192"], ignoreOrder: true);
+        new EfSchemaSteps(provider.GetServices<IMigrationDataStep>()).DataSteps.Count.ShouldBe(4);
     }
 
     [Fact]

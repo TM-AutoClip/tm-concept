@@ -73,16 +73,20 @@ public sealed class MyMusicStore(IAppPaths paths, IMediaTools media, IFolderDisc
             Prompt = piece.Prompt,
             ReferenceName = piece.ReferenceName,
             Usd = piece.Usd,
+            VideoId = piece.VideoId,
+            VideoTitle = piece.VideoTitle,
+            Theme = piece.Theme,
             Track = new MusicTrack
             {
-                Title = piece.Title.Trim().Length > 0 ? piece.Title.Trim() : Path.GetFileNameWithoutExtension(piece.File),
+                Title = TitleOf(piece.Title.Trim().Length > 0 ? piece.Title : Path.GetFileNameWithoutExtension(piece.File)),
                 Artist = piece.Model,
                 License = AssetLicenses.GeneratedPrefix + piece.Model,
                 Bpm = Math.Max(0, piece.Bpm),
             },
         };
         await StoreAsync(entry, piece.File, move: true, cancellationToken).ConfigureAwait(false);
-        logger.LogInformation("My music: a piece made by {Model} added ({Usd} USD)", piece.Model, piece.Usd);
+        logger.LogInformation("My music: a piece made by {Model} added ({Usd} USD{Video})", piece.Model, piece.Usd,
+            piece.VideoId is { } video ? ", for the video " + video.ToString("N") : string.Empty);
         return entry;
     }
 
@@ -144,7 +148,108 @@ public sealed class MyMusicStore(IAppPaths paths, IMediaTools media, IFolderDisc
     }
 
     /// <inheritdoc />
+    public async Task<MyMusicEntry?> FindAsync(string id, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return (await ReadAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Track.Id == id && File.Exists(e.Track.File));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<MyMusicEntry?> RenameAsync(string id, string title, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        ArgumentNullException.ThrowIfNull(title);
+        if (title.Trim().Length == 0)
+        {
+            throw new ArgumentException("A piece needs a name.", nameof(title));
+        }
+
+        return await ChangeAsync(id, entry =>
+        {
+            var old = entry.Track.Title;
+            entry.Track.Title = TitleOf(title);
+            logger.LogInformation("My music: {Old} renamed to {New}", old, entry.Track.Title);
+            return Task.CompletedTask;
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<MyMusicEntry?> ReplaceFileAsync(string id, string file, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        if (!File.Exists(file))
+        {
+            throw new FileNotFoundException("The music file was not found.", Path.GetFileName(file));
+        }
+
+        return await ChangeAsync(id, async entry =>
+        {
+            var old = entry.Track.File;
+            if (!string.Equals(Path.GetFullPath(old), Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
+            {
+                // The new copy is written next to the old one first, so a failed copy leaves the piece as it was; then the old copy goes for
+                // good (the user confirmed the replacement) and the new one takes the piece's name (same id, the extension of the new file).
+                var name = entry.Track.Id.StartsWith(MusicLibraryRules.MinePrefix, StringComparison.Ordinal)
+                    ? entry.Track.Id[MusicLibraryRules.MinePrefix.Length..]
+                    : Guid.NewGuid().ToString("N");
+                var target = Path.Combine(Folder, name + Path.GetExtension(file).ToLowerInvariant());
+                var incoming = Path.Combine(Folder, name + ".incoming" + Path.GetExtension(file).ToLowerInvariant());
+                await files.CopyAsync(file, incoming, FileMode.Create, cancellationToken).ConfigureAwait(false);
+                if (File.Exists(old) && LibraryPaths.Inside(old, Folder))
+                {
+                    await discard.DiscardAsync(old, cancellationToken).ConfigureAwait(false);
+                }
+
+                File.Move(incoming, target, overwrite: true);
+                entry.Track.File = target;
+            }
+
+            entry.Track.Bytes = new FileInfo(entry.Track.File).Length;
+            entry.Track.DurationSeconds = await SecondsAsync(entry.Track.File, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("My music: the file of {Name} was replaced", entry.Track.Title);
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public void Dispose() => _gate.Dispose();
+
+    // A name as it is kept: trimmed, at most as long as the page's box.
+    private static string TitleOf(string title)
+    {
+        var trimmed = title.Trim();
+        return trimmed.Length > MusicLibraryRules.MineTitleMax ? trimmed[..MusicLibraryRules.MineTitleMax].TrimEnd() : trimmed;
+    }
+
+    // One change of a piece under the collection's lock, written back at once; null when the piece is no longer listed.
+    private async Task<MyMusicEntry?> ChangeAsync(string id, Func<MyMusicEntry, Task> change, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var all = await ReadAsync(cancellationToken).ConfigureAwait(false);
+            if (all.FirstOrDefault(e => e.Track.Id == id) is not { } entry)
+            {
+                return null;
+            }
+
+            await change(entry).ConfigureAwait(false);
+            await WriteAsync(all, cancellationToken).ConfigureAwait(false);
+            return entry;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
     private async Task StoreAsync(MyMusicEntry entry, string file, bool move, CancellationToken cancellationToken)
     {

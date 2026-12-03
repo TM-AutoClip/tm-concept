@@ -51,6 +51,12 @@ public sealed class MusicChoiceText(IAppText text, IModelOptionFactory options, 
     {
         ArgumentNullException.ThrowIfNull(entry);
         var parts = new List<string> { entry.Generated ? text.Format("music.mine.generated", entry.Model) : text["music.mine.file"] };
+        if (entry.VideoId is not null && entry.VideoTitle.Length > 0)
+        {
+            // Music 3: a piece a video made names its video (the video page's list finds it by the video's title too).
+            parts.Add(text.Format("music.mine.video", entry.VideoTitle));
+        }
+
         if (entry.Cleaner.Length > 0)
         {
             // Music 5: a cleaned copy names its cleaner (its original stays in the list). Review of music 5: by the cleaner's own name

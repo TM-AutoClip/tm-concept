@@ -124,20 +124,30 @@ public sealed class MusicEnvelopeTests : IDisposable
     }
 
     [Fact]
-    public void TheDefaultsPutTheMusicAboutEighteenDecibelsDownUnderTheVoice()
+    public void TheDefaultsHalveTheMusicUnderTheVoice()
     {
+        // Music 3 (TODO "Düzey dB ve kısma öntanımı 50"): the ducking is a share of the level, 50 % by default (−6 dB under the voice).
         var (level, ducked, fade) = VideoStyleRules.MusicMix(new VideoMusic());
 
+        MusicMixDefaults.DuckPercent.ShouldBe(50);
+        new VideoMusic().DuckPercent.ShouldBe(50, "a new choice starts at 50");
         level.ShouldBe(MusicEnvelope.Linear(-6), 1e-9);
-        (ducked / level).ShouldBe(0.25, 0.005, "the ducking is a quarter");
-        ducked.ShouldBe(0.12, 0.01, "about 0.12 (−18 dB) under the narration");
+        (ducked / level).ShouldBe(0.5, 1e-9, "the ducking takes half of the level");
+        ducked.ShouldBe(MusicEnvelope.Linear(-12), 0.002, "about 0.25 (−12 dB) under the narration with the default level");
         fade.ShouldBe(2);
 
+        // 0 % is not lowered, 100 % is silent under the voice; 75 % is a quarter of the level (the old −12 dB).
+        VideoStyleRules.MusicMix(new VideoMusic { DuckPercent = 0 }).Ducked.ShouldBe(level, 1e-9);
+        VideoStyleRules.MusicMix(new VideoMusic { DuckPercent = 100 }).Ducked.ShouldBe(0, 1e-9);
+        (VideoStyleRules.MusicMix(new VideoMusic { DuckPercent = 75 }).Ducked / level).ShouldBe(0.25, 1e-9);
+
         // Out of bounds values (a hand-edited database) are kept inside the editor's bounds.
-        var wild = VideoStyleRules.MusicMix(new VideoMusic { LevelDb = 12, DuckDb = 6, FadeOutSeconds = 99 });
+        var wild = VideoStyleRules.MusicMix(new VideoMusic { LevelDb = 12, DuckPercent = -30, FadeOutSeconds = 99 });
         wild.Level.ShouldBe(1, 1e-9);
         wild.Ducked.ShouldBe(1, 1e-9);
         wild.FadeOutSeconds.ShouldBe(MusicMixDefaults.MaxFadeOutSeconds);
+        VideoStyleRules.MusicMix(new VideoMusic { DuckPercent = 400 }).Ducked.ShouldBe(0, 1e-9);
+        VideoStyleRules.MusicMix(new VideoMusic { DuckPercent = double.NaN }).Ducked.ShouldBe(level * 0.5, 1e-9, "not a number = the default");
     }
 
     [Fact]
@@ -169,8 +179,9 @@ public sealed class MusicEnvelopeTests : IDisposable
     }
 
     [Fact]
-    public void OffTheLibraryGeneratedMusicAndOwnFileAreOfferedNow() =>
-        Styled.MusicSources.All.Select(h => h.Source).ShouldBe([MusicSource.Off, MusicSource.MyMusic, MusicSource.Library, MusicSource.GenerateLocal, MusicSource.GenerateOnline, MusicSource.OwnFile]);
+    public void OffTheOwnFileTheLibraryMyMusicAndGeneratedMusicAreOfferedInTheirOrder() =>
+        // Music 3: the own file at the top, the ready library right under it (K23-a), "Müziklerim", then one generated source.
+        Styled.MusicSources.All.Select(h => h.Source).ShouldBe([MusicSource.Off, MusicSource.OwnFile, MusicSource.Library, MusicSource.MyMusic, MusicSource.Generate]);
 
     [Fact]
     public void TheSpokenPartsOfAClipAreItsLoudRuns()

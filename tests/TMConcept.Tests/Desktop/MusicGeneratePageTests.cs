@@ -55,25 +55,26 @@ public sealed class MusicGeneratePageTests
         using var _ = h;
         var text = h.Get<IAppText>();
 
-        var local = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateLocal);
-        local.Enabled.ShouldBeTrue("a model is never refused for not being installed: it is installed when the video starts");
-        local.Label.ShouldBe(text["style.music.generatelocal"], "no model's name and no card note on the source itself");
+        var generate = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Generate);
+        generate.Enabled.ShouldBeTrue("a model is never refused for not being installed: it is installed when the video starts");
+        generate.Label.ShouldBe(text["style.music.generate"], "no model's name and no card note on the source itself");
         typeof(VideoMediaViewModel).GetProperty("InstallLocalMusicCommand").ShouldBeNull("no install button of its own");
 
-        editor.MusicSource = local;
+        editor.MusicSource = generate;
 
-        editor.MusicSource.Value.ShouldBe((int)MusicSource.GenerateLocal);
+        editor.MusicSource.Value.ShouldBe((int)MusicSource.Generate);
+        editor.MusicGenerated.ShouldBeTrue();
         editor.MusicNote.ShouldBeEmpty();
-        var ace = editor.LocalMusic.Models.Single(o => o.Key == "local/ace-step-1.5");
+        var ace = editor.Music.Models.Single(o => o.Key == "local/ace-step-1.5");
         ace.Label.ShouldContain(text["models.not_installed"]);
         ace.Label.ShouldNotContain(text["style.music.generatelocal.nvidia_only"], Case.Sensitive, "an NVIDIA card");
-        editor.LocalMusic.Model.ShouldBeNull("no default model: the user chooses (K12)");
+        editor.Music.Model.ShouldBeNull("no default model: the user chooses (K12)");
         editor.GeneratedModel.ShouldBeNull();
         Styled.MediaChecks.Problems(editor.ToMedia()).ShouldContain(VideoStyleProblem.MusicModelMissing, "the video asks for the choice");
 
-        editor.LocalMusic.Model = ace;
+        editor.Music.Model = ace;
 
-        editor.LocalMusic.CardWarning.ShouldBeEmpty();
+        editor.Music.CardWarning.ShouldBeEmpty();
         var model = editor.GeneratedModel.ShouldNotBeNull("the video makes this model ready before it starts");
         model.Requires.ShouldBe(["speech-env.ace-step", "music.ace-step-1.5"], "its downloads go into the video's one confirmation");
         editor.ToMedia().Music.Generator.ShouldBe("local/ace-step-1.5");
@@ -86,27 +87,27 @@ public sealed class MusicGeneratePageTests
         using var _ = h;
         var text = h.Get<IAppText>();
 
-        var local = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateLocal);
-        local.Enabled.ShouldBeTrue("the choice is never blocked by the card");
-        editor.LocalMusic.Models.Single(o => o.Key == "local/ace-step-1.5").Label.ShouldContain(text["style.music.generatelocal.nvidia_only"]);
-        editor.LocalMusic.Models.Single(o => o.Key == "local/ace-step-1.5").Label.ShouldNotContain(text["models.not_installed"]);
-        editor.LocalMusic.Model.ShouldBeNull("no default model (K12)");
-        editor.LocalMusic.CardWarning.ShouldBeEmpty("nothing chosen, nothing to say");
-        editor.LocalMusic.Models[0].Key.ShouldBe("local/" + ScoreRules.ModelId, "without NVIDIA a model that runs here is listed first");
+        var generate = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Generate);
+        generate.Enabled.ShouldBeTrue("the choice is never blocked by the card");
+        editor.Music.Models.Single(o => o.Key == "local/ace-step-1.5").Label.ShouldContain(text["style.music.generatelocal.nvidia_only"]);
+        editor.Music.Models.Single(o => o.Key == "local/ace-step-1.5").Label.ShouldNotContain(text["models.not_installed"]);
+        editor.Music.Model.ShouldBeNull("no default model (K12)");
+        editor.Music.CardWarning.ShouldBeEmpty("nothing chosen, nothing to say");
+        editor.Music.Models[0].Key.ShouldBe("local/" + ScoreRules.ModelId, "without NVIDIA a model that runs here is listed first");
 
-        editor.MusicSource = local;
-        editor.LocalMusic.Model = editor.LocalMusic.Models[0];
+        editor.MusicSource = generate;
+        editor.Music.Model = editor.Music.Models[0];
 
-        editor.MusicSource.Value.ShouldBe((int)MusicSource.GenerateLocal);
-        editor.LocalMusic.CardWarning.ShouldBeEmpty("the composed music runs on any computer");
+        editor.MusicSource.Value.ShouldBe((int)MusicSource.Generate);
+        editor.Music.CardWarning.ShouldBeEmpty("the composed music runs on any computer");
 
-        editor.LocalMusic.Model = editor.LocalMusic.Models.Single(o => o.Key == "local/ace-step-1.5");
+        editor.Music.Model = editor.Music.Models.Single(o => o.Key == "local/ace-step-1.5");
 
-        editor.LocalMusic.CardWarning.ShouldContain(text["styles.music.generate.nvidia_warning"]);
+        editor.Music.CardWarning.ShouldContain(text["styles.music.generate.nvidia_warning"]);
         var style = editor.ToMedia();
-        style.Music.Source.ShouldBe(MusicSource.GenerateLocal);
+        style.Music.Source.ShouldBe(MusicSource.Generate);
         style.Music.Generator.ShouldBe("local/ace-step-1.5");
-        style.Music.Instrumental.ShouldBeTrue();
+        style.Music.Form.Instrumental.ShouldBeTrue("a new form sings nothing over the narration");
     }
 
     [AvaloniaFact]
@@ -115,11 +116,11 @@ public sealed class MusicGeneratePageTests
         var (h, editor) = await EditorAsync(Nvidia, localInstalled: true);
         using var _ = h;
 
-        editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateLocal);
-        editor.LocalMusic.Model = editor.LocalMusic.Models.Single(o => o.Key == "local/ace-step-1.5");
+        editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Generate);
+        editor.Music.Model = editor.Music.Models.Single(o => o.Key == "local/ace-step-1.5");
 
-        editor.MusicSource.Value.ShouldBe((int)MusicSource.GenerateLocal);
-        editor.LocalMusic.CardWarning.ShouldBeEmpty();
+        editor.MusicSource.Value.ShouldBe((int)MusicSource.Generate);
+        editor.Music.CardWarning.ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -165,22 +166,24 @@ public sealed class MusicGeneratePageTests
     }
 
     [AvaloniaFact]
-    public async Task TheOnlineModelsListWithTheirPricesAndTheChosenOneIsKept()
+    public async Task TheOnlineModelsAreInTheOneListWithTheirPricesAndTheChosenOneIsKept()
     {
         var (h, editor) = await EditorAsync(Amd, localInstalled: false);
         using var _ = h;
         var text = h.Get<IAppText>();
 
-        editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.GenerateOnline);
+        editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Generate);
 
-        editor.MusicGenerateOnline.ShouldBeTrue();
-        editor.OnlineMusic.Model.ShouldBeNull("no default model (K12)");
-        editor.OnlineMusic.Models.Select(o => o.Key).ShouldBe(["google/lyria-3-clip-preview", "google/lyria-3.5", "elevenlabs/music_v1"], ignoreOrder: true);
-        editor.OnlineMusic.Models.Single(o => o.Key == "google/lyria-3-clip-preview").Label.ShouldContain(text.Usd(0.04m));
-        editor.OnlineMusic.Models.Single(o => o.Key == "elevenlabs/music_v1").Label.ShouldContain(text.Usd(0.15m));
+        editor.MusicGenerated.ShouldBeTrue();
+        editor.Music.Model.ShouldBeNull("no default model (K12)");
+        editor.Music.Models.Where(o => !o.Local).Select(o => o.Key)
+            .ShouldBe(["google/lyria-3-clip-preview", "google/lyria-3.5", "elevenlabs/music_v1"], ignoreOrder: true);
+        editor.Music.Models.ShouldContain(o => o.Local, "music 3: local and online models in one list");
+        editor.Music.Models.Single(o => o.Key == "google/lyria-3-clip-preview").Label.ShouldContain(text.Usd(0.04m));
+        editor.Music.Models.Single(o => o.Key == "elevenlabs/music_v1").Label.ShouldContain(text.Usd(0.15m));
 
-        editor.OnlineMusic.Model = editor.OnlineMusic.Models.Single(o => o.Key == "elevenlabs/music_v1");
-        editor.OnlineMusic.CardWarning.ShouldBeEmpty("the card matters only for a local model");
+        editor.Music.Model = editor.Music.Models.Single(o => o.Key == "elevenlabs/music_v1");
+        editor.Music.CardWarning.ShouldBeEmpty("the card matters only for a local model");
 
         editor.ToMedia().Music.Generator.ShouldBe("elevenlabs/music_v1");
         editor.GeneratedModel.ShouldNotBeNull().Id.ShouldBe("music_v1", "its key is asked before the video starts");
@@ -263,17 +266,23 @@ public sealed class MusicGeneratePageTests
     }
 
     [AvaloniaFact]
-    public async Task TheVideoPagesLocalModelsPutRedLastAndChooseNothingByThemselves()
+    public async Task TheVideoPagesOneListIsTheMusicPagesListAndChoosesNothingByItself()
     {
-        var (h, editor) = await EditorAsync(new GpuReport([new GpuAdapter(GpuVendor.Nvidia, "RTX 3060 Laptop", 6 * GiB)], true, true), localInstalled: false);
+        // Music 3 (TODO "video sayfası müziği" (4): "yerel-çevrim içi AYRILMAZ, Müzik üret sayfasındaki tek liste"): the same models in the
+        // same order as the music page — what runs here, online, red last — and nothing chosen by itself.
+        var card = new GpuReport([new GpuAdapter(GpuVendor.Nvidia, "RTX 3060 Laptop", 6 * GiB)], true, true);
+        var (h, editor) = await EditorAsync(card, localInstalled: false);
         using var _ = h;
+        var page = h.Get<MusicViewModel>();
+        await page.ActivateAsync();
 
-        var red = editor.LocalMusic.Models.Select(o => o.IsError).ToList();
-        red.ShouldContain(true);
-        red.ShouldBe(red.Order().ToList(), "every red one after every one that runs");
-        editor.LocalMusic.Model.ShouldBeNull("no default model (K12)");
-        editor.OnlineMusic.Model.ShouldBeNull();
-        editor.OnlineMusic.Models.ShouldAllBe(o => o.Group == ModelListGroup.Online);
+        editor.Music.Models.Select(o => o.Key).ShouldBe(page.Generate.Models.Select(o => o.Key), "the music page's list and order");
+        var groups = editor.Music.Models.Select(o => o.Group).ToList();
+        groups.ShouldBe(groups.Order().ToList(), "runs here, online, red: never mixed");
+        groups.ShouldContain(ModelListGroup.Online);
+        editor.Music.Models.Select(o => o.IsError).ShouldContain(true);
+        editor.Music.Models[^1].IsError.ShouldBeTrue("red ones last");
+        editor.Music.Model.ShouldBeNull("no default model (K12)");
     }
 
     [AvaloniaFact]
@@ -282,15 +291,18 @@ public sealed class MusicGeneratePageTests
         var (h, editor) = await EditorAsync(Amd, localInstalled: true);
         using var _ = h;
 
-        await editor.LoadAsync(new VideoMedia { Music = new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" } });
+        await editor.LoadAsync(new VideoMedia { Music = new VideoMusic { Source = MusicSource.Generate, Generator = "local/ace-step-1.5" } });
 
-        editor.MusicSource.Value.ShouldBe((int)MusicSource.GenerateLocal);
-        editor.LocalMusic.Model.ShouldNotBeNull().Key.ShouldBe("local/ace-step-1.5", "the profile's last choice comes back");
-        editor.OnlineMusic.Model.ShouldBeNull("another source's list never takes the key");
+        editor.MusicSource.Value.ShouldBe((int)MusicSource.Generate);
+        editor.Music.Model.ShouldNotBeNull().Key.ShouldBe("local/ace-step-1.5", "the profile's last choice comes back");
 
-        await editor.LoadAsync(new VideoMedia { Music = new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/gone-model" } });
+        await editor.LoadAsync(new VideoMedia { Music = new VideoMusic { Source = MusicSource.Generate, Generator = "google/lyria-3.5" } });
 
-        editor.LocalMusic.Model.ShouldBeNull("never replaced by another model on its own");
+        editor.Music.Model.ShouldNotBeNull().Key.ShouldBe("google/lyria-3.5", "an online model comes back from the same list");
+
+        await editor.LoadAsync(new VideoMedia { Music = new VideoMusic { Source = MusicSource.Generate, Generator = "local/gone-model" } });
+
+        editor.Music.Model.ShouldBeNull("never replaced by another model on its own");
         editor.ToMedia().Music.Generator.ShouldBeEmpty();
         Styled.MediaChecks.Problems(editor.ToMedia()).ShouldContain(VideoStyleProblem.MusicModelMissing);
     }

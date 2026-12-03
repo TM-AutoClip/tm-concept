@@ -22,28 +22,7 @@ public sealed class MusicFormStore(ConceptDatabase database) : SettingDocumentSt
     public Task SaveAsync(IMusicPromptForm form, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(form);
-        return SaveAsync(SettingKeys.MusicPageForm, Document(form), CoreJsonContext.Default.MusicPromptForm, cancellationToken);
+        // The document is written from the form's values, whatever form the page hands in (review of music 2: the contract carries the interface).
+        return SaveAsync(SettingKeys.MusicPageForm, MusicPromptForm.Of(form), CoreJsonContext.Default.MusicPromptForm, cancellationToken);
     }
-
-    // The document is written from the form's values, whatever form the page hands in (review of music 2: the contract carries the interface).
-    private static MusicPromptForm Document(IMusicPromptForm form) => new()
-    {
-        Prompt = form.Prompt,
-        Negative = form.Negative,
-        FocusThemes = [.. form.FocusThemes],
-        ExcludedThemes = [.. form.ExcludedThemes],
-        Genre = form.Genre,
-        Subgenre = form.Subgenre,
-        Moods = [.. form.Moods],
-        Instruments = [.. form.Instruments],
-        Bpm = form.Bpm,
-        GenreMinBpm = form.GenreMinBpm,
-        GenreMaxBpm = form.GenreMaxBpm,
-        Key = form.Key,
-        Vocal = form.Vocal,
-        Structure = form.Structure,
-        Instrumental = form.Instrumental,
-        Lyrics = form.Lyrics,
-        LyricsLanguage = form.LyricsLanguage,
-    };
 }

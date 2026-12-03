@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TMConcept.Desktop.ViewModels"
+             x:Class="TMConcept.Desktop.Views.SearchablePickerView"
+             x:DataType="vm:ISearchablePicker">
+  <!-- Music 3 (3 Dec 2026): the searchable drop-down list, one control for every long list (the first: the video page's "Müziklerim"). The
+       button shows the chosen entry; open, a search box over the matching entries (every word typed, any order, Turkish letters folded) in a
+       list that draws only what is on screen. A click or Enter (the first entry) chooses and closes; Escape or a click elsewhere closes.
+       Review of music 3: bound to the contract (ISearchablePicker), never to the class. -->
+  <Panel>
+    <ToggleButton Name="Toggle" IsChecked="{Binding IsOpen}" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch"
+                  MinWidth="360" MaxWidth="520" Padding="10,4">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Name="ChosenLabel" Text="{Binding SelectedLabel}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding SelectedDetail}" Classes="tiny muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasDetail}" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="▾" VerticalAlignment="Center" />
+      </Grid>
+    </ToggleButton>
+    <Popup Name="ListPopup" IsOpen="{Binding IsOpen, Mode=TwoWay}" PlacementTarget="{Binding #Toggle}" Placement="BottomEdgeAlignedLeft"
+           IsLightDismissEnabled="True">
+      <Border Classes="card" Padding="8" Width="520">
+        <StackPanel Spacing="6">
+          <TextBox Name="Query" Text="{Binding Query}" PlaceholderText="{DynamicResource search.picker.hint}">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding PickFirstCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Name="Count" Text="{Binding CountText}" Classes="tiny muted" />
+          <TextBlock Text="{DynamicResource search.picker.none}" Classes="small muted" IsVisible="{Binding NoMatch}" />
+          <ListBox Name="Results" ItemsSource="{Binding Shown}" SelectedItem="{Binding Picked, Mode=TwoWay}" MaxHeight="340">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ISearchOption">
+                <StackPanel>
+                  <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Detail}" Classes="tiny muted" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </Popup>
+  </Panel>
+</UserControl>

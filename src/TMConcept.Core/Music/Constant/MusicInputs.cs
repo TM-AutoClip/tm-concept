@@ -22,9 +22,9 @@ public enum MusicInputs
     /// <summary>A piece of "Müziklerim".</summary>
     MyTrack = 8,
 
-    /// <summary>A local music model.</summary>
-    LocalModel = 16,
-
-    /// <summary>An online music model.</summary>
-    OnlineModel = 32,
+    /// <summary>
+    /// A music model of the one list (local and online together, as on the "Müzik üret" page; music 3), its settings and the music prompt
+    /// form.
+    /// </summary>
+    Model = 16,
 }

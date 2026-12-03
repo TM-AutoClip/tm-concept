@@ -48,5 +48,6 @@ public sealed class StorageModule : IStorageModule
         services.AddSingleton<IMigrationDataStep, Version0118DataStep>();
         services.AddSingleton<IMigrationDataStep, Version0163DataStep>();
         services.AddSingleton<IMigrationDataStep, Version0165DataStep>();
+        services.AddSingleton<IMigrationDataStep, Version0192DataStep>();
     }
 }

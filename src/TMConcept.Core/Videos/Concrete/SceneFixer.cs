@@ -133,7 +133,7 @@ public sealed class SceneFixer(IChatClientFactory chats, ICostCalculator costs, 
             }
 
             music = await assembler.Music.SettleAsync(music, options.Settings, timed, clips, work, align: true, cancellationToken, VideoMusicStep.Spender(steps, id),
-                steps.MusicReporter)
+                steps.MusicReporter, videoId: id)
                 .ConfigureAwait(false);
             steps.Finish(VideoStepKind.Timing);
             var rendered = await assembler.RenderKeptAsync(source.Engine, source.Code, options, timed, work, steps, cancellationToken).ConfigureAwait(false);

@@ -7,9 +7,9 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>
 /// The music model choice of a page, one component for the "Müzik üret" page and the video page's music choice (S3, 28 Nov 2026, B8 of the
-/// code layout report: before, each page had its own list, record and red / yellow / orange arithmetic; the plan's next step makes the video
-/// page's whole music section this component). The models of <see cref="IMusicModelList"/> (all, or the local or the online ones), the chosen
-/// one and its yellow note on this computer. There is no default model (the developer, 28 Nov 2026, K12): the page passes its last choice,
+/// code layout report: before, each page had its own list, record and red / yellow / orange arithmetic; music 3, 3 Dec 2026: the video page
+/// shows the same ONE list as the music page, local and online together). The models of <see cref="IMusicModelList"/> (all, or the local or
+/// the online ones), the chosen one and its yellow note on this computer. There is no default model (the developer, 28 Nov 2026, K12): the page passes its last choice,
 /// otherwise the user chooses. A choice the user makes raises <see cref="Chosen"/>; filling the list never does.
 /// </summary>
 public sealed partial class MusicGenerateViewModel : ViewModelBase

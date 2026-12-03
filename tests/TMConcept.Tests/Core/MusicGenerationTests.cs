@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using TMConcept.Core.Concepts;
@@ -51,7 +52,15 @@ public sealed class MusicGenerationTests : IDisposable
         Provider = "elevenlabs", Id = "music_v1", Name = "Eleven Music", Capabilities = ModelCapability.Music, MusicUsdPerMinute = 0.15m,
     };
 
+    private static readonly Guid VideoId = Guid.NewGuid();
+
+    // The bed words of an empty profile form, read through the builder's contract (review of music 3).
+    private static readonly string Bed = new MusicPromptBuilder().BedNote;
+
     private readonly TempPaths _paths = new();
+
+    // "Müziklerim" of these tests (music 3: every piece a video makes is kept there).
+    private readonly Fakes.FakeMyMusic _mine = new();
 
     public void Dispose() => _paths.Dispose();
 
@@ -101,16 +110,16 @@ public sealed class MusicGenerationTests : IDisposable
         VideoSettings Style(MusicSource source, string generator) => Styled.Of(new VideoStyle { Name = "S" }, music: new VideoMusic { Source = source, Generator = generator });
 
         var none = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.Off, string.Empty));
-        var clip = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.GenerateOnline, "google/lyria-3-clip-preview"));
-        var eleven = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.GenerateOnline, "elevenlabs/music_v1"));
-        var local = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.GenerateLocal, "local/ace-step-1.5"));
+        var clip = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.Generate, "google/lyria-3-clip-preview"));
+        var eleven = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.Generate, "elevenlabs/music_v1"));
+        var local = estimator.Estimate([concept], profile, null, null, null, null, subtitles: true, Style(MusicSource.Generate, "local/ace-step-1.5"));
 
         none.MinUsd.ShouldBe(0);
         clip.MinUsd.ShouldBe(0.04m, "the catalog's price of one Lyria 3 Clip piece");
         clip.MaxUsd.ShouldBe(0.04m);
         eleven.MinUsd.ShouldBe(0.025m, "the shortest piece, 10 s at $0.15 a minute");
         local.MaxUsd.ShouldBe(0);
-        Styled.Estimator().Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.GenerateOnline,
+        Styled.Estimator().Estimate([concept], profile, null, null, null, null, true, Style(MusicSource.Generate,
             "google/lyria-3-clip-preview")).MinUsd.ShouldBe(0, "without the music sources the music is not counted");
     }
 
@@ -134,23 +143,67 @@ public sealed class MusicGenerationTests : IDisposable
     }
 
     [Fact]
-    public void ThePromptComesFromTheHintsAndAsksForNoWords()
+    public void TheHintsFillWhatTheProfilesFormLeavesOpenAndAskForNoWords()
     {
+        // Music 3: the profile's form leads; the scene plan's hints (the app's own tag words only) fill the mood, the genre of a form without
+        // words, the tempo; an empty form is the bed the app made before the form.
         MusicHint Hint(string mood, string style, string tempo) => new() { Mood = mood, Style = style, Tempo = tempo };
         var hints = new MusicHint?[] { Hint("dark", "orchestral", "slow"), null, Hint("tense", "orchestral", "slow"), Hint("dark", "made up words", "fast") };
+        var brief = new VideoMusicBrief(new MusicPromptBuilder());
 
-        var prompt = new MusicPromptBuilder().Build(hints, Styled.Tempos.Of(NarrationTempo.Natural), instrumental: true, 30);
+        var empty = brief.Of(new VideoMusic(), hints, Styled.Tempos.Of(NarrationTempo.Natural));
 
-        prompt.ShouldStartWith("dark orchestral background music");
-        prompt.ShouldContain("slow tempo");
-        prompt.ShouldContain("about 30 seconds");
-        prompt.ShouldContain("no vocals");
-        prompt.ShouldNotContain("made up", Case.Insensitive, "only the app's own tag words reach the model");
+        empty.Form.Prompt.ShouldBe(Bed);
+        empty.Form.Moods.ShouldBe(["dark"]);
+        empty.Form.Genre.ShouldBe("orchestral");
+        empty.Form.Bpm.ShouldBe(72, "slow");
+        empty.Form.Instrumental.ShouldBeTrue("a new form sings nothing over the narration");
+        empty.Bpm.ShouldBe(72);
+        empty.Theme.ShouldBe("dark orchestral");
+        var sent = new Fakes.FakeMusicModel(Clip, Fakes.FakeMusicModel.Anything).Compose(empty.Form, empty.Names, 0, new MusicLyricsReader());
+        sent.Text.ShouldStartWith(Bed);
+        sent.Text.ShouldContain("orchestral, dark");
+        sent.Text.ShouldContain("about 72 BPM");
+        sent.Text.ShouldContain("no vocals");
+        sent.Text.ShouldNotContain("made up", Case.Insensitive, "only the app's own tag words reach the model");
         new MusicPromptBuilder().Bpm("slow").ShouldBe(72);
 
-        var plain = new MusicPromptBuilder().Build([], Styled.Tempos.Of(NarrationTempo.Tight), instrumental: true, 30);
-        plain.ShouldStartWith(MusicPromptBuilder.DefaultMood + " " + MusicPromptBuilder.DefaultStyle);
-        plain.ShouldContain("fast tempo", Case.Sensitive, "without hints the template's tempo decides");
+        var plain = brief.Of(new VideoMusic(), [], Styled.Tempos.Of(NarrationTempo.Tight));
+        plain.Form.Moods.ShouldBe([MusicPromptBuilder.DefaultMood]);
+        plain.Form.Genre.ShouldBe(MusicPromptBuilder.DefaultStyle);
+        plain.Form.Bpm.ShouldBe(132, "without hints the template's tempo decides");
+
+        // The user's words and choices are sent as written: the hints add only the mood the form leaves open and the tempo it does not ask.
+        var asked = new VideoMusic { Form = new MusicPromptForm { Prompt = "anatolian folk with bağlama", Instruments = ["bağlama"] } };
+        var mine = brief.Of(asked, hints, Styled.Tempos.Of(NarrationTempo.Natural));
+        mine.Form.Prompt.ShouldBe("anatolian folk with bağlama");
+        mine.Form.Genre.ShouldBeEmpty("the user's words say the style");
+        mine.Form.Moods.ShouldBe(["dark"]);
+        mine.Form.Instruments.ShouldBe(["bağlama"]);
+        mine.Theme.ShouldBe("anatolian folk with bağlama");
+
+        var full = new VideoMusic { Form = new MusicPromptForm { Genre = "jazz", GenreMinBpm = 90, GenreMaxBpm = 140, Moods = ["playful"], Instrumental = false } };
+        var chosen = brief.Of(full, hints, Styled.Tempos.Of(NarrationTempo.Natural));
+        chosen.Form.Prompt.ShouldBe(Bed, "no words: the bed words");
+        chosen.Form.Genre.ShouldBe("jazz");
+        chosen.Form.Moods.ShouldBe(["playful"]);
+        chosen.Form.Bpm.ShouldBeNull("the genre's range is the tempo");
+        chosen.Form.Instrumental.ShouldBeFalse("the form's own choice");
+        chosen.Theme.ShouldBe("jazz playful");
+    }
+
+    [Fact]
+    public void AVideosPieceIsNamedAfterTheVideoAndItsTheme()
+    {
+        var keeper = new VideoMusicKeeper(new Fakes.FakeMyMusic(), NullLogger<VideoMusicKeeper>.Instance);
+
+        keeper.TitleOf("Bizans'ın son günü", "dark orchestral").ShouldBe("Bizans'ın son günü — dark orchestral");
+        var title = keeper.TitleOf("İstanbul'un fethi ve surların son yedi haftasının hikâyesi", "epic cinematic battle music with war drums and a big choir");
+        title.ShouldBe("İstanbul'un fethi ve surların… — epic cinematic battle music with war…");
+        title.Split(MusicGenerationRules.TitleSeparator)[0].Length.ShouldBeLessThanOrEqualTo(MusicGenerationRules.VideoTitleCharacters);
+        title.Split(MusicGenerationRules.TitleSeparator)[1].Length.ShouldBeLessThanOrEqualTo(MusicGenerationRules.ThemeCharacters);
+        keeper.TitleOf(string.Empty, "calm cinematic").ShouldBe("calm cinematic");
+        keeper.TitleOf("Video\nwith a line", string.Empty).ShouldBe("Video with a line");
     }
 
     [Fact]
@@ -158,7 +211,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Local) { Installed = false };
         var step = Step(generator);
-        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" });
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "local/ace-step-1.5" });
 
         var error = await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(style, null, Work(), CancellationToken.None));
 
@@ -167,15 +220,18 @@ public sealed class MusicGenerationTests : IDisposable
     }
 
     [Fact]
-    public async Task AMissingOrMismatchedModelStopsTheVideo()
+    public async Task AMissingOrUnknownModelStopsTheVideo()
     {
+        // Music 3: one generated source for the local and online models (no "fits its source" check any more); no model or one the catalog
+        // does not know still stops the video before anything is paid for.
         var step = Step(new FakeGenerator(Clip));
-        var none = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline });
-        var local = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "google/lyria-3-clip-preview" });
+        var none = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate });
+        var gone = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "google/gone-model" });
 
         (await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(none, null, Work(), CancellationToken.None))).Code.ShouldBe("music");
-        (await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(local, null, Work(), CancellationToken.None))).Code.ShouldBe("music");
+        (await Should.ThrowAsync<VideoException>(() => step.PrepareAsync(gone, null, Work(), CancellationToken.None))).Code.ShouldBe("music");
         Styled.MediaChecks.Problems(none.Media).ShouldContain(VideoStyleProblem.MusicModelMissing);
+        Styled.MediaChecks.Problems(gone.Media).ShouldBeEmpty("a model is chosen; whether it is known is the start's question");
     }
 
     [Fact]
@@ -183,7 +239,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Clip);
         var step = Step(generator);
-        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" });
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "google/lyria-3-clip-preview" });
         var work = Work();
 
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
@@ -195,14 +251,28 @@ public sealed class MusicGenerationTests : IDisposable
         input.Scenes[0].Plan = new TMConcept.Core.Plans.RenderPlan { Music = new MusicHint { Mood = "epic", Style = "cinematic", Tempo = "fast" } };
         var spent = new List<(decimal Usd, bool Exact)>();
 
-        var settled = (await step.SettleAsync(prepared, style, input, clips, work, align: true, CancellationToken.None, (u, e) => spent.Add((u, e))))
+        var settled = (await step.SettleAsync(prepared, style, input, clips, work, align: true, CancellationToken.None, (u, e) => spent.Add((u, e)),
+                videoId: VideoId))
             .ShouldNotBeNull();
 
         var request = generator.Requests.ShouldHaveSingleItem();
-        request.Prompt.ShouldStartWith("epic cinematic");
+        request.Prompt.ShouldStartWith(Bed, Case.Sensitive, "music 3: an empty profile form is the app's bed words");
+        request.Prompt.ShouldContain("cinematic, epic", Case.Sensitive, "the hints' style and mood fill the empty form");
+        request.Prompt.ShouldContain("about 132 BPM");
+        request.Bpm.ShouldBe(132);
         request.Instrumental.ShouldBeTrue("the default: no words over the narration");
         request.Seconds.ShouldBe(30);
         spent.ShouldBe([(0.04m, true)]);
+
+        // Music 3 (TODO (5)): the piece is kept in "Müziklerim", named after the video and its theme, linked to its video.
+        var kept = _mine.Entries.ShouldHaveSingleItem();
+        kept.Track.Title.ShouldBe("t — epic cinematic");
+        kept.VideoId.ShouldBe(VideoId);
+        kept.VideoTitle.ShouldBe("t");
+        kept.Theme.ShouldBe("epic cinematic");
+        kept.Model.ShouldBe("google/lyria-3-clip-preview");
+        kept.Usd.ShouldBe(0.04m);
+        kept.Track.File.ShouldNotBe(settled.File, "the collection keeps the made file; the video plays its own copy");
         settled.Generate.ShouldBeNull();
         settled.Entry.License.ShouldBe("generated: Lyria 3 Clip, google terms of use");
         settled.Entry.Artist.ShouldBe("Lyria 3 Clip");
@@ -212,12 +282,86 @@ public sealed class MusicGenerationTests : IDisposable
     }
 
     [Fact]
+    public async Task APieceThatCannotBeKeptIsSaidOnScreenAndTheVideoPlaysItsOwnCopy()
+    {
+        // Review of music 3: the keep failure through the step itself — the piece is paid for, the video goes on with its copy, the user is told.
+        var logger = new TMConcept.Tests.Documents.RecordingLogger<VideoMusicKeeper>();
+        var step = Step(new FakeGenerator(Clip), mine: new Fakes.FakeMyMusic { Fail = true }, keeperLog: logger);
+        var style = ClipStyle();
+        var work = Work();
+        var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
+        var input = Input(out var clips);
+        var spent = new List<decimal>();
+
+        var settled = (await step.SettleAsync(prepared, style, input, clips, work, align: true, CancellationToken.None, (u, _) => spent.Add(u),
+            videoId: VideoId)).ShouldNotBeNull();
+
+        File.Exists(settled.File).ShouldBeTrue("the video plays its own copy");
+        settled.File.ShouldStartWith(Path.Combine(work, VideoFolders.Music));
+        spent.ShouldBe([0.04m], "the piece is paid for");
+        logger.Entries.ShouldContain(e => e.Level == LogLevel.Warning && e.Event == TMConcept.Core.Activity.LogEvents.OnScreen, "said on screen, not silently");
+        logger.All.ShouldContain("could not be kept in My music");
+    }
+
+    [Fact]
+    public async Task AVideosPieceMovesIntoMyMusicAndTheVideoKeepsItsCopy()
+    {
+        // Review of music 3: the real order with the real collection — the video's copy is made, then the made file moves into "Müziklerim".
+        using var store = Store();
+        var step = Step(new FakeGenerator(Clip), mine: store);
+        var style = ClipStyle();
+        var work = Work();
+        var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
+        var input = Input(out var clips);
+
+        var settled = (await step.SettleAsync(prepared, style, input, clips, work, align: true, CancellationToken.None, videoId: VideoId)).ShouldNotBeNull();
+
+        var kept = (await store.ListAsync(CancellationToken.None)).ShouldHaveSingleItem();
+        kept.Track.File.ShouldStartWith(store.Folder);
+        kept.VideoId.ShouldBe(VideoId);
+        File.Exists(settled.File).ShouldBeTrue("the video's work-folder copy stays");
+        settled.File.ShouldStartWith(Path.Combine(work, VideoFolders.Music));
+        (await File.ReadAllBytesAsync(kept.Track.File, TestContext.Current.CancellationToken))
+            .ShouldBe(await File.ReadAllBytesAsync(settled.File, TestContext.Current.CancellationToken));
+        Directory.EnumerateFiles(Path.Combine(work, MusicGenerationRules.WorkFolder), "*.mp3", SearchOption.AllDirectories)
+            .ShouldBeEmpty("the made file moved into the collection");
+    }
+
+    [Fact]
+    public async Task APieceKeptAsTheVideoIsStoppedIsStillListed()
+    {
+        // Review of music 3: keeping the paid piece cannot be canceled. A stop right after the video's copy (here while ffprobe reads the copy)
+        // left the moved file in "Müziklerim" without a line in its list: a paid piece no list shows and no sweep removes.
+        using var store = Store();
+        using var stop = new CancellationTokenSource();
+        var step = Step(new FakeGenerator(Clip), mine: store, copied: new StoppingMedia(stop));
+        var style = ClipStyle();
+        var work = Work();
+        var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
+        var input = Input(out var clips);
+
+        try
+        {
+            await step.SettleAsync(prepared, style, input, clips, work, align: true, stop.Token, videoId: VideoId);
+        }
+        catch (OperationCanceledException)
+        {
+            // The video may stop after the piece is kept; the piece must not be lost.
+        }
+
+        stop.IsCancellationRequested.ShouldBeTrue("the stop came before the piece was kept");
+        var kept = (await store.ListAsync(CancellationToken.None)).ShouldHaveSingleItem("the paid piece is listed");
+        Directory.GetFiles(store.Folder).Where(f => Path.GetFileName(f) != MusicLibraryRules.MineIndex)
+            .ShouldBe([kept.Track.File], "no file in the folder without a line in the list");
+    }
+
+    [Fact]
     public async Task TheLocalPieceIsMadeUnderTheGraphicsCardsLock()
     {
         var gpu = new ImageBackendTests.FakeCoordinator();
         var generator = new FakeGenerator(Local) { Gpu = gpu };
         var step = Step(generator, gpu);
-        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateLocal, Generator = "local/ace-step-1.5" });
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "local/ace-step-1.5" });
         var work = Work();
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
         var input = Input(out var clips);
@@ -237,7 +381,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Eleven) { Fail = true };
         var step = Step(generator);
-        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "elevenlabs/music_v1" });
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "elevenlabs/music_v1" });
         var work = Work();
         var prepared = (await step.PrepareAsync(style, null, work, CancellationToken.None)).ShouldNotBeNull();
         var input = Input(out var clips);
@@ -253,7 +397,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Clip) { FailFirst = 1 };
         var step = Step(generator);
-        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" });
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "google/lyria-3-clip-preview" });
         var items = new Queue<string>(["video 1", "video 2"]);
         var failures = new List<string>();
 
@@ -304,7 +448,7 @@ public sealed class MusicGenerationTests : IDisposable
     {
         var generator = new FakeGenerator(Clip);
         var step = Step(generator);
-        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.GenerateOnline, Generator = "google/lyria-3-clip-preview" });
+        var style = Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "google/lyria-3-clip-preview" });
         var version = Path.Combine(_paths.DataDirectory, "library", "v1");
         Directory.CreateDirectory(Path.Combine(version, VideoFolders.Music));
         await File.WriteAllBytesAsync(Path.Combine(version, VideoFolders.Music, "lyria.mp3"), [1, 2, 3], TestContext.Current.CancellationToken);
@@ -325,16 +469,26 @@ public sealed class MusicGenerationTests : IDisposable
         settled.Entry.License.ShouldBe(kept.License, "the licence record goes with the piece");
     }
 
-    private static VideoMusicStep Step(FakeGenerator generator, IGpuCoordinator? gpu = null)
+    private VideoMusicStep Step(FakeGenerator generator, IGpuCoordinator? gpu = null, IMyMusic? mine = null, ILogger<VideoMusicKeeper>? keeperLog = null,
+        IMediaTools? copied = null)
     {
         var generators = new FakeGenerators(generator);
         var pieces = new MusicPieceRunner(gpu ?? new ImageBackendTests.FakeCoordinator(), NullLogger<MusicPieceRunner>.Instance);
-        return new(new EmptyLibrary(), new UnreadableAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new TMConcept.Core.Music.MusicPromptBuilder(), new TMConcept.Core.Speech.NarrationSilence(new TMConcept.Core.Speech.WaveFile()),
-            NullLogger<VideoMusicStep>.Instance,
-            MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), MusicSourcesFor.Producer(generators, pieces),
-            new MusicFileCopier(new MinuteMedia(), NullLogger<MusicFileCopier>.Instance, new FileCopier()), Styled.Tempos,
-            new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher());
+        var producer = MusicSourcesFor.Producer(generators, pieces);
+        return new(new EmptyLibrary(), new UnreadableAudio(), new TMConcept.Core.Music.MusicAssetEntries(), new VideoMusicBrief(new MusicPromptBuilder()),
+            new TMConcept.Core.Speech.NarrationSilence(new TMConcept.Core.Speech.WaveFile()), NullLogger<VideoMusicStep>.Instance,
+            MusicSourcesFor.Of(generators, new EmptyLibrary(), new MinuteMedia(), pieces), producer,
+            new MusicFileCopier(copied ?? new MinuteMedia(), NullLogger<MusicFileCopier>.Instance, new FileCopier()), Styled.Tempos,
+            new AssetLedger(NullLogger<AssetLedger>.Instance), new MusicMatcher(), new MusicRequestComposer(producer, new MusicLyricsReader()),
+            new VideoMusicKeeper(mine ?? _mine, keeperLog ?? NullLogger<VideoMusicKeeper>.Instance));
     }
+
+    // The real "Müziklerim" in this test's data folder (review of music 3: the real move and list write through the step).
+    private MyMusicStore Store() =>
+        new(_paths, new MinuteMedia(), new NoDiscard(), NullLogger<MyMusicStore>.Instance, new FileCopier());
+
+    private static VideoSettings ClipStyle() =>
+        Styled.Of(new VideoStyle { Name = "M" }, music: new VideoMusic { Source = MusicSource.Generate, Generator = "google/lyria-3-clip-preview" });
 
     private string Work()
     {
@@ -458,6 +612,35 @@ public sealed class MusicGenerationTests : IDisposable
 
         public Task<IReadOnlyList<FramePixels?>> SampleAsync(string file, IReadOnlyList<long> atMs, FrameRegion region, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+    }
+
+    /// <summary>ffprobe that reads a minute and stops the video while it reads (the user's stop right before the piece is kept).</summary>
+    private sealed class StoppingMedia(CancellationTokenSource stop) : IMediaTools
+    {
+        public IReadOnlyList<string> RequiredComponents { get; } = [];
+
+        public Task MuxAsync(string folder, MuxRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<long?> AudioDurationAsync(string file, CancellationToken cancellationToken)
+        {
+            stop.Cancel();
+            return Task.FromResult<long?>(60_000);
+        }
+
+        public Task<bool> ThumbnailAsync(string video, string jpeg, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<FramePixels?>> SampleAsync(string file, IReadOnlyList<long> atMs, FrameRegion region, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>Deletes nothing (no test here removes a piece from the collection).</summary>
+    private sealed class NoDiscard : TMConcept.Core.DiskSpace.IFolderDiscard
+    {
+        public Task DiscardAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task DiscardAsync(string path, IProgress<long>? deletedBytes, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public bool Owns(string path) => false;
     }
 
     /// <summary>An ffmpeg that cannot read the piece for its beats (it plays as it is).</summary>

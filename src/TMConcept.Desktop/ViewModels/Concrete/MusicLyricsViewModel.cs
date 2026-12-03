@@ -80,6 +80,12 @@ public sealed partial class MusicLyricsViewModel : ViewModelBase
     public IMusicTagNames Names { get; private set; } = MusicTagNames.None;
 
     /// <summary>
+    /// The same names as data (tag key → its names on screen; music 3: kept with a profile's video music, so the video reads the words as this
+    /// box read them).
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> NameLists { get; private set; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>
     /// Shows the tags and languages of a model of <paramref name="abilities"/> (null = none chosen): the language a loaded form asked for when
     /// the model sings it, else the chosen language when the model sings it, otherwise the interface's language when it does, otherwise its
     /// first one.
@@ -88,7 +94,8 @@ public sealed partial class MusicLyricsViewModel : ViewModelBase
     {
         _abilities = abilities;
         var tags = abilities?.LyricTags ?? [];
-        Names = new MusicTagNames(tags.Select(t => new KeyValuePair<string, IReadOnlyList<string>>(t.Key, NamesOf(t.Key))));
+        NameLists = tags.GroupBy(t => t.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => NamesOf(g.Key), StringComparer.Ordinal);
+        Names = new MusicTagNames(NameLists);
         Tags.Clear();
         foreach (var tag in tags)
         {

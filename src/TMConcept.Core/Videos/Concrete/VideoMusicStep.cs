@@ -25,10 +25,14 @@ namespace TMConcept.Core.Videos;
 /// never made again for another voice or engine (rule 12).
 /// S2 (28 Nov 2026): what a source needs before the start is its handler's (<see cref="IMusicSourceHandler.PrepareAsync"/>, one class per
 /// <see cref="MusicSource"/>, nothing here branches on the source); the piece is made by the <see cref="IMusicProducer"/> the music page uses too.
+/// Music 3 (3 Dec 2026; TODO "video sayfası müziği" (4), (5)): the piece is asked with the profile's music form, the hints filling what it
+/// leaves open (<see cref="IVideoMusicBrief"/>), composed by the model the same way the "Müzik üret" page does it (<see cref="IMusicRequestComposer"/>),
+/// and kept in "Müziklerim" named after the video and its theme (<see cref="IVideoMusicKeeper"/>); the video plays its own copy.
 /// </summary>
 public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Music.IMusicAssetEntries assetEntries,
-    Music.IMusicPromptBuilder musicPrompts, Speech.INarrationSilence silence, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
-    IMusicProducer producer, IMusicFileCopier copier, ITempoCatalog tempos, IAssetLedger ledger, IMusicMatcher matcher)
+    IVideoMusicBrief brief, Speech.INarrationSilence silence, ILogger<VideoMusicStep> logger, IMusicSourceCatalog sources,
+    IMusicProducer producer, IMusicFileCopier copier, ITempoCatalog tempos, IAssetLedger ledger, IMusicMatcher matcher, IMusicRequestComposer composer,
+    IVideoMusicKeeper keeper)
     : IVideoMusicStep
 {
     /// <summary>The laid-out track's name in the work folder's music folder.</summary>
@@ -47,17 +51,18 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
             return null;
         }
 
+        // The version's own copy first (music 3): it needs no source, so a version kept from before a source changed is made as it was.
         var music = style!.Music;
-        if (sources.Find(music.Source) is not { } handler)
-        {
-            logger.LogError(Activity.LogEvents.OnScreen, "The template's music source {Source} cannot be made by this version; the video is stopped", music.Source);
-            throw new VideoException($"The music source {music.Source} is not available in this version.") { Code = "music" };
-        }
-
         if ((keptVersion is null ? null : KeptMusic(keptVersion)) is { } kept)
         {
             var keptEntry = (await ledger.ReadAsync(keptVersion!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(e => e.Kind == AssetKinds.Music);
             return await copier.CopyAsync(kept, keptEntry ?? assetEntries.Own(music, kept), "kept with the video", work, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (sources.Find(music.Source) is not { } handler)
+        {
+            logger.LogError(Activity.LogEvents.OnScreen, "The template's music source {Source} cannot be made by this version; the video is stopped", music.Source);
+            throw new VideoException($"The music source {music.Source} is not available in this version.") { Code = "music" };
         }
 
         return await handler.PrepareAsync(music, work, cancellationToken).ConfigureAwait(false);
@@ -74,9 +79,10 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
     /// style and tempo when no scene has a plan hint (before, such a video always got the calm cinematic defaults). The music still covers the
     /// whole video (the window comes from the scene plans only).
     /// </param>
+    /// <param name="videoId">The video the piece is made for (music 3: its link in "Müziklerim"); null = none.</param>
     public async Task<PreparedMusic?> SettleAsync(PreparedMusic? music, IVideoSettings? style, RenderInput input, IReadOnlyList<SpeechClip?> clips, string work,
         bool align, CancellationToken cancellationToken, Action<decimal, bool>? spend = null, IProgress<MusicProgress>? progress = null,
-        MusicHint? videoHint = null)
+        MusicHint? videoHint = null, Guid? videoId = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clips);
@@ -90,7 +96,7 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
         var tempo = tempos.Of(style);
         if (music.Generate is { } generate)
         {
-            music = await GenerateAsync(generate, style?.Music ?? new VideoMusic(), wanted, tempo, input.DurationSeconds, work, spend, progress,
+            music = await GenerateAsync(generate, style?.Music ?? new VideoMusic(), wanted, tempo, input, videoId, work, spend, progress,
                 cancellationToken).ConfigureAwait(false);
         }
         else if (music.Automatic)
@@ -151,28 +157,28 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
     }
 
     /// <summary>
-    /// Makes the piece with the hints in its prompt (the local model under the graphics card lock), spends its price and copies it into the
-    /// work folder like any other track. Any failure stops the video with <c>music</c>.
+    /// Makes the piece (music 3: the profile's form, the hints filling what it leaves open; the local model under the graphics card lock),
+    /// spends its price, copies it into the work folder like any other track and keeps it in "Müziklerim" linked to the video. Any failure of
+    /// the piece stops the video with <c>music</c>; a failure to keep it only says so (the video plays its own copy).
     /// </summary>
     private async Task<PreparedMusic> GenerateAsync(ResolvedModel model, VideoMusic settings, IReadOnlyList<MusicHint?> hints, ITempoProfile tempo,
-        double videoSeconds, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
+        RenderInput input, Guid? videoId, string work, Action<decimal, bool>? spend, IProgress<MusicProgress>? progress, CancellationToken cancellationToken)
     {
-        // Its request carries no words, yet a model that writes its own (Lyria, ElevenLabs) sings when the music is not instrumental: planned
-        // as one piece, as the producer makes it (review of music 2: the one rule, IMusicProducer.Sung).
-        var seconds = producer.Estimate(model.Model, videoSeconds, producer.Sung(model.Model, settings.Instrumental, string.Empty)).Seconds;
-        var (_, _, pace) = musicPrompts.Choose(hints, tempo);
-        var prompt = musicPrompts.Build(hints, tempo, settings.Instrumental, seconds);
+        var ask = brief.Of(settings, hints, tempo);
         var folder = Path.Combine(work, MusicGenerationRules.WorkFolder);
         Directory.CreateDirectory(folder);
-        logger.LogInformation("Music generation: {Model}, {Seconds} s, {Pace}, {Words} (prompt: {Prompt})", ModelBase.KeyOf(model.Model), seconds, pace,
-            settings.Instrumental ? "instrumental" : "with words", prompt);
-        var request = new MusicGenerationRequest(model, prompt, seconds, musicPrompts.Bpm(pace), settings.Instrumental, folder,
-            MusicGenerationRules.DefaultSeed) { Progress = progress };
+        IComposedMusic composed;
         GeneratedMusic made;
         try
         {
+            // The same plan, prompt and request as a piece of the music page: whether it sings (the form's words, or a model that writes its
+            // own when the form is not instrumental) decides one piece or joined pieces (review of music 2: the one rule, IMusicProducer.Sung).
+            composed = composer.Compose(model, ask.Form, ask.Names, input.DurationSeconds, folder, MusicGenerationRules.DefaultSeed, ask.Bpm);
+            logger.LogInformation("Music generation: {Model}, {Seconds} s, {Words} (prompt: {Prompt})", ModelBase.KeyOf(model.Model), composed.Request.Seconds,
+                composed.Prompt.Sung ? "with words" : "instrumental", composed.Prompt.Text);
+
             // The shared producer: the graphics card's lock for a local model (the narration's worker has ended, an image model is unloaded first).
-            made = await producer.ProduceAsync(request, cancellationToken).ConfigureAwait(false);
+            made = await producer.ProduceAsync(composed.Request with { Progress = progress }, cancellationToken).ConfigureAwait(false);
         }
         catch (MusicGenerationException ex)
         {
@@ -193,7 +199,14 @@ public sealed class VideoMusicStep(IMusicLibrary library, IMusicAudio audio, Mus
         }
 
         logger.LogInformation("Music made by {Model} ({Usd} USD{Exact})", model.Model.Name, made.Usd, made.Exact ? string.Empty : ", estimated");
-        return await copier.CopyAsync(made.File, assetEntries.Generated(model.Model), "made for this video", work, cancellationToken).ConfigureAwait(false);
+        var prepared = await copier.CopyAsync(made.File, assetEntries.Generated(model.Model), "made for this video", work, cancellationToken).ConfigureAwait(false);
+
+        // Part (5) of the music group: every piece a video makes goes into "Müziklerim" (its file moves there; the video has its copy above).
+        // Not cancellable (review of music 3): the piece is paid for and keeping it is a local move, one ffprobe call and one index write; a
+        // stop inside that work left the moved file in the folder with no index line, a paid piece no list shows and no sweep removes.
+        await keeper.KeepAsync(new GeneratedPiece(made.File, string.Empty, ModelBase.KeyOf(model.Model), composed.Prompt.Text, string.Empty, made.Usd,
+            composed.Request.Bpm ?? 0) { VideoId = videoId, VideoTitle = input.Title, Theme = ask.Theme }, CancellationToken.None).ConfigureAwait(false);
+        return prepared;
     }
 
     /// <summary>The spending of generated music as the video's <see cref="Pipeline.PipelineSteps.Music"/> cost line (0.1.46).</summary>

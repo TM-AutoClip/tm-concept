@@ -56,4 +56,33 @@ public sealed record MusicPromptForm : IMusicPromptForm
 
     /// <inheritdoc />
     public string LyricsLanguage { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The values of <paramref name="form"/> as a stored form (whatever form a page hands in: the contracts carry the interface; review of music
+    /// 2). The one copy of the fields: the page's last form and a profile's video music (music 3) are written from it.
+    /// </summary>
+    public static MusicPromptForm Of(IMusicPromptForm form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        return new()
+        {
+            Prompt = form.Prompt,
+            Negative = form.Negative,
+            FocusThemes = [.. form.FocusThemes],
+            ExcludedThemes = [.. form.ExcludedThemes],
+            Genre = form.Genre,
+            Subgenre = form.Subgenre,
+            Moods = [.. form.Moods],
+            Instruments = [.. form.Instruments],
+            Bpm = form.Bpm,
+            GenreMinBpm = form.GenreMinBpm,
+            GenreMaxBpm = form.GenreMaxBpm,
+            Key = form.Key,
+            Vocal = form.Vocal,
+            Structure = form.Structure,
+            Instrumental = form.Instrumental,
+            Lyrics = form.Lyrics,
+            LyricsLanguage = form.LyricsLanguage,
+        };
+    }
 }

@@ -29,4 +29,13 @@ public interface IMyMusicEntry
 
     /// <summary>The key of the cleaner that made this copy (music 5); empty for any other piece.</summary>
     string Cleaner { get; }
+
+    /// <summary>The video the piece was made for (music 3); null for a piece of the "Müzik üret" page and an added file.</summary>
+    Guid? VideoId { get; }
+
+    /// <summary>The video's title when the piece was made (music 3); empty = no video.</summary>
+    string VideoTitle { get; }
+
+    /// <summary>What the piece is about (music 3); empty = not known.</summary>
+    string Theme { get; }
 }

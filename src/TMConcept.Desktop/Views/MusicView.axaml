@@ -65,10 +65,17 @@
         <ItemsControl Name="MusicPieces" ItemsSource="{Binding Pieces}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:MyMusicRowViewModel">
-              <!-- Music 5: under "Dinle" and "Sil", the row's own sound cleaner (none chosen at first) and "Sesi temizle" (a cleaned copy; the original stays). -->
-              <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4" Margin="0,4">
-                <StackPanel Grid.RowSpan="2" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+              <!-- Music 5: under "Dinle" and "Sil", the row's own sound cleaner (none chosen at first) and "Sesi temizle" (a cleaned copy; the original stays).
+                   Music 3: the name in a box ("Adını değiştir" or Enter keeps it), the video a piece was made for, "Klasörde göster" to edit it in
+                   another program and "Dosyayı değiştir" to put the edited file back. -->
+              <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4" Margin="0,4">
+                <StackPanel Grid.RowSpan="2" VerticalAlignment="Center" Spacing="2">
+                  <TextBox Name="MusicPieceTitle" Text="{Binding EditTitle}" MaxLength="{Binding MaxTitle}" MinWidth="200" HorizontalAlignment="Stretch"
+                           IsEnabled="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).Idle}">
+                    <TextBox.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding RenameCommand}" />
+                    </TextBox.KeyBindings>
+                  </TextBox>
                   <TextBlock Text="{Binding Detail}" Classes="tiny muted" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="small" Content="{DynamicResource music.play}" VerticalAlignment="Center"
@@ -89,6 +96,15 @@
                           Command="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).CleanCommand}" CommandParameter="{Binding}" />
                   <views:HelpTip Text="{DynamicResource music.clean.tip}" />
                 </StackPanel>
+                <WrapPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" ItemSpacing="6" LineSpacing="4" HorizontalAlignment="Right"
+                           IsEnabled="{Binding $parent[ItemsControl].((vm:MusicViewModel)DataContext).Idle}">
+                  <Button Name="MusicRename" Classes="small" Content="{DynamicResource music.rename}" Command="{Binding RenameCommand}" />
+                  <Button Name="MusicOpenVideo" Classes="small" Content="{DynamicResource music.open_video}" Command="{Binding OpenVideoCommand}"
+                          IsVisible="{Binding HasVideo}" />
+                  <Button Name="MusicReveal" Classes="small" Content="{DynamicResource music.reveal}" Command="{Binding RevealCommand}" />
+                  <Button Name="MusicReplace" Classes="small" Content="{DynamicResource music.replace}" Command="{Binding ReplaceCommand}" />
+                  <views:HelpTip Text="{DynamicResource music.edit.tip}" />
+                </WrapPanel>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

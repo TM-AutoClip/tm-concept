@@ -19,6 +19,9 @@ namespace TMConcept.Storage.Database;
 /// <item>Version0173 (release 3, report "concept-konu-istem-yatay" §1-§3): the concepts' topic and concept type, both new columns with an
 /// empty default (an older concept has no known topic or type: its title still counts for the topic memory); no data step, every concept
 /// is kept.</item>
+/// <item>Version0189 (music 1): the music models' setting values (a new table); no data step.</item>
+/// <item>Version0192 (music 3): no change of the mapping; its data step (<see cref="Version0192DataStep"/>) carries every profile's music choice
+/// and every made video's frozen music into the shape of music 3 (one generated source, the ducking as a share of the level).</item>
 /// </list>
 /// </summary>
 internal sealed class EfSchemaSteps : ISchemaSteps
