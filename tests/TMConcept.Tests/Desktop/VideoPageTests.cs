@@ -743,8 +743,11 @@ public sealed class VideoPageTests
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
         row.Progress!.SpentUsd.ShouldBe(video.TotalUsd, "the stages show the same money as the record");
         row.Progress.SpentUsd.ShouldBeGreaterThan(spentDuring, "the code call was paid after it");
-        row.Progress.Stages.Where(s => s.Step != VideoStepKind.Speech && s.Step != VideoStepKind.Quality).ShouldAllBe(s => s.State == StageState.Done);
+        row.Progress.Stages.Where(s => s.Step is not (VideoStepKind.Speech or VideoStepKind.Quality or VideoStepKind.Cover))
+            .ShouldAllBe(s => s.State == StageState.Done);
         At(VideoStepKind.Quality).State.ShouldBe(StageState.Skipped, "a template without a quality mode is not reviewed (0.1.50)");
+        row.Progress.Stages.Single(s => s.Step == VideoStepKind.Cover).State
+            .ShouldBe(StageState.Skipped, "\"Kapak da üret\" is off and no cover model is chosen: the cover row shows as skipped (0.1.94)");
         row.Progress.Stages.Single(s => s.Step == VideoStepKind.Code).CostText.ShouldNotBeEmpty();
         page.LastLine.ShouldContain(text.Usd(video.TotalUsd));
     }

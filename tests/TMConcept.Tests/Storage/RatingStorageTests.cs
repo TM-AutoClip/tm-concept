@@ -133,12 +133,13 @@ public sealed class RatingStorageTests
             await old.SaveChangesAsync(None);
         }
 
-        await new VideoStore(h.Database).AddAsync(new VideoRecord
-        {
-            ProfileId = profile.Id, ConceptId = concept.Id, Title = "Hagia Sophia", Folder = "Old channel/Hagia Sophia/v1",
-        }, [], None);
         await using (var old = Version0117Context.Open(h.ConnectionString))
         {
+            // The video as 0.1.17 wrote it (the app's mapping has the cover columns of 0.1.93 since).
+            old.Videos.Add(OldVideoRow.Of(new VideoRecord
+            {
+                ProfileId = profile.Id, ConceptId = concept.Id, Title = "Hagia Sophia", Folder = "Old channel/Hagia Sophia/v1",
+            }));
             old.TopicSuggestions.Add(new OldSuggestionRow
             {
                 Id = suggestionId.ToString("D").ToUpperInvariant(), ProfileId = profile.Id.ToString("D").ToUpperInvariant(), Text = "Greek fire",
