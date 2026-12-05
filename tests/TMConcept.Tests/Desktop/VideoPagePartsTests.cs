@@ -172,7 +172,7 @@ public sealed class VideoPagePartsTests
         var text = h.Get<IAppText>();
         var activity = new FakeActivity();
         var run = new VideoQueueRun(h.Get<IVideoItemProducer>(), h.Get<IVideoPreparation>(), h.Get<IVideoQueueRunner>(), h.Get<IVideoOutcomeReport>(),
-            h.Get<IVideoPipeline>(), activity, text, Microsoft.Extensions.Logging.Abstractions.NullLogger<VideoQueueRun>.Instance);
+            h.Get<IVideoPipeline>(), activity, text, Microsoft.Extensions.Logging.Abstractions.NullLogger<VideoQueueRun>.Instance, h.Get<IQueueDirectionCheck>());
         var store = new FakeQueueStore();
         var host = new FakeHost(new VideoQueueListViewModel(store, h.Get<IVideoFailureText>(), text, h.Get<ISceneFormat>()), h.Get<IVideoModelBar>());
 

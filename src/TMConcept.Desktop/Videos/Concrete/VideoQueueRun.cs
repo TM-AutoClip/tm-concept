@@ -8,13 +8,17 @@ namespace TMConcept.Desktop.Videos;
 
 /// <inheritdoc cref="IVideoQueueRun" />
 public sealed class VideoQueueRun(IVideoItemProducer producer, IVideoPreparation preparation, IVideoQueueRunner runner, IVideoOutcomeReport report,
-    IVideoPipeline pipeline, IActivityLog activity, IAppText text, ILogger<VideoQueueRun> logger) : VideoQueueRunBase(producer)
+    IVideoPipeline pipeline, IActivityLog activity, IAppText text, ILogger<VideoQueueRun> logger, IQueueDirectionCheck directions)
+    : VideoQueueRunBase(producer)
 {
     /// <inheritdoc />
     public override async Task AllAsync(Guid profileId, string? missing, IVideoRunHost host, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(host);
         var items = await host.QueueList.ReadAsync(profileId).ConfigureAwait(true);
+
+        // Group audit "yön": the queued videos of the direction not shown need their template and code model too.
+        missing ??= await directions.MissingAsync(profileId, items, cancellationToken).ConfigureAwait(true);
         if (items.Count == 0 || missing is not null)
         {
             // 0.1.15 ended at once without a word on an empty queue.
@@ -57,6 +61,12 @@ public sealed class VideoQueueRun(IVideoItemProducer producer, IVideoPreparation
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(host);
+        if (await directions.MissingAsync(row.Item.ProfileId, [row.Item], cancellationToken).ConfigureAwait(true) is { } missing)
+        {
+            Refuse(host, missing);
+            return;
+        }
+
         if (await PrepareAsync([row.Item], host, cancellationToken).ConfigureAwait(true)
             && await ProduceAsync(row, host, cancellationToken).ConfigureAwait(true) == QueueItemOutcome.Stopped)
         {

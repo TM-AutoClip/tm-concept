@@ -17,6 +17,9 @@
         <v:FrameShapeSwitch Name="ShapeSwitch" DataContext="{Binding Shape}" HorizontalAlignment="Left" />
         <TextBox Text="{Binding Search}" PlaceholderText="{DynamicResource common.search}" />
         <TextBlock Text="{Binding Status}" Classes="error" TextWrapping="Wrap" />
+        <!-- Group audit "yön": an empty list says why (no video yet, all of the other direction, nothing matches the search). -->
+        <TextBlock Name="EmptyListLine" Text="{Binding EmptyText}" Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
       <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Background="Transparent" Margin="0,8,0,0">
         <ListBox.ItemTemplate>

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
@@ -95,8 +96,11 @@ public sealed class ConceptPageTests
         return (window, view);
     }
 
+    // Visual and logical: a part inside a folded scrolling panel (group audit "yön": the model panel scrolls) is not laid out, so it is only
+    // in the logical tree until the panel opens; still exactly one control of that name.
     private static T Named<T>(Visual root, string name)
-        where T : Control => root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+        where T : Control => root.GetVisualDescendants().OfType<T>().Concat(root.GetLogicalDescendants().OfType<T>())
+            .Distinct().Single(c => c.Name == name);
 
     private static Rect BoundsIn(Control control, Visual root) =>
         new(control.TranslatePoint(new Point(0, 0), root) ?? throw new InvalidOperationException(control.Name), control.Bounds.Size);

@@ -64,6 +64,13 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
     [ObservableProperty]
     public partial string Search { get; set; } = string.Empty;
 
+    /// <summary>
+    /// What the empty list says (empty when it shows videos). Group audit "yön": when every video of the profile is of the other direction,
+    /// the list says so instead of standing blank under a tab that counts them.
+    /// </summary>
+    [ObservableProperty]
+    public partial string EmptyText { get; set; } = string.Empty;
+
     /// <summary>Selected video.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
@@ -484,7 +491,12 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
     private void Filter()
     {
         var search = TurkishFold.Fold(Search);
-        Collections.CollectionSync.Apply(Items, Videos.VideoRows.Latest(_all.Where(r => shapes.Shows(r.Video)))
+        var shown = _all.Where(r => shapes.Shows(r.Video)).ToList();
+        Collections.CollectionSync.Apply(Items, Videos.VideoRows.Latest(shown)
             .Where(r => search.Length == 0 || TurkishFold.Fold(r.Title).Contains(search, StringComparison.Ordinal)).ToList());
+        EmptyText = Items.Count > 0 ? string.Empty
+            : _all.Count == 0 ? text["video.produced.empty"]
+            : shown.Count == 0 ? text["produced.empty.direction"]
+            : text["produced.empty.search"];
     }
 }

@@ -23,6 +23,7 @@ public sealed class VideoPageModule : IServiceModule
         services.AddTransient<IVideoLastResult, VideoLastResultViewModel>();
         services.AddTransient<IVideoChecks, VideoChecks>();
         services.AddTransient<IVideoQueueRun, VideoQueueRun>();
+        services.AddTransient<IQueueDirectionCheck, QueueDirectionCheck>();
         services.AddSingleton<IVideoPreparation, VideoPreparation>();
         services.AddSingleton<IVideoItemProducer, VideoItemProducer>();
         services.AddSingleton<IVideoOutcomeReport, VideoOutcomeReport>();
