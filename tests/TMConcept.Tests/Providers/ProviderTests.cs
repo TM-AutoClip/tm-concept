@@ -41,6 +41,9 @@ public sealed class ProviderTests
 
     private static readonly EmbeddedModelCatalog Catalog = new();
 
+    // The app's terms classes (what the catalog's terms codes mean).
+    private static readonly ModelTermsCatalog Terms = new([new NvidiaTrialModelTerms(), new GeminiFreeTierModelTerms()]);
+
     private static ProviderHttp Http(FakeHttp fake) => new(fake.Transport, NullLogger<ProviderHttp>.Instance);
 
     [Fact]
@@ -359,9 +362,11 @@ public sealed class ProviderTests
                 || model.MusicUsdPerPiece > 0 || model.MusicUsdPerMinute > 0;
             if (model.FreeTier)
             {
-                // Plan 0.1.96: a free (trial) model costs nothing, and says under which terms (NVIDIA's API trial).
-                priced.ShouldBeFalse(model.Provider + "/" + model.Id + " is free");
+                // Plan 0.1.96: a free (trial) model costs nothing, and says under which terms (NVIDIA's API trial). Plan 0.1.98: a free tier whose
+                // terms say the same model is also paid with a billed key (the Gemini API) carries the price that key pays.
                 model.Terms.ShouldNotBeNullOrEmpty(model.Provider + "/" + model.Id);
+                var terms = Terms.Of(model).ShouldNotBeNull(model.Provider + "/" + model.Id + ": " + model.Terms);
+                priced.ShouldBe(terms.AlsoPaid, model.Provider + "/" + model.Id + (terms.AlsoPaid ? " is also paid" : " is free"));
                 continue;
             }
 

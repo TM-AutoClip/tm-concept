@@ -8,6 +8,7 @@ using TMConcept.Core.Markers;
 using TMConcept.Core.Models;
 using TMConcept.Core.Speech;
 using TMConcept.Providers.Common;
+using TMConcept.Providers.Google;
 using TMConcept.Providers.Speech;
 using TMConcept.Speech.Python;
 

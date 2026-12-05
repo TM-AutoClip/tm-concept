@@ -2,6 +2,8 @@
   "provider": "google",
   "pricedOn": "2026-11-05",
   "models": [
+    { "id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "capabilities": "Chat, Schema, Vision", "inputUsd": 0.75, "outputUsd": 3.75, "contextTokens": 1048576, "maxOutputTokens": 65536, "efforts": ["low", "high"], "terms": "gemini-free-tier", "freeTier": true },
+    { "id": "gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash-Lite", "capabilities": "Chat, Schema, Vision", "inputUsd": 0.30, "outputUsd": 2.50, "contextTokens": 1048576, "maxOutputTokens": 65536, "efforts": ["low", "high"], "terms": "gemini-free-tier", "freeTier": true },
     { "id": "gemini-3.8-flash-tts", "name": "Gemini 3.8 Flash TTS (speech)", "capabilities": "Speech", "inputUsd": 0, "outputUsd": 0, "speechUsdPerMillionCharacters": 17.0 },
     { "id": "gemini-3.8-flash-lite-tts", "name": "Gemini 3.8 Flash Lite TTS (speech)", "capabilities": "Speech", "inputUsd": 0, "outputUsd": 0, "speechUsdPerMillionCharacters": 11.5 },
     { "id": "lyria-3-clip-preview", "name": "Lyria 3 Clip (music and songs, 30 s)", "capabilities": "Music", "inputUsd": 0, "outputUsd": 0, "musicUsdPerPiece": 0.04, "musicSeconds": 30, "musicLyrics": true },

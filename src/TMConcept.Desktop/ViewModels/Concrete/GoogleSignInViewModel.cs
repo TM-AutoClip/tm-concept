@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Providers;
+using TMConcept.Desktop.Guides;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
 using TMConcept.Desktop.Startup;
@@ -16,29 +17,18 @@ namespace TMConcept.Desktop.ViewModels;
 /// file Google downloaded for their own "Desktop app" client and types the project id; "Sign in with Google" opens the browser and waits
 /// for it without holding the window (the address is shown to copy, also when the browser could not be opened); Cancel ends the wait.
 /// "Sign out" deletes the sign-in here and revokes it at Google. The help (<see cref="Steps"/>) walks through Google's pages, each with a
-/// button to open it; when Google changes its screens only these texts change.
+/// button to open it; plan 0.1.98: its steps are the Google Cloud guide's (<see cref="GoogleCloudGuide"/>, the same steps the guide window
+/// shows one at a time), so when Google changes its screens only that guide's texts change.
 /// </summary>
 public sealed partial class GoogleSignInViewModel(GoogleCloudSignIn signIn, IGoogleOAuthClientFile clientFile, IFileDialogs dialogs, IShellLauncher shell,
-    IWindowHost host, IAppText text, ILogger<GoogleSignInViewModel> logger) : ViewModelBase
+    IWindowHost host, IAppText text, ILogger<GoogleSignInViewModel> logger, IGuideCatalog guides) : ViewModelBase
 {
-    private static readonly (string Key, string? Link)[] HelpPages =
-    [
-        ("google.help.1", "https://console.cloud.google.com/projectcreate"),
-        ("google.help.2", "https://console.cloud.google.com/billing"),
-        ("google.help.3", "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"),
-        ("google.help.4", "https://console.cloud.google.com/auth/overview"),
-        ("google.help.5", "https://console.cloud.google.com/auth/audience"),
-        ("google.help.6", "https://console.cloud.google.com/auth/clients/create"),
-        ("google.help.7", null),
-        ("google.help.8", null),
-        ("google.help.9", "https://console.cloud.google.com/auth/audience"),
-    ];
-
     private GoogleOAuthClient? _client;
     private CancellationTokenSource? _running;
 
     /// <summary>The help steps in the current language.</summary>
-    public IReadOnlyList<HelpStep> Steps => [.. HelpPages.Select((p, i) => new HelpStep(i + 1, text[p.Key], p.Link is null ? null : new Uri(p.Link)))];
+    public IReadOnlyList<HelpStep> Steps =>
+        [.. (guides.For(GoogleCloudSignIn.ProviderCode)?.Steps ?? []).Select((s, i) => new HelpStep(i + 1, text[s.TitleKey] + ": " + text[s.TextKey], s.Link))];
 
     /// <summary>The name of the chosen client file (empty = none).</summary>
     [ObservableProperty]

@@ -61,6 +61,11 @@ public sealed class PagesModule : IServiceModule
         // Local servers (package B): the form on Settings → API keys that adds them.
         services.AddSingleton<EndpointEditorViewModel>();
         services.AddSingleton<GoogleSignInViewModel>();
+        // Plan 0.1.98: step-by-step guides of the key page (a new guide = one class and one line here), shown one step at a time.
+        services.AddSingleton<Guides.IGuideSteps, Guides.GeminiKeyGuide>();
+        services.AddSingleton<Guides.IGuideSteps, Guides.GoogleCloudGuide>();
+        services.AddSingleton<Guides.IGuideCatalog, Guides.GuideCatalog>();
+        services.AddSingleton<Dialogs.IGuideDialog, Dialogs.GuideDialog>();
         // Plan 0.1.97: one "Connect with …" panel per registered key sign-in (Settings → API keys makes them from IEnumerable<IKeySignIn>).
         services.AddSingleton<IKeySignInViewModelFactory, KeySignInViewModelFactory>();
         services.AddSingleton<Dialogs.IConfirmDialog, Dialogs.ConfirmDialog>();

@@ -14,6 +14,12 @@ public interface IModelTerms
     /// <summary>What may happen to a person photo sent to a model under these terms.</summary>
     PersonImageRule PersonImages { get; }
 
+    /// <summary>
+    /// Whether a model under these terms is also offered paid with the same id (plan 0.1.98, Gemini API: a key without billing uses the free
+    /// tier with its limits, a key with billing pays the catalog's price); false = the model is only free (NVIDIA's trial) and costs nothing.
+    /// </summary>
+    bool AlsoPaid { get; }
+
     /// <summary>Whether <paramref name="model"/> is under these terms.</summary>
     bool Covers(CatalogModel model);
 }

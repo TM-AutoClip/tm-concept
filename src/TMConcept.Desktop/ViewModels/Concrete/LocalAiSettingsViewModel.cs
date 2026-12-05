@@ -25,7 +25,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class LocalAiSettingsViewModel(IComponentInstallFlow install, IAppOllamaRuntime runtime, IAppOllamaServer server, IAppModelStore store,
     IAppModelRegistry registry, IGpuInfo gpu, IAppText text, IActivityLog activity, ICurrentProfile session, IComponentPlanner planner, IGpuCoordinator card,
-    IAppModelAdvisor advisor, ILogger<LocalAiSettingsViewModel> logger) : SettingsSectionBase
+    IAppModelAdvisor advisor, Catalog.IModelNotes notes, ILogger<LocalAiSettingsViewModel> logger) : SettingsSectionBase
 {
     private const double Gibibyte = 1024.0 * 1024 * 1024;
 
@@ -208,7 +208,7 @@ public sealed partial class LocalAiSettingsViewModel(IComponentInstallFlow insta
         var license = text.Has("license." + model.License) ? text["license." + model.License] : model.License;
         return new AppModelRowViewModel(model, (model.Bytes / 1e9).ToString("0.0", text.Culture) + " GB", fitText, fit, license, store.IsInstalled(model.Tag))
         {
-            Notes = new Catalog.ModelNotes(text).Text(model),
+            Notes = notes.Text(model),
         };
     }
 

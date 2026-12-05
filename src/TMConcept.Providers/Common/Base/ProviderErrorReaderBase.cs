@@ -30,6 +30,27 @@ public abstract class ProviderErrorReaderBase : IProviderErrorReader
         return Extra(node) is { Length: > 0 } extra ? main + " (" + extra + ")" : main;
     }
 
+    /// <inheritdoc />
+    public virtual string? Code(int status, string body) => null;
+
+    /// <summary>The body as JSON; null when it is empty or not JSON.</summary>
+    protected static JsonNode? Json(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonNode.Parse(body);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>What this provider's body tells beyond the message; null or empty: nothing.</summary>
     protected abstract string? Extra(JsonNode? node);
 

@@ -6,6 +6,7 @@ using TMConcept.Core.Keys;
 using TMConcept.Core.Models;
 using TMConcept.Core.Providers;
 using TMConcept.Desktop.Dialogs;
+using TMConcept.Desktop.Guides;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
 using TMConcept.Providers.GoogleAuth;
@@ -22,11 +23,14 @@ namespace TMConcept.Desktop.ViewModels;
 /// of a provider that lists the account's voices (ElevenLabs, H4) or its models (NVIDIA, plan 0.1.96) has them read in the background once
 /// it is saved (<see cref="IKeySavedFollowUp"/>); a provider that lists its models also has "Refresh models" (<see cref="RefreshModelsCommand"/>).
 /// Plan 0.1.97: a provider with a key sign-in (OpenRouter) also has "Connect with …" (<see cref="KeySignIn"/>, one panel per registered
-/// <see cref="IKeySignIn"/>) above its key form; the key it gets is one more row of the list below.
+/// <see cref="IKeySignIn"/>) above its key form; the key it gets is one more row of the list below. Plan 0.1.98: a provider with a
+/// step-by-step guide (<see cref="IGuideCatalog"/>: the Gemini key tutorial, the Google Cloud own-project guide) has "Step-by-step guide"
+/// (<see cref="OpenGuideCommand"/>, one step at a time in a window) and its notes (warnings) under the guide text.
 /// </summary>
 public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> providers, IApiKeyStore keys, IConfirmDialog confirm, IShellLauncher shell,
     IAppText text, TimeProvider clock, EndpointEditorViewModel endpoint, ILogger<KeysSettingsViewModel> logger, GoogleSignInViewModel google,
-    IKeySavedFollowUp keySaved, IAccountModelLibrary accountModels, IEnumerable<IKeySignIn> keySignIns, IKeySignInViewModelFactory keySignInPanels)
+    IKeySavedFollowUp keySaved, IAccountModelLibrary accountModels, IEnumerable<IKeySignIn> keySignIns, IKeySignInViewModelFactory keySignInPanels,
+    IGuideCatalog guides, IGuideDialog guideDialog)
     : SettingsSectionBase
 {
     /// <inheritdoc />
@@ -87,7 +91,7 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
     /// <summary>Provider of the new key.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Guide), nameof(Policy), nameof(IsEndpoint), nameof(IsKey), nameof(IsGoogleCloud), nameof(IsSignIn),
-        nameof(ListsModels), nameof(KeySignIn), nameof(IsKeySignIn))]
+        nameof(ListsModels), nameof(KeySignIn), nameof(IsKeySignIn), nameof(HasGuide), nameof(GuideNotes), nameof(HasGuideNotes))]
     public partial ProviderOption? Provider { get; set; }
 
     /// <summary>The chosen provider lists the models of a key (NVIDIA): "Refresh models" is shown.</summary>
@@ -111,6 +115,15 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
 
     /// <summary>Guide of the chosen provider.</summary>
     public string Guide => Provider is null ? text["keys.guide.pick"] : text["keys.guide." + Provider.Code];
+
+    /// <summary>The chosen provider has a step-by-step guide (plan 0.1.98): "Step-by-step guide" is shown.</summary>
+    public bool HasGuide => guides.For(Provider?.Code) is not null;
+
+    /// <summary>The notes of the chosen provider's guide in the current language (Gemini: the free tier and EEA lines); empty = none.</summary>
+    public IReadOnlyList<string> GuideNotes => [.. (guides.For(Provider?.Code)?.NoteKeys ?? []).Select(k => text[k])];
+
+    /// <summary>Whether the chosen provider's guide has notes.</summary>
+    public bool HasGuideNotes => GuideNotes.Count > 0;
 
     /// <summary>Data use of the chosen provider (one line).</summary>
     public string Policy => Provider is null ? string.Empty : text["keys.policy." + Provider.Code];
@@ -281,6 +294,16 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
             await keys.DeleteAsync(row.Key.Id, CancellationToken.None).ConfigureAwait(true);
             logger.LogInformation("An API key of {Provider} was deleted", row.Key.Provider);
             Keys.Remove(row);
+        }
+    }
+
+    /// <summary>Shows the chosen provider's step-by-step guide (plan 0.1.98) one step at a time.</summary>
+    [RelayCommand]
+    public async Task OpenGuideAsync()
+    {
+        if (guides.For(Provider?.Code) is { } guide)
+        {
+            await guideDialog.ShowAsync(guide).ConfigureAwait(true);
         }
     }
 

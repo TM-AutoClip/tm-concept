@@ -9,4 +9,10 @@ public interface IProviderErrorReader
 {
     /// <summary>The detail of <paramref name="body"/> (not yet masked or shortened; <see cref="ProviderHttp"/> does both).</summary>
     string Detail(string body);
+
+    /// <summary>
+    /// The failure code this provider's body names on its own (plan 0.1.98: the Gemini API answers a wrong key with 400 <c>API_KEY_INVALID</c>,
+    /// not 401); null: the code follows from the HTTP status as for every provider.
+    /// </summary>
+    string? Code(int status, string body);
 }

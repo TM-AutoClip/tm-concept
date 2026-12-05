@@ -235,7 +235,8 @@ public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<Pr
             detail = detail[..300] + "…";
         }
 
-        var code = status switch
+        // Plan 0.1.98: a provider whose body names the failure better than its status (the Gemini API) gives the code itself.
+        var code = call.Errors.Code(status, body) ?? status switch
         {
             400 when detail.Contains("credit balance", StringComparison.OrdinalIgnoreCase) => "billing",
             400 => "bad_request",

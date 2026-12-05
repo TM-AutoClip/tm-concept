@@ -12,6 +12,9 @@ public abstract class ModelTermsBase : IModelTerms
     public abstract PersonImageRule PersonImages { get; }
 
     /// <inheritdoc />
+    public virtual bool AlsoPaid => false;
+
+    /// <inheritdoc />
     public bool Covers(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);

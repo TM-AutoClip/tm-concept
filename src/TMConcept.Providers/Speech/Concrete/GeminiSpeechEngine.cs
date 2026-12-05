@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using TMConcept.Core.Speech;
 using TMConcept.Core.Tools;
 using TMConcept.Providers.Common;
+using TMConcept.Providers.Google;
 
 namespace TMConcept.Providers.Speech;
 

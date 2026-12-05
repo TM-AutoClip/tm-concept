@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:TMConcept.Desktop.ViewModels"
              xmlns:views="using:TMConcept.Desktop.Views"
+             xmlns:sys="using:System"
              x:Class="TMConcept.Desktop.Views.KeysSettingsView"
              x:DataType="vm:KeysSettingsViewModel">
   <ScrollViewer>
@@ -217,6 +218,15 @@
         <StackPanel Spacing="10">
           <TextBlock Text="{DynamicResource keys.guide.title}" Classes="h2" />
           <TextBlock Text="{Binding Guide}" TextWrapping="Wrap" IsVisible="{Binding !IsSignIn}" />
+          <!-- Plan 0.1.98: a provider's step-by-step guide (Gemini key, Google Cloud own project) in a window, and its notes for everyone. -->
+          <Button Name="OpenGuide" Classes="accent" Content="{DynamicResource keys.guide.open}" Command="{Binding OpenGuideCommand}" IsVisible="{Binding HasGuide}" />
+          <ItemsControl Name="GuideNotes" ItemsSource="{Binding GuideNotes}" IsVisible="{Binding HasGuideNotes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="sys:String">
+                <TextBlock Text="{Binding}" Classes="warning small" TextWrapping="Wrap" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <Button Content="{DynamicResource keys.open_page}" Command="{Binding OpenKeyPageCommand}" IsVisible="{Binding IsKey}" />
           <!-- Plan 0.1.96: a provider that lists the models of a key (NVIDIA) reads the list again here; it is also read when a key is saved. -->
           <StackPanel Spacing="4" IsVisible="{Binding ListsModels}">

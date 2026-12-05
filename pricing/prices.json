@@ -121,6 +121,18 @@
     },
     {
       "provider": "google",
+      "id": "gemini-3.8-flash",
+      "inputUsd": 0.75,
+      "outputUsd": 3.75
+    },
+    {
+      "provider": "google",
+      "id": "gemini-3.5-flash-lite",
+      "inputUsd": 0.3,
+      "outputUsd": 2.5
+    },
+    {
+      "provider": "google",
       "id": "gemini-3.8-flash-tts",
       "inputUsd": 0,
       "outputUsd": 0,
@@ -132,6 +144,12 @@
       "inputUsd": 0,
       "outputUsd": 0,
       "speechUsdPerMillionCharacters": 11.5
+    },
+    {
+      "provider": "nvidia",
+      "id": "z-ai/glm-5.3-flash",
+      "inputUsd": 0,
+      "outputUsd": 0
     },
     {
       "provider": "mistral",

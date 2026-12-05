@@ -14,7 +14,7 @@ public sealed class WindowIconTests
     public static TheoryData<string> Windows() =>
     [
         nameof(MainWindow), nameof(FirstRunWindow), nameof(UnlockWindow), nameof(ConfirmWindow), nameof(ApiKeyWindow), nameof(InstallWindow),
-        nameof(ReportProblemWindow), nameof(PlayerWindow), nameof(UpdateWindow), nameof(WhatsNewWindow), nameof(SplashWindow),
+        nameof(ReportProblemWindow), nameof(PlayerWindow), nameof(UpdateWindow), nameof(WhatsNewWindow), nameof(SplashWindow), nameof(GuideWindow),
     ];
 
     private static Window Create(string name) => name switch
@@ -30,6 +30,7 @@ public sealed class WindowIconTests
         nameof(UpdateWindow) => new UpdateWindow(),
         nameof(WhatsNewWindow) => new WhatsNewWindow(),
         nameof(SplashWindow) => new SplashWindow(),
+        nameof(GuideWindow) => new GuideWindow(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
     };
 
@@ -56,5 +57,6 @@ public sealed class WindowIconTests
     [InlineData(nameof(ReportProblemWindow))]
     [InlineData(nameof(UpdateWindow))]
     [InlineData(nameof(WhatsNewWindow))]
+    [InlineData(nameof(GuideWindow))]
     public void OwnedDialogsStayOffTheTaskbar(string name) => Create(name).ShowInTaskbar.ShouldBeFalse();
 }

@@ -47,6 +47,8 @@ public sealed class ProviderModule : IServiceModule
         // architecture test checks that nothing reaches the raw factory or a transport around it.
         services.AddSingleton<ChatClientFactory>();
         services.AddSingleton<IModelTerms, NvidiaTrialModelTerms>();
+        // Plan 0.1.98: the Gemini API's free tier (a face is asked about each time; the same models are paid with a billed key).
+        services.AddSingleton<IModelTerms, GeminiFreeTierModelTerms>();
         services.AddSingleton<IModelTermsCatalog, ModelTermsCatalog>();
         services.AddSingleton<IPersonImageGuard>(s => new PersonImageGuard(
             new LeasedChatClientFactory(new AccessMarkingChatClientFactory(s.GetRequiredService<ChatClientFactory>(), s.GetRequiredService<IModelAccessStore>(),
@@ -82,8 +84,9 @@ public sealed class ProviderModule : IServiceModule
         services.AddSingleton<Core.Keys.IKeySavedFollowUp, Core.Keys.AccountListFollowUp>();
         services.AddSingleton<IAccountCatalogModels, AccountCatalogModels>();
         AddProvider<FalProvider>(services);
-        // 0.1.35: speech-only providers (their engines are registered with the other voices).
-        AddProvider<Providers.Speech.GoogleProvider>(services);
+        // 0.1.35: speech-only providers (their engines are registered with the other voices). Plan 0.1.98: the Gemini API's key also
+        // chats (GeminiChatClient, Gemini's own format); its free-tier models are marked freeTier in Catalogs/google.json.
+        AddChat<Providers.Google.GoogleProvider>(services);
         AddProvider<Providers.Speech.GoogleCloudProvider>(services);
         AddProvider<Providers.Speech.ElevenLabsProvider>(services);
         // 0.1.47 (C6, H3): "Sign in with Google" for Google Cloud Text-to-Speech with the user's own desktop client (the API key stays).

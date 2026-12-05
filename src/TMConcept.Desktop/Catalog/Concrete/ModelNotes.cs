@@ -11,9 +11,10 @@ namespace TMConcept.Desktop.Catalog;
 /// The notes behind the "?" of a model in a picker or a list (0.1.23, the developer): built ONLY from what the code knows — the catalog entry
 /// (where it runs, price, context, licence, graphics card class, main memory, retirement date) and the <see cref="ModelFacts"/> of its engine
 /// (languages, own voice samples, size of the model files, this card). Nothing is judged ("best", "good quality"): an unknown fact is left
-/// out. The list tip names the entries that share useful facts ("Turkish, commercial use and runs on this computer: …").
+/// out. The list tip names the entries that share useful facts ("Turkish, commercial use and runs on this computer: …"). A free-tier model
+/// whose terms say it is also paid with a billed key (<see cref="IModelTerms.AlsoPaid"/>, the Gemini API, plan 0.1.98) says which key pays.
 /// </summary>
-public sealed class ModelNotes(IAppText text) : IModelNotes
+public sealed class ModelNotes(IAppText text, IModelTermsCatalog terms) : IModelNotes
 {
     /// <summary>The most names a line of the list tip shows (the rest as "+N").</summary>
     public const int MaxNames = 8;
@@ -121,6 +122,10 @@ public sealed class ModelNotes(IAppText text) : IModelNotes
         {
             // Plan 0.1.95: what goes to a free model may be used by its provider, so a person photo is not sent to it by default.
             lines.Add(text["notes.free_tier"]);
+            if (terms.Of(model) is { AlsoPaid: true })
+            {
+                lines.Add(text["notes.free_tier.also_paid"]);
+            }
         }
 
         return lines;

@@ -7,7 +7,7 @@ namespace TMConcept.Providers.Common;
 /// Shared body of a provider: the fixed address, the key test (a free GET with the key in the provider's own header) and the HTTP layer.
 /// A subclass gives its address, test path and how the key is attached.
 /// </summary>
-public abstract class ProviderBase(IProviderHttp http, ILogger logger) : IProvider
+public abstract class ProviderBase(IProviderHttp http, ILogger logger) : IProvider, IProviderRequests
 {
     private static readonly IProviderErrorReader StandardErrors = new StandardErrorReader();
 

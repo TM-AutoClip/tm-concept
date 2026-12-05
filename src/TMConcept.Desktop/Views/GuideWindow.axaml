@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="using:TMConcept.Desktop.Dialogs"
+        xmlns:sys="using:System"
+        x:Class="TMConcept.Desktop.Views.GuideWindow"
+        x:DataType="d:GuideStepperViewModel"
+        Title="{Binding Title}"
+        Width="600" Height="460" MinWidth="420" MinHeight="340"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <!-- Plan 0.1.98: a provider's guide one step at a time (Gemini key, Google Cloud own project); the notes stay visible on every step. -->
+  <Grid Margin="24" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
+    <StackPanel Spacing="6">
+      <TextBlock Name="GuideTitle" Text="{Binding Title}" Classes="h2" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <TextBlock Name="GuideCounter" Text="{Binding Counter}" Classes="muted" VerticalAlignment="Center" />
+        <ProgressBar Grid.Column="1" Minimum="0" Maximum="{Binding Count}" Value="{Binding Number}" VerticalAlignment="Center" />
+      </Grid>
+    </StackPanel>
+    <TextBlock Name="GuideStepTitle" Grid.Row="1" Text="{Binding StepTitle}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
+    <ScrollViewer Grid.Row="2">
+      <StackPanel Spacing="10">
+        <SelectableTextBlock Name="GuideStepText" Text="{Binding StepText}" TextWrapping="Wrap" />
+        <Button Name="GuideOpenPage" Content="{DynamicResource guide.open_page}" Command="{Binding OpenPageCommand}" IsVisible="{Binding HasLink}" />
+        <TextBlock Text="{Binding Status}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </ScrollViewer>
+    <ItemsControl Name="GuideNotes" Grid.Row="3" ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="sys:String">
+          <TextBlock Text="{Binding}" Classes="warning small" TextWrapping="Wrap" Margin="0,2" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+      <Button Name="GuideClose" Content="{DynamicResource common.close}" Command="{Binding CloseCommand}" IsCancel="True" />
+      <Button Name="GuideBack" Grid.Column="2" Content="{DynamicResource guide.back}" Command="{Binding BackCommand}" />
+      <Button Name="GuideNext" Grid.Column="3" Classes="accent" Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" />
+    </Grid>
+  </Grid>
+</Window>
