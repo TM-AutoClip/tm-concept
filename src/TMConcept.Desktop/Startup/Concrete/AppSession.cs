@@ -1,4 +1,5 @@
 using TMConcept.Core.Endpoints;
+using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Settings;
 
@@ -6,9 +7,10 @@ namespace TMConcept.Desktop.Startup;
 
 /// <summary>
 /// State of the running app: settings (loaded once after unlock, saved through here so every reader sees the change) and the selected
-/// profile every page is filtered by. Loading also reads the user's local servers, whose models the catalog offers from then on.
+/// profile every page is filtered by. Loading also reads the user's local servers, whose models the catalog offers from then on, and the
+/// models a saved key cannot reach (plan 0.1.95), which the pickers grey from then on.
 /// </summary>
-public sealed class AppSession(ISettingsStore store, IProfileStore profiles, IEndpointRegistry endpoints) : IAppSession
+public sealed class AppSession(ISettingsStore store, IProfileStore profiles, IEndpointRegistry endpoints, IModelAccessStore access) : IAppSession
 {
     /// <summary>Current settings (defaults until loaded).</summary>
     public AppSettings Settings { get; internal set; } = new();
@@ -44,6 +46,7 @@ public sealed class AppSession(ISettingsStore store, IProfileStore profiles, IEn
         var all = await profiles.ListAsync(cancellationToken).ConfigureAwait(true);
         Profile = all.FirstOrDefault(p => p.Id == Settings.SelectedProfileId) ?? all.FirstOrDefault();
         await endpoints.LoadAsync(cancellationToken).ConfigureAwait(true);
+        await access.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
     /// <summary>Saves and notifies.</summary>

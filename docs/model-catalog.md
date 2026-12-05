@@ -16,7 +16,7 @@ network, and the start never fails because of the file.
   "providers": [
     { "provider": "openai", "id": "…", "name": "…", "capabilities": "Chat, Schema", "contextTokens": 400000, "maxOutputTokens": 128000,
       "efforts": ["low", "medium"], "inputUsd": 1.25, "outputUsd": 10, "cacheReadUsd": 0, "imageUsd": 0, "speechUsdPerMillionCharacters": 0,
-      "retiresOn": "" }
+      "retiresOn": "", "terms": "", "freeTier": false }
   ],
   "images": [
     { "engine": "sd-cpp", "id": "…", "name": "…", "family": "z-image", "steps": 8, "cfgScale": 1, "sampler": "euler", "scheduler": null,
@@ -31,12 +31,23 @@ network, and the start never fails because of the file.
     { "tag": "name:exact-tag", "name": "…", "family": "name", "bytes": 123, "contextTokens": 8192, "trainedContextTokens": 262144,
       "kvBytesPerToken": 32768, "vision": true, "canThink": true, "license": "apache-2.0", "licenseUse": "Commercial", "licenseUrl": "",
       "sourceUrl": "https://ollama.com/library/name/tags", "manifestDigest": "sha256:<64 hex>" }
+  ],
+  "retired": [
+    { "provider": "openai", "id": "…" }
   ]
 }
 ```
 
 - **providers**: models of cloud providers the app already has (a provider of the built-in catalog), only with capabilities and reasoning
   efforts that provider's built-in models have. Their prices are the fallback; `pricing/prices.json` still updates them.
+  `terms` (0.1.95) names the provider's terms beyond the price by a code the app has a class for (today `nvidia-trial`: no photo of a
+  person is ever sent to such a model); empty = the usual terms. `freeTier` marks a model offered free of charge (a free tier or a
+  trial): what is sent to it may be used by the provider, so a photo of a person or a face is not sent to it by default (the user may
+  send it anyway for one call, unless its terms forbid that). The built-in catalogs (`src/TMConcept.Providers/Catalogs/*.json`) have the
+  same two fields.
+- **retired** (0.1.95): models their providers retired, by provider (one the app knows) and id, built in or not. No list offers them
+  any more, as for a model whose `retiresOn` date has come; a step whose saved model is retired says "removed, choose a new model" and
+  never starts with another model in its place.
 - **images**: local image models for stable-diffusion.cpp (`engine` must be `sd-cpp`) with a family, sampler and scheduler a built-in
   model uses, and only families a built-in model runs without extra sd-cli options (SD 3.5 and Qwen-Image 2.1 need theirs, so a model of
   those families comes with an app update). There is no field for command-line arguments. Every file: `host` `huggingface.co` (it is in
@@ -62,7 +73,8 @@ network, and the start never fails because of the file.
 The whole file is refused (one line in the log; the built-in catalog and the last good copy stay) when it is not valid JSON, has a field
 the app does not know, a `schema` other than 1, a `minApp` newer than the app, a bad date, an entry that is listed twice, or any entry that
 breaks a rule above (an unknown provider, engine, family, sampler, capability or effort; a file without SHA-256 or size, on another host,
-at a branch or with `..` in its path; an Ollama tag without a manifest digest; an id or name against the rules above; a null value). Entries whose id the app has built in are ignored: the
+at a branch or with `..` in its path; an Ollama tag without a manifest digest; an id or name against the rules above; a terms code the
+app has no class for; a retired model of an unknown provider; a null value). Entries whose id the app has built in are ignored: the
 built-in catalog is the floor, the file can only add.
 
 A model the file no longer lists stays in the kept copy while it is installed on that computer, so it keeps working and can be removed

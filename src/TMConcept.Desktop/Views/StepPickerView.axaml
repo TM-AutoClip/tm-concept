@@ -34,7 +34,7 @@
                         <DockPanel>
                           <views:HelpTip Name="ModelNotesTip" HoverOnly="True" DockPanel.Dock="Right" Text="{Binding Notes}" Summary="{Binding Notes}" IsVisible="{Binding HasNotes}" />
                           <TextBlock Text="{Binding Label}" Classes.ok="{Binding IsOk}" Classes.warning="{Binding IsWarning}" Classes.caution="{Binding IsCaution}"
-                                     Classes.error="{Binding IsError}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                     Classes.error="{Binding IsError}" Classes.unreachable="{Binding IsUnreachable}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         </DockPanel>
                       </DataTemplate>
                     </ComboBox.ItemTemplate>

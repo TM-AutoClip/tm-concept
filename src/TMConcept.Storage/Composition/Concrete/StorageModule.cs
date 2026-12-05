@@ -23,6 +23,10 @@ public sealed class StorageModule : IStorageModule
         services.AddSingleton<ISchemaSteps, EfSchemaSteps>();
         services.AddSingleton(s => new ConceptDatabase(s.GetRequiredService<IAppPaths>(), s.GetRequiredService<DatabaseKey>(),
             s.GetRequiredService<IDatabaseWork>(), s.GetRequiredService<ISchemaSteps>()));
+        // Plan 0.1.95: the models a saved key cannot reach; the store takes the stores' contract over the database (internal constructor).
+        services.AddSingleton<Core.Models.IModelAccessStore>(s => new Stores.ModelAccessStore(s.GetRequiredService<ConceptDatabase>(),
+            s.GetRequiredService<TimeProvider>(), s.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Stores.ModelAccessStore>>()));
+        services.AddSingleton<Core.Models.IModelAccess>(s => s.GetRequiredService<Core.Models.IModelAccessStore>());
         services.AddSingleton<Vault>();
         services.AddSingleton<IVault>(s => s.GetRequiredService<Vault>());
         // 0.1.88 (big classes 3): the backup service's parts.

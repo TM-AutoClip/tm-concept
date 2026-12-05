@@ -117,6 +117,12 @@ public sealed class ModelNotes(IAppText text) : IModelNotes
             lines.Add(text.Format("notes.retires", model.RetiresOn));
         }
 
+        if (model.FreeTier)
+        {
+            // Plan 0.1.95: what goes to a free model may be used by its provider, so a person photo is not sent to it by default.
+            lines.Add(text["notes.free_tier"]);
+        }
+
         return lines;
     }
 

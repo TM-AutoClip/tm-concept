@@ -2,21 +2,27 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace TMConcept.Providers.GoogleAuth;
+namespace TMConcept.Providers.OAuth;
 
 /// <summary>
-/// The one-time local address of a sign-in: listens on 127.0.0.1 on a free port the system picks (never on another interface), takes the
-/// first answer that carries <c>code</c>, <c>state</c> or <c>error</c> for the root path, shows the browser a short page and closes. A plain TCP listener
-/// (HttpListener needs a URL reservation for 127.0.0.1 on Windows). An answer with another state ends the sign-in with <c>state</c> (it was
-/// not this sign-in's); a request for another path (the browser's icon) gets 404 and the listener waits on. Each connection is read
-/// apart, so a browser connection that sends nothing does not hold up the real answer.
+/// The one-time local address of a sign-in: listens on the loopback address on a free port the system picks (never on another interface),
+/// takes the first answer that carries <c>code</c>, <c>state</c> or <c>error</c> for the root path, shows the browser a short page and
+/// closes. A plain TCP listener (HttpListener needs a URL reservation for 127.0.0.1 on Windows). An answer with another state ends the
+/// sign-in with <c>state</c> (it was not this sign-in's); a request for another path (the browser's icon) gets 404 and the listener waits
+/// on. Each connection is read apart, so a browser connection that sends nothing does not hold up the real answer.
+/// <para>Plan 0.1.95 (shared by every sign-in, moved from GoogleAuth): the answer may come to <c>127.0.0.1</c> or to <c>localhost</c>
+/// (<see cref="LocalhostRedirectUri"/>; a browser may reach that name over IPv6, so the same port is also taken on <c>::1</c> when the
+/// system has it). A request whose Host header names neither (another site pointing its name at this computer) gets 404.</para>
 /// </summary>
 public sealed class LoopbackCodeListener : ILoopbackCodeListener
 {
     private const int MaxRequestBytes = 16 * 1024;
+
+    // Ports tried until one is free on both loopback addresses (the IPv6 one may be taken by another program); then IPv4 alone.
+    private const int PortAttempts = 8;
     private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(10);
 
-    private readonly TcpListener _listener;
+    private readonly IReadOnlyList<TcpListener> _listeners;
     private readonly LoopbackPages _pages;
     private int _stopped;
 
@@ -24,9 +30,8 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
     public LoopbackCodeListener(LoopbackPages? pages = null)
     {
         _pages = pages ?? LoopbackPages.English;
-        _listener = new TcpListener(IPAddress.Loopback, 0);
-        _listener.Start();
-        Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+        _listeners = Bind();
+        Port = ((IPEndPoint)_listeners[0].LocalEndpoint).Port;
     }
 
     /// <summary>The port.</summary>
@@ -34,6 +39,9 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
 
     /// <summary>The redirect address registered with the sign-in (and sent again with the code exchange).</summary>
     public Uri RedirectUri => new("http://127.0.0.1:" + Port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/");
+
+    /// <summary>The same address by the loopback name, for a sign-in that allows only <c>localhost</c>.</summary>
+    public Uri LocalhostRedirectUri => new("http://localhost:" + Port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/");
 
     /// <summary>Whether the listener is closed.</summary>
     public bool Stopped => Volatile.Read(ref _stopped) == 1;
@@ -71,20 +79,58 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
     /// <inheritdoc />
     public void Dispose() => Stop();
 
+    /// <summary>A free port on 127.0.0.1, also taken on ::1 when the system has IPv6 and the port is free there.</summary>
+    private static List<TcpListener> Bind()
+    {
+        for (var attempt = 0; attempt < PortAttempts; attempt++)
+        {
+            var v4 = new TcpListener(IPAddress.Loopback, 0);
+            v4.Start();
+            if (!Socket.OSSupportsIPv6)
+            {
+                return [v4];
+            }
+
+            var v6 = new TcpListener(IPAddress.IPv6Loopback, ((IPEndPoint)v4.LocalEndpoint).Port);
+            try
+            {
+                v6.Start();
+                return [v4, v6];
+            }
+            catch (SocketException)
+            {
+                v6.Dispose();
+                v4.Stop();
+                v4.Dispose();
+            }
+        }
+
+        // No port was free on both: the name localhost still reaches 127.0.0.1 (browsers try IPv4 after IPv6).
+        var only = new TcpListener(IPAddress.Loopback, 0);
+        only.Start();
+        return [only];
+    }
+
     private void Stop()
     {
         if (Interlocked.Exchange(ref _stopped, 1) == 0)
         {
-            _listener.Stop();
-            _listener.Dispose();
+            foreach (var listener in _listeners)
+            {
+                listener.Stop();
+                listener.Dispose();
+            }
         }
     }
 
-    private async Task AcceptAsync(string state, TaskCompletionSource<string> done, CancellationToken cancellationToken)
+    private Task AcceptAsync(string state, TaskCompletionSource<string> done, CancellationToken cancellationToken) =>
+        Task.WhenAll(_listeners.Select(l => AcceptOnAsync(l, state, done, cancellationToken)));
+
+    private async Task AcceptOnAsync(TcpListener listener, string state, TaskCompletionSource<string> done, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+            var client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
             _ = Task.Run(() => AnswerAsync(client, state, done, cancellationToken), CancellationToken.None);
         }
     }
@@ -98,8 +144,8 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
             try
             {
                 var stream = client.GetStream();
-                var target = await ReadTargetAsync(stream, limit.Token).ConfigureAwait(false);
-                if (target is null || !target.StartsWith('/') || PathOf(target) != "/")
+                var (target, host) = await ReadRequestAsync(stream, limit.Token).ConfigureAwait(false);
+                if (target is null || !target.StartsWith('/') || PathOf(target) != "/" || !OwnHost(host))
                 {
                     await WriteAsync(stream, 404, string.Empty, limit.Token).ConfigureAwait(false);
                     return;
@@ -116,7 +162,7 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
                 if (!Pkce.SameState(state, query.GetValueOrDefault("state")))
                 {
                     await WriteAsync(stream, 400, _pages.Failed, limit.Token).ConfigureAwait(false);
-                    done.TrySetException(new GoogleSignInException("The answer to the local address was not of this sign-in.") { Code = "state" });
+                    done.TrySetException(new LoopbackSignInException("The answer to the local address was not of this sign-in.") { Code = "state" });
                     return;
                 }
 
@@ -125,14 +171,14 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
                 if (query.TryGetValue("error", out var error))
                 {
                     await WriteAsync(stream, 200, _pages.Failed, limit.Token).ConfigureAwait(false);
-                    done.TrySetException(new GoogleSignInException("The sign-in was refused in the browser (" + Clean(error) + ").") { Code = "denied" });
+                    done.TrySetException(new LoopbackSignInException("The sign-in was refused in the browser (" + Clean(error) + ").") { Code = "denied" });
                     return;
                 }
 
                 if (string.IsNullOrEmpty(code))
                 {
                     await WriteAsync(stream, 400, _pages.Failed, limit.Token).ConfigureAwait(false);
-                    done.TrySetException(new GoogleSignInException("No code came back from the sign-in.") { Code = "code" });
+                    done.TrySetException(new LoopbackSignInException("No code came back from the sign-in.") { Code = "code" });
                     return;
                 }
 
@@ -146,8 +192,10 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
         }
     }
 
-    /// <summary>The request target of a GET request line; null when it is not one or the request is too long.</summary>
-    private static async Task<string?> ReadTargetAsync(NetworkStream stream, CancellationToken cancellationToken)
+    /// <summary>
+    /// The request target of a GET request line and the Host header's value (null each when it is not there or the request is too long).
+    /// </summary>
+    private static async Task<(string? Target, string? Host)> ReadRequestAsync(NetworkStream stream, CancellationToken cancellationToken)
     {
         var buffer = new byte[MaxRequestBytes];
         var length = 0;
@@ -166,10 +214,20 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
             }
         }
 
-        var text = Encoding.ASCII.GetString(buffer, 0, length);
-        var end = text.IndexOf("\r\n", StringComparison.Ordinal);
-        var parts = (end >= 0 ? text[..end] : text).Split(' ');
-        return parts.Length == 3 && parts[0] == "GET" && parts[2].StartsWith("HTTP/", StringComparison.Ordinal) ? parts[1] : null;
+        var lines = Encoding.ASCII.GetString(buffer, 0, length).Split("\r\n");
+        var parts = lines[0].Split(' ');
+        var target = parts.Length == 3 && parts[0] == "GET" && parts[2].StartsWith("HTTP/", StringComparison.Ordinal) ? parts[1] : null;
+        var host = lines.Skip(1).TakeWhile(l => l.Length > 0).Select(l => l.Split(':', 2)).Where(h => h.Length == 2
+            && h[0].Trim().Equals("Host", StringComparison.OrdinalIgnoreCase)).Select(h => h[1].Trim()).FirstOrDefault();
+        return (target, host);
+    }
+
+    /// <summary>Whether the Host header names this listener: the loopback IP or name with its port (any other name is not a sign-in's answer).</summary>
+    private bool OwnHost(string? host)
+    {
+        var port = ":" + Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return host is not null && (host.Equals("127.0.0.1" + port, StringComparison.Ordinal)
+            || host.Equals("localhost" + port, StringComparison.OrdinalIgnoreCase) || host.Equals("[::1]" + port, StringComparison.Ordinal));
     }
 
     private static string PathOf(string target)

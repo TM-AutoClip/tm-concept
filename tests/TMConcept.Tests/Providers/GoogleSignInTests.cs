@@ -9,6 +9,7 @@ using TMConcept.Core.Providers;
 using TMConcept.Core.Speech;
 using TMConcept.Providers.Common;
 using TMConcept.Providers.GoogleAuth;
+using TMConcept.Providers.OAuth;
 using TMConcept.Providers.Speech;
 
 namespace TMConcept.Tests.Providers;
@@ -86,6 +87,27 @@ public sealed class GoogleSignInTests : IDisposable
         await Should.ThrowAsync<HttpRequestException>(() => _local.GetAsync(new Uri(listener.RedirectUri, "?state=s-1&code=again"), TestContext.Current.CancellationToken));
     }
 
+    // Plan 0.1.95: the shared listener takes the answer at localhost too (a sign-in that allows only that name), and a request whose Host
+    // names another site (its name pointed at this computer) is not a sign-in's answer.
+    [Fact]
+    public async Task TheListenerTakesTheAnswerAtLocalhostAndIgnoresAnotherHostName()
+    {
+        using var listener = new LoopbackCodeListener(new LoopbackPages("done-page", "failed-page"));
+        listener.LocalhostRedirectUri.ShouldBe(new Uri("http://localhost:" + listener.Port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/"));
+        var waiting = listener.WaitForCodeAsync("s-2", CancellationToken.None);
+
+        using (var foreign = new HttpRequestMessage(HttpMethod.Get, new Uri(listener.RedirectUri, "?state=s-2&code=stolen")))
+        {
+            foreign.Headers.Host = "evil.example:" + listener.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            (await _local.SendAsync(foreign, TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        }
+
+        waiting.IsCompleted.ShouldBeFalse();
+        var answer = await _local.GetAsync(new Uri(listener.LocalhostRedirectUri, "?state=s-2&code=from-localhost"), TestContext.Current.CancellationToken);
+        answer.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await waiting).ShouldBe("from-localhost");
+    }
+
     [Fact]
     public async Task AnAnswerWithAnotherStateIsRefused()
     {
@@ -95,7 +117,7 @@ public sealed class GoogleSignInTests : IDisposable
         var answer = await _local.GetAsync(new Uri(listener.RedirectUri, "?state=wrong-state&code=stolen"), TestContext.Current.CancellationToken);
 
         answer.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await Should.ThrowAsync<GoogleSignInException>(() => waiting)).Code.ShouldBe("state");
+        (await Should.ThrowAsync<LoopbackSignInException>(() => waiting)).Code.ShouldBe("state");
         listener.Stopped.ShouldBeTrue();
     }
 
@@ -106,7 +128,7 @@ public sealed class GoogleSignInTests : IDisposable
         {
             var waiting = listener.WaitForCodeAsync("s", CancellationToken.None);
             await _local.GetAsync(new Uri(listener.RedirectUri, "?error=access_denied&state=s"), TestContext.Current.CancellationToken);
-            (await Should.ThrowAsync<GoogleSignInException>(() => waiting)).Code.ShouldBe("denied");
+            (await Should.ThrowAsync<LoopbackSignInException>(() => waiting)).Code.ShouldBe("denied");
         }
 
         // A refusal with another state (or none) is not this sign-in's: it is refused as a wrong state, not believed.
@@ -115,7 +137,7 @@ public sealed class GoogleSignInTests : IDisposable
             var waiting = listener.WaitForCodeAsync("s", CancellationToken.None);
             (await _local.GetAsync(new Uri(listener.RedirectUri, "?error=access_denied&state=other"), TestContext.Current.CancellationToken))
                 .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-            (await Should.ThrowAsync<GoogleSignInException>(() => waiting)).Code.ShouldBe("state");
+            (await Should.ThrowAsync<LoopbackSignInException>(() => waiting)).Code.ShouldBe("state");
         }
 
         using (var listener = new LoopbackCodeListener())

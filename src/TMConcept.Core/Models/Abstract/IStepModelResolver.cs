@@ -16,7 +16,8 @@ public interface IStepModelResolver
     /// <summary>
     /// Resolves a choice (a page's own one, or a saved one) without throwing: the model with its key, or why it is not ready (none or "off" =
     /// <see cref="MissingReason.Model"/>, not in the catalog or its server deleted = <see cref="MissingReason.Unknown"/>, no key =
-    /// <see cref="MissingReason.Key"/>). The key comes from the source of the model's origin (<see cref="IOriginKeySource"/>).
+    /// <see cref="MissingReason.Key"/>, retired by its provider = <see cref="MissingReason.Retired"/>, the key cannot reach it =
+    /// <see cref="MissingReason.NoAccess"/>). The key comes from the source of the model's origin (<see cref="IOriginKeySource"/>).
     /// </summary>
     Task<ResolveOutcome> TryResolveAsync(string step, StepModelChoice? choice, CancellationToken cancellationToken);
 

@@ -22,7 +22,7 @@ namespace TMConcept.Desktop.Catalog;
 /// schema or a <c>minApp</c> above this app refuses the whole file (<see cref="RemoteCatalogException"/>); an id the app has built in is
 /// left out (the built-in catalog is the floor); a model needing a newer stable-diffusion.cpp is left out.
 /// </summary>
-public sealed partial class RemoteCatalogReader(IEmbeddedModelCatalog catalog) : IRemoteCatalogReader
+public sealed partial class RemoteCatalogReader(IEmbeddedModelCatalog catalog, IModelTermsCatalog terms) : IRemoteCatalogReader
 {
     /// <summary>Checks <paramref name="json"/> for an app of version <paramref name="appVersion"/>.</summary>
     public RemoteCatalog Read(string json, string appVersion)
@@ -67,7 +67,9 @@ public sealed partial class RemoteCatalogReader(IEmbeddedModelCatalog catalog) :
         var providers = file.Providers ?? [];
         var images = file.Images ?? [];
         var ollama = file.Ollama ?? [];
-        if (providers.Count > RemoteCatalogRules.MaxEntries || images.Count > RemoteCatalogRules.MaxEntries || ollama.Count > RemoteCatalogRules.MaxEntries)
+        var retiredEntries = file.Retired ?? [];
+        if (providers.Count > RemoteCatalogRules.MaxEntries || images.Count > RemoteCatalogRules.MaxEntries || ollama.Count > RemoteCatalogRules.MaxEntries
+            || retiredEntries.Count > RemoteCatalogRules.MaxEntries)
         {
             throw new RemoteCatalogException("it has too many entries");
         }
@@ -146,7 +148,14 @@ public sealed partial class RemoteCatalogReader(IEmbeddedModelCatalog catalog) :
             digests[model.Tag] = digest;
         }
 
-        return new RemoteCatalog(file.Date, models, localImages, appModels, digests) { Ignored = ignored, Skipped = skipped };
+        var retired = new List<string>();
+        foreach (var entry in retiredEntries)
+        {
+            retired.Add(Retired(entry ?? throw new RemoteCatalogException("a retired model is empty (null)")));
+        }
+
+        Require(retired.Distinct(StringComparer.Ordinal).Count() == retired.Count, "the retired list", "an entry that is listed twice");
+        return new RemoteCatalog(file.Date, models, localImages, appModels, digests) { Ignored = ignored, Skipped = skipped, Retired = retired };
     }
 
     private CatalogModel Provider(RemoteProviderModel entry)
@@ -174,6 +183,8 @@ public sealed partial class RemoteCatalogReader(IEmbeddedModelCatalog catalog) :
             where, "a price");
         Require(entry.RetiresOn.Length == 0 || DateOnly.TryParseExact(entry.RetiresOn, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
             where, "the retirement date");
+        // Plan 0.1.95: a terms code the app has a class for (what it means is code, never the file's), and the free-tier mark.
+        Require(entry.Terms.Length == 0 || terms.Knows(entry.Terms), where, "terms the app does not know");
         return new CatalogModel
         {
             Provider = entry.Provider,
@@ -189,8 +200,26 @@ public sealed partial class RemoteCatalogReader(IEmbeddedModelCatalog catalog) :
             ImageUsd = entry.ImageUsd,
             SpeechUsdPerMillionCharacters = entry.SpeechUsdPerMillionCharacters,
             RetiresOn = entry.RetiresOn,
+            Terms = entry.Terms,
+            FreeTier = entry.FreeTier,
             PriceSource = PriceSources.BuiltIn,
         };
+    }
+
+    /// <summary>
+    /// A retired model ("provider/id"): a provider of the built-in catalog and a safe id (plan 0.1.95). A built-in model may be named: that is
+    /// how a release retires one without an app update.
+    /// </summary>
+    private string Retired(RemoteRetiredModel entry)
+    {
+        var where = "retired model " + entry.Provider + "/" + entry.Id;
+        if (new ProviderCode(entry.Provider).Origin is ModelOrigin.Local or ModelOrigin.AppOllama || !catalog.FileModels.Any(m => m.Provider == entry.Provider))
+        {
+            throw new RemoteCatalogException(where + ": the provider is not one the app knows");
+        }
+
+        Require(SafeModelId(entry.Id), where, "the id");
+        return ModelBase.KeyOf(entry.Provider, entry.Id);
     }
 
     private static LocalImageModel Image(RemoteImageModel entry)

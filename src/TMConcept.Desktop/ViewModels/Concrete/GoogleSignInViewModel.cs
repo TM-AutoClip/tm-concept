@@ -7,6 +7,7 @@ using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
 using TMConcept.Desktop.Startup;
 using TMConcept.Providers.GoogleAuth;
+using TMConcept.Providers.OAuth;
 
 namespace TMConcept.Desktop.ViewModels;
 

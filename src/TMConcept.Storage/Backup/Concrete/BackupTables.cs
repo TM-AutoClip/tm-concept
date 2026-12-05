@@ -10,6 +10,7 @@ internal static class BackupTables
     /// <summary>The tables (catalog data).</summary>
     public static IReadOnlyList<BackupTable> All { get; } =
     [
+        BackupTable.Of(db => db.ModelAccess, BackupParts.Keys),
         BackupTable.Of(db => db.ApiKeys, BackupParts.Keys),
 
         BackupTable.Of(db => db.QueueItems, BackupParts.Concepts),

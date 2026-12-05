@@ -107,6 +107,12 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    `…/vN/cover.jpg`; empty = none) and `videos.CoverState` (0 none asked for, 1 made, 2 failed: the video is coverless). No data step:
    every earlier video has no cover asked for, which is the columns' default. The cover's files (`cover.jpg`, `cover.json`) live in the
    version folder and go with it when the version is deleted; a new cover replaces the old file for good.
+   `Version0195` (plan 0.1.95, 5 Dec 2026: the providers' common base) adds the table `model_access`: a model a saved key cannot reach
+   (the provider answered 404 "not found for account" to a chat call; key id, provider, model id, when; image, speech, music and
+   embedding calls show the provider's error but do not mark yet, see `AccessMarkingChatClientFactory`). Its key is the key id, provider and model id; a
+   row goes with its key (a foreign key with cascade, and the key store deletes the rows itself when a key is deleted or gets another
+   value, `IModelAccessStore.ForgetKeyAsync`). No data step: nothing was marked before. It is in the keys part of a backup (a backup
+   without the keys has none of them).
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

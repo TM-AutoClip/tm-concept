@@ -5,7 +5,7 @@ public static class ProviderErrors
 {
     private static readonly HashSet<string> Known = new(StringComparer.Ordinal)
     {
-        "auth", "billing", "forbidden", "rate", "busy", "model", "bad_request", "too_large", "network", "timeout", "truncated", "refusal", "incomplete", "parse",
+        "auth", "billing", "forbidden", "rate", "busy", "model", "bad_request", "too_large", "network", "timeout", "truncated", "refusal", "incomplete", "parse", "no_access",
         "context", "documents", "pages",
     };
 

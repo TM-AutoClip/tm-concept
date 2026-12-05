@@ -242,6 +242,9 @@ public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<Pr
             401 => "auth",
             402 => "billing",
             403 => "forbidden",
+            // Plan 0.1.95: the model exists but this account cannot reach it (NVIDIA and others answer 404 "Function … Not found for account");
+            // the model is greyed for the key that was used instead of being called "not found".
+            404 when detail.Contains("not found for account", StringComparison.OrdinalIgnoreCase) => "no_access",
             404 => "model",
             413 => "too_large",
             429 => "rate",

@@ -42,6 +42,13 @@ public sealed partial class MusicGenerateViewModel : ViewModelBase
     public string CardWarning => _list.CardWarning(Model?.Model);
 
     /// <summary>
+    /// Why the last choice is no longer chosen when its provider retired it (plan 0.1.95, the same words as the step pickers); empty otherwise
+    /// and once the user chooses another model.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Removed { get; set; } = string.Empty;
+
+    /// <summary>
     /// Fills the list with the models of <paramref name="local"/> (null = all, true = local, false = online) and chooses <paramref name="key"/>
     /// (the last choice); nothing is chosen when it is empty or no longer listed.
     /// </summary>
@@ -54,6 +61,7 @@ public sealed partial class MusicGenerateViewModel : ViewModelBase
         {
             Models = models;
             Model = _list.Pick(models, key);
+            Removed = Model is null ? _list.Removed(key) : string.Empty;
         }
         finally
         {
@@ -71,6 +79,7 @@ public sealed partial class MusicGenerateViewModel : ViewModelBase
         base.OnPropertyChanged(e);
         if (!_loading && e.PropertyName == nameof(Model))
         {
+            Removed = string.Empty;
             Chosen?.Invoke(this, EventArgs.Empty);
         }
     }

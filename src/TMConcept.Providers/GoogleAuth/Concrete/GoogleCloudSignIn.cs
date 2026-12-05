@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Keys;
 using TMConcept.Core.Providers;
+using TMConcept.Providers.OAuth;
 
 namespace TMConcept.Providers.GoogleAuth;
 
@@ -147,6 +148,11 @@ public sealed class GoogleCloudSignIn(ISignInStore store, IGoogleTokenClient tok
         {
             logger.LogWarning("Google sign-in: no answer from the browser in {Minutes} minutes", BrowserWait.TotalMinutes);
             throw new GoogleSignInException("The browser did not come back in time.", ex) { Code = "timeout" };
+        }
+        catch (LoopbackSignInException ex)
+        {
+            // The shared listener's own error (plan 0.1.95), said as Google's sign-in always said it (same codes).
+            throw new GoogleSignInException(ex.Message, ex) { Code = ex.Code };
         }
 
         var answer = await tokens.ExchangeAsync(client, code, verifier, listener.RedirectUri, cancellationToken).ConfigureAwait(false);

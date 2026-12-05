@@ -32,8 +32,11 @@ public abstract class ModelBase : IModel
     public static string KeyOf(CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Provider + "/" + model.Id;
+        return KeyOf(model.Provider, model.Id);
     }
+
+    /// <summary>"provider/id" of a model named by its provider code and id (a list that names models, e.g. the repository's retired list).</summary>
+    public static string KeyOf(string provider, string id) => provider + "/" + id;
 
     /// <inheritdoc />
     public override string ToString() => Key;

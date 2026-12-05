@@ -8,7 +8,7 @@ namespace TMConcept.Core.Music;
 /// </summary>
 public interface IMusicGenerators
 {
-    /// <summary>The music models of the catalog (local first, then online).</summary>
+    /// <summary>The music models of the catalog (local first, then online); a model its provider retired is not among them (plan 0.1.95).</summary>
     IReadOnlyList<CatalogModel> Models { get; }
 
     /// <summary>The model of a template's <see cref="Styles.VideoMusic.Generator"/> ("provider/id"); null when the catalog has none such.</summary>

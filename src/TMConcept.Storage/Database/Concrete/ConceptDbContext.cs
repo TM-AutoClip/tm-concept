@@ -59,6 +59,9 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
     /// <summary>API keys.</summary>
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
+    /// <summary>The models a saved key cannot reach (plan 0.1.95, <c>model_access</c>; deleted with their key).</summary>
+    public DbSet<ModelAccessMark> ModelAccess => Set<ModelAccessMark>();
+
     /// <summary>Each profile's step choices.</summary>
     public DbSet<StepModelChoice> ProfileStepModels => Set<StepModelChoice>();
 
@@ -203,6 +206,12 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
             e.HasKey(k => k.Id);
             e.Property(k => k.Id).ValueGeneratedNever();
             e.HasIndex(k => k.Provider);
+        });
+        modelBuilder.Entity<ModelAccessMark>(e =>
+        {
+            e.ToTable("model_access");
+            e.HasKey(a => new { a.KeyId, a.Provider, a.ModelId });
+            e.HasOne<ApiKey>().WithMany().HasForeignKey(a => a.KeyId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<StepModelChoice>(e =>
         {

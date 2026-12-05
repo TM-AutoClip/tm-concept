@@ -101,6 +101,19 @@ public sealed class CatalogModel : ICatalogModel
     /// <summary>Date the provider retires the model (ISO), empty when unknown.</summary>
     public string RetiresOn { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The provider's terms for this model beyond its price (plan 0.1.95; a code such as <c>nvidia-trial</c>, empty = nothing beyond the
+    /// usual terms): a terms class with this code (<see cref="IModelTerms"/>) says what they mean for the app (whether a person photo may be
+    /// sent).
+    /// </summary>
+    public string Terms { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The model is offered free of charge (a free tier or a trial, plan 0.1.95): what is sent may be used by the provider, so a person
+    /// photo is not sent to it by default (<see cref="Security.IPersonImageGuard"/>).
+    /// </summary>
+    public bool FreeTier { get; set; }
+
     /// <summary>Where the price comes from (<see cref="PriceSources"/>; empty = the built-in table).</summary>
     public string PriceSource { get; set; } = string.Empty;
 

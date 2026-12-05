@@ -20,4 +20,7 @@ public interface IRemoteCatalogFile
 
     /// <summary>See <see cref="RemoteCatalogFile.Ollama"/>.</summary>
     List<RemoteOllamaModel>? Ollama { get; }
+
+    /// <summary>See <see cref="RemoteCatalogFile.Retired"/>.</summary>
+    List<RemoteRetiredModel>? Retired { get; }
 }

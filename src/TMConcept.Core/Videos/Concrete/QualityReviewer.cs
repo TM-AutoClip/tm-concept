@@ -114,7 +114,7 @@ public sealed class QualityReviewer(IChatClientFactory chats, ICostCalculator co
         foreach (var file in files)
         {
             var mime = Path.GetExtension(file).Equals(".jpg", StringComparison.OrdinalIgnoreCase) ? "image/jpeg" : "image/png";
-            images.Add(new ImagePart(await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false), mime));
+            images.Add(new ImagePart(await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false), mime, ImageRole.Content));
         }
 
         var model = call.Model;

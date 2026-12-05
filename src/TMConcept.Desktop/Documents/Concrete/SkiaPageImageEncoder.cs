@@ -49,7 +49,7 @@ public sealed class SkiaPageImageEncoder : IPageImageEncoder
                             ?? throw new InvalidDataException("The drawn page could not be encoded as a JPEG.");
                         if (data.Size <= DocumentLimits.PageImageBytesMax)
                         {
-                            return new ImagePart(data.ToArray(), "image/jpeg");
+                            return new ImagePart(data.ToArray(), "image/jpeg", ImageRole.Page);
                         }
                     }
 

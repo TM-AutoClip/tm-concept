@@ -28,6 +28,9 @@ public interface IRemoteCatalog
     /// <summary>See <see cref="RemoteCatalog.Skipped"/>.</summary>
     int Skipped { get; }
 
+    /// <summary>See <see cref="RemoteCatalog.Retired"/>.</summary>
+    IReadOnlyList<string> Retired { get; }
+
     /// <summary>See <see cref="RemoteCatalog.Count"/>.</summary>
     int Count { get; }
 }

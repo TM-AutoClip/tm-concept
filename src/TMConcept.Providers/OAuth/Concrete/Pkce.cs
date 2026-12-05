@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace TMConcept.Providers.GoogleAuth;
+namespace TMConcept.Providers.OAuth;
 
 /// <summary>
 /// PKCE (RFC 7636) with S256, and the state of one sign-in: random values from the system's cryptographic generator, base64url without

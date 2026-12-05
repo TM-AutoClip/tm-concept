@@ -204,7 +204,7 @@ public sealed class StoreTests
     public async Task ApiKeysRoundTrip()
     {
         using var h = await StorageHarness.CreatedAsync();
-        var keys = new ApiKeyStore(h.Database);
+        var keys = TestKeyStore.Of(h.Database);
         var key = new ApiKey { Provider = "anthropic", Label = "personal", Secret = "value-1" };
         await keys.SaveAsync(key, None);
         await keys.MarkOkAsync(key.Id, DateTimeOffset.UtcNow, None);

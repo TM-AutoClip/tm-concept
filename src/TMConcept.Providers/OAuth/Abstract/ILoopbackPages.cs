@@ -1,4 +1,4 @@
-namespace TMConcept.Providers.GoogleAuth;
+namespace TMConcept.Providers.OAuth;
 
 /// <summary>The two pages the browser shows after a sign-in comes back to the app: done, or failed.</summary>
 public interface ILoopbackPages

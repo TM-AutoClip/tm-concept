@@ -31,4 +31,7 @@ public interface IChatRequest
 
     /// <summary>See <see cref="ChatRequest.Progress"/>.</summary>
     IProgress<ChatProgress>? Progress { get; }
+
+    /// <summary>See <see cref="ChatRequest.SendPersonImagesAnyway"/>.</summary>
+    bool SendPersonImagesAnyway { get; }
 }

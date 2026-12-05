@@ -25,7 +25,7 @@ public sealed class BackupTests
     {
         var h = await StorageHarness.CreatedAsync();
         await new ProfileStore(h.Database).SaveAsync(new Profile { Name = "Kept channel" }, None);
-        await new ApiKeyStore(h.Database).SaveAsync(new ApiKey { Provider = "openai", Label = "x", Secret = "never-in-backup-1" }, None);
+        await TestKeyStore.Of(h.Database).SaveAsync(new ApiKey { Provider = "openai", Label = "x", Secret = "never-in-backup-1" }, None);
         var service = Service(h);
         await service.SetPasswordAsync(Password, None);
         var file = Path.Combine(h.Paths.DataDirectory, "manual" + BackupRules.Extension);
@@ -42,8 +42,8 @@ public sealed class BackupTests
         var report = await Service(target).RestoreAsync(file, Password, target.Protector, None);
         report.Profiles.ShouldBe(1);
         (await new ProfileStore(target.Database).ListAsync(None)).Single().Name.ShouldBe("Kept channel");
-        (await new ApiKeyStore(target.Database).ListAsync(null, None)).ShouldBeEmpty();
-        (await new ApiKeyStore(source.Database).ListAsync(null, None)).ShouldNotBeEmpty();
+        (await TestKeyStore.Of(target.Database).ListAsync(null, None)).ShouldBeEmpty();
+        (await TestKeyStore.Of(source.Database).ListAsync(null, None)).ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class BackupTests
             target.Vault.State.ShouldBe(VaultState.NotCreated, "looking inside restores nothing");
             var report = await Service(target).RestoreAsync(withKeys, Password, target.Protector, None);
             report.Keys.ShouldBe(1);
-            (await new ApiKeyStore(target.Database).ListAsync("openai", None)).Single().Secret.ShouldBe("never-in-backup-1");
+            (await TestKeyStore.Of(target.Database).ListAsync("openai", None)).Single().Secret.ShouldBe("never-in-backup-1");
             (await new StepModelStore(target.Database).GetAsync("concepts", profile.Scope(), None))!.Model.ShouldBe("claude-haiku-5-5");
             (await File.ReadAllBytesAsync(Path.Combine(target.Paths.LibraryDirectory, "Kept channel", "channel", "a.png"), None)).ShouldBe([1, 2, 3, 4]);
         }
@@ -217,7 +217,7 @@ public sealed class BackupTests
     public async Task AutomaticBackupsHoldEverythingButTheKeysUntilAnotherChoiceIsSaved()
     {
         using var h = await StorageHarness.CreatedAsync();
-        await new ApiKeyStore(h.Database).SaveAsync(new ApiKey { Provider = "openai", Label = "x", Secret = "kept-in-this-one-1" }, None);
+        await TestKeyStore.Of(h.Database).SaveAsync(new ApiKey { Provider = "openai", Label = "x", Secret = "kept-in-this-one-1" }, None);
         var service = Service(h);
         await service.SetPasswordAsync(Password, None);
         (await service.AutomaticContentsAsync(None)).ToString().ShouldBe("profiles, concepts, settings");

@@ -9,7 +9,7 @@ namespace TMConcept.Desktop.Pickers;
 
 /// <inheritdoc cref="ISavedChoiceMatcher" />
 public sealed class SavedChoiceMatcher(IModelCatalog catalog, IStepChoiceCodec codec, IAppText text, IContentLanguageProvider languages,
-    ILogger<SavedChoiceMatcher> logger) : SavedChoiceMatcherBase
+    ILogger<SavedChoiceMatcher> logger, IModelRetirement retirement) : SavedChoiceMatcherBase
 {
     /// <inheritdoc />
     protected override StepOption NotOffered(StepModelRowViewModel row, StepModelChoice choice, string language, out bool stale)
@@ -29,8 +29,11 @@ public sealed class SavedChoiceMatcher(IModelCatalog catalog, IStepChoiceCodec c
         // Never replaced on its own (0.1.17): the saved model stays chosen, shown as unavailable with the reason, and is saved back unchanged.
         stale = false;
         var known = catalog.All.FirstOrDefault(m => m.Provider == choice.Provider && m.Id == choice.Model);
-        var reason = text[ModelOriginLooks.Of(new ProviderCode(choice.Provider).Origin).UnavailableKey
-            ?? (known is not null ? "models.unavailable.language" : "models.unavailable.catalog")];
+        // A model its provider retired (plan 0.1.95): said as removed, with "choose a new model"; never switched silently.
+        var reason = text[known is not null && retirement.IsRetired(known)
+            ? "models.unavailable.retired"
+            : ModelOriginLooks.Of(new ProviderCode(choice.Provider).Origin).UnavailableKey
+                ?? (known is not null ? "models.unavailable.language" : "models.unavailable.catalog")];
         var unavailable = new StepOption(StepOptionKind.Unavailable, null, text.Format("models.unavailable.label", known?.Name ?? choice.Model), codec.Clone(choice));
         row.Options.Insert(1, unavailable);
         row.Unavailable = reason;

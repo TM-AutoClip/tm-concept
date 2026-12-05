@@ -11,7 +11,7 @@ namespace TMConcept.Storage.Database
     public partial class ConceptDbContextModel
     {
         private ConceptDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("04a5ec20-fcb5-462c-882c-abcb15e11664"), entityTypeCount: 24)
+            : base(skipDetectChanges: false, modelId: new Guid("8d0d8419-c9c4-4238-bd71-f8c61514cdee"), entityTypeCount: 25)
         {
         }
 
@@ -26,6 +26,7 @@ namespace TMConcept.Storage.Database
             var sourceDocument = SourceDocumentEntityType.Create(this);
             var conceptEmbedding = ConceptEmbeddingEntityType.Create(this);
             var apiKey = ApiKeyEntityType.Create(this);
+            var modelAccessMark = ModelAccessMarkEntityType.Create(this);
             var stepModelChoice = StepModelChoiceEntityType.Create(this);
             var profile = ProfileEntityType.Create(this);
             var pronunciationEntry = PronunciationEntryEntityType.Create(this);
@@ -50,6 +51,7 @@ namespace TMConcept.Storage.Database
             DocumentPageTextEntityType.CreateForeignKey1(documentPageText, profile);
             SourceDocumentEntityType.CreateForeignKey1(sourceDocument, profile);
             ConceptEmbeddingEntityType.CreateForeignKey1(conceptEmbedding, concept);
+            ModelAccessMarkEntityType.CreateForeignKey1(modelAccessMark, apiKey);
             StepModelChoiceEntityType.CreateForeignKey1(stepModelChoice, profile);
             QueueItemEntityType.CreateForeignKey1(queueItem, concept);
             QueueItemEntityType.CreateForeignKey2(queueItem, profile);
@@ -69,6 +71,7 @@ namespace TMConcept.Storage.Database
             SourceDocumentEntityType.CreateAnnotations(sourceDocument);
             ConceptEmbeddingEntityType.CreateAnnotations(conceptEmbedding);
             ApiKeyEntityType.CreateAnnotations(apiKey);
+            ModelAccessMarkEntityType.CreateAnnotations(modelAccessMark);
             StepModelChoiceEntityType.CreateAnnotations(stepModelChoice);
             ProfileEntityType.CreateAnnotations(profile);
             PronunciationEntryEntityType.CreateAnnotations(pronunciationEntry);

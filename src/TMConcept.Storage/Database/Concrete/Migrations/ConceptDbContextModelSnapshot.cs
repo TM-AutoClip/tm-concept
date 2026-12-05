@@ -374,6 +374,25 @@ namespace TMConcept.Storage.Database
                     b.ToTable("api_keys", (string)null);
                 });
 
+            modelBuilder.Entity("TMConcept.Core.Models.ModelAccessMark", b =>
+                {
+                    b.Property<string>("KeyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModelId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("MarkedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("KeyId", "Provider", "ModelId");
+
+                    b.ToTable("model_access", (string)null);
+                });
+
             modelBuilder.Entity("TMConcept.Core.Models.StepModelChoice", b =>
                 {
                     b.Property<string>("ProfileId")
@@ -988,6 +1007,15 @@ namespace TMConcept.Storage.Database
                     b.HasOne("TMConcept.Core.Concepts.Concept", null)
                         .WithMany()
                         .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TMConcept.Core.Models.ModelAccessMark", b =>
+                {
+                    b.HasOne("TMConcept.Core.Keys.ApiKey", null)
+                        .WithMany()
+                        .HasForeignKey("KeyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -31,6 +31,8 @@ namespace TMConcept.Storage.Database;
 /// moves every profile's choices to the direction the profile has chosen, the other direction starts empty.</item>
 /// <item>Version0193 (plan 0.1.93, the cover step): the videos' cover path (relative to the library) and cover state, both new columns with an
 /// empty default (every earlier video has no cover asked for); no data step.</item>
+/// <item>Version0195 (plan 0.1.95, the providers' common base): the table of the models a saved key cannot reach (<c>model_access</c>, deleted
+/// with its key); a new table, no data step.</item>
 /// </list>
 /// </summary>
 internal sealed class EfSchemaSteps : ISchemaSteps

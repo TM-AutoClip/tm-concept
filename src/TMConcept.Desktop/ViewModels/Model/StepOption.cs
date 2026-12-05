@@ -26,6 +26,12 @@ public sealed record StepOption(StepOptionKind Kind, CatalogModel? Model, string
     /// <summary>Red: only a local model of a higher memory class than this card's (it cannot run here).</summary>
     public bool IsError { get; init; }
 
+    /// <summary>
+    /// Grey: a saved key of its provider was told it cannot reach this model ("not found for account", plan 0.1.95); the entry stays
+    /// choosable and says so, a step does not start with the key that cannot reach it.
+    /// </summary>
+    public bool IsUnreachable { get; init; }
+
     /// <summary>The model's notes behind its "?" (facts of the catalog only, <see cref="Catalog.ModelNotes"/>); empty for none / off.</summary>
     public string Notes { get; init; } = string.Empty;
 

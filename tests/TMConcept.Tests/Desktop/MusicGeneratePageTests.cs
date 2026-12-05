@@ -40,7 +40,7 @@ public sealed class MusicGeneratePageTests
             s.AddSingleton<IGpuInfo>(new FakeGpu(card));
             s.RemoveAll<IMusicGenerators>();
             s.AddSingleton<IMusicGenerators>(sp => new InstalledOrNot(new MusicGenerators(sp.GetRequiredService<IModelCatalog>(), [],
-                sp.GetRequiredService<IStepModelResolver>()), localInstalled));
+                sp.GetRequiredService<IStepModelResolver>(), sp.GetRequiredService<IModelRetirement>()), localInstalled));
         });
         await FirstRunTests.CreateAsync(h);
         var media = h.Get<VideoMediaViewModel>();
@@ -347,7 +347,7 @@ public sealed class MusicGeneratePageTests
         s.AddSingleton<IGpuInfo>(new FakeGpu(card));
         s.RemoveAll<IMusicGenerators>();
         s.AddSingleton<IMusicGenerators>(sp => new InstalledOrNot(new MusicGenerators(sp.GetRequiredService<IModelCatalog>(), [],
-            sp.GetRequiredService<IStepModelResolver>()), localInstalled: false));
+            sp.GetRequiredService<IStepModelResolver>(), sp.GetRequiredService<IModelRetirement>()), localInstalled: false));
     });
 
     /// <summary>The catalog's music models; the local one counts as installed or not.</summary>

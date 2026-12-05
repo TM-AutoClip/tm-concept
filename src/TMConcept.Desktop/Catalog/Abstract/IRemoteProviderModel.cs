@@ -41,4 +41,10 @@ public interface IRemoteProviderModel
 
     /// <summary>See <see cref="RemoteProviderModel.RetiresOn"/>.</summary>
     string RetiresOn { get; }
+
+    /// <summary>See <see cref="RemoteProviderModel.Terms"/>.</summary>
+    string Terms { get; }
+
+    /// <summary>See <see cref="RemoteProviderModel.FreeTier"/>.</summary>
+    bool FreeTier { get; }
 }

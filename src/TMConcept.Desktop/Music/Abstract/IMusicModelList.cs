@@ -20,6 +20,12 @@ public interface IMusicModelList
     /// </summary>
     MusicModelOption? Pick(IReadOnlyList<MusicModelOption> options, string? key);
 
+    /// <summary>
+    /// "Removed: its provider retired this model, choose a new model" when <paramref name="key"/> names a music model its provider retired
+    /// (plan 0.1.95: such a model is not listed, so <see cref="Pick"/> leaves the choice empty); empty otherwise.
+    /// </summary>
+    string Removed(string? key);
+
     /// <summary>The yellow note of <paramref name="model"/> on this computer (empty before the first load, for a model without a note, for none).</summary>
     string CardWarning(CatalogModel? model);
 }

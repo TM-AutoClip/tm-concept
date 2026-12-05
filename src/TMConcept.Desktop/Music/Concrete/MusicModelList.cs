@@ -2,13 +2,14 @@ using TMConcept.Core.Hardware;
 using TMConcept.Core.Models;
 using TMConcept.Core.Music;
 using TMConcept.Desktop.Catalog;
+using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.ViewModels;
 
 namespace TMConcept.Desktop.Music;
 
 /// <inheritdoc cref="IMusicModelList" />
 public sealed class MusicModelList(IMusicGenerators generators, IGpuInfo gpu, IModelListOrder order, IModelOptionFactory options, IMusicChoiceText labels,
-    Core.Music.ILocalMusicSupport musicSupport)
+    Core.Music.ILocalMusicSupport musicSupport, IModelRetirement retirement, IAppText text)
     : IMusicModelList
 {
     private LocalMusicCard? _card;
@@ -34,6 +35,11 @@ public sealed class MusicModelList(IMusicGenerators generators, IGpuInfo gpu, IM
         // the user chooses (0.1.60–0.1.64 chose the first model that runs here).
         return key is { Length: > 0 } ? options.FirstOrDefault(o => o.Key == key) : null;
     }
+
+    /// <inheritdoc />
+    /// <remarks>Plan 0.1.95: the same words as a step whose saved model was retired; the choice stays empty, no other model is put in its place.</remarks>
+    public string Removed(string? key) =>
+        key is { Length: > 0 } && generators.Find(key) is { } model && retirement.IsRetired(model) ? text["models.unavailable.retired"] : string.Empty;
 
     /// <inheritdoc />
     public string CardWarning(CatalogModel? model) => _card is { } card ? labels.CardWarning(model, card) : string.Empty;

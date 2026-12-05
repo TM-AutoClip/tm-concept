@@ -52,7 +52,7 @@ public sealed class MusicPageTests
         s.AddSingleton<IMusicAudio>(new FakeAudio(Clicks()));
         s.RemoveAll<IMusicGenerators>();
         s.AddSingleton<IMusicGenerators>(sp => new OnlyFake(new MusicGenerators(sp.GetRequiredService<IModelCatalog>(), [],
-            sp.GetRequiredService<IStepModelResolver>()), generator));
+            sp.GetRequiredService<IStepModelResolver>(), sp.GetRequiredService<IModelRetirement>()), generator));
     });
 
     [AvaloniaFact]

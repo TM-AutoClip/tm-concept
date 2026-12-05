@@ -247,7 +247,7 @@ public sealed class ScenePlanner(IChatClientFactory chats, ICostCalculator costs
                 var bytes = await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false);
                 var mime = Path.GetExtension(file).Equals(".jpg", StringComparison.OrdinalIgnoreCase) ? "image/jpeg" : "image/png";
                 var answer = await chat.SendAsync(new ChatRequest(ImagePointPrompt.System, ImagePointPrompt.User(anchors), Schema: ImagePointPrompt.Schema(),
-                    MaxOutputTokens: 1500, Effort: model.Effort, Images: [new ImagePart(bytes, mime)]), cancellationToken).ConfigureAwait(false);
+                    MaxOutputTokens: 1500, Effort: model.Effort, Images: [new ImagePart(bytes, mime, ImageRole.Content)]), cancellationToken).ConfigureAwait(false);
                 Spend(steps, request.VideoId, PipelineSteps.ImagePoints, model, answer.Usage, answer.ReportedCostUsd);
                 placed += ImagePointPrompt.Apply(anchors, answer.Text);
             }

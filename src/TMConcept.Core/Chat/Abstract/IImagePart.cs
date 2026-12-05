@@ -8,4 +8,7 @@ public interface IImagePart
 
     /// <summary>See <see cref="ImagePart.MimeType"/>.</summary>
     string MimeType { get; }
+
+    /// <summary>See <see cref="ImagePart.Role"/>.</summary>
+    ImageRole Role { get; }
 }

@@ -371,6 +371,52 @@ public sealed class RemoteCatalogTests
 
     private static IRemoteCatalogReader Reader(DesktopHarness h) => h.Get<IRemoteCatalogReader>();
 
+    // Plan 0.1.95: a provider model's terms code (only one the app has a class for) and free-tier mark are read; the retired list may name
+    // built-in models, never one of an unknown provider, and no entry twice.
+    [Fact]
+    public void TermsTheFreeTierMarkAndTheRetiredListAreReadAndUnknownOnesRefuseTheFile()
+    {
+        using var h = new DesktopHarness();
+        var file = CloudOnly("gpt-test-free");
+        file.Providers![0].Terms = NvidiaTrialModelTerms.TermsCode;
+        file.Providers[0].FreeTier = true;
+        file.Retired = [new RemoteRetiredModel { Provider = "anthropic", Id = "claude-haiku-5-5" }];
+
+        var remote = Reader(h).Read(Json(file), "0.1.26");
+
+        var model = remote.Models.ShouldHaveSingleItem();
+        model.Terms.ShouldBe(NvidiaTrialModelTerms.TermsCode);
+        model.FreeTier.ShouldBeTrue();
+        remote.Retired.ShouldBe(["anthropic/claude-haiku-5-5"]);
+
+        file.Providers[0].Terms = "unknown-terms";
+        Refused(h, file).ShouldContain("terms the app does not know");
+        file.Providers[0].Terms = string.Empty;
+        file.Retired = [new RemoteRetiredModel { Provider = "nobody", Id = "x" }];
+        Refused(h, file).ShouldContain("the provider is not one the app knows");
+        file.Retired = [new RemoteRetiredModel { Provider = "anthropic", Id = "a" }, new RemoteRetiredModel { Provider = "anthropic", Id = "a" }];
+        Refused(h, file).ShouldContain("listed twice");
+    }
+
+    [Fact]
+    public void TheKeptCopysRetiredListHidesABuiltInModel()
+    {
+        using var h = new DesktopHarness();
+        var updater = h.Get<IRemoteCatalogUpdater>();
+        var haiku = h.Get<IModelCatalog>().Find("anthropic", "claude-haiku-5-5")!;
+        var retirement = h.Get<IModelRetirement>();
+        retirement.IsRetired(haiku).ShouldBeFalse();
+        var file = CloudOnly("gpt-test-kept");
+        file.Retired = [new RemoteRetiredModel { Provider = "anthropic", Id = "claude-haiku-5-5" }];
+        Directory.CreateDirectory(updater.Folder);
+        File.WriteAllText(Path.Combine(updater.Folder, "repository.json"), Json(file));
+
+        updater.ApplySaved().ShouldNotBeNull().Retired.ShouldBe(["anthropic/claude-haiku-5-5"]);
+
+        retirement.IsRetired(haiku).ShouldBeTrue();
+        retirement.IsRetired(h.Get<IModelCatalog>().Find("anthropic", "claude-sonnet-5-5")!).ShouldBeFalse();
+    }
+
     private static string Refused(DesktopHarness h, RemoteCatalogFile file) => Refused(h, Json(file));
 
     private static string Refused(DesktopHarness h, string json) => Should.Throw<RemoteCatalogException>(() => Reader(h).Read(json, "0.1.26")).Message;

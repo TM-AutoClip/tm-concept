@@ -22,7 +22,7 @@ namespace TMConcept.Storage.Database;
 /// (<see cref="WaitForLocks"/>) instead of failing at once with "database is locked". One for the app (<see cref="StorageModule"/>): the vault
 /// and the backups use the same one, so they share its writer gates and schema steps.
 /// </summary>
-public sealed class ConceptDatabase : IConceptDatabase
+public sealed class ConceptDatabase : IConceptDatabase, IStoreDatabase
 {
     private readonly IAppPaths _paths;
     private readonly IDatabaseKey _key;
@@ -109,6 +109,12 @@ public sealed class ConceptDatabase : IConceptDatabase
             }
         }, cancellationToken);
     }
+
+    /// <inheritdoc />
+    Task<T> IStoreDatabase.ReadAsync<T>(Func<ConceptDbContext, Task<T>> work, CancellationToken cancellationToken) => ReadAsync(work, cancellationToken);
+
+    /// <inheritdoc />
+    Task<T> IStoreDatabase.WriteAsync<T>(Func<ConceptDbContext, Task<T>> work, CancellationToken cancellationToken) => WriteAsync(work, cancellationToken);
 
     /// <summary><see cref="WriteAsync{T}"/> without a result.</summary>
     internal Task WriteAsync(Func<ConceptDbContext, Task> work, CancellationToken cancellationToken)

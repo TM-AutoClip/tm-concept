@@ -1,4 +1,4 @@
-namespace TMConcept.Providers.GoogleAuth;
+namespace TMConcept.Providers.OAuth;
 
 /// <summary>The two short pages the browser shows after the sign-in comes back to the app (plain text, in the app's language).</summary>
 public sealed record LoopbackPages(string Done, string Failed) : ILoopbackPages

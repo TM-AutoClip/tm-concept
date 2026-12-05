@@ -57,9 +57,9 @@ public static class PdfPageImages
         var raw = image.RawMemory;
         if (IsJpeg(raw.Span))
         {
-            return new ImagePart(raw.ToArray(), "image/jpeg");
+            return new ImagePart(raw.ToArray(), "image/jpeg", ImageRole.Page);
         }
 
-        return image.TryGetPng(out var png) && png is { Length: > 0 } ? new ImagePart(png, "image/png") : null;
+        return image.TryGetPng(out var png) && png is { Length: > 0 } ? new ImagePart(png, "image/png", ImageRole.Page) : null;
     }
 }

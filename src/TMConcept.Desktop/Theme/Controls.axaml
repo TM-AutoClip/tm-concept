@@ -50,6 +50,11 @@
     <Setter Property="Foreground" Value="{DynamicResource tm-caution}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+  <!-- Plan 0.1.95: a model a saved key cannot reach ("not found for account"): grey, still choosable, its words say why. -->
+  <Style Selector="TextBlock.unreachable">
+    <Setter Property="Foreground" Value="{DynamicResource tm-text-3}" />
+    <Setter Property="FontStyle" Value="Italic" />
+  </Style>
   <Style Selector="Border.card">
     <Setter Property="Background" Value="{DynamicResource tm-surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource tm-border}" />

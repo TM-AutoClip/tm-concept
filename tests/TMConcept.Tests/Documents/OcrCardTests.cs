@@ -228,7 +228,7 @@ public sealed class OcrCardTests : IDisposable
         return new PaddleOcrRecognizer(new LocalOcrTests.FixedDecoder(LocalOcrTests.Page(400, 200, (20, 40, 200, 30))), source, Latin, NullLogger.Instance);
     }
 
-    private static PageImage Page(int number) => new(number, [new ImagePart([1, 2, 3], "image/png")]);
+    private static PageImage Page(int number) => new(number, [new ImagePart([1, 2, 3], "image/png", ImageRole.Page)]);
 
     private (OcrGpuModel Model, DirectMlRuntimeComponent Store) Card(string rid = DirectMlRuntimeStore.Rid, bool adapters = true, Setting? setting = null)
     {

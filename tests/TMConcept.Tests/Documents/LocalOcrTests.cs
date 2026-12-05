@@ -121,7 +121,7 @@ public sealed class LocalOcrTests
         var recognizer = new FakeRecognizer("İstanbul", "Şişli çarşı");
         using var engine = new PaddleOcrRecognizer(new FixedDecoder(page), new FixedOcrNetworkSource(new FakeDetector(), recognizer), Latin, NullLogger.Instance);
 
-        var read = await engine.RecognizeAsync(new PageImage(1, [new ImagePart([1, 2, 3], "image/png")]), CancellationToken.None);
+        var read = await engine.RecognizeAsync(new PageImage(1, [new ImagePart([1, 2, 3], "image/png", ImageRole.Page)]), CancellationToken.None);
 
         read.ShouldBe(new PageRecognition("İstanbul\nŞişli çarşı", false));
         recognizer.Inputs.Select(i => i[2]).ShouldBe([48, 48]);
@@ -145,12 +145,12 @@ public sealed class LocalOcrTests
     [Fact]
     public void SkiaDecodesThePngAPdfHandsOnAndRefusesWhatIsNoImage()
     {
-        var image = new SkiaPageImageDecoder().Decode(new ImagePart(LargePdfTests.Png(96, 96), "image/png"));
+        var image = new SkiaPageImageDecoder().Decode(new ImagePart(LargePdfTests.Png(96, 96), "image/png", ImageRole.Page));
 
         (image.Width, image.Height).ShouldBe((96, 96));
         image.Rgb[0].ShouldBe((byte)200);
         image.Rgb[((48 * 96) + 10) * 3].ShouldBe((byte)20, "the dark band");
-        Should.Throw<InvalidDataException>(() => new SkiaPageImageDecoder().Decode(new ImagePart([0x00, 0x01, 0x02, 0x03], "image/jp2")));
+        Should.Throw<InvalidDataException>(() => new SkiaPageImageDecoder().Decode(new ImagePart([0x00, 0x01, 0x02, 0x03], "image/jp2", ImageRole.Page)));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class LocalOcrTests
     {
         using var engine = new PaddleOcrRecognizer(new SkiaPageImageDecoder(), new FixedOcrNetworkSource(new FakeDetector(), new FakeRecognizer()), Latin, NullLogger.Instance);
 
-        var read = await engine.RecognizeAsync(new PageImage(4, [new ImagePart([0, 1, 2, 3], "image/png")]), CancellationToken.None);
+        var read = await engine.RecognizeAsync(new PageImage(4, [new ImagePart([0, 1, 2, 3], "image/png", ImageRole.Page)]), CancellationToken.None);
 
         read.Failed.ShouldBeTrue();
         engine.Failed.ShouldBe(1);

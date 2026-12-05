@@ -215,6 +215,7 @@ public sealed class ProviderTests
     [InlineData(HttpStatusCode.PaymentRequired, """{"detail":"pay"}""", "billing")]
     [InlineData(HttpStatusCode.Forbidden, """{"message":"no"}""", "forbidden")]
     [InlineData(HttpStatusCode.NotFound, """{"error":"no such model"}""", "model")]
+    [InlineData(HttpStatusCode.NotFound, """{"error":{"message":"Function 'abc': Not found for account 'xyz'"}}""", "no_access")]
     [InlineData(HttpStatusCode.RequestEntityTooLarge, "too big", "too_large")]
     [InlineData(HttpStatusCode.TooManyRequests, """{"error":{"message":"slow down"}}""", "rate")]
     [InlineData(HttpStatusCode.InternalServerError, "oops", "busy")]

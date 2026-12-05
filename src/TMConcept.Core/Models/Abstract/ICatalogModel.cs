@@ -95,6 +95,12 @@ public interface ICatalogModel
     /// <summary>Date the provider retires the model (ISO), empty when unknown.</summary>
     string RetiresOn { get; }
 
+    /// <summary>See <see cref="CatalogModel.Terms"/>.</summary>
+    string Terms { get; }
+
+    /// <summary>See <see cref="CatalogModel.FreeTier"/>.</summary>
+    bool FreeTier { get; }
+
     /// <summary>Where the price comes from (<see cref="PriceSources"/>; empty = the built-in table).</summary>
     string PriceSource { get; }
 

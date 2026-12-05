@@ -23,7 +23,7 @@ namespace TMConcept.Desktop.Catalog;
 /// </summary>
 public sealed class RemoteCatalogUpdater(IRemoteCatalogReader reader, IEmbeddedModelCatalog catalog, IAppPaths paths, UpdateTransport transport,
     LocalImageStore images, IAppModelStore ollama, TimeProvider clock, ILogger<RemoteCatalogUpdater> logger,
-    ILocalImageCatalog imageCatalog, IAppModelSet appModels) : IRemoteCatalogUpdater
+    ILocalImageCatalog imageCatalog, IAppModelSet appModels, IRetiredModelList retired) : IRemoteCatalogUpdater
 {
     private const string SavedName = "repository.json";
     private const string CheckedName = "checked.txt";
@@ -118,6 +118,14 @@ public sealed class RemoteCatalogUpdater(IRemoteCatalogReader reader, IEmbeddedM
         added += appModels.Add(remote.Ollama, remote.Digests);
         added += catalog.AddModels(remote.Models.Where(m => m.Origin != ModelOrigin.Local).ToList());
         catalog.AddModels(remote.Models.Where(m => m.Origin == ModelOrigin.Local).ToList());
+
+        // Plan 0.1.95: the models the file names as retired leave every list (a step whose saved model it is asks for a new one).
+        retired.Replace(remote.Retired);
+        if (remote.Retired.Count > 0)
+        {
+            logger.LogInformation("Model catalog: {Count} model(s) retired by their providers ({Models})", remote.Retired.Count, string.Join(", ", remote.Retired));
+        }
+
         return added;
     }
 

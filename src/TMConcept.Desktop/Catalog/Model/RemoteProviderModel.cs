@@ -44,4 +44,10 @@ public sealed class RemoteProviderModel : IRemoteProviderModel
 
     /// <summary>When the provider retires it (<c>yyyy-MM-dd</c>), empty when not known.</summary>
     public string RetiresOn { get; set; } = string.Empty;
+
+    /// <summary>The provider's terms code (plan 0.1.95, e.g. <c>nvidia-trial</c>; only a code the app has a terms class for), empty when none.</summary>
+    public string Terms { get; set; } = string.Empty;
+
+    /// <summary>Whether the model is offered free of charge (a free tier or a trial: a person photo is not sent to it by default).</summary>
+    public bool FreeTier { get; set; }
 }

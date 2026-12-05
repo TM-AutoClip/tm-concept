@@ -22,6 +22,9 @@
       </ComboBox>
       <views:HelpTip Grid.Column="1" Text="{Binding $parent[views:MusicGenerateView].Tip}" />
     </Grid>
+    <!-- Plan 0.1.95: the last choice was retired by its provider: said with the step pickers' words, nothing put in its place. -->
+    <TextBlock Name="Removed" Text="{Binding Removed}" Classes="small warning" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+               IsVisible="{Binding Removed, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <TextBlock Name="CardWarning" Text="{Binding CardWarning}" Classes="small warning" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
                IsVisible="{Binding CardWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
   </StackPanel>

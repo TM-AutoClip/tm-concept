@@ -152,6 +152,8 @@ public sealed class EmbeddedModelCatalog : IEmbeddedModelCatalog
         Efforts = [.. m.Efforts],
         PricedOn = m.PricedOn,
         RetiresOn = m.RetiresOn,
+        Terms = m.Terms,
+        FreeTier = m.FreeTier,
         PriceSource = m.PriceSource,
         Requires = [.. m.Requires],
         MinVideoMemoryGb = m.MinVideoMemoryGb,

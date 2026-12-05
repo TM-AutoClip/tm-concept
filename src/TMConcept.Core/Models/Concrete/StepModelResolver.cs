@@ -13,10 +13,12 @@ namespace TMConcept.Core.Models;
 /// (<see cref="IOriginKeySource"/>, code layout 3, 0.1.86: one class per origin instead of an if-chain here): a local model and a model of the
 /// app's Ollama copy need none, a user-added local server's optional token comes with its endpoint (<see cref="IEndpointRegistry"/>), and an
 /// online provider uses its sign-in (0.1.47, <see cref="IProviderSignIn"/>) before its API keys, of which the chosen one, else one that passed
-/// its test.
+/// its test. A model its provider retired (<see cref="IModelRetirement"/>, plan 0.1.95) is <see cref="MissingReason.Retired"/>: the step asks
+/// for a new model.
 /// </summary>
 public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, IModelCatalog catalog, IEnumerable<IProvider> providers,
-    IEnumerable<IOriginKeySource> sources, IProviderSignIns signIns, TimeProvider clock, ILogger<StepModelResolver> logger) : IStepModelResolver
+    IEnumerable<IOriginKeySource> sources, IProviderSignIns signIns, TimeProvider clock, ILogger<StepModelResolver> logger, IModelRetirement retirement)
+    : IStepModelResolver
 {
     private readonly IReadOnlyList<IProvider> _providers = providers.ToList();
     private readonly IReadOnlyDictionary<ModelOrigin, IOriginKeySource> _sources = sources.ToDictionary(s => s.Origin);
@@ -54,6 +56,12 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
         if (catalog.Find(choice!.Provider, choice.Model) is not { } model)
         {
             return new ResolveOutcome(null, MissingReason.Unknown, $"The model '{choice.Provider}/{choice.Model}' is not in the catalog.");
+        }
+
+        if (retirement.IsRetired(model))
+        {
+            // Never replaced on its own (plan 0.1.95): the picker shows the choice as removed and asks for a new model.
+            return new ResolveOutcome(null, MissingReason.Retired, $"The model '{choice.Provider}/{choice.Model}' was retired by its provider.");
         }
 
         var options = Options(choice, out var damaged);

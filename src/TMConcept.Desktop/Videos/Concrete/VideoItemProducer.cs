@@ -17,7 +17,7 @@ namespace TMConcept.Desktop.Videos;
 public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts, IProfileStore profiles, IVideoSettingsProvider settings,
     IStepModelResolver resolver, IVideoPipeline pipeline, Func<ProductionProgressViewModel> progress, IVideoQueueRunner runner,
     IMusicSourceCatalog musicSources, IVideoOutcomeReport report, IVideoFailureText failures, IAppText text, Memory.IMemoryRelease memory,
-    ILogger<VideoItemProducer> logger, IChoiceScopes scopes)
+    ILogger<VideoItemProducer> logger, IChoiceScopes scopes, IMissingModelText missingText)
     : VideoItemProducerBase(queue, report, failures, text, memory, logger)
 {
     /// <inheritdoc />
@@ -71,7 +71,7 @@ public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts,
         catch (ModelNotReadyException ex)
         {
             Logger.LogWarning("Video not started: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
-            FailedBeforeStart(row, ex.Missing == MissingReason.Key ? Text.Format("concepts.no_key", choice?.Provider ?? string.Empty) : Text["video.no_model"]);
+            FailedBeforeStart(row, missingText.Of(ex.Missing, choice?.Provider ?? string.Empty, "video.no_model"));
             return;
         }
 

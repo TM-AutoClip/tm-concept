@@ -32,5 +32,6 @@ public sealed class VideoPageModule : IServiceModule
         services.AddSingleton<IVideoItemProducer, VideoItemProducer>();
         services.AddSingleton<IVideoOutcomeReport, VideoOutcomeReport>();
         services.AddSingleton<IVideoFailureText, VideoFailureText>();
+        services.AddSingleton<Localization.IMissingModelText, Localization.MissingModelText>();
     }
 }

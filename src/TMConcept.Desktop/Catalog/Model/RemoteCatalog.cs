@@ -23,6 +23,9 @@ public sealed record RemoteCatalog(string Date, IReadOnlyList<CatalogModel> Mode
     /// <summary>Entries left out because they need something newer than this app has.</summary>
     public int Skipped { get; init; }
 
+    /// <summary>The models their providers retired ("provider/id"; built-in ones too): no list offers them.</summary>
+    public IReadOnlyList<string> Retired { get; init; } = [];
+
     /// <summary>How many entries are added.</summary>
     public int Count => Models.Count(m => m.Origin != ModelOrigin.Local) + Images.Count + Ollama.Count;
 }

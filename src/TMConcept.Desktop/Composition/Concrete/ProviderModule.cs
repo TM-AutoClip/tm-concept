@@ -5,6 +5,7 @@ using TMConcept.Core.Costs;
 using TMConcept.Core.Endpoints;
 using TMConcept.Core.Models;
 using TMConcept.Core.Providers;
+using TMConcept.Core.Security;
 using TMConcept.Providers.Anthropic;
 using TMConcept.Providers.Catalog;
 using TMConcept.Providers.Chat;
@@ -38,9 +39,24 @@ public sealed class ProviderModule : IServiceModule
         services.AddSingleton<IOriginKeySource, AppOllamaKeySource>();
         services.AddSingleton<IOriginKeySource, EndpointKeySource>();
         services.AddSingleton<IOriginKeySource, OnlineKeySource>();
-        // Every chat call goes through a graphics card lease (one local model on the card at a time, 0.1.17).
+        // Every chat call: first the person image guard (plan 0.1.95: a person photo never reaches a free-tier model by default, nor one whose
+        // terms forbid it; nothing is sent or paid when it refuses), then a graphics card lease (one local model on the card at a time,
+        // 0.1.17), then the watch for "not found for account" (the model is greyed for that key). The guard IS the app's chat factory: an
+        // architecture test checks that nothing reaches the raw factory or a transport around it.
         services.AddSingleton<ChatClientFactory>();
-        services.AddSingleton<IChatClientFactory>(s => new LeasedChatClientFactory(s.GetRequiredService<ChatClientFactory>(), s.GetRequiredService<IGpuCoordinator>()));
+        services.AddSingleton<IModelTerms, NvidiaTrialModelTerms>();
+        services.AddSingleton<IModelTermsCatalog, ModelTermsCatalog>();
+        services.AddSingleton<IPersonImageGuard>(s => new PersonImageGuard(
+            new LeasedChatClientFactory(new AccessMarkingChatClientFactory(s.GetRequiredService<ChatClientFactory>(), s.GetRequiredService<IModelAccessStore>(),
+                s.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AccessMarkingChatClientFactory>>()),
+                s.GetRequiredService<IGpuCoordinator>()),
+            s.GetRequiredService<IModelTermsCatalog>(), s.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PersonImageGuard>>()));
+        services.AddSingleton<IChatClientFactory>(s => s.GetRequiredService<IPersonImageGuard>());
+
+        // Plan 0.1.95: a model its provider retired (its date, or the repository catalog's list) is offered nowhere.
+        services.AddSingleton<ModelRetirement>();
+        services.AddSingleton<IRetiredModelList>(s => s.GetRequiredService<ModelRetirement>());
+        services.AddSingleton<IModelRetirement>(s => s.GetRequiredService<ModelRetirement>());
         AddChat<AnthropicProvider>(services);
         AddChat<OpenAIProvider>(services);
         AddChat<OpenRouterProvider>(services);

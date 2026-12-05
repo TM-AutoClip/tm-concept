@@ -23,4 +23,7 @@ public sealed class RemoteCatalogFile : IRemoteCatalogFile
 
     /// <summary>Models for the app's own Ollama copy.</summary>
     public List<RemoteOllamaModel>? Ollama { get; set; }
+
+    /// <summary>Models their providers retired (plan 0.1.95): hidden from every list, built in or not.</summary>
+    public List<RemoteRetiredModel>? Retired { get; set; }
 }

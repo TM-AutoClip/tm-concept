@@ -4,7 +4,7 @@ namespace TMConcept.Core.Providers;
 
 /// <summary>
 /// A provider call failed. <see cref="Code"/> says why (<c>auth</c>, <c>billing</c>, <c>rate</c>, <c>busy</c>, <c>model</c>, <c>bad_request</c>,
-/// <c>too_large</c>, <c>network</c>, <c>timeout</c>, <c>truncated</c>, <c>refusal</c>, <c>incomplete</c>, <c>http</c>); the interface turns
+/// <c>too_large</c>, <c>network</c>, <c>timeout</c>, <c>truncated</c>, <c>refusal</c>, <c>incomplete</c>, <c>no_access</c>, <c>http</c>); the interface turns
 /// it into text. The message and detail never contain the key.
 /// </summary>
 public sealed class ProviderException : ConceptException
@@ -34,6 +34,12 @@ public sealed class ProviderException : ConceptException
     /// be used. Code layout 2 (report "concept-kod-duzeni-taramasi" B22): one place for the pair the callers compared as text in 11 files.
     /// </summary>
     public bool IsTruncated => Code is "truncated" or "incomplete";
+
+    /// <summary>
+    /// The provider said the model is not found for this account (<c>no_access</c>, HTTP 404 "not found for account", plan 0.1.95): the model
+    /// exists but the key cannot reach it, so the model is greyed for that key (<see cref="Models.IModelAccessStore"/>).
+    /// </summary>
+    public bool IsNoAccess => Code == "no_access";
 
     /// <summary>HTTP status (0 = none).</summary>
     public int Status { get; init; }

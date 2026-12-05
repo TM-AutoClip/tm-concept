@@ -80,7 +80,7 @@ public sealed class ProviderErrorLogTests
         var base64 = Convert.ToBase64String(picture);
 
         await Should.ThrowAsync<ProviderException>(() => provider.CreateChat(model, Key).SendAsync(
-            new ChatRequest("system", "describe it", Images: [new ImagePart(picture, "image/png"), new ImagePart(picture, "image/png")]),
+            new ChatRequest("system", "describe it", Images: [new ImagePart(picture, "image/png", ImageRole.Content), new ImagePart(picture, "image/png", ImageRole.Content)]),
             CancellationToken.None));
 
         fake.Requests.ShouldHaveSingleItem().Body.ShouldContain(base64[..64], customMessage: "the request itself carried the picture");

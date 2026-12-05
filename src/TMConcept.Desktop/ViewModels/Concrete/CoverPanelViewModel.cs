@@ -22,7 +22,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// the app's words (as the queue and the documents say them), with what the cover paid.
 /// </summary>
 public sealed partial class CoverPanelViewModel(ICoverRemaker remaker, ICurrentProfile session, IShellLauncher shell, IAppPaths paths, IAppText text,
-    IActivityLog activity, ILogger<CoverPanelViewModel> logger, IStepModelPicker picker, IChoiceScopes scopes) : ViewModelBase, ICoverPanelViewModel
+    IActivityLog activity, ILogger<CoverPanelViewModel> logger, IStepModelPicker picker, IChoiceScopes scopes, IMissingModelText missingText)
+    : ViewModelBase, ICoverPanelViewModel
 {
     /// <summary>The steps a cover needs, both chosen.</summary>
     private static readonly IReadOnlyList<string> Steps = [PipelineSteps.CoverText, PipelineSteps.CoverImage];
@@ -133,8 +134,7 @@ public sealed partial class CoverPanelViewModel(ICoverRemaker remaker, ICurrentP
         {
             // Not ready after all (a key removed meanwhile, a local model gone): the page's own words, never the exception's.
             logger.LogWarning(ex, "The cover could not be made again: the {Step} step has no {Missing}", ex.Step, ex.MissingName);
-            Failed(ex.Missing == MissingReason.Key ? text.Format("concepts.no_key", picker.Choice(ex.Step)?.Provider ?? string.Empty) : text["produced.cover.no_models"],
-                video.TotalUsd - before);
+            Failed(missingText.Of(ex.Missing, picker.Choice(ex.Step)?.Provider ?? string.Empty, "produced.cover.no_models"), video.TotalUsd - before);
         }
         catch (ProviderException ex)
         {

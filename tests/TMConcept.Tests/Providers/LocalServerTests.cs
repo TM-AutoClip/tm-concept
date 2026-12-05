@@ -130,7 +130,7 @@ public sealed class LocalServerTests
         using var server = new FakeOllamaServer { CardShare = 0.75 };
         server.Chat(200, FakeOllamaServer.Answer("""{"topics":["a","b"]}""", thinking: "I should list two."));
         var (chat, _) = await ChatAsync(Ollama(server, canThink: true));
-        var image = new ImagePart([1, 2, 3], "image/png");
+        var image = new ImagePart([1, 2, 3], "image/png", ImageRole.Content);
 
         var answer = await chat.SendAsync(new ChatRequest("You are helpful.", "Two topics.", Schema: Schema, MaxOutputTokens: 4000, Images: [image]), None);
 

@@ -9,14 +9,21 @@ using TMConcept.Desktop.Localization;
 namespace TMConcept.Desktop.Pickers;
 
 /// <inheritdoc cref="IStepOptionFactory" />
-public sealed class StepOptionFactory(IModelOptionFactory looks, IModelNotes notes, ISpeechService speech, IComponentInstallFlow installs, IAppText text)
-    : StepOptionFactoryBase(looks, notes)
+/// <remarks>A model its provider retired (<see cref="IModelRetirement"/>, plan 0.1.95) is offered by no step.</remarks>
+public sealed class StepOptionFactory(IModelOptionFactory looks, IModelNotes notes, ISpeechService speech, IComponentInstallFlow installs, IAppText text,
+    IModelAccess access, IModelRetirement retirement)
+    : StepOptionFactoryBase(looks, notes, access)
 {
+    /// <inheritdoc />
+    protected override string Unreachable => " · " + text["models.unreachable"];
+
     /// <inheritdoc />
     public override bool Usable(PipelineStep step, CatalogModel model, string language)
     {
         ArgumentNullException.ThrowIfNull(step);
-        return (step.Code == PipelineSteps.DocumentText || !model.IsLocalOcr)
+        ArgumentNullException.ThrowIfNull(model);
+        return !retirement.IsRetired(model)
+            && (step.Code == PipelineSteps.DocumentText || !model.IsLocalOcr)
             && (step.Capability != ModelCapability.Speech || speech.EngineOf(model) is { } engine && engine.Supports(language));
     }
 
