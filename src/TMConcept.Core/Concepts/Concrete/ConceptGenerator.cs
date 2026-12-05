@@ -140,9 +140,11 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
             for (var index = 0; index < sizes.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var subjects = await concepts.HistoryAsync(profile.Id, cancellationToken).ConfigureAwait(false);
-                var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
-                var topics = await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
+                // Plan 0.1.92: the duplicate check, the prompt memory and the topic memory hold the direction the concepts are written in,
+                // fixed at the run's start (a direction chosen on the pages during the run does not change its later batches).
+                var subjects = await concepts.HistoryAsync(profile.Id, written.Format, cancellationToken).ConfigureAwait(false);
+                var past = await memory.ReadAsync(profile, written.Format, cancellationToken).ConfigureAwait(false);
+                var topics = await topicHistory.ReadAsync(profile, written.Format, cancellationToken).ConfigureAwait(false);
                 var (prompt, sourceBatch, maxTokens, fitted) = await prompts.PrepareAsync(source, new ConceptPromptInput(profile, past, brief.ExtraPrompt, sizes[index],
                     request.Focus, brief.Topics(topicsDone, sizes[index]), brief.Grounded ? DocumentGrounding.Empty : null, guide, null, types, channel),
                     brief, request.Model.Model, topicsDone,

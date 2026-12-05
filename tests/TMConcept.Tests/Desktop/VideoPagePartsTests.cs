@@ -193,7 +193,7 @@ public sealed class VideoPagePartsTests
         var section = new FakeSection();
         var session = new FakeSession { Profile = new Profile { Name = "P" } };
         var bar = new VideoModelBarViewModel(h.Get<StepPickerViewModel>(), [section], session, h.Get<IContentLanguageProvider>(), h.Get<IVideoStepSet>(),
-            h.Get<IVideoSettingsProvider>(), h.Get<IAppText>());
+            h.Get<IVideoSettingsProvider>(), h.Get<IAppText>(), h.Get<IChoiceScopes>(), h.Get<TMConcept.Desktop.Shapes.IShapeFilter>());
         var told = 0;
         bar.Attach(() =>
         {
@@ -344,19 +344,19 @@ public sealed class VideoPagePartsTests
 
         public void Change() => Changed?.Invoke(this, EventArgs.Empty);
 
-        public Task LoadAsync(Guid? profileId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task LoadAsync(TMConcept.Core.Profiles.ChoiceScope? scope, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task SaveAsync(Guid profileId, CancellationToken cancellationToken)
+        public Task SaveAsync(TMConcept.Core.Profiles.ChoiceScope scope, CancellationToken cancellationToken)
         {
-            Saved.Add(profileId);
+            Saved.Add(scope.ProfileId);
             return Task.CompletedTask;
         }
 
         public void Follow(IVideoSettings? preview) => Followed++;
 
-        public Task ReadAsync(Guid profileId, VideoSettingsBuilder builder, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ReadAsync(TMConcept.Core.Profiles.ChoiceScope scope, VideoSettingsBuilder builder, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public void ApplyCurrent(VideoSettingsBuilder builder)
         {

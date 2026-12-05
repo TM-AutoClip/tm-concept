@@ -7,10 +7,10 @@ namespace TMConcept.Desktop.Pickers;
 /// The saved form of a step card (<see cref="IStepChoiceCodec"/>): the copy of a saved choice is the same for every form; a subclass writes
 /// the choice, its key and its log text.
 /// </summary>
-public abstract class StepChoiceCodecBase : IStepChoiceCodec
+public abstract class StepChoiceCodecBase(IStepModelCopy copies) : IStepChoiceCodec
 {
     /// <inheritdoc />
-    public abstract StepModelChoice? Desired(StepModelRowViewModel row, Guid? profileId);
+    public abstract StepModelChoice? Desired(StepModelRowViewModel row, Core.Profiles.ChoiceScope? scope);
 
     /// <inheritdoc />
     public abstract string Key(StepModelRowViewModel row);
@@ -22,14 +22,6 @@ public abstract class StepChoiceCodecBase : IStepChoiceCodec
     public StepModelChoice Clone(StepModelChoice choice)
     {
         ArgumentNullException.ThrowIfNull(choice);
-        return new StepModelChoice
-        {
-            Step = choice.Step,
-            ProfileId = choice.ProfileId,
-            Provider = choice.Provider,
-            Model = choice.Model,
-            KeyId = choice.KeyId,
-            OptionsJson = choice.OptionsJson,
-        };
+        return copies.CopyOf(choice, choice.ProfileId, choice.Format);
     }
 }

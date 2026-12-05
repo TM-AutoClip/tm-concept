@@ -42,7 +42,7 @@ public sealed class StepPickerPartsTests
         using var h = new DesktopHarness();
         var profile = await ProfileAsync(h);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var rows = picker.Rows.ToList();
         var entries = rows.Select(r => r.Options.ToList()).ToList();
         var changes = 0;
@@ -52,7 +52,7 @@ public sealed class StepPickerPartsTests
             row.Options.CollectionChanged += (_, _) => changes++;
         }
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
 
         // B6c: the same card objects, the same entry objects, not one list change (the pickers are not redrawn).
         picker.Rows.ShouldBe(rows);
@@ -71,7 +71,7 @@ public sealed class StepPickerPartsTests
         var profile = await ProfileAsync(h);
         var store = h.Get<IStepModelStore>();
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var card = picker.Row(PipelineSteps.Concepts)!;
         var options = card.Options.ToList();
         var saves = 0;
@@ -80,7 +80,7 @@ public sealed class StepPickerPartsTests
         // Another page saved a model for the step (the profile page): the next load shows it on the same card.
         await store.SaveAsync(new StepModelChoice { Step = PipelineSteps.Concepts, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5" },
             None);
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
 
         picker.Row(PipelineSteps.Concepts).ShouldBeSameAs(card);
         card.Selected!.Model!.Id.ShouldBe("claude-sonnet-5-5");
@@ -96,7 +96,7 @@ public sealed class StepPickerPartsTests
         using var h = new DesktopHarness();
         var profile = await ProfileAsync(h);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var sync = h.Get<IStepRowSync>();
         var row = picker.Rows[0];
 
@@ -144,12 +144,12 @@ public sealed class StepPickerPartsTests
         var off = Card(PipelineSteps.Images);
         off.Options.Add(new StepOption(StepOptionKind.None, null, "off"));
         off.Selected = off.Options[0];
-        codec.Desired(off, Guid.Empty)!.Provider.ShouldBe(ModelProviders.Off);
+        codec.Desired(off, new ChoiceScope(Guid.Empty, VideoFormat.Vertical))!.Provider.ShouldBe(ModelProviders.Off);
 
         var required = Card(PipelineSteps.Concepts);
         required.Options.Add(new StepOption(StepOptionKind.None, null, "none"));
         required.Selected = required.Options[0];
-        codec.Desired(required, Guid.Empty).ShouldBeNull("nothing chosen for a required step");
+        codec.Desired(required, new ChoiceScope(Guid.Empty, VideoFormat.Vertical)).ShouldBeNull("nothing chosen for a required step");
         codec.Describe(required).ShouldStartWith("no model");
 
         var saved = new StepModelChoice { Step = PipelineSteps.Concepts, Provider = "anthropic", Model = "claude-retired-4", OptionsJson = "{}" };
@@ -157,14 +157,14 @@ public sealed class StepPickerPartsTests
         var before = codec.Key(required);
         required.Selected = required.Options[1];
         codec.Key(required).ShouldNotBe(before);
-        var desired = codec.Desired(required, Guid.Empty)!;
+        var desired = codec.Desired(required, new ChoiceScope(Guid.Empty, VideoFormat.Vertical))!;
         desired.ShouldNotBeSameAs(saved);
         desired.Model.ShouldBe("claude-retired-4", "an unavailable model is saved back unchanged");
         codec.Describe(required).ShouldContain("kept, not available now");
 
         required.Options.Add(new StepOption(StepOptionKind.Model, model, "Sonnet"));
         required.Selected = required.Options[2];
-        codec.Desired(required, Guid.Empty)!.Model.ShouldBe("claude-sonnet-5-5");
+        codec.Desired(required, new ChoiceScope(Guid.Empty, VideoFormat.Vertical))!.Model.ShouldBe("claude-sonnet-5-5");
     }
 
     [AvaloniaFact]

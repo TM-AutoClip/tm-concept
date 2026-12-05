@@ -72,12 +72,13 @@ internal sealed class StorageHarness : IDisposable
 
     /// <summary>
     /// New instances of the app's data steps, from <see cref="StorageModule.AddDataSteps"/> itself, with the picture shapes the app registers
-    /// beside them (Version0190 reads them).
+    /// and the job shape beside them (Version0190 reads the shapes, Version0192Direction the job shape).
     /// </summary>
     public static List<IMigrationDataStep> AppDataSteps()
     {
         var services = new ServiceCollection();
         services.AddSingleton(Styled.Frames);
+        services.AddSingleton(Styled.JobShape);
         StorageModule.AddDataSteps(services);
         using var provider = services.BuildServiceProvider();
         return provider.GetServices<IMigrationDataStep>().ToList();

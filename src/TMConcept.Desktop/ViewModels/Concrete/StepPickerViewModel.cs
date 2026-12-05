@@ -18,7 +18,8 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>
 /// The model pickers of one page (Generate concepts, Concept → video, Profile): only the steps that page uses, shown with the selected
-/// profile's last choices (a new profile starts with nothing paid chosen; the "Recommended" chips stay). There is no Save button: every
+/// profile's last choices of one direction (plan 0.1.92, <see cref="ChoiceScope"/>; a new profile or direction starts with nothing paid
+/// chosen, the other direction's are copied only by "Öbür yöndekileri kopyala"; the "Recommended" chips stay). There is no Save button: every
 /// change the user makes is saved for the profile at once (0.1.17, the developer: a choice stays exactly as the user last chose it, also
 /// after a page switch, a restart, a new key or a new server). A saved model that is not offered now (its server gone, a model removed) is
 /// never replaced on its own: it is shown as unavailable with the reason and kept. Before the page starts a process,
@@ -35,13 +36,13 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     IModelStartGate gate, Catalog.IHardwareSnapshotProvider hardware, IAppText text, ILogger<StepPickerViewModel> logger, ILocalServerSync localServers,
     IAccountVoiceLibrary accountVoices, IStepRowFactory rowFactory, IStepChoiceCodec codec, IStepNoteWriter notes,
     IStepVoiceList voices, IStepReadiness readiness, IStepRequirements requirements, IStepSummary summary, IStepRowSync rowSync,
-    IVoiceSampleSpeaker speaker, ISpeechService speech) : ViewModelBase, IModelChoices
+    IVoiceSampleSpeaker speaker, ISpeechService speech, IStepModelCopy copies) : ViewModelBase, IModelChoices
 {
     // Never disposed (both): without AvailableWaitHandle they hold nothing unmanaged (a picker lives as long as its page).
     private readonly SemaphoreSlim _saving = new(1, 1);
     private readonly SemaphoreSlim _loading = new(1, 1);
     private IReadOnlyList<string> _steps = [];
-    private Guid? _profile;
+    private ChoiceScope? _scope;
     private string _language = ContentLanguages.English;
     private bool _languageFollowed;
 
@@ -64,8 +65,8 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     /// </summary>
     public string Summary => summary.Of(Rows);
 
-    /// <summary>The profile whose choices are shown.</summary>
-    public Guid? ProfileId => _profile;
+    /// <summary>The profile and direction whose choices are shown.</summary>
+    public ChoiceScope? Scope => _scope;
 
     /// <summary>Preparing (keys, installs) or saving: the pickers are locked.</summary>
     [ObservableProperty]
@@ -115,15 +116,15 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     public Task LocalServersLooked { get; private set; } = Task.CompletedTask;
 
     /// <summary>
-    /// Shows the steps <paramref name="stepCodes"/> in the page's order with the saved choices of <paramref name="profileId"/>, voices of
+    /// Shows the steps <paramref name="stepCodes"/> in the page's order with the saved choices of <paramref name="scope"/>, voices of
     /// <paramref name="language"/>. The look for the user's own Ollama or LM Studio (up to 1.5 s per address when none answers) is not
     /// waited for (0.1.40): the rows show the known models at once and a server found meanwhile is added to them when the look ends
     /// (<see cref="LocalServersLooked"/>).
     /// </summary>
-    public async Task LoadAsync(Guid? profileId, string language, IReadOnlyList<string> stepCodes)
+    public async Task LoadAsync(ChoiceScope? scope, string language, IReadOnlyList<string> stepCodes)
     {
         ArgumentNullException.ThrowIfNull(stepCodes);
-        await LoadRowsAsync(profileId, language, stepCodes).ConfigureAwait(true);
+        await LoadRowsAsync(scope, language, stepCodes).ConfigureAwait(true);
         LocalServersLooked = LookForLocalServersAsync();
     }
 
@@ -167,7 +168,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     /// Builds the rows; <paramref name="stepCodes"/> null (the reload after a found server) takes the profile, language and steps the
     /// last load showed, read only once it is its turn, so it never brings back a profile that a load before it replaced.
     /// </summary>
-    private async Task LoadRowsAsync(Guid? profileId, string language, IReadOnlyList<string>? stepCodes)
+    private async Task LoadRowsAsync(ChoiceScope? scope, string language, IReadOnlyList<string>? stepCodes)
     {
         // A load and the reload after a found server never build the rows at the same time.
         await _loading.WaitAsync().ConfigureAwait(true);
@@ -175,11 +176,11 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         {
             if (stepCodes is null)
             {
-                await LoadRowsOnceAsync(_profile, _language, _steps).ConfigureAwait(true);
+                await LoadRowsOnceAsync(_scope, _language, _steps).ConfigureAwait(true);
             }
             else
             {
-                await LoadRowsOnceAsync(profileId, language, stepCodes).ConfigureAwait(true);
+                await LoadRowsOnceAsync(scope, language, stepCodes).ConfigureAwait(true);
             }
         }
         finally
@@ -188,9 +189,9 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         }
     }
 
-    private async Task LoadRowsOnceAsync(Guid? profileId, string language, IReadOnlyList<string> stepCodes)
+    private async Task LoadRowsOnceAsync(ChoiceScope? scope, string language, IReadOnlyList<string> stepCodes)
     {
-        _profile = profileId;
+        _scope = scope;
         _language = language;
         _steps = stepCodes;
 
@@ -203,7 +204,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         // The account voices last read (ElevenLabs, 0.1.47): before the rows, so a saved account voice is found; the account is read
         // again after the rows are shown (RefreshAccountVoicesAsync), never waited for here.
         await accountVoices.LoadAsync(CancellationToken.None).ConfigureAwait(true);
-        var saved = profileId is { } id ? await steps.ListAsync(id, CancellationToken.None).ConfigureAwait(true) : [];
+        var saved = scope is { } shown ? await steps.ListAsync(shown, CancellationToken.None).ConfigureAwait(true) : [];
 
         // The image build chosen now and the graphics cards, read once for every picker (0.1.80, B6b; off the UI thread): the image build
         // for the colour of each local image model, the cards for the voices and for whether each model of the app's Ollama fits.
@@ -287,34 +288,35 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
         }
     }
 
+    /// <summary>"Öbür yöndekileri kopyala" (plan 0.1.92): only the shown direction's steps without a choice take the other direction's
+    /// (<see cref="IStepModelCopy"/>), then the cards show them and the page follows as after a choice.</summary>
+    [RelayCommand]
+    public async Task CopyOtherDirectionAsync()
+    {
+        if (_scope is { } scope && !Busy && await copies.CopyMissingAsync(scope, CancellationToken.None).ConfigureAwait(true) > 0)
+        {
+            await LoadRowsAsync(null, string.Empty, null).ConfigureAwait(true);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>"Refresh voices" of a row: reads the account again now.</summary>
     [RelayCommand]
     public async Task RefreshVoicesAsync(StepModelRowViewModel? row)
     {
-        if (row is null || row.VoicesBusy)
+        if (row is not null && !row.VoicesBusy)
         {
-            return;
+            await RefreshAccountVoicesAsync(force: true, row).ConfigureAwait(true);
         }
-
-        await RefreshAccountVoicesAsync(force: true, row).ConfigureAwait(true);
     }
 
-    /// <summary>
-    /// Lists the voices of a row again with the chosen voice kept: a voice no longer in the list stays shown and chosen (a model or voice
-    /// never changes by itself), the next process tells when the provider refuses it.
-    /// </summary>
+    /// <summary>Lists the voices of a row again, the chosen one kept (<see cref="IStepVoiceList.Refill"/>; not the user's change).</summary>
     private void RefillVoices(StepModelRowViewModel row)
     {
-        var chosen = row.Voice;
         _refilling = true;
         try
         {
-            voices.Fill(row, chosen?.Value ?? string.Empty, _language);
-            if (chosen is not null && chosen.Value.Length > 0 && row.Voice?.Value != chosen.Value)
-            {
-                row.Voices.Add(chosen);
-                row.Voice = chosen;
-            }
+            voices.Refill(row, _language);
         }
         finally
         {
@@ -329,7 +331,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     public CatalogModel? Model(string step) => Row(step)?.Selected?.Model;
 
     /// <summary>The choice a row shows now, as it would be saved (null = nothing chosen for a required step).</summary>
-    public StepModelChoice? Choice(string step) => Row(step) is { } row ? codec.Desired(row, _profile) : null;
+    public StepModelChoice? Choice(string step) => Row(step) is { } row ? codec.Desired(row, _scope) : null;
 
     /// <summary>
     /// Makes the choices of <paramref name="needed"/> ready for a process and saves every row of the page for the profile. A required step
@@ -351,7 +353,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
             return false;
         }
 
-        if (_profile is null)
+        if (_scope is null)
         {
             Status = text["picker.no_profile"];
             return false;
@@ -417,7 +419,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     /// <summary>Saves those of <paramref name="rows"/> that changed since they were loaded or last saved.</summary>
     private async Task SaveRowsAsync(IReadOnlyList<StepModelRowViewModel> rows)
     {
-        if (_profile is not { } profile)
+        if (_scope is not { } scope)
         {
             return;
         }
@@ -431,13 +433,13 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
                 // The key of what is written now: a change made while it is written (the database works in the background since 0.1.39)
                 // differs from it, so the next save writes that change too instead of taking it as saved.
                 var key = codec.Key(row);
-                if (codec.Desired(row, _profile) is { } choice)
+                if (codec.Desired(row, scope) is { } choice)
                 {
                     await steps.SaveAsync(choice, CancellationToken.None).ConfigureAwait(true);
                 }
                 else
                 {
-                    await steps.ClearAsync(row.Step.Code, profile, CancellationToken.None).ConfigureAwait(true);
+                    await steps.ClearAsync(row.Step.Code, scope, CancellationToken.None).ConfigureAwait(true);
                 }
 
                 row.Saved = key;
@@ -469,7 +471,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
                 return;
             }
 
-            await speaker.SpeakAsync(codec.Desired(row, _profile) ?? new StepModelChoice(), _language).ConfigureAwait(true);
+            await speaker.SpeakAsync(codec.Desired(row, _scope) ?? new StepModelChoice(), _language).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is SpeechException or IOException or UnauthorizedAccessException or Core.Providers.ProviderException)
         {

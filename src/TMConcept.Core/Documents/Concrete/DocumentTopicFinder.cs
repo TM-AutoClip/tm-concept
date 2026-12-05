@@ -103,7 +103,7 @@ public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemor
 
                 return new JsonAttempt<IReadOnlyList<DocumentTopic>>(topicParser.Parse(text, grounding, count), text);
             }, logger, cancellationToken).ConfigureAwait(false);
-            var earlier = (await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false)).Blocked;
+            var earlier = (await topicHistory.ReadAsync(new Videos.JobShapeSource(profile, null), cancellationToken).ConfigureAwait(false)).Blocked;
             var fresh = topics.Where(t => !earlier.Contains(TurkishFold.Fold(t.Text))).ToList();
             run.Accepted = fresh.Count;
             run.Status = RunStatus.Succeeded;

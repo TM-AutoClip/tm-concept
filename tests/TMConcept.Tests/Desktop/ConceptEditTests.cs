@@ -110,7 +110,7 @@ public sealed class ConceptEditTests
         var trashed = (await h.Get<IConceptStore>().GetAsync(concept.Id, CancellationToken.None))!;
         trashed.Status.ShouldBe(ConceptStatus.Trashed);
         trashed.TrashReason.ShouldBe(TrashReason.Telling, "the reason is kept: the next prompts avoid that kind of telling");
-        (await h.Get<IConceptStore>().HistoryAsync(profile.Id, CancellationToken.None)).ShouldContain(s => s.Id == concept.Id);
+        (await h.Get<IConceptStore>().HistoryAsync(profile.Id, concept.Format, CancellationToken.None)).ShouldContain(s => s.Id == concept.Id);
         page.Detail.IsEmpty.ShouldBeTrue("a deleted concept leaves the panel");
         window.Close();
     }

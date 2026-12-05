@@ -42,7 +42,7 @@ public sealed class MusicPromptTranslator(IStepModelResolver models, IChatClient
     };
 
     /// <inheritdoc />
-    public async Task<IMusicTranslation> TranslateAsync(IReadOnlyList<string> texts, Guid? profileId, CancellationToken cancellationToken)
+    public async Task<IMusicTranslation> TranslateAsync(IReadOnlyList<string> texts, Profiles.ChoiceScope? scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(texts);
         var sent = texts.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal).ToList();
@@ -51,11 +51,11 @@ public sealed class MusicPromptTranslator(IStepModelResolver models, IChatClient
             return new MusicTranslation([.. texts.Select(_ => string.Empty)], 0, string.Empty);
         }
 
-        var model = await models.ResolveForAsync(PipelineSteps.Concepts, profileId, cancellationToken).ConfigureAwait(false);
+        var model = await models.ResolveForAsync(PipelineSteps.Concepts, scope, cancellationToken).ConfigureAwait(false);
         var user = new JsonObject { ["items"] = new JsonArray([.. sent.Select(t => (JsonNode?)JsonValue.Create(t))]) }.ToJsonString(Plain);
         var run = new Run
         {
-            ProfileId = profileId,
+            ProfileId = scope?.ProfileId,
             Kind = RunKind.MusicTranslation,
             Provider = model.Model.Provider,
             Model = model.Model.Id,

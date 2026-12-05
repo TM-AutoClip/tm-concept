@@ -379,6 +379,9 @@ namespace TMConcept.Storage.Database
                     b.Property<string>("ProfileId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Format")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Step")
                         .HasColumnType("TEXT");
 
@@ -397,7 +400,7 @@ namespace TMConcept.Storage.Database
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("ProfileId", "Step");
+                    b.HasKey("ProfileId", "Format", "Step");
 
                     b.ToTable("profile_step_models", (string)null);
                 });
@@ -824,6 +827,9 @@ namespace TMConcept.Storage.Database
                     b.Property<string>("ProfileId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Format")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
@@ -831,7 +837,7 @@ namespace TMConcept.Storage.Database
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("ProfileId", "Kind");
+                    b.HasKey("ProfileId", "Format", "Kind");
 
                     b.ToTable("profile_choices", (string)null);
                 });

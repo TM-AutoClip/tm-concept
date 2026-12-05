@@ -7,8 +7,11 @@ namespace TMConcept.Core.Styles;
 /// </summary>
 public interface IVideoSettingsProvider
 {
-    /// <summary>The settings a video of <paramref name="profileId"/> starts with: every choice as it is stored now, frozen.</summary>
-    Task<VideoSettingsOutcome> ForRunAsync(Guid profileId, CancellationToken cancellationToken);
+    /// <summary>
+    /// The settings a video starts with: every choice of its profile in its own direction (<paramref name="scope"/>, plan 0.1.92: a mixed
+    /// night queue makes each video with its direction's template, look and music) as it is stored now, frozen.
+    /// </summary>
+    Task<VideoSettingsOutcome> ForRunAsync(Profiles.ChoiceScope scope, CancellationToken cancellationToken);
 
     /// <summary>The settings as the page shows them now (before they are saved; the same as <see cref="ForRunAsync"/> once they are).</summary>
     VideoSettingsOutcome Preview();

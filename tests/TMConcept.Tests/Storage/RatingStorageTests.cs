@@ -165,7 +165,7 @@ public sealed class RatingStorageTests
         (await new ConceptStore(h.Database).GetAsync(concept.Id, None)).ShouldNotBeNull().Title.ShouldBe("Hagia Sophia");
         var video = (await new VideoStore(h.Database).ListAsync(profile.Id, None)).ShouldHaveSingleItem();
         var history = await new TopicHistorySource(new ConceptStore(h.Database), new VideoStore(h.Database), new VideoRatingStore(h.Database),
-            new TopicSuggestionStore(h.Database), new TopicClassifier()).ReadAsync(profile, None);
+            new TopicSuggestionStore(h.Database), new TopicClassifier(), Styled.JobShape, Styled.Members).ReadAsync(new JobShapeSource(profile, null), None);
         history.Blocked.ShouldContain("greek fire",
             "release 3: an old picked suggestion no concept carries as its topic stays blocked while an old made concept (no topic stored) may be it");
         (await new VideoRatingStore(h.Database).ListAsync(profile.Id, None)).ShouldBeEmpty("nothing is rated by the upgrade");

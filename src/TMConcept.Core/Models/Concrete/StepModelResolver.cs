@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Keys;
+using TMConcept.Core.Profiles;
 using TMConcept.Core.Providers;
 
 namespace TMConcept.Core.Models;
 
 /// <summary>
-/// Finds the model and key of a step: a page's explicit choice when given, otherwise the profile's saved choice (the last one used on the
-/// page). A paid model is never picked automatically: no choice means <see cref="MissingReason.Model"/> (or, for an optional step, "off"),
+/// Finds the model and key of a step: a page's explicit choice when given, otherwise the profile's saved choice of the direction asked for
+/// (the last one used on the page in that direction; plan 0.1.92). A paid model is never picked automatically: no choice means <see cref="MissingReason.Model"/> (or, for an optional step, "off"),
 /// and no other model is ever put in place of the chosen one. The key comes from the source of the model's origin
 /// (<see cref="IOriginKeySource"/>, code layout 3, 0.1.86: one class per origin instead of an if-chain here): a local model and a model of the
 /// app's Ollama copy need none, a user-added local server's optional token comes with its endpoint (<see cref="IEndpointRegistry"/>), and an
@@ -21,17 +22,17 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
     private readonly IReadOnlyDictionary<ModelOrigin, IOriginKeySource> _sources = sources.ToDictionary(s => s.Origin);
 
     /// <inheritdoc />
-    public async Task<StepModelChoice?> ChoiceAsync(string step, Guid? profileId, CancellationToken cancellationToken) =>
-        profileId is { } profile ? await steps.GetAsync(step, profile, cancellationToken).ConfigureAwait(false) : null;
+    public async Task<StepModelChoice?> ChoiceAsync(string step, ChoiceScope? scope, CancellationToken cancellationToken) =>
+        scope is { } kept ? await steps.GetAsync(step, kept, cancellationToken).ConfigureAwait(false) : null;
 
     /// <inheritdoc />
-    public async Task<ResolvedModel> ResolveForAsync(string step, Guid? profileId, CancellationToken cancellationToken) =>
-        await ResolveAsync(step, await ChoiceAsync(step, profileId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+    public async Task<ResolvedModel> ResolveForAsync(string step, ChoiceScope? scope, CancellationToken cancellationToken) =>
+        await ResolveAsync(step, await ChoiceAsync(step, scope, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<ResolvedModel?> ResolveOptionalAsync(string step, Guid? profileId, CancellationToken cancellationToken)
+    public async Task<ResolvedModel?> ResolveOptionalAsync(string step, ChoiceScope? scope, CancellationToken cancellationToken)
     {
-        var choice = await ChoiceAsync(step, profileId, cancellationToken).ConfigureAwait(false);
+        var choice = await ChoiceAsync(step, scope, cancellationToken).ConfigureAwait(false);
         return IsOff(choice) ? null : await ResolveAsync(step, choice, cancellationToken).ConfigureAwait(false);
     }
 

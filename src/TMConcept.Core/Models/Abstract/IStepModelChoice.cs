@@ -9,6 +9,9 @@ public interface IStepModelChoice
     /// <summary>The profile the choice belongs to (null only for a page's unsaved choice).</summary>
     Guid? ProfileId { get; }
 
+    /// <summary>The direction the choice is kept for (plan 0.1.92).</summary>
+    Profiles.VideoFormat Format { get; }
+
     /// <summary>Provider code (<see cref="ModelProviders.Local"/> for a model on this computer, <see cref="ModelProviders.Off"/> = off).</summary>
     string Provider { get; }
 

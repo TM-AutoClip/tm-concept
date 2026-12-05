@@ -12,6 +12,12 @@ public interface IStepVoiceList
     /// <summary>Lists the voices of <paramref name="row"/>'s model in <paramref name="language"/>, <paramref name="voice"/> chosen (else the first).</summary>
     void Fill(StepModelRowViewModel row, string voice, string language);
 
+    /// <summary>
+    /// Lists the voices of <paramref name="row"/> again with the chosen voice kept: a voice no longer in the list stays shown and chosen (a
+    /// model or voice never changes by itself; plan 0.1.92: moved here from the picker, which was at its size limit).
+    /// </summary>
+    void Refill(StepModelRowViewModel row, string language);
+
     /// <summary>Whether the account voices of <paramref name="model"/> are read again now (without <paramref name="force"/>: only when due).</summary>
     bool Due(CatalogModel model, bool force);
 

@@ -63,11 +63,11 @@ public sealed class ChatterboxVoiceTests
 
         foreach (var (language, offered) in new[] { (ContentLanguages.Turkish, true), ("de", true), ("en", true), ("id", false), ("ru", false) })
         {
-            await picker.LoadAsync(profile.Id, language, PipelineSteps.VideoPage);
+            await picker.LoadAsync(profile.Scope(), language, PipelineSteps.VideoPage);
             picker.Row(PipelineSteps.Speech)!.Options.Any(o => o.Model?.Id == SpeechEngines.Chatterbox).ShouldBe(offered, language);
         }
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.Turkish, PipelineSteps.VideoPage);
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.Chatterbox);
         speech.Voices.ShouldBeEmpty("it speaks only with the user's own samples");

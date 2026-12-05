@@ -412,7 +412,7 @@ public sealed class TopicSuggester(ITopicSuggestionStore suggestions, IPromptMem
     {
         ArgumentNullException.ThrowIfNull(profile);
         var suggested = await suggestions.ListAsync(profile.Id, int.MaxValue, cancellationToken).ConfigureAwait(false);
-        var history = await topicHistory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
+        var history = await topicHistory.ReadAsync(new Videos.JobShapeSource(profile, null), cancellationToken).ConfigureAwait(false);
         var earlier = history.Blocked.ToHashSet(StringComparer.Ordinal);
         var listed = history.Retryable.SelectMany(c => new[] { c.Title, c.Topic }).Select(TurkishFold.Fold).Where(t => t.Length > 0)
             .ToHashSet(StringComparer.Ordinal);

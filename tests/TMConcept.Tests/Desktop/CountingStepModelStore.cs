@@ -1,4 +1,5 @@
 using TMConcept.Core.Models;
+using TMConcept.Core.Profiles;
 
 namespace TMConcept.Tests.Desktop;
 
@@ -7,16 +8,22 @@ internal sealed class CountingStepModelStore(IStepModelStore inner) : IStepModel
 {
     public int Lists { get; set; }
 
-    public Task<IReadOnlyList<StepModelChoice>> ListAsync(Guid profileId, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<StepModelChoice>> ListAllAsync(Guid profileId, CancellationToken cancellationToken)
     {
         Lists++;
-        return inner.ListAsync(profileId, cancellationToken);
+        return inner.ListAllAsync(profileId, cancellationToken);
     }
 
-    public Task<StepModelChoice?> GetAsync(string step, Guid profileId, CancellationToken cancellationToken) =>
-        inner.GetAsync(step, profileId, cancellationToken);
+    public Task<IReadOnlyList<StepModelChoice>> ListAsync(ChoiceScope scope, CancellationToken cancellationToken)
+    {
+        Lists++;
+        return inner.ListAsync(scope, cancellationToken);
+    }
+
+    public Task<StepModelChoice?> GetAsync(string step, ChoiceScope scope, CancellationToken cancellationToken) =>
+        inner.GetAsync(step, scope, cancellationToken);
 
     public Task SaveAsync(StepModelChoice choice, CancellationToken cancellationToken) => inner.SaveAsync(choice, cancellationToken);
 
-    public Task ClearAsync(string step, Guid profileId, CancellationToken cancellationToken) => inner.ClearAsync(step, profileId, cancellationToken);
+    public Task ClearAsync(string step, ChoiceScope scope, CancellationToken cancellationToken) => inner.ClearAsync(step, scope, cancellationToken);
 }

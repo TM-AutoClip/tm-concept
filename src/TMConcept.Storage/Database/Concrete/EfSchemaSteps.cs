@@ -26,6 +26,9 @@ namespace TMConcept.Storage.Database;
 /// profile's one length column renamed to the vertical one, a horizontal length column, the concepts' direction and length; its data step
 /// (<see cref="Version0190DataStep"/>) keeps every profile's old length in its own direction, gives the other direction its standard length and
 /// every concept its profile's direction and length.</item>
+/// <item>Version0192Direction (plan 0.1.92, step models and video choices per direction; Version0192 was taken by the music group): the
+/// direction in the key of the step model choices and of the video page's choices; its data step (<see cref="Version0192DirectionDataStep"/>)
+/// moves every profile's choices to the direction the profile has chosen, the other direction starts empty.</item>
 /// </list>
 /// </summary>
 internal sealed class EfSchemaSteps : ISchemaSteps

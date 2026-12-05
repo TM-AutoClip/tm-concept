@@ -142,11 +142,11 @@ public sealed class AhenkCepTests
 
         foreach (var (language, offered) in new[] { (ContentLanguages.Turkish, true), ("de", false), ("en", false) })
         {
-            await picker.LoadAsync(profile.Id, language, PipelineSteps.VideoPage);
+            await picker.LoadAsync(profile.Scope(), language, PipelineSteps.VideoPage);
             picker.Row(PipelineSteps.Speech)!.Options.Any(o => o.Model?.Id == SpeechEngines.AhenkCep).ShouldBe(offered, language);
         }
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.Turkish, PipelineSteps.VideoPage);
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.AhenkCep);
         speech.Voices.Select(v => v.Value).ShouldBe(["neutral", "calm", "cheerful", "empathetic", "sad", "angry", "surprised"]);

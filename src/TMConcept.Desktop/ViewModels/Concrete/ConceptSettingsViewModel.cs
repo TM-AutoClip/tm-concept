@@ -20,7 +20,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// not into the FOCUS line.
 /// </summary>
 public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConceptTypeCatalog conceptTypes, IAppText text, StepPickerViewModel picker,
-    IContentLanguageProvider languages) : ViewModelBase
+    IContentLanguageProvider languages, IChoiceScopes scopes) : ViewModelBase
 {
     // 0.1.88: was the static class FocusText, used only here. The chosen focus drop-downs as the prompt's FOCUS line, in the prompt's language
     // (Turkish for a Turkish video, English for every other; "Tone: mysterious; Audience: enthusiasts").
@@ -99,7 +99,8 @@ public sealed partial class ConceptSettingsViewModel(IFocusSource focus, IConcep
         try
         {
             var language = languages.Of(profile, text.Language);
-            await Picker.LoadAsync(profile?.Id, language, PipelineSteps.ConceptPage).ConfigureAwait(true);
+            // Plan 0.1.92: the models of the direction chosen on the pages (the one the concepts are written in).
+            await Picker.LoadAsync(scopes.Selected(profile), language, PipelineSteps.ConceptPage).ConfigureAwait(true);
             if (newProfile || FocusRows.Count == 0)
             {
                 LoadFocus();

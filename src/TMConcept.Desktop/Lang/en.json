@@ -740,6 +740,8 @@
   "topics.no_model": "First choose a model in the \"Topic suggestions\" step under Models.",
   "profile.needed": "No profile yet — create a profile first.",
   "picker.busy": "The models are being made ready for another process; wait until it finishes.",
+  "picker.copy_other": "Copy the other direction's",
+  "picker.copy_other_tip": "Each direction (vertical, horizontal) keeps its own models. Fills only the steps that have no model here with the ones chosen in the other direction; a step already chosen stays as it is.",
   "video.error.images": "Scene images could not be made; the video was stopped before its code step.",
   "video.error.image_runtime": "Local images need the Microsoft Visual C++ 2015–2022 runtime (x64), which is not installed on this computer. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then start the video again; nothing was paid for. Missing:",
   "video.failed.noted": "{0}: noted before the failure — {1}",

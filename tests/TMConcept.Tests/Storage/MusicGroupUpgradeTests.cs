@@ -26,15 +26,14 @@ public sealed class MusicGroupUpgradeTests
         var profile = new Profile { Name = "Kanal 0.1.88" };
         await new ProfileStore(h.Database).SaveAsync(profile, None);
         var steps = await h.QueryAsync(db => Task.FromResult(db.Database.GetMigrations().ToList()));
+
+        // Written before stepping down (plan 0.1.92: the row's direction column is a later step's; its Down drops it and keeps the row).
+        await new ProfileChoiceRows(h.Database).SaveAsync(profile.Scope(), ProfileChoiceKind.Media,
+            "{\"music\":{\"source\":2,\"generator\":\"local/musicgen-small\",\"instrumental\":true,\"levelDb\":-6,\"duckDb\":-6,\"fadeOutSeconds\":2}}", None);
         await h.QueryAsync(async db =>
         {
             await db.GetService<IMigrator>().MigrateAsync(steps.Single(s => SchemaUpgrader.Name(s) == "Version0173"), None);
-            db.ProfileChoices.Add(new ProfileChoiceRow
-            {
-                ProfileId = profile.Id, Kind = ProfileChoiceKind.Media,
-                Json = "{\"music\":{\"source\":2,\"generator\":\"local/musicgen-small\",\"instrumental\":true,\"levelDb\":-6,\"duckDb\":-6,\"fadeOutSeconds\":2}}",
-            });
-            return await db.SaveChangesAsync(None);
+            return 0;
         });
         (await h.QueryAsync(db => db.SchemaObjects.CountAsync(o => o.Name == "music_model_settings"))).ShouldBe(0, "a file of 0.1.88 has no settings table");
 
@@ -49,7 +48,7 @@ public sealed class MusicGroupUpgradeTests
         (await rows.GetAsync("local/musicgen-small", None)).ShouldNotBeNull()["guidance"].ShouldBe("5", "written and read back");
 
         (await new ProfileStore(h.Database).ListAsync(None)).ShouldContain(p => p.Id == profile.Id, "the profile is kept");
-        var media = await new VideoMediaStore(new ProfileChoiceRows(h.Database), new Documents.RecordingLogger<VideoMediaStore>()).GetAsync(profile.Id, None);
+        var media = await new VideoMediaStore(new ProfileChoiceRows(h.Database), new Documents.RecordingLogger<VideoMediaStore>()).GetAsync(profile.Scope(), None);
         (media.Music.Source, media.Music.Generator, media.Music.DuckPercent, media.Music.LevelDb).ShouldBe((MusicSource.Generate, "local/musicgen-small", 50d, -6d),
             "the old local source is the one generated source, −6 dB of ducking is half");
     }

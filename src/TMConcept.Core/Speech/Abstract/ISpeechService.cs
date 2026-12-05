@@ -19,8 +19,8 @@ public interface ISpeechService
     /// <summary>The engine of a narration model; null when the app has none for it.</summary>
     ISpeechEngine? EngineOf(CatalogModel model);
 
-    /// <summary>The narration of a profile (its saved choice) for text in <paramref name="language"/>; null when it is off.</summary>
-    Task<SpeechSetup?> ResolveAsync(Guid? profileId, string language, CancellationToken cancellationToken);
+    /// <summary>The narration of a profile in a direction (its saved choice, plan 0.1.92) for text in <paramref name="language"/>; null when it is off.</summary>
+    Task<SpeechSetup?> ResolveAsync(ChoiceScope? scope, string language, CancellationToken cancellationToken);
 
     /// <summary>
     /// The narration of a choice (a page's own one: "Listen") for text in <paramref name="language"/>. A voice that does not speak that

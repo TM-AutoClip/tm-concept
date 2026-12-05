@@ -232,7 +232,7 @@ public sealed class ShapeSwitchTests
     public async Task AFailedWriteKeepsTheOldDirectionAndAnotherProfilesChangeIsNotTold()
     {
         using var s = await StartAsync();
-        var failing = new ShapeSelection(new FailingProfileStore(), s.H.Get<IJobShape>(), s.H.Get<IFrameShapeCatalog>());
+        var failing = new ShapeSelection(new FailingProfileStore(), s.H.Get<IJobShape>(), s.H.Get<IShapeMembership>());
         var told = new List<ShapeSelectionChange>();
         failing.Changed += (_, change) => told.Add(change);
 

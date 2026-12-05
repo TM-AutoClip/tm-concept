@@ -14,8 +14,11 @@ public interface IConceptStore
     /// <summary>One concept with its content.</summary>
     Task<Concept?> GetAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Number, title and summary of every concept of a profile (every status): the duplicate check's history.</summary>
-    Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Number, title and summary of every concept of a profile (every status) written in <paramref name="format"/>: the duplicate check's
+    /// history (plan 0.1.92: a concept is compared only with the concepts of its own direction, so is its vector).
+    /// </summary>
+    Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, Profiles.VideoFormat format, CancellationToken cancellationToken);
 
     /// <summary>Adds new concepts; each gets the next number of its profile (numbers are never reused).</summary>
     Task AddAsync(IReadOnlyList<Concept> concepts, CancellationToken cancellationToken);

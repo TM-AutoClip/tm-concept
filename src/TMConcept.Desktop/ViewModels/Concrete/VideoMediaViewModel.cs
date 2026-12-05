@@ -334,15 +334,15 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
     }
 
     /// <inheritdoc />
-    public async Task LoadAsync(Guid? profileId, CancellationToken cancellationToken) =>
-        await LoadAsync(profileId is { } id ? await _store.GetAsync(id, cancellationToken).ConfigureAwait(true) : new VideoMedia()).ConfigureAwait(true);
+    public async Task LoadAsync(ChoiceScope? scope, CancellationToken cancellationToken) =>
+        await LoadAsync(scope is { } kept ? await _store.GetAsync(kept, cancellationToken).ConfigureAwait(true) : new VideoMedia()).ConfigureAwait(true);
 
     /// <inheritdoc />
     public Task RefreshAsync(CancellationToken cancellationToken) => RefreshMineAsync();
 
     /// <inheritdoc />
     /// <remarks>Music 3: the chosen model's settings are kept for the model as the panel shows them (the video reads them from there).</remarks>
-    public async Task SaveAsync(Guid profileId, CancellationToken cancellationToken)
+    public async Task SaveAsync(ChoiceScope scope, CancellationToken cancellationToken)
     {
         await SettingsLoading.ConfigureAwait(true);
         if (MusicGenerated)
@@ -351,7 +351,7 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
         }
 
         var media = ToMedia();
-        await _store.SaveAsync(profileId, media, cancellationToken).ConfigureAwait(true);
+        await _store.SaveAsync(scope, media, cancellationToken).ConfigureAwait(true);
         _logger.LogInformation("Profile music saved: {Source}{Reference}", media.Music.Source, media.Reference is null ? string.Empty : ", with a reference video");
         await ForgetUnusedPicksAsync(media, cancellationToken).ConfigureAwait(true);
 
@@ -363,10 +363,10 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
     }
 
     /// <inheritdoc />
-    public async Task ReadAsync(Guid profileId, VideoSettingsBuilder builder, CancellationToken cancellationToken)
+    public async Task ReadAsync(ChoiceScope scope, VideoSettingsBuilder builder, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.Media = await _store.GetAsync(profileId, cancellationToken).ConfigureAwait(false);
+        builder.Media = await _store.GetAsync(scope, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

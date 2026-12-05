@@ -97,6 +97,10 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    <!-- Plan 0.1.92: each direction keeps its own models; this fills only the empty steps from the other direction. -->
+    <Button Content="{DynamicResource picker.copy_other}" ToolTip.Tip="{DynamicResource picker.copy_other_tip}" HorizontalAlignment="Left"
+            Command="{Binding CopyOtherDirectionCommand}" IsEnabled="{Binding !Busy}"
+            IsVisible="{Binding Scope, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <StackPanel Spacing="4" IsVisible="{Binding Busy}">
       <TextBlock Text="{Binding Progress}" Classes="small" />
       <ProgressBar Value="{Binding Percent}" Maximum="100" />

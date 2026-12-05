@@ -189,7 +189,8 @@ public sealed class StyleStorageTests
         profile.TargetSecondsVertical.ShouldBe(ProfileLimits.VerticalSecondsStandard, "the other direction gets its standard length");
         profile.ConceptCounter.ShouldBe(8, "the counter of 0.1.18 (with the concept added before the upgrade) is kept");
         profile.CreatedAtUtc.ShouldBe(at);
-        (await new ConceptStore(h.Database).HistoryAsync(profileId, None)).ShouldHaveSingleItem().Title.ShouldBe("Mohács");
+        (await new ConceptStore(h.Database).HistoryAsync(profileId, profile.Format, None)).ShouldHaveSingleItem().Title.ShouldBe("Mohács",
+            "plan 0.1.92: an old concept is in the duplicate history of its profile's direction");
         (await new VideoStyleStore(h.Database, Styled.TemplateChecks).ListAsync(None)).ShouldBeEmpty("no template is made by the upgrade");
 
         profile.ChannelPhoto = "Old channel/channel/photo.png";

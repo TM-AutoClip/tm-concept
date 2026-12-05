@@ -35,7 +35,7 @@ public sealed class DirectionUpgradeTests
         await new ConceptStore(h.Database).AddAsync([wideConcept, tallConcept], None);
 
         var steps = await h.QueryAsync(db => Task.FromResult(db.Database.GetMigrations().ToList()));
-        steps.Select(SchemaUpgrader.Name).Last().ShouldBe("Version0190");
+        steps.Select(SchemaUpgrader.Name).ShouldContain("Version0190");
         await h.QueryAsync(async db =>
         {
             await db.GetService<IMigrator>().MigrateAsync(steps.Single(s => SchemaUpgrader.Name(s) == "Version0192"), None);
@@ -46,7 +46,7 @@ public sealed class DirectionUpgradeTests
         h.Vault.Lock();
         await h.Vault.OpenAsync(None);
 
-        (await h.QueryAsync(async db => (await db.Database.GetAppliedMigrationsAsync(None)).ToList())).ShouldBe(steps, "every step, Version0190 last");
+        (await h.QueryAsync(async db => (await db.Database.GetAppliedMigrationsAsync(None)).ToList())).ShouldBe(steps, "every step, Version0190 among them");
         Directory.EnumerateFiles(Path.Combine(h.Paths.BackupDirectory, ConceptSchema.UpgradeBackupFolder)).ShouldNotBeEmpty("a copy is kept before the step");
 
         var profiles = await store.ListAsync(None);

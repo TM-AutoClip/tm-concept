@@ -199,7 +199,7 @@ public sealed class ConceptPageTests
         page.Settings.ModelsOpen = true;
         Dispatcher.UIThread.RunJobs();
         Named<TMConcept.Desktop.Views.StepPickerView>(view, "ModelPickers").IsVisible.ShouldBeTrue();
-        (await h.Get<TMConcept.Core.Models.IStepModelStore>().ListAsync(profile.Id, CancellationToken.None)).ShouldContain(c => c.Step == PipelineSteps.Concepts);
+        (await h.Get<TMConcept.Core.Models.IStepModelStore>().ListAsync(profile.Scope(), CancellationToken.None)).ShouldContain(c => c.Step == PipelineSteps.Concepts);
 
         // The long explanations are "?" tips, not lines that are always open.
         var shown = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();

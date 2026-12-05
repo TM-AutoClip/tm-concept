@@ -40,7 +40,7 @@ public sealed class InstallOnStartTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         return (picker, profile);
     }
 
@@ -65,7 +65,7 @@ public sealed class InstallOnStartTests
         // The download list is declined: nothing starts and nothing is installed; the choice itself was saved when it was made (0.1.17).
         confirm.Answers.Enqueue(false);
         (await picker.PrepareAsync(needed, "install.purpose.video", CancellationToken.None)).ShouldBeFalse();
-        (await store.GetAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None))!.Model.ShouldBe("supertonic");
+        (await store.GetAsync(PipelineSteps.Speech, profile.Scope(), CancellationToken.None))!.Model.ShouldBe("supertonic");
         (runtime.Installs + voice.Installs + image.Installs).ShouldBe(0);
         confirm.Messages[^1].ShouldContain(voice.Name);
         confirm.Messages[^1].ShouldContain(runtime.Name);
@@ -76,13 +76,13 @@ public sealed class InstallOnStartTests
         voice.Fail = true;
         (await picker.PrepareAsync(needed, "install.purpose.video", CancellationToken.None)).ShouldBeFalse();
         runtime.Installs.ShouldBe(1);
-        (await store.GetAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None))!.Model.ShouldBe("supertonic", "the choice stays; only the start stops");
+        (await store.GetAsync(PipelineSteps.Speech, profile.Scope(), CancellationToken.None))!.Model.ShouldBe("supertonic", "the choice stays; only the start stops");
 
         // Accepted and installed: the choices are kept for the profile; what is ready is not installed again.
         voice.Fail = false;
         (await picker.PrepareAsync(needed, "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
-        (await store.GetAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None))!.Model.ShouldBe("supertonic");
-        (await store.GetAsync(PipelineSteps.Images, profile.Id, CancellationToken.None))!.Model.ShouldBe("flux2-klein-4b");
+        (await store.GetAsync(PipelineSteps.Speech, profile.Scope(), CancellationToken.None))!.Model.ShouldBe("supertonic");
+        (await store.GetAsync(PipelineSteps.Images, profile.Scope(), CancellationToken.None))!.Model.ShouldBe("flux2-klein-4b");
         runtime.Installs.ShouldBe(1);
         voice.Installs.ShouldBe(2);
         image.Installs.ShouldBe(0);
@@ -104,7 +104,7 @@ public sealed class InstallOnStartTests
 
         // The voice was removed (Settings → General): shown again, the note says it is installed at the start, and the start installs it.
         voice.Ready = false;
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected!.Model!.Id.ShouldBe("supertonic");
         speech.Note.ShouldContain(h.Get<IAppText>()["models.installs_on_start"]);
@@ -130,7 +130,7 @@ public sealed class InstallOnStartTests
 
         weights.Installs.ShouldBe(0, "its program has no download here: its weights are not fetched for nothing");
         picker.Status.ShouldContain(imageRuntime.Name);
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Images, profile.Id, CancellationToken.None))!.Model.ShouldBe("flux2-klein-4b",
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Images, profile.Scope(), CancellationToken.None))!.Model.ShouldBe("flux2-klein-4b",
             "the choice is kept as the user made it (0.1.17); only the start is stopped");
     }
 

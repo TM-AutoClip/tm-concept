@@ -37,7 +37,7 @@ public sealed class ImageAccelerationTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         return picker.Row(PipelineSteps.Images)!;
     }
 
@@ -88,7 +88,7 @@ public sealed class ImageAccelerationTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         var images = picker.Row(PipelineSteps.Images)!;
         var text = h.Get<IAppText>();
         StepOption Option(string id) => images.Options.Single(o => o.Model?.Id == id);
@@ -135,7 +135,7 @@ public sealed class ImageAccelerationTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         var images = picker.Row(PipelineSteps.Images)!;
         var text = h.Get<IAppText>();
         Choose(images, "flux2-klein-9b");

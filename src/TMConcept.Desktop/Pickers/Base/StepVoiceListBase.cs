@@ -25,6 +25,19 @@ public abstract class StepVoiceListBase : IStepVoiceList
     }
 
     /// <inheritdoc />
+    public void Refill(StepModelRowViewModel row, string language)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var chosen = row.Voice;
+        Fill(row, chosen?.Value ?? string.Empty, language);
+        if (chosen is not null && chosen.Value.Length > 0 && row.Voice?.Value != chosen.Value)
+        {
+            row.Voices.Add(chosen);
+            row.Voice = chosen;
+        }
+    }
+
+    /// <inheritdoc />
     public abstract bool Due(CatalogModel model, bool force);
 
     /// <inheritdoc />

@@ -10,7 +10,7 @@ namespace TMConcept.Core.Videos;
 /// model (0.1.33, optional: off or not ready = the plan's own guesses).
 /// </summary>
 public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelResolver resolver, ILogger<CodeRenderVideoStep> logger,
-    Plans.IPlanDrawer drawer) : IVideoStep
+    Plans.IPlanDrawer drawer, Profiles.IChoiceScopes scopes) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 600;
@@ -29,7 +29,7 @@ public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelRes
             context with
             {
                 PointsModel = drawer.Draws(run.Engine.Dialect, job.Options.Settings) && run.SceneImages.Count > 0
-                    ? await PointsModelAsync(job.Profile.Id, cancellationToken).ConfigureAwait(false)
+                    ? await PointsModelAsync(scopes.Of(new JobShapeSource(job.Profile, job.Concept)), cancellationToken).ConfigureAwait(false)
                     : null,
             })
             .ConfigureAwait(false);
@@ -39,9 +39,9 @@ public sealed class CodeRenderVideoStep(IVideoAssembler assembler, IStepModelRes
     /// The image points model of a video drawn by the app (0.1.33, optional): null when it is off or cannot be made ready (the plan's own
     /// guesses are used then; an overlay never stops a video).
     /// </summary>
-    private async Task<ResolvedModel?> PointsModelAsync(Guid profileId, CancellationToken cancellationToken)
+    private async Task<ResolvedModel?> PointsModelAsync(Profiles.ChoiceScope scope, CancellationToken cancellationToken)
     {
-        var choice = await resolver.ChoiceAsync(PipelineSteps.ImagePoints, profileId, cancellationToken).ConfigureAwait(false);
+        var choice = await resolver.ChoiceAsync(PipelineSteps.ImagePoints, scope, cancellationToken).ConfigureAwait(false);
         if (StepModelResolver.IsOff(choice))
         {
             return null;

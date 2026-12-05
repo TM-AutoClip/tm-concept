@@ -20,9 +20,9 @@ public abstract class ProfileChoiceStoreBase<T>(IProfileChoiceRows rows, ILogger
     protected abstract JsonTypeInfo<T> Json { get; }
 
     /// <inheritdoc />
-    public async Task<T> GetAsync(Guid profileId, CancellationToken cancellationToken)
+    public async Task<T> GetAsync(ChoiceScope scope, CancellationToken cancellationToken)
     {
-        var json = await rows.GetAsync(profileId, Kind, cancellationToken).ConfigureAwait(false);
+        var json = await rows.GetAsync(scope, Kind, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(json))
         {
             return Empty();
@@ -49,10 +49,10 @@ public abstract class ProfileChoiceStoreBase<T>(IProfileChoiceRows rows, ILogger
     }
 
     /// <inheritdoc />
-    public Task SaveAsync(Guid profileId, T value, CancellationToken cancellationToken)
+    public Task SaveAsync(ChoiceScope scope, T value, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(value);
-        return rows.SaveAsync(profileId, Kind, JsonSerializer.Serialize(value, Json), cancellationToken);
+        return rows.SaveAsync(scope, Kind, JsonSerializer.Serialize(value, Json), cancellationToken);
     }
 
     /// <summary>The choice when nothing usable was saved.</summary>

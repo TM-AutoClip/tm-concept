@@ -21,7 +21,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Storage.Database.ProfileChoiceRow",
                 typeof(ProfileChoiceRow),
                 baseEntityType,
-                propertyCount: 3,
+                propertyCount: 4,
                 foreignKeyCount: 1,
                 keyCount: 1);
 
@@ -33,6 +33,14 @@ namespace TMConcept.Storage.Database
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new StoredIdConverter());
             profileId.SetSentinelFromProviderValue("00000000-0000-0000-0000-000000000000");
+
+            var format = runtimeEntityType.AddProperty(
+                "Format",
+                typeof(VideoFormat),
+                propertyInfo: typeof(ProfileChoiceRow).GetProperty("Format", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ProfileChoiceRow).GetField("<Format>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                afterSaveBehavior: PropertySaveBehavior.Throw);
+            format.SetSentinelFromProviderValue(0);
 
             var kind = runtimeEntityType.AddProperty(
                 "Kind",
@@ -49,7 +57,7 @@ namespace TMConcept.Storage.Database
                 fieldInfo: typeof(ProfileChoiceRow).GetField("<Json>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var key = runtimeEntityType.AddKey(
-                new[] { profileId, kind });
+                new[] { profileId, format, kind });
             runtimeEntityType.SetPrimaryKey(key);
 
             return runtimeEntityType;

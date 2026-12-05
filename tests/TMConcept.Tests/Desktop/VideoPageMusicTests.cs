@@ -141,7 +141,7 @@ public sealed class VideoPageMusicTests
         var profile = new Profile { Name = "Kanal" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         var editor = h.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(profile.Id, None);
+        await editor.LoadAsync(profile.Scope(), None);
 
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Generate);
         editor.Music.Model = editor.Music.Models.Single(o => o.Key == "local/musicgen-small");
@@ -156,9 +156,9 @@ public sealed class VideoPageMusicTests
         editor.Composer.Prompt = "anatolian folk with bağlama";
         changed.ShouldBeGreaterThan(1);
 
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
 
-        var stored = await h.Get<IProfileChoiceStore<VideoMedia>>().GetAsync(profile.Id, None);
+        var stored = await h.Get<IProfileChoiceStore<VideoMedia>>().GetAsync(profile.Scope(), None);
         stored.Music.Source.ShouldBe(MusicSource.Generate);
         stored.Music.Generator.ShouldBe("local/musicgen-small");
         stored.Music.Form.Prompt.ShouldBe("anatolian folk with bağlama");
@@ -168,7 +168,7 @@ public sealed class VideoPageMusicTests
             "the video reads the model's values from the same store as the music page");
 
         var again = h.Get<VideoMediaViewModel>();
-        await again.LoadAsync(profile.Id, None);
+        await again.LoadAsync(profile.Scope(), None);
         again.Music.Model.ShouldNotBeNull().Key.ShouldBe("local/musicgen-small");
         again.Composer.Prompt.ShouldBe("anatolian folk with bağlama");
         again.MusicGenerated.ShouldBeTrue();
@@ -221,11 +221,11 @@ public sealed class VideoPageMusicTests
         var other = new Profile { Name = "Başka kanal" };
         await h.Get<IProfileStore>().SaveAsync(other, None);
         var editor = h.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(other.Id, None);
+        await editor.LoadAsync(other.Scope(), None);
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.MyMusic);
         editor.MyMusic.Selected.ShouldBeAssignableTo<IMusicTrackOption>().ShouldNotBeNull().Label.ShouldBe("Bizans — final");
-        await editor.SaveAsync(other.Id, None);
-        var choice = await h.Get<IProfileChoiceStore<VideoMedia>>().GetAsync(other.Id, None);
+        await editor.SaveAsync(other.Scope(), None);
+        var choice = await h.Get<IProfileChoiceStore<VideoMedia>>().GetAsync(other.Scope(), None);
 
         // Edited outside the app and put back: the same piece (same id), the new sound; every choice of it gets the new file.
         var edited = await SoundAsync(h, "edited.wav", 2);
@@ -280,11 +280,11 @@ public sealed class VideoPageMusicTests
         var profile = new Profile { Name = "Kanal" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         var choices = h.Get<IProfileChoiceStore<VideoMedia>>();
-        await choices.SaveAsync(profile.Id, new VideoMedia { Music = new VideoMusic { Source = MusicSource.MyMusic, Track = gone.Track } }, None);
+        await choices.SaveAsync(profile.Scope(), new VideoMedia { Music = new VideoMusic { Source = MusicSource.MyMusic, Track = gone.Track } }, None);
         await mine.RemoveAsync(gone.Track.Id, None);
 
         var editor = h.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(profile.Id, None);
+        await editor.LoadAsync(profile.Scope(), None);
 
         editor.MusicMine.ShouldBeTrue();
         editor.MyMusic.Selected.ShouldBeNull("the newest is not shown as the profile's choice");
@@ -295,8 +295,8 @@ public sealed class VideoPageMusicTests
 
         // An unrelated change saves no piece the user did not choose.
         editor.MusicDuck = 70;
-        await editor.SaveAsync(profile.Id, None);
-        (await choices.GetAsync(profile.Id, None)).Music.Track.ShouldBeNull();
+        await editor.SaveAsync(profile.Scope(), None);
+        (await choices.GetAsync(profile.Scope(), None)).Music.Track.ShouldBeNull();
 
         // The user's own choice: a piece is chosen and the note goes.
         editor.MyMusic.IsOpen = true;

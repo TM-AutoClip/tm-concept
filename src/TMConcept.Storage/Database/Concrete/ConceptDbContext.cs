@@ -207,13 +207,13 @@ internal sealed class ConceptDbContext(DbContextOptions<ConceptDbContext> option
         modelBuilder.Entity<StepModelChoice>(e =>
         {
             e.ToTable(ConceptSchema.ProfileStepModels);
-            e.HasKey(s => new { s.ProfileId, s.Step });
+            e.HasKey(s => new { s.ProfileId, s.Format, s.Step });
             e.HasOne<Profile>().WithMany().HasForeignKey(s => s.ProfileId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<ProfileChoiceRow>(e =>
         {
             e.ToTable("profile_choices");
-            e.HasKey(c => new { c.ProfileId, c.Kind });
+            e.HasKey(c => new { c.ProfileId, c.Format, c.Kind });
             e.HasOne<Profile>().WithMany().HasForeignKey(c => c.ProfileId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<SettingRow>(e =>

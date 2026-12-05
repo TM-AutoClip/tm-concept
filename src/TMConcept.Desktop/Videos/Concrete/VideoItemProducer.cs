@@ -17,7 +17,7 @@ namespace TMConcept.Desktop.Videos;
 public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts, IProfileStore profiles, IVideoSettingsProvider settings,
     IStepModelResolver resolver, IVideoPipeline pipeline, Func<ProductionProgressViewModel> progress, IVideoQueueRunner runner,
     IMusicSourceCatalog musicSources, IVideoOutcomeReport report, IVideoFailureText failures, IAppText text, Memory.IMemoryRelease memory,
-    ILogger<VideoItemProducer> logger)
+    ILogger<VideoItemProducer> logger, IChoiceScopes scopes)
     : VideoItemProducerBase(queue, report, failures, text, memory, logger)
 {
     /// <inheritdoc />
@@ -41,8 +41,10 @@ public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts,
 
         // Everything is the choice of now: the video's settings (the profile's template as it is stored now, so an edit in Settings reaches
         // this video, and its look, music and reference; a change in the middle of the queue reaches this video, never one being made) and
-        // the profile's models (saved when the run was prepared): code model and engine, images, narration.
-        var read = await settings.ForRunAsync(profile.Id, CancellationToken.None).ConfigureAwait(true);
+        // the profile's models (saved when the run was prepared): code model and engine, images, narration. Plan 0.1.92: all of them in the
+        // video's own direction (its concept's), so a mixed night queue makes each video with its direction's template, look, music and models.
+        var scope = scopes.Of(new JobShapeSource(profile, concept));
+        var read = await settings.ForRunAsync(scope, CancellationToken.None).ConfigureAwait(true);
         if (read.Settings is not { } chosen)
         {
             Logger.LogWarning("Video not started: the profile's template is {Problem}", read.Problem == VideoSettingsProblem.TemplateGone ? "deleted" : "not chosen");
@@ -61,7 +63,7 @@ public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts,
             chosen.TemplateId, chosen.Subtitles ? "on" : "off", chosen.ProgressBar ? "on" : "off", chosen.Closing, chosen.DrawStyle,
             chosen.Motion, chosen.Finish ? "on" : "off");
         ResolvedModel model;
-        var choice = await resolver.ChoiceAsync(PipelineSteps.VideoCode, profile.Id, CancellationToken.None).ConfigureAwait(true);
+        var choice = await resolver.ChoiceAsync(PipelineSteps.VideoCode, scope, CancellationToken.None).ConfigureAwait(true);
         try
         {
             model = await resolver.ResolveAsync(PipelineSteps.VideoCode, choice, CancellationToken.None).ConfigureAwait(true);
@@ -76,10 +78,10 @@ public sealed class VideoItemProducer(IQueueStore queue, IConceptStore concepts,
         options.Engine = StepModelResolver.Options(choice).Engine;
         options.CodeProvider = model.Model.Provider;
         options.CodeModel = model.Model.Id;
-        options.Images = StepModelResolver.IsOff(await resolver.ChoiceAsync(PipelineSteps.Images, profile.Id, CancellationToken.None).ConfigureAwait(true))
+        options.Images = StepModelResolver.IsOff(await resolver.ChoiceAsync(PipelineSteps.Images, scope, CancellationToken.None).ConfigureAwait(true))
             ? ImageSources.None
             : ImageSources.Model;
-        options.Speech = !StepModelResolver.IsOff(await resolver.ChoiceAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None).ConfigureAwait(true));
+        options.Speech = !StepModelResolver.IsOff(await resolver.ChoiceAsync(PipelineSteps.Speech, scope, CancellationToken.None).ConfigureAwait(true));
 
         var stages = progress();
         row.Progress = stages;

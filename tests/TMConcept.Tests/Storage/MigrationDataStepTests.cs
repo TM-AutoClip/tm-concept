@@ -26,11 +26,12 @@ public sealed class MigrationDataStepTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(Styled.Frames);
+        services.AddSingleton(Styled.JobShape);
         StorageModule.AddDataSteps(services);
         using var provider = services.BuildServiceProvider();
         var steps = provider.GetServices<IMigrationDataStep>().Select(s => s.Migration).ToList();
-        steps.ShouldBe(["Version0118", "Version0163", "Version0165", "Version0192", "Version0190"], ignoreOrder: true);
-        new EfSchemaSteps(provider.GetServices<IMigrationDataStep>()).DataSteps.Count.ShouldBe(5);
+        steps.ShouldBe(["Version0118", "Version0163", "Version0165", "Version0192", "Version0190", "Version0192Direction"], ignoreOrder: true);
+        new EfSchemaSteps(provider.GetServices<IMigrationDataStep>()).DataSteps.Count.ShouldBe(6);
     }
 
     [Fact]

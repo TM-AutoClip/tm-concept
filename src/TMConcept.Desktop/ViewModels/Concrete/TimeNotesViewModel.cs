@@ -24,7 +24,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixer fixer, IStepModelResolver resolver, ISpeechService speech,
     IConfirmDialog confirm, INotifier notifier, IActivityLog activity, IAppText text, ProductionProgressViewModel progress, IAppPaths paths,
-    ITimeNotesStore timeNotes, ILogger<TimeNotesViewModel> logger)
+    ITimeNotesStore timeNotes, ILogger<TimeNotesViewModel> logger, IChoiceScopes scopes)
     : ViewModelBase
 {
     private VersionSource? _source;
@@ -223,16 +223,18 @@ public sealed partial class TimeNotesViewModel(IVideoRemaker remaker, ISceneFixe
         StepModelChoice? voiceChoice = null;
         try
         {
-            code = await resolver.ResolveAsync(PipelineSteps.VideoCode, await resolver.ChoiceAsync(PipelineSteps.VideoCode, profile.Id, CancellationToken.None)
+            // Plan 0.1.92: the profile's models of the version's own direction (the shape of its picture).
+            var scope = scopes.Of(profile, source.Record);
+            code = await resolver.ResolveAsync(PipelineSteps.VideoCode, await resolver.ChoiceAsync(PipelineSteps.VideoCode, scope, CancellationToken.None)
                 .ConfigureAwait(true), CancellationToken.None).ConfigureAwait(true);
-            if (source.Record.ImageModel.Length > 0 && await resolver.ChoiceAsync(PipelineSteps.Images, profile.Id, CancellationToken.None).ConfigureAwait(true) is { } imageChoice
+            if (source.Record.ImageModel.Length > 0 && await resolver.ChoiceAsync(PipelineSteps.Images, scope, CancellationToken.None).ConfigureAwait(true) is { } imageChoice
                 && !StepModelResolver.IsOff(imageChoice))
             {
                 image = await resolver.ResolveAsync(PipelineSteps.Images, imageChoice, CancellationToken.None).ConfigureAwait(true);
             }
 
             // A version that had a voice gets the profile's voice for its changed scenes (a silent one stays silent).
-            if (source.Record.SpeechModel.Length > 0 && await resolver.ChoiceAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None).ConfigureAwait(true) is { } choice
+            if (source.Record.SpeechModel.Length > 0 && await resolver.ChoiceAsync(PipelineSteps.Speech, scope, CancellationToken.None).ConfigureAwait(true) is { } choice
                 && !StepModelResolver.IsOff(choice))
             {
                 voiceChoice = choice;

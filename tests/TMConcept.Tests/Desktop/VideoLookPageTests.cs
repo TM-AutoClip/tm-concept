@@ -84,14 +84,14 @@ public sealed class VideoLookPageTests
         h.Get<VideoLookViewModel>().DrawStyle = h.Get<VideoLookViewModel>().DrawStyles.Single(c => c.Value == (int)DrawStyle.StickFigure);
         h.Get<VideoLookViewModel>().Motion = h.Get<VideoLookViewModel>().Motions.Single(c => c.Value == (int)MotionIntensity.Lively);
         h.Get<VideoLookViewModel>().Finish = false;
-        await Until(async () => (await store.GetAsync(one.Id, None)) is { DrawStyle: DrawStyle.StickFigure, Motion: MotionIntensity.Lively, Finish: false });
-        (await store.GetAsync(two.Id, None)).DrawStyle.ShouldBe(DrawStyle.Auto, "another profile has its own (default) look");
+        await Until(async () => (await store.GetAsync(one.Scope(), None)) is { DrawStyle: DrawStyle.StickFigure, Motion: MotionIntensity.Lively, Finish: false });
+        (await store.GetAsync(two.Scope(), None)).DrawStyle.ShouldBe(DrawStyle.Auto, "another profile has its own (default) look");
 
         await h.Get<IAppSession>().SelectProfileAsync(two, None);
         await page.ProfileChangedAsync();
         h.Get<VideoLookViewModel>().DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto);
         h.Get<VideoLookViewModel>().Finish.ShouldBeTrue();
-        (await store.GetAsync(one.Id, None)).DrawStyle.ShouldBe(DrawStyle.StickFigure, "loading another profile saves nothing");
+        (await store.GetAsync(one.Scope(), None)).DrawStyle.ShouldBe(DrawStyle.StickFigure, "loading another profile saves nothing");
 
         await h.Get<IAppSession>().SelectProfileAsync(one, None);
         await page.ProfileChangedAsync();

@@ -21,14 +21,18 @@ internal sealed class Version0192DataStep() : MigrationDataStepBase("Version0192
     /// <inheritdoc />
     protected override async Task RunCoreAsync(ConceptDbContext db, ILogger logger, CancellationToken cancellationToken)
     {
-        // Tracked on purpose: the context reads without tracking by default, and the changed documents are saved below.
-        var choices = await db.ProfileChoices.AsTracking().Where(c => c.Kind == ProfileChoiceKind.Media).ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Only the columns this step knows are read and written (plan 0.1.92 review): the step runs on the schema of its own version, so a
+        // column a later step adds to profile_choices (the direction, Version0192Direction) is not there yet while it runs.
+        var choices = await db.ProfileChoices.Where(c => c.Kind == ProfileChoiceKind.Media).Select(c => new { c.ProfileId, c.Json })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         int carried = 0, unreadable = 0;
         foreach (var choice in choices)
         {
             if (Carry(choice.Json, root => root["music"]) is { } json)
             {
-                choice.Json = json;
+                var profileId = choice.ProfileId;
+                await db.ProfileChoices.Where(c => c.ProfileId == profileId && c.Kind == ProfileChoiceKind.Media)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.Json, json), cancellationToken).ConfigureAwait(false);
                 carried++;
             }
             else

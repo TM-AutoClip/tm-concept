@@ -98,6 +98,22 @@ public abstract partial class VideoModelBarViewModelBase : ViewModelBase, IVideo
         Follow();
     }
 
+    /// <summary>
+    /// Runs <paramref name="work"/> (a load the page did not ask for: another direction chosen, plan 0.1.92) through the page's guard, then the
+    /// page follows as after a change (estimate, checklist); nothing runs before the page attached the bar (its first showing loads it).
+    /// </summary>
+    protected Task FollowAsync(Func<Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        return _attached
+            ? _guard(async () =>
+            {
+                await work().ConfigureAwait(true);
+                await _afterChange().ConfigureAwait(true);
+            })
+            : Task.CompletedTask;
+    }
+
     /// <summary>Every section sees the settings as the page shows them now (a note may depend on another part, such as the template's palette).</summary>
     protected abstract void Follow();
 

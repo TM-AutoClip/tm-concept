@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed class ChannelInspirationServices(IChannelInspirer inspirer, IChannelStyleWriter writer, IChannelTemplateCreator templates,
     IComponentInstallFlow install, ICurrentProfile session, IStepModelResolver resolver, IActivityLog activity, TimeProvider clock,
-    IFrameShapeCatalog frames, IChannelSamplePicker samples) : IChannelInspirationServices
+    IFrameShapeCatalog frames, IChannelSamplePicker samples, Core.Profiles.IChoiceScopes scopes) : IChannelInspirationServices
 {
     /// <inheritdoc />
     public IChannelInspirer Inspirer => inspirer;
@@ -54,7 +54,7 @@ public sealed class ChannelInspirationServices(IChannelInspirer inspirer, IChann
             return null;
         }
 
-        var choice = await resolver.ChoiceAsync(PipelineSteps.Concepts, profile.Id, cancellationToken).ConfigureAwait(false);
+        var choice = await resolver.ChoiceAsync(PipelineSteps.Concepts, scopes.Selected(profile), cancellationToken).ConfigureAwait(false);
         if (StepModelResolver.IsOff(choice))
         {
             return null;

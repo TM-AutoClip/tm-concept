@@ -9,8 +9,11 @@ namespace TMConcept.Desktop.Pickers;
 /// </summary>
 public interface IStepChoiceCodec
 {
-    /// <summary>The choice <paramref name="row"/> shows now for <paramref name="profileId"/> (null = nothing chosen for a required step).</summary>
-    StepModelChoice? Desired(StepModelRowViewModel row, Guid? profileId);
+    /// <summary>
+    /// The choice <paramref name="row"/> shows now for <paramref name="scope"/>'s profile and direction (plan 0.1.92; null = nothing chosen for
+    /// a required step).
+    /// </summary>
+    StepModelChoice? Desired(StepModelRowViewModel row, Core.Profiles.ChoiceScope? scope);
 
     /// <summary>The key of what <paramref name="row"/> shows (model, effort, engine, voice, speed): equal keys = nothing to save.</summary>
     string Key(StepModelRowViewModel row);

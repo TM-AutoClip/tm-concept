@@ -39,6 +39,9 @@ internal static class Styled
     /// <summary>A job's direction and target length (0.1.90: the concept's), as DI registers it; after <see cref="Frames"/>, which it reads.</summary>
     public static IJobShape JobShape { get; } = new ConceptJobShape(Frames);
 
+    /// <summary>Which direction a concept and a made video belong to (plan 0.1.92), as DI registers it; after <see cref="JobShape"/>.</summary>
+    public static TMConcept.Core.Profiles.IShapeMembership Members { get; } = new TMConcept.Core.Profiles.ShapeMembership(JobShape, Frames);
+
     /// <summary>The video lengths (release 4), as DI registers them.</summary>
     public static TMConcept.Core.Lengths.IVideoLengthCatalog Lengths { get; } =
         new TMConcept.Core.Lengths.VideoLengthCatalog([new TMConcept.Core.Lengths.ShortVideo(), new TMConcept.Core.Lengths.LongVideo()]);

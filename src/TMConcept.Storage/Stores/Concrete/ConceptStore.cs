@@ -57,11 +57,11 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, Core.Profiles.VideoFormat format, CancellationToken cancellationToken)
     {
         return await database.ReadAsync<IReadOnlyList<DuplicateSubject>>(async db =>
         {
-            return await db.Concepts.Where(c => c.ProfileId == profileId).OrderBy(c => c.Number)
+            return await db.Concepts.Where(c => c.ProfileId == profileId && c.Format == format).OrderBy(c => c.Number)
                 .Select(c => new DuplicateSubject(c.Id, c.Number, c.Title, c.Summary)).ToListAsync(cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
     }

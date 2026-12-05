@@ -52,7 +52,7 @@ public sealed class LocalModelListTests
         var profile = await ProfileAsync(h);
         var picker = h.Get<StepPickerViewModel>();
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
 
         // The look runs in the background (0.1.40): the rows are loaded again when it found the server.
         await picker.LocalServersLooked;
@@ -65,7 +65,7 @@ public sealed class LocalModelListTests
         options.ShouldAllBe(o => o.Label.Contains(h.Get<IAppText>()["models.endpoint_free"], StringComparison.Ordinal));
 
         // Loaded again at once: not looked for again; looked for again later, the saved server is left as it is.
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         await picker.LocalServersLooked;
         probe.Detections.ShouldBe(1);
         (await h.Get<ILocalServerSync>().SyncAsync(force: true, None)).ShouldBe(0);
@@ -82,7 +82,7 @@ public sealed class LocalModelListTests
         var profile = await ProfileAsync(h);
         var text = h.Get<IAppText>();
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Concepts)!;
 
         var option = row.Options.Single(o => o.Model is { Provider: ModelProviders.AppOllama, Id: "gemma3:4b" });
@@ -110,7 +110,7 @@ public sealed class LocalModelListTests
         var profile = await ProfileAsync(h);
         var picker = h.Get<StepPickerViewModel>();
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
 
         foreach (var row in picker.Rows)
         {

@@ -95,7 +95,8 @@ public sealed class ConceptRunPlanner(IEnumerable<IConceptSource> sources, IConc
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(model);
         count = Math.Clamp(count, ConceptLimits.CountMin, ConceptLimits.CountMax);
-        var history = await concepts.HistoryAsync(profile.Id, cancellationToken).ConfigureAwait(false);
+        // Plan 0.1.92: the run writes in the direction chosen now and compares only with that direction's concepts.
+        var history = await concepts.HistoryAsync(profile.Id, shape.FormatOf(new Videos.JobShapeSource(profile, null)), cancellationToken).ConfigureAwait(false);
         var embedded = (await embeddings.ListAsync(profile.Id, model.Id, cancellationToken).ConfigureAwait(false)).Select(e => e.ConceptId).ToHashSet();
         var missing = history.Count(h => !embedded.Contains(h.Id));
         var backfill = Math.Min(missing, BackfillLimit * Batches(count, batchSize).Count());

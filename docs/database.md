@@ -96,6 +96,13 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    and `concepts.TargetSeconds`. Its data step moves every profile's old length into the field of its own direction, gives the other
    direction that shape's standard length (`IFrameShape.SecondsStandard`: 75 s tall, 480 s wide; a number, never a model) and gives every
    concept its profile's direction and old length, so an older concept is made as before. Nothing is deleted (`DirectionUpgradeTests`).
+   `Version0192Direction` (plan 0.1.92, 5 Dec 2026: step models and video choices per direction; `Version0192` was taken by the music
+   group) puts the direction (`Format`) into the key of `profile_step_models` (profile, direction, step) and of `profile_choices` (profile,
+   direction, kind). The step gives every existing row the first direction (the column's default); its data step moves every profile's rows
+   to the direction the profile has chosen (the job shape of a job without a concept), so every choice stays where it was made and the other
+   direction starts empty: no default model, nothing copied (the model bars' "Öbür yöndekileri kopyala" is the user's). Nothing is deleted
+   (`DirectionChoicesTests`). Both tables were already in the profiles part of a backup. An older data step that reads one of these tables
+   reads and writes only the columns it knows (`Version0192DataStep`), since it runs before the direction column exists.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

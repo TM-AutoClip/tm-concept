@@ -17,7 +17,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class VideoTemplateChoiceViewModel(IVideoStyleStore styles, IProfileChoiceStore<TemplateChoice> store,
     ILogger<VideoTemplateChoiceViewModel> logger) : ViewModelBase, IVideoChoiceSection
 {
-    private Guid? _profileId;
+    private ChoiceScope? _scope;
     private bool _filling;
 
     /// <inheritdoc />
@@ -44,10 +44,10 @@ public sealed partial class VideoTemplateChoiceViewModel(IVideoStyleStore styles
     public partial bool NoStyles { get; set; }
 
     /// <inheritdoc />
-    public async Task LoadAsync(Guid? profileId, CancellationToken cancellationToken)
+    public async Task LoadAsync(ChoiceScope? scope, CancellationToken cancellationToken)
     {
-        _profileId = profileId;
-        var kept = profileId is { } id ? (await store.GetAsync(id, cancellationToken).ConfigureAwait(true)).TemplateId : null;
+        _scope = scope;
+        var kept = scope is { } shown ? (await store.GetAsync(shown, cancellationToken).ConfigureAwait(true)).TemplateId : null;
         await FillAsync(kept, cancellationToken).ConfigureAwait(true);
     }
 
@@ -55,18 +55,18 @@ public sealed partial class VideoTemplateChoiceViewModel(IVideoStyleStore styles
     public Task RefreshAsync(CancellationToken cancellationToken) => FillAsync(SelectedStyle?.Id, cancellationToken);
 
     /// <inheritdoc />
-    public async Task SaveAsync(Guid profileId, CancellationToken cancellationToken)
+    public async Task SaveAsync(ChoiceScope scope, CancellationToken cancellationToken)
     {
         var id = SelectedStyle?.Id;
-        await store.SaveAsync(profileId, new TemplateChoice { TemplateId = id }, cancellationToken).ConfigureAwait(true);
+        await store.SaveAsync(scope, new TemplateChoice { TemplateId = id }, cancellationToken).ConfigureAwait(true);
         logger.LogInformation("Profile template saved: {Template}", id?.ToString() ?? "none");
     }
 
     /// <inheritdoc />
-    public async Task ReadAsync(Guid profileId, VideoSettingsBuilder builder, CancellationToken cancellationToken)
+    public async Task ReadAsync(ChoiceScope scope, VideoSettingsBuilder builder, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        if ((await store.GetAsync(profileId, cancellationToken).ConfigureAwait(false)).TemplateId is not { } id)
+        if ((await store.GetAsync(scope, cancellationToken).ConfigureAwait(false)).TemplateId is not { } id)
         {
             builder.UseTemplate(null, VideoSettingsProblem.NoTemplate);
             return;
@@ -126,10 +126,10 @@ public sealed partial class VideoTemplateChoiceViewModel(IVideoStyleStore styles
         }
 
         NoStyles = Styles.Count == 0;
-        if (kept is not null && SelectedStyle is null && _profileId is { } profile)
+        if (kept is not null && SelectedStyle is null && _scope is { } scope)
         {
             logger.LogInformation("The profile's template {Id} is gone; none is chosen", kept);
-            await SaveAsync(profile, cancellationToken).ConfigureAwait(true);
+            await SaveAsync(scope, cancellationToken).ConfigureAwait(true);
         }
     }
 }

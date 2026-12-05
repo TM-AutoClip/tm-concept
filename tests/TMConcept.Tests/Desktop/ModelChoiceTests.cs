@@ -44,18 +44,18 @@ public sealed class ModelChoiceTests
         var profile = await ProfileAsync(h);
         var store = h.Get<IStepModelStore>();
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Concepts)!;
 
         row.Selected = row.Options.First(o => o.Model?.Id == "claude-sonnet-5-5");
-        await Until(async () => (await store.GetAsync(PipelineSteps.Concepts, profile.Id, None))?.Model == "claude-sonnet-5-5");
+        await Until(async () => (await store.GetAsync(PipelineSteps.Concepts, profile.Scope(), None))?.Model == "claude-sonnet-5-5");
         row.Effort = row.Efforts.First(e => e.Value == "medium");
-        await Until(async () => StepModelResolver.Options(await store.GetAsync(PipelineSteps.Concepts, profile.Id, None)).Effort == "medium");
+        await Until(async () => StepModelResolver.Options(await store.GetAsync(PipelineSteps.Concepts, profile.Scope(), None)).Effort == "medium");
 
         // A key added meanwhile (no process was started, nothing was prepared): the next page shows the same choice.
         await h.Get<IApiKeyStore>().SaveAsync(new ApiKey { Provider = "anthropic", Label = "mine", Secret = "fake-test-key-0123456789abcdef" }, None);
         var again = h.Get<StepPickerViewModel>();
-        await again.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await again.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var shown = again.Row(PipelineSteps.Concepts)!;
         shown.Selected!.Model!.Id.ShouldBe("claude-sonnet-5-5");
         shown.Effort!.Value.ShouldBe("medium");
@@ -73,7 +73,7 @@ public sealed class ModelChoiceTests
 
         // The server is not saved (removed, or not loaded yet): the choice is shown as unavailable, with the reason, and kept.
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Topics)!;
         var text = h.Get<IAppText>();
         row.Selected!.Kind.ShouldBe(StepOptionKind.Unavailable);
@@ -85,11 +85,11 @@ public sealed class ModelChoiceTests
 
         (await picker.PrepareAsync([PipelineSteps.Topics], "install.purpose.topics", None)).ShouldBeFalse();
         picker.Status.ShouldBe(text.Format("picker.not_started.unavailable", row.Title));
-        (await store.GetAsync(PipelineSteps.Topics, profile.Id, None))!.Provider.ShouldBe(saved.Provider, "never replaced on its own");
+        (await store.GetAsync(PipelineSteps.Topics, profile.Scope(), None))!.Provider.ShouldBe(saved.Provider, "never replaced on its own");
 
         // The server comes back: the same model is chosen again, nothing to redo.
         await h.Get<IEndpointRegistry>().SaveAsync(endpoint, None);
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var back = picker.Row(PipelineSteps.Topics)!;
         back.Selected!.Kind.ShouldBe(StepOptionKind.Model);
         back.Selected.Model!.Provider.ShouldBe(saved.Provider);
@@ -97,10 +97,10 @@ public sealed class ModelChoiceTests
 
         // The user picks another model: that one is saved and the unavailable entry is gone.
         await h.Get<IEndpointRegistry>().DeleteAsync(endpoint.Id, None);
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var again = picker.Row(PipelineSteps.Topics)!;
         again.Selected = again.Options.First(o => o.Model?.Id == "claude-haiku-5-5");
-        await Until(async () => (await store.GetAsync(PipelineSteps.Topics, profile.Id, None))?.Model == "claude-haiku-5-5");
+        await Until(async () => (await store.GetAsync(PipelineSteps.Topics, profile.Scope(), None))?.Model == "claude-haiku-5-5");
         again.Options.ShouldNotContain(o => o.Kind == StepOptionKind.Unavailable);
     }
 
@@ -112,7 +112,7 @@ public sealed class ModelChoiceTests
         var saved = new StepModelChoice { Step = PipelineSteps.Concepts, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-retired-4" };
         await h.Get<IStepModelStore>().SaveAsync(saved, None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var text = h.Get<IAppText>();
         var row = picker.Row(PipelineSteps.Concepts)!;
 
@@ -120,7 +120,7 @@ public sealed class ModelChoiceTests
 
         picker.Status.ShouldBe(text.Format("picker.not_started.unavailable", row.Title));
         row.Note.ShouldBe(text["models.unavailable.catalog"]);
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Id, None))!.Model.ShouldBe("claude-retired-4");
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Scope(), None))!.Model.ShouldBe("claude-retired-4");
     }
 
     [AvaloniaFact]
@@ -130,18 +130,18 @@ public sealed class ModelChoiceTests
         var profile = await ProfileAsync(h);
         var store = h.Get<IStepModelStore>();
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Concepts)!;
         row.Selected = row.Options.First(o => o.Model?.Id == "claude-sonnet-5-5");
         row.Effort = row.Efforts.First(e => e.Value == "high");
-        await Until(async () => StepModelResolver.Options(await store.GetAsync(PipelineSteps.Concepts, profile.Id, None)).Effort == "high");
+        await Until(async () => StepModelResolver.Options(await store.GetAsync(PipelineSteps.Concepts, profile.Scope(), None)).Effort == "high");
 
         // What a ComboBox does while its items are replaced: null for a moment.
         row.Selected = null;
         row.Effort = null;
         await Task.Delay(100);
 
-        var kept = await store.GetAsync(PipelineSteps.Concepts, profile.Id, None);
+        var kept = await store.GetAsync(PipelineSteps.Concepts, profile.Scope(), None);
         kept!.Model.ShouldBe("claude-sonnet-5-5");
         StepModelResolver.Options(kept).Effort.ShouldBe("high");
     }

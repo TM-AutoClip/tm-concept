@@ -241,11 +241,11 @@ public sealed class EndpointSettingsTests
         row.Efforts.Count.ShouldBeLessThanOrEqualTo(1);
         (await picker.PrepareAsync([PipelineSteps.Topics], "install.purpose.topics", None)).ShouldBeTrue(picker.Status);
         dialog!.Asked.ShouldBeEmpty();
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Topics, profile.Id, None))!.Provider.ShouldBe(code);
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Topics, profile.Scope(), None))!.Provider.ShouldBe(code);
 
         // Deleted: the saved choice is not ready any more; the picker shows it as unavailable and keeps it (0.1.17).
         await h.Get<IEndpointRegistry>().DeleteAsync(endpoint.Id, None);
-        var missing = await Should.ThrowAsync<ModelNotReadyException>(() => resolver.ResolveForAsync(PipelineSteps.Topics, profile.Id, None));
+        var missing = await Should.ThrowAsync<ModelNotReadyException>(() => resolver.ResolveForAsync(PipelineSteps.Topics, profile.Scope(), None));
         missing.Missing.ShouldBe(MissingReason.Unknown);
         await page.ActivateAsync();
         picker.Row(PipelineSteps.Topics)!.Selected!.Model.ShouldBeNull();

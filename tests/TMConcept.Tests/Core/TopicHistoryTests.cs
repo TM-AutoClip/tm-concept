@@ -1,6 +1,9 @@
 using Shouldly;
 using TMConcept.Core.Concepts;
+using TMConcept.Core.Profiles;
 using TMConcept.Core.Videos;
+using TMConcept.Storage.Stores;
+using TMConcept.Tests.Storage;
 
 namespace TMConcept.Tests.Core;
 
@@ -69,5 +72,94 @@ public sealed class TopicHistoryTests
         var fresh = new TopicClassifier().Classify(new TopicPast([retried, Of(3, "Basil II", ConceptStatus.Produced, topic: "Basil II")], new HashSet<Guid>(), [], [],
             ["The fall of Trebizond"]));
         fresh.Blocked.ShouldNotContain("the fall of trebizond", "with every made concept carrying its topic a picked suggestion blocks nothing by itself");
+    }
+
+    [Fact]
+    public async Task ATopicMadeIntoAVerticalVideoIsClosedOnlyForVerticalVideos()
+    {
+        // Plan 0.1.92: the topic memory is kept per direction; the interest weights stay shared.
+        var none = CancellationToken.None;
+        using var h = await StorageHarness.CreatedAsync();
+        var profile = new Profile { Name = "Kanal", Format = VideoFormat.Vertical };
+        await new ProfileStore(h.Database).SaveAsync(profile, none);
+        var tall = new Concept { ProfileId = profile.Id, Title = "Greek fire", Topic = "Greek fire", Format = VideoFormat.Vertical, Summary = "s", Content = "c", Language = "en" };
+        var wide = new Concept { ProfileId = profile.Id, Title = "Basil II", Topic = "Basil II", Format = VideoFormat.Horizontal, Summary = "s", Content = "c", Language = "en" };
+        var rated = new Concept { ProfileId = profile.Id, Title = "Theodora", Topic = "Theodora", Format = VideoFormat.Vertical, Summary = "s", Content = "c", Language = "en" };
+        await new ConceptStore(h.Database).AddAsync([tall, wide, rated], none);
+        var videos = new VideoStore(h.Database);
+        await videos.AddAsync(new VideoRecord { ProfileId = profile.Id, ConceptId = tall.Id, Title = "Greek fire", Width = 1080, Height = 1920 }, [], none);
+        await videos.AddAsync(new VideoRecord { ProfileId = profile.Id, ConceptId = wide.Id, Title = "Basil II", Width = 1920, Height = 1080 }, [], none);
+        await videos.AddAsync(new VideoRecord { ProfileId = profile.Id, Title = "Old siege", Folder = "old" }, [], none);
+        await new VideoRatingStore(h.Database).SaveAsync(new VideoRating { ProfileId = profile.Id, ConceptId = rated.Id, Title = "Theodora" }, none);
+        await new VideoRatingStore(h.Database).SaveAsync(new VideoRating { ProfileId = profile.Id, Title = "Lost one", VideoGroup = "lost" }, none);
+        var source = new TopicHistorySource(new ConceptStore(h.Database), videos, new VideoRatingStore(h.Database), new TopicSuggestionStore(h.Database),
+            new TopicClassifier(), Styled.JobShape, Styled.Members);
+
+        var vertical = await source.ReadAsync(new JobShapeSource(profile, null), none);
+        profile.Format = VideoFormat.Horizontal;
+        var horizontal = await source.ReadAsync(new JobShapeSource(profile, null), none);
+
+        vertical.Blocked.ShouldContain("greek fire");
+        vertical.Blocked.ShouldContain("theodora", "a vote counts in its concept's direction");
+        vertical.Blocked.ShouldNotContain("basil ii", "a horizontal video closes its topic only for horizontal videos");
+        vertical.Produced.Select(c => c.Title).ShouldBe(["Theodora", "Greek fire"]);
+        horizontal.Blocked.ShouldContain("basil ii");
+        horizontal.Blocked.ShouldNotContain("greek fire", "a topic with a vertical video may be suggested again for a horizontal one");
+        horizontal.Blocked.ShouldNotContain("theodora");
+        horizontal.Produced.Select(c => c.Title).ShouldBe(["Basil II"]);
+        horizontal.Retryable.ShouldBeEmpty("the vertical concepts are not in the horizontal memory at all");
+        foreach (var history in new[] { vertical, horizontal })
+        {
+            history.Blocked.ShouldContain("old siege", "a video without a picture size cannot be placed: it counts in every direction");
+            history.Blocked.ShouldContain("lost one", "a vote whose concept is gone counts in every direction");
+        }
+    }
+
+    [Fact]
+    public async Task TheDuplicateHistoryHoldsTheConceptsOfOneDirection()
+    {
+        // Plan 0.1.92: a new concept is compared (word by word and by its vector) only with the concepts of its own direction.
+        var none = CancellationToken.None;
+        using var h = await StorageHarness.CreatedAsync();
+        var profile = new Profile { Name = "Kanal" };
+        await new ProfileStore(h.Database).SaveAsync(profile, none);
+        var store = new ConceptStore(h.Database);
+        await store.AddAsync([
+            new Concept { ProfileId = profile.Id, Title = "Greek fire", Format = VideoFormat.Vertical, Summary = "s", Content = "c", Language = "en" },
+            new Concept { ProfileId = profile.Id, Title = "Basil II", Format = VideoFormat.Horizontal, Summary = "s", Content = "c", Language = "en" },
+        ], none);
+
+        (await store.HistoryAsync(profile.Id, VideoFormat.Vertical, none)).Select(s => s.Title).ShouldBe(["Greek fire"]);
+        (await store.HistoryAsync(profile.Id, VideoFormat.Horizontal, none)).Select(s => s.Title).ShouldBe(["Basil II"]);
+    }
+
+    [Fact]
+    public async Task APickedTopicBoundInOneDirectionIsNotBlockedInTheOtherAndARunKeepsItsDirection()
+    {
+        // Plan 0.1.92 review: a picked suggestion a horizontal concept carries follows that concept; an old made vertical concept without a
+        // topic (before release 3) keeps only the suggestions no concept carries blocked. The fixed-direction read ignores the profile's
+        // current choice (a concept run keeps the direction it writes in).
+        var none = CancellationToken.None;
+        using var h = await StorageHarness.CreatedAsync();
+        var profile = new Profile { Name = "Kanal", Format = VideoFormat.Horizontal };
+        await new ProfileStore(h.Database).SaveAsync(profile, none);
+        await new ConceptStore(h.Database).AddAsync([
+            new Concept { ProfileId = profile.Id, Title = "The old fall", Status = ConceptStatus.Produced, Format = VideoFormat.Vertical, Summary = "s", Content = "c", Language = "en" },
+            new Concept { ProfileId = profile.Id, Title = "Basil the Bulgar-slayer", Topic = "Basil II", Format = VideoFormat.Horizontal, Summary = "s", Content = "c", Language = "en" },
+        ], none);
+        var store = new TopicSuggestionStore(h.Database);
+        var bound = new TopicSuggestion { ProfileId = profile.Id, Text = "Basil II" };
+        var unbound = new TopicSuggestion { ProfileId = profile.Id, Text = "Greek fire" };
+        await store.AddAsync([bound, unbound], none);
+        await store.MarkPickedAsync([bound.Id, unbound.Id], none);
+        var source = new TopicHistorySource(new ConceptStore(h.Database), new VideoStore(h.Database), new VideoRatingStore(h.Database), store,
+            new TopicClassifier(), Styled.JobShape, Styled.Members);
+
+        var vertical = await source.ReadAsync(profile, VideoFormat.Vertical, none);
+
+        vertical.Blocked.ShouldContain("the old fall");
+        vertical.Blocked.ShouldNotContain("basil ii", "a topic picked for a horizontal concept is not closed for vertical videos");
+        vertical.Blocked.ShouldContain("greek fire", "a picked suggestion no concept carries may be one of the old made videos");
+        vertical.Retryable.ShouldBeEmpty("the horizontal concept is not in the vertical memory even though the profile chose horizontal");
     }
 }

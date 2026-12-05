@@ -65,8 +65,8 @@ public sealed class StorageFormatTests
 
         (await h.QueryAsync(db => db.SchemaObjects.CountAsync(o => o.Type == "index" && o.Name.StartsWith("IX_")))).ShouldBe(20, "10 (0.1.29 dropped the profile index of the sample images), the concept index of the runs (0.1.25: an AI edit names its concept), the language index of the pronunciations, the profile index of the topic suggestions (by time), the profile index of the AI-edit wishes, the concept and profile (by time) indexes of the video ratings and the four of the documents (profile and content, passages by document and by profile, vectors by profile and model)");
         (await h.QueryAsync(db => db.SchemaObjects.CountAsync(o => o.Type == ConceptSchema.TableType && !o.Name.StartsWith("__EFMigrations")))).ShouldBe(22, "0.1.25 added the kept page texts (document_pages), 0.1.29 dropped profile_images, S1 (0.1.63) added the profile choices (profile_choices), music 1 (0.1.89) the music models' settings (music_model_settings)");
-        (await h.QueryAsync(db => db.Database.GetAppliedMigrationsAsync())).Select(SchemaUpgrader.Name).ShouldBe(["Version0117", "Version0118", "Version0119", "Version0120", "Version0125Costs", "Version0125Documents", "Version0129", "Version0132", "Version0158", "Version0163", "Version0165", "Version0172", "Version0173", "Version0189", "Version0192"],
-            "the file records the schema steps it went through");
+        (await h.QueryAsync(db => db.Database.GetAppliedMigrationsAsync())).Select(SchemaUpgrader.Name).ShouldBe(["Version0117", "Version0118", "Version0119", "Version0120", "Version0125Costs", "Version0125Documents", "Version0129", "Version0132", "Version0158", "Version0163", "Version0165", "Version0172", "Version0173", "Version0189", "Version0192", "Version0190", "Version0192Direction"],
+            "the file records the schema steps it went through (plan 0.1.90 and 0.1.92 were written after the music group's Version0192)");
 
         // Opening again leaves a current schema alone.
         var again = await h.QueryAsync(db => h.Database.EnsureSchemaAsync(db, CancellationToken.None,

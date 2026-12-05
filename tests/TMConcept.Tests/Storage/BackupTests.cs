@@ -168,7 +168,7 @@ public sealed class BackupTests
             var report = await Service(target).RestoreAsync(withKeys, Password, target.Protector, None);
             report.Keys.ShouldBe(1);
             (await new ApiKeyStore(target.Database).ListAsync("openai", None)).Single().Secret.ShouldBe("never-in-backup-1");
-            (await new StepModelStore(target.Database).GetAsync("concepts", profile.Id, None))!.Model.ShouldBe("claude-haiku-5-5");
+            (await new StepModelStore(target.Database).GetAsync("concepts", profile.Scope(), None))!.Model.ShouldBe("claude-haiku-5-5");
             (await File.ReadAllBytesAsync(Path.Combine(target.Paths.LibraryDirectory, "Kept channel", "channel", "a.png"), None)).ShouldBe([1, 2, 3, 4]);
         }
 

@@ -64,7 +64,7 @@ public sealed class VideoPageTests
         if (media is not null)
         {
             // 0.1.54: the music and the reference video are the profile's (the video page's model choice).
-            await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, media, CancellationToken.None);
+            await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Scope(), media, CancellationToken.None);
         }
 
         var style = new VideoStyle { Name = "Default" };
@@ -305,7 +305,7 @@ public sealed class VideoPageTests
         await page.ActivateAsync();
         h.Get<VideoTemplateChoiceViewModel>().SelectedStyle = h.Get<VideoTemplateChoiceViewModel>().Styles.Single(s => s.Id == silent.Id);
         await page.ProduceAllAsync();
-        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId
+        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.Scope(), CancellationToken.None)).TemplateId
             .ShouldBe(silent.Id, "kept for the profile");
 
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
@@ -402,7 +402,7 @@ public sealed class VideoPageTests
         h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull();
         var kept = new VideoStyle { Name = "Kept", Identity = { Subtitles = true, FontId = "poppins" } };
         await h.Get<IVideoStyleStore>().SaveAsync(kept, CancellationToken.None);
-        await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().SaveAsync(concept.ProfileId, new TemplateChoice { TemplateId = kept.Id },
+        await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().SaveAsync(concept.Scope(), new TemplateChoice { TemplateId = kept.Id },
             CancellationToken.None);
         await page.ActivateAsync();
         h.Get<VideoTemplateChoiceViewModel>().Styles.Select(s => s.Name).ShouldBe(["Default", "Kept"]);
@@ -447,7 +447,7 @@ public sealed class VideoPageTests
 
         var preview = provider.Preview().Settings.ShouldNotBeNull();
         await page.ProduceAllAsync();
-        var run = (await provider.ForRunAsync(concept.ProfileId, CancellationToken.None)).Settings.ShouldNotBeNull();
+        var run = (await provider.ForRunAsync(concept.Scope(), CancellationToken.None)).Settings.ShouldNotBeNull();
         var video = (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single();
         var version = provider.ForVersion(video).Settings.ShouldNotBeNull();
 
@@ -484,17 +484,17 @@ public sealed class VideoPageTests
         await h.Get<IAppSession>().SelectProfileAsync(other, CancellationToken.None);
         await page.ProfileChangedAsync();
         templates.SelectedStyle.ShouldBeNull("another profile has chosen none");
-        (await provider.ForRunAsync(other.Id, CancellationToken.None)).Problem.ShouldBe(VideoSettingsProblem.NoTemplate);
+        (await provider.ForRunAsync(other.Scope(), CancellationToken.None)).Problem.ShouldBe(VideoSettingsProblem.NoTemplate);
         var second = new VideoStyle { Name = "Second" };
         await h.Get<IVideoStyleStore>().SaveAsync(second, CancellationToken.None);
         await templates.RefreshAsync(CancellationToken.None);
         templates.SelectedStyle = templates.Styles.Single(s => s.Id == second.Id);
-        await Until(async () => (await provider.ForRunAsync(other.Id, CancellationToken.None)).Settings?.TemplateId == second.Id);
+        await Until(async () => (await provider.ForRunAsync(other.Scope(), CancellationToken.None)).Settings?.TemplateId == second.Id);
 
         await h.Get<IAppSession>().SelectProfileAsync((await h.Get<IProfileStore>().GetAsync(concept.ProfileId, CancellationToken.None))!, CancellationToken.None);
         await page.ProfileChangedAsync();
         templates.SelectedStyle.ShouldNotBeNull().Id.ShouldBe(first.Id, "the first profile keeps its own");
-        (await provider.ForRunAsync(concept.ProfileId, CancellationToken.None)).Settings.ShouldNotBeNull().TemplateId.ShouldBe(first.Id);
+        (await provider.ForRunAsync(concept.Scope(), CancellationToken.None)).Settings.ShouldNotBeNull().TemplateId.ShouldBe(first.Id);
     }
 
     private static async Task Until(Func<Task<bool>> condition)
@@ -520,7 +520,7 @@ public sealed class VideoPageTests
         h.Get<VideoLookViewModel>().DrawStyle!.Value.ShouldBe((int)DrawStyle.Auto, "a profile without a choice: the AI chooses");
         h.Get<IVideoSettingsProvider>().Preview().Settings.ShouldNotBeNull().DrawStyle.ShouldBe(DrawStyle.Auto, "no template holds a look any more");
         await page.EnqueueAsync(page.Approved.Single());
-        await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoLook>>().SaveAsync(concept.ProfileId,
+        await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<VideoLook>>().SaveAsync(concept.Scope(),
             new VideoLook { DrawStyle = DrawStyle.StickFigure, Motion = MotionIntensity.Lively, Finish = false }, CancellationToken.None);
 
         await page.ProduceAllAsync();
@@ -542,7 +542,7 @@ public sealed class VideoPageTests
         var text = h.Get<TMConcept.Desktop.Localization.IAppText>();
         var (page, concept) = await OpenAsync(h, chooseStyle: false);
         h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull("a new profile has no template chosen");
-        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId.ShouldBeNull();
+        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.Scope(), CancellationToken.None)).TemplateId.ShouldBeNull();
         await page.EnqueueAsync(page.Approved.Single());
 
         await page.ProduceAllAsync();
@@ -552,7 +552,7 @@ public sealed class VideoPageTests
         page.Status.ShouldBe(text["video.style.none"]);
 
         // Without a code model either, both are asked for.
-        await h.Get<IStepModelStore>().ClearAsync(PipelineSteps.VideoCode, concept.ProfileId, CancellationToken.None);
+        await h.Get<IStepModelStore>().ClearAsync(PipelineSteps.VideoCode, concept.Scope(), CancellationToken.None);
         await page.ActivateAsync();
         page.Picker.Model(PipelineSteps.VideoCode).ShouldBeNull();
         await page.ProduceAllAsync();
@@ -584,7 +584,7 @@ public sealed class VideoPageTests
         h.Get<VideoTemplateChoiceViewModel>().SelectedStyle.ShouldBeNull();
         h.Get<VideoTemplateChoiceViewModel>().Styles.ShouldBeEmpty();
         h.Get<VideoTemplateChoiceViewModel>().NoStyles.ShouldBeTrue();
-        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.ProfileId, CancellationToken.None)).TemplateId
+        (await h.Get<TMConcept.Core.Profiles.IProfileChoiceStore<TemplateChoice>>().GetAsync(concept.Scope(), CancellationToken.None)).TemplateId
             .ShouldBeNull("the profile's choice is forgotten");
     }
 
@@ -1028,7 +1028,7 @@ public sealed class VideoPageTests
         row.Speed = 1.3m;
         await page.Picker.SaveAsync();
 
-        var saved = await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Speech, concept.ProfileId, CancellationToken.None);
+        var saved = await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Speech, concept.Scope(), CancellationToken.None);
         StepModelResolver.Options(saved).Speed.ShouldBe(1.3, 1e-9);
         await RunAsync(h, concept, new VideoOptions { Engine = engine.Kind, Speech = true });
 
@@ -1607,7 +1607,7 @@ public sealed class VideoPageTests
         await page.ProduceAllAsync();
 
         confirm.Asked.ShouldBeEmpty();
-        StepModelResolver.IsOff(await store.GetAsync(PipelineSteps.Images, concept.ProfileId, CancellationToken.None)).ShouldBeTrue("the new choice is kept");
+        StepModelResolver.IsOff(await store.GetAsync(PipelineSteps.Images, concept.Scope(), CancellationToken.None)).ShouldBeTrue("the new choice is kept");
         (weights.Installs + imageRuntime.Installs + voice.Installs + speechRuntime.Installs).ShouldBe(0);
         page.Queue.ShouldBeEmpty();
         (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single().ImageModel.ShouldBeEmpty();
@@ -1687,7 +1687,7 @@ public sealed class VideoPageTests
 
         page.Queue.ShouldBeEmpty();
         (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).Single().CodeModel.ShouldBe("anthropic/claude-opus-5-5");
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.VideoCode, concept.ProfileId, CancellationToken.None))!.Model.ShouldBe("claude-opus-5-5");
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.VideoCode, concept.Scope(), CancellationToken.None))!.Model.ShouldBe("claude-opus-5-5");
         page.LastLine.ShouldNotBeEmpty();
     }
 

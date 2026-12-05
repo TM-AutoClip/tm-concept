@@ -30,7 +30,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, IVideoRemaker remaker, ISpeechService speech, IStepModelResolver resolver,
     IVideoCostEstimator estimator, IEnumerable<IVideoEngine> engines, Core.Media.IMediaTools media, IConfirmDialog confirm, INotifier notifier,
     IActivityLog activity, IAppText text, ProductionProgressViewModel progress, Core.Styles.IVideoSettingsProvider settings,
-    Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger) : ViewModelBase
+    Core.Styles.IStyleResolver styles, IVideoStepSet steps, ILogger<VersionEditorViewModel> logger, IChoiceScopes scopes) : ViewModelBase
 {
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.ToList();
     private VersionSource? _source;
@@ -127,7 +127,8 @@ public sealed partial class VersionEditorViewModel(StepPickerViewModel picker, I
             Scenes.Add(edit);
         }
 
-        await Picker.LoadAsync(profile.Id, profile.ContentLanguage, steps.Version).ConfigureAwait(true);
+        // Plan 0.1.92: the models of the version's own direction (the shape of its picture), whatever direction the pages show now.
+        await Picker.LoadAsync(scopes.Of(profile, record), profile.ContentLanguage, steps.Version).ConfigureAwait(true);
         CanEdit = true;
         Estimate();
     }

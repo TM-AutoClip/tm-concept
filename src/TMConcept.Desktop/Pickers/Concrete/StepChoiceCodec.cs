@@ -6,10 +6,10 @@ using TMConcept.Desktop.ViewModels;
 namespace TMConcept.Desktop.Pickers;
 
 /// <inheritdoc cref="IStepChoiceCodec" />
-public sealed class StepChoiceCodec : StepChoiceCodecBase
+public sealed class StepChoiceCodec(IStepModelCopy copies) : StepChoiceCodecBase(copies)
 {
     /// <inheritdoc />
-    public override StepModelChoice? Desired(StepModelRowViewModel row, Guid? profileId)
+    public override StepModelChoice? Desired(StepModelRowViewModel row, ChoiceScope? scope)
     {
         ArgumentNullException.ThrowIfNull(row);
         var options = new StepOptions
@@ -19,7 +19,10 @@ public sealed class StepChoiceCodec : StepChoiceCodecBase
             Voice = row.Voice?.Value ?? string.Empty,
             Speed = (double)Math.Clamp(row.Speed ?? 1, (decimal)ProfileLimits.SpeedMin, (decimal)ProfileLimits.SpeedMax),
         };
-        var choice = new StepModelChoice { Step = row.Step.Code, ProfileId = profileId, OptionsJson = StepModelResolver.OptionsJson(options) };
+        var choice = new StepModelChoice
+        {
+            Step = row.Step.Code, ProfileId = scope?.ProfileId, Format = scope?.Format ?? default, OptionsJson = StepModelResolver.OptionsJson(options),
+        };
         switch (row.Selected?.Kind)
         {
             case StepOptionKind.Unavailable when row.Selected.Kept is { } kept:

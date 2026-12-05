@@ -46,7 +46,7 @@ public sealed class ComponentUsage(IProfileStore profiles, IStepModelStore steps
                 Add(direct, documentEmbedder.ComponentCode, new DiskUse(profile.Name, "documents"));
             }
 
-            foreach (var choice in await steps.ListAsync(profile.Id, cancellationToken).ConfigureAwait(false))
+            foreach (var choice in await steps.ListAllAsync(profile.Id, cancellationToken).ConfigureAwait(false))
             {
                 foreach (var code in CodesOf(choice))
                 {

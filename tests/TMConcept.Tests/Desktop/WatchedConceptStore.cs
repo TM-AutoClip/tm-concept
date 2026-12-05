@@ -60,8 +60,8 @@ internal sealed class WatchedConceptStore(IConceptStore inner) : IConceptStore
         return inner.GetAsync(id, cancellationToken);
     }
 
-    public Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, CancellationToken cancellationToken) =>
-        HistoryFailure is { } failure ? Task.FromException<IReadOnlyList<DuplicateSubject>>(failure) : inner.HistoryAsync(profileId, cancellationToken);
+    public Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, TMConcept.Core.Profiles.VideoFormat format, CancellationToken cancellationToken) =>
+        HistoryFailure is { } failure ? Task.FromException<IReadOnlyList<DuplicateSubject>>(failure) : inner.HistoryAsync(profileId, format, cancellationToken);
 
     public Task AddAsync(IReadOnlyList<Concept> concepts, CancellationToken cancellationToken) => inner.AddAsync(concepts, cancellationToken);
 

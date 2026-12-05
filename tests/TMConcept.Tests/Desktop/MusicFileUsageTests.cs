@@ -30,7 +30,7 @@ public sealed class MusicFileUsageTests
         var profile = await ProfileAsync(h, "Ottoman");
         var used = Track(h, "used");
         var unused = Track(h, "unused");
-        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(used), None);
+        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Scope(), Media(used), None);
         var usage = h.Get<IMusicFileUsage>();
 
         (await usage.InUseAsync(used, None)).ShouldBeTrue();
@@ -54,8 +54,8 @@ public sealed class MusicFileUsageTests
         var shared = Track(h, "shared");
         var inVideo = Track(h, "in-video");
         var store = h.Get<IProfileChoiceStore<VideoMedia>>();
-        await store.SaveAsync(first.Id, new VideoMedia(), None);
-        await store.SaveAsync(second.Id, Media(shared), None);
+        await store.SaveAsync(first.Scope(), new VideoMedia(), None);
+        await store.SaveAsync(second.Scope(), Media(shared), None);
         await h.Get<IVideoStore>().AddAsync(new VideoRecord
         {
             ProfileId = first.Id, Title = "Made", Folder = "Ottoman/v/v1", FileName = VideoFolders.VideoFile,
@@ -81,7 +81,7 @@ public sealed class MusicFileUsageTests
         await FirstRunTests.CreateAsync(h);
         var profile = await ProfileAsync(h, "Ottoman");
         var track = Track(h, "any");
-        await h.Get<IProfileChoiceRows>().SaveAsync(profile.Id, ProfileChoiceKind.Media, "{ not json", None);
+        await h.Get<IProfileChoiceRows>().SaveAsync(profile.Scope(), ProfileChoiceKind.Media, "{ not json", None);
         var usage = h.Get<IMusicFileUsage>();
 
         (await usage.InUseAsync(track, None)).ShouldBeTrue("a damaged choice may name it");
@@ -122,7 +122,7 @@ public sealed class MusicFileUsageTests
         var orphan = Track(h, "orphan");
         var fresh = Track(h, "fresh");
         File.SetLastWriteTimeUtc(fresh, DateTime.UtcNow.AddHours(1));
-        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(used), None);
+        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Scope(), Media(used), None);
 
         await h.Get<ILeftoverSweeper>().SweepAsync(None);
 
@@ -146,7 +146,7 @@ public sealed class MusicFileUsageTests
         row.InCleanup.ShouldBeTrue();
         new DiskSelection().Kept(row).ShouldBeFalse();
 
-        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(later), None);
+        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Scope(), Media(later), None);
         var removal = await h.Get<IDiskCleaner>().RemoveAsync([row], None);
 
         removal.Failed.ShouldBeEmpty();
@@ -169,9 +169,9 @@ public sealed class MusicFileUsageTests
         var other = await ProfileAsync(h, "Byzantium");
         var before = Track(h, "before");
         var store = h.Get<IProfileChoiceStore<VideoMedia>>();
-        await store.SaveAsync(profile.Id, Media(before), None);
+        await store.SaveAsync(profile.Scope(), Media(before), None);
         var editor = h.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(profile.Id, None);
+        await editor.LoadAsync(profile.Scope(), None);
         editor.MusicLibrary.ShouldBeTrue();
         var picker = editor.MusicPicker.ShouldNotBeNull();
 
@@ -180,32 +180,32 @@ public sealed class MusicFileUsageTests
         await picker.SearchCommand.ExecuteAsync(null);
         await picker.PickCommand.ExecuteAsync(picker.Results[0]);
         var first = picker.Track.ShouldNotBeNull().File;
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         File.Exists(before).ShouldBeFalse();
         File.Exists(first).ShouldBeTrue();
 
         // Another pick while a second profile uses the first: the first stays.
-        await store.SaveAsync(other.Id, Media(first), None);
+        await store.SaveAsync(other.Scope(), Media(first), None);
         await picker.PickCommand.ExecuteAsync(picker.Results[1]);
         var second = picker.Track.ShouldNotBeNull().File;
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         File.Exists(first).ShouldBeTrue("the other profile still uses it");
         File.Exists(second).ShouldBeTrue();
 
         // The music turned off: the picker still shows the second track, so a brief switch does not lose it while the form is open.
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Off);
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         File.Exists(second).ShouldBeTrue("the form's picker still shows it");
         picker.Track.ShouldNotBeNull().File.ShouldBe(second);
 
         // Back to the library: the same track is saved again, nothing to search or download.
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Library);
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         File.Exists(second).ShouldBeTrue();
 
         // Off again and the form left: the start-up sweep takes it once nothing uses it.
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Off);
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         await h.Get<ILeftoverSweeper>().SweepAsync(None);
         File.Exists(second).ShouldBeFalse();
         File.Exists(first).ShouldBeTrue("the other profile still uses it");
@@ -219,21 +219,21 @@ public sealed class MusicFileUsageTests
         InstallLibrary(h);
         var profile = await ProfileAsync(h, "Ottoman");
         var before = Track(h, "before");
-        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(before), None);
+        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Scope(), Media(before), None);
         var editor = h.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(profile.Id, None);
+        await editor.LoadAsync(profile.Scope(), None);
         var session = h.Get<IAppSession>();
 
         // A run may have taken the old choice in its settings and not yet copied the track into its work folder.
         session.WorkRunning = true;
         editor.MusicSource = editor.MusicSources.Single(c => c.Value == (int)MusicSource.Off);
         editor.MusicPicker.ShouldNotBeNull().SelectedTrack = editor.MusicPicker.Tracks[0];
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         File.Exists(before).ShouldBeTrue("a video is being made");
 
         // The run ended: the next save takes it.
         session.WorkRunning = false;
-        await editor.SaveAsync(profile.Id, None);
+        await editor.SaveAsync(profile.Scope(), None);
         File.Exists(before).ShouldBeFalse();
     }
 
@@ -248,7 +248,7 @@ public sealed class MusicFileUsageTests
 
         // The data folder was moved (portable mode on another drive): the stored choice names the old place of the same file.
         var oldPlace = Path.Combine(Path.GetTempPath(), "old-data-" + Guid.NewGuid().ToString("N"), "music", Path.GetFileName(track));
-        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Id, Media(oldPlace), None);
+        await h.Get<IProfileChoiceStore<VideoMedia>>().SaveAsync(profile.Scope(), Media(oldPlace), None);
         var usage = h.Get<IMusicFileUsage>();
 
         (await usage.InUseAsync(track, None)).ShouldBeTrue();

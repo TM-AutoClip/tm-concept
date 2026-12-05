@@ -1,5 +1,4 @@
 using TMConcept.Core.Concepts;
-using TMConcept.Core.Frames;
 using TMConcept.Core.Videos;
 
 namespace TMConcept.Core.Profiles;
@@ -7,10 +6,10 @@ namespace TMConcept.Core.Profiles;
 /// <summary>
 /// <see cref="IShapeSelection"/>'s common part (plan 0.1.91). The direction of a profile, of a concept and of a made picture are read the
 /// way the rest of the app reads them: a job's direction through <see cref="IJobShape"/> (a job without a concept = the profile's last chosen
-/// direction), a picture's through <see cref="IFrameShapeCatalog"/>; no branch on the direction. Where the choice is written is the
-/// subclass's (<see cref="WriteAsync"/>).
+/// direction), a concept's and a picture's through <see cref="IShapeMembership"/> (plan 0.1.92: the topic memory asks the same one); no
+/// branch on the direction. Where the choice is written is the subclass's (<see cref="WriteAsync"/>).
 /// </summary>
-public abstract class ShapeSelectionBase(IJobShape shapes, IFrameShapeCatalog frames) : IShapeSelection
+public abstract class ShapeSelectionBase(IJobShape shapes, IShapeMembership members) : IShapeSelection
 {
     /// <inheritdoc />
     public event EventHandler<ShapeSelectionChange>? Changed;
@@ -51,14 +50,14 @@ public abstract class ShapeSelectionBase(IJobShape shapes, IFrameShapeCatalog fr
     public bool Shows(IProfile profile, IConcept concept)
     {
         ArgumentNullException.ThrowIfNull(concept);
-        return shapes.FormatOf(new JobShapeSource(profile, concept)) == Of(profile);
+        return members.Holds(profile, concept, Of(profile));
     }
 
     /// <inheritdoc />
     public bool Shows(IProfile profile, VideoRecord video)
     {
         ArgumentNullException.ThrowIfNull(video);
-        return video.Width <= 0 || video.Height <= 0 || frames.Of(video.Width, video.Height).Format == Of(profile);
+        return members.Holds(video, Of(profile));
     }
 
     /// <summary>Writes <paramref name="format"/> as <paramref name="profile"/>'s chosen direction (already set on it); nothing else of the profile.</summary>

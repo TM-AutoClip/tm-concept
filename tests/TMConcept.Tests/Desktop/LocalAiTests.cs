@@ -105,12 +105,12 @@ public sealed class LocalAiTests
         var profile = new Profile { Name = "P", ContentLanguage = ContentLanguages.English, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var option = picker.Row(PipelineSteps.Topics)!.Options.Where(o => o.Model?.Provider == ModelProviders.AppOllama && o.Model.Id == row.Tag)
             .ShouldHaveSingleItem();
         option.Label.ShouldNotContain(h.Get<TMConcept.Desktop.Localization.IAppText>()["models.not_installed"], Case.Sensitive, "it is installed");
         picker.Row(PipelineSteps.Concepts)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == row.Tag);
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         picker.Row(PipelineSteps.VideoCode)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == row.Tag);
         (await h.Get<IStepModelResolver>().ProvidersWithoutKeyAsync([option.Model!], None)).ShouldBeEmpty();
     }

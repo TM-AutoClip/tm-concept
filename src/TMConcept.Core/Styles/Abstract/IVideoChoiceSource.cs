@@ -11,8 +11,11 @@ public interface IVideoChoiceSource
     /// <summary>The order the sources are asked in (the template first: later parts may read it).</summary>
     int Order { get; }
 
-    /// <summary>Puts the profile's stored choice into <paramref name="builder"/> (a video that starts reads this).</summary>
-    Task ReadAsync(Guid profileId, VideoSettingsBuilder builder, CancellationToken cancellationToken);
+    /// <summary>
+    /// Puts the profile's stored choice of <paramref name="scope"/>'s direction into <paramref name="builder"/> (a video that starts reads this,
+    /// in its own direction: plan 0.1.92).
+    /// </summary>
+    Task ReadAsync(Profiles.ChoiceScope scope, VideoSettingsBuilder builder, CancellationToken cancellationToken);
 
     /// <summary>Puts the choice as it is shown now into <paramref name="builder"/> (the preview; the same as the stored one once saved).</summary>
     void ApplyCurrent(VideoSettingsBuilder builder);

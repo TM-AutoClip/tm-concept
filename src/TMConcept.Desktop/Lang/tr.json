@@ -740,6 +740,8 @@
   "topics.no_model": "Önce Modeller bölümündeki \"Konu önerisi\" adımında bir model seç.",
   "profile.needed": "Henüz profil yok — önce bir profil oluştur.",
   "picker.busy": "Modeller başka bir işlem için hazırlanıyor; bitmesini bekle.",
+  "picker.copy_other": "Öbür yöndekileri kopyala",
+  "picker.copy_other_tip": "Her yön (dikey, yatay) kendi modellerini saklar. Yalnız burada modeli seçilmemiş adımları öbür yönde seçilenlerle doldurur; seçilmiş adım olduğu gibi kalır.",
   "video.error.images": "Sahne görselleri üretilemedi; video, kod adımından önce durduruldu.",
   "video.error.image_runtime": "Yerel görseller için Microsoft Visual C++ 2015–2022 çalışma zamanı (x64) gerekiyor, bu bilgisayarda kurulu değil. https://aka.ms/vs/17/release/vc_redist.x64.exe adresinden kur, sonra videoyu yeniden başlat; hiçbir şey için ödeme yapılmadı. Eksik olanlar:",
   "video.failed.noted": "{0}: hatadan önce fark edilen — {1}",

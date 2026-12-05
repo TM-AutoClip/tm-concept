@@ -32,7 +32,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, IStepModelResolver resolver, IVideoAssembler assembler,
     IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, IVideoWorkLayout layout, ILogger<VideoPipeline> logger,
-    IQualityRules qualityRules) : IVideoPipeline
+    IQualityRules qualityRules, Profiles.IChoiceScopes scopes) : IVideoPipeline
 {
     /// <summary>Work folders of runs older than this are removed by <see cref="CleanWork"/>.</summary>
     public static readonly TimeSpan WorkKeep = TimeSpan.FromDays(7);
@@ -60,15 +60,17 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
 
         var id = Guid.NewGuid();
 
-        // The profile's narration and image choices (its choices on the video page). Off = no voice / no image call at all, a warning at
+        // The profile's narration and image choices of the video's own direction (its choices on the video page; plan 0.1.92: a mixed night
+        // queue makes each video with its direction's models). Off = no voice / no image call at all, a warning at
         // most. A chosen model that cannot be made ready is an unexpected failure and stops the video (the developer's rule of 16 Nov 2026:
         // 0.1.15 went on without images when sd-cli could not start, and the user paid for a code call of a video he did not want).
-        var speechChoice = options.Speech ? await resolver.ChoiceAsync(PipelineSteps.Speech, profile.Id, cancellationToken).ConfigureAwait(false) : null;
-        var imageChoice = options.Images == ImageSources.Model ? await resolver.ChoiceAsync(PipelineSteps.Images, profile.Id, cancellationToken).ConfigureAwait(false) : null;
+        var scope = scopes.Of(new JobShapeSource(profile, job.Concept));
+        var speechChoice = options.Speech ? await resolver.ChoiceAsync(PipelineSteps.Speech, scope, cancellationToken).ConfigureAwait(false) : null;
+        var imageChoice = options.Images == ImageSources.Model ? await resolver.ChoiceAsync(PipelineSteps.Images, scope, cancellationToken).ConfigureAwait(false) : null;
 
         // F11 (0.1.50): the quality check step's model, only when the template's quality mode reviews (Fast: not even read).
         var reviewerChoice = qualityRules.Reviews(options.Settings)
-            ? await resolver.ChoiceAsync(PipelineSteps.QualityCheck, profile.Id, cancellationToken).ConfigureAwait(false)
+            ? await resolver.ChoiceAsync(PipelineSteps.QualityCheck, scope, cancellationToken).ConfigureAwait(false)
             : null;
         var choices = new VideoStepChoices(speechChoice, imageChoice, reviewerChoice);
         logger.LogInformation("Video {Id} started: concept {Concept}, {Engine}, code model {Provider}/{Model}, voice {Voice}, images {Images}", id, job.Concept.Id,

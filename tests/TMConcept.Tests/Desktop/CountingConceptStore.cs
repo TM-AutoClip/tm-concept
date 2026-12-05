@@ -24,8 +24,8 @@ internal sealed class CountingConceptStore(IConceptStore inner) : IConceptStore
 
     public Task<Concept?> GetAsync(Guid id, CancellationToken cancellationToken) => inner.GetAsync(id, cancellationToken);
 
-    public Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, CancellationToken cancellationToken) =>
-        inner.HistoryAsync(profileId, cancellationToken);
+    public Task<IReadOnlyList<DuplicateSubject>> HistoryAsync(Guid profileId, TMConcept.Core.Profiles.VideoFormat format, CancellationToken cancellationToken) =>
+        inner.HistoryAsync(profileId, format, cancellationToken);
 
     public Task AddAsync(IReadOnlyList<Concept> concepts, CancellationToken cancellationToken) => inner.AddAsync(concepts, cancellationToken);
 

@@ -103,10 +103,10 @@ public sealed class VoiceCloneTests
         var picker = h.Get<StepPickerViewModel>();
         var text = h.Get<IAppText>();
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.German, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.German, PipelineSteps.VideoPage);
         picker.Row(PipelineSteps.Speech)!.Options.ShouldNotContain(o => o.Model != null && o.Model.Id == SpeechEngines.Pocket);
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.Pocket);
         speech.Voices.ShouldBeEmpty();
@@ -122,13 +122,13 @@ public sealed class VoiceCloneTests
         settings.Samples.Single().Name.ShouldBe("My voice");
         settings.SampleStatus.ShouldBe(text.Format("voices.samples.added", "My voice", "6"));
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.Pocket);
         speech.Voice!.Label.ShouldBe("My voice (6 s)");
         speech.Voice.Value.ShouldBe(VoiceSampleLibrary.VoiceId(settings.Samples[0].Id));
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
-        StepModelResolver.Options(await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None)).Voice
+        StepModelResolver.Options(await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Speech, profile.Scope(), CancellationToken.None)).Voice
             .ShouldBe(speech.Voice.Value);
 
         await settings.DeleteSampleAsync(settings.Samples[0]);

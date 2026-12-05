@@ -99,7 +99,7 @@ public sealed class KeysAndModelsTests
         await session.SelectProfileAsync(first, CancellationToken.None);
         await page.ProfileChangedAsync();
         page.Settings.Picker.Row(PipelineSteps.Concepts)!.Selected!.Model!.Id.ShouldBe("claude-haiku-5-5");
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, second.Id, CancellationToken.None)).ShouldBeNull();
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, second.Scope(), CancellationToken.None)).ShouldBeNull();
     }
 
     [AvaloniaFact]
@@ -110,7 +110,7 @@ public sealed class KeysAndModelsTests
         var profile = new Profile { Name = "P", ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var text = h.Get<IAppText>();
         var concepts = picker.Row(PipelineSteps.Concepts)!;
 
@@ -127,8 +127,8 @@ public sealed class KeysAndModelsTests
         concepts.Selected = concepts.Options.First(o => o.Model?.Id == "claude-sonnet-5-5");
         concepts.Effort = concepts.Efforts.First(e => e.Value == "high");
         await picker.SaveAsync();
-        StepModelResolver.Options(await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Id, CancellationToken.None)).Effort.ShouldBe("high");
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        StepModelResolver.Options(await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Scope(), CancellationToken.None)).Effort.ShouldBe("high");
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         picker.Row(PipelineSteps.Concepts)!.Effort!.Value.ShouldBe("high");
     }
 
@@ -159,14 +159,14 @@ public sealed class KeysAndModelsTests
         fake.Requests.ShouldBeEmpty();
         page.Ideas.Status.ShouldContain("openai");
         row.NoteIsWarning.ShouldBeTrue();
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Id, CancellationToken.None))!.Provider.ShouldBe("openai");
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Scope(), CancellationToken.None))!.Provider.ShouldBe("openai");
 
         // A working key is added in the dialog: the same press goes on.
         dialog.Secret = Secret;
         await page.Ideas.GenerateAsync();
         fake.Requests.Count.ShouldBe(1);
         fake.KeysUsed.ShouldBe([Secret]);
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Id, CancellationToken.None))!.Provider.ShouldBe("openai");
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Scope(), CancellationToken.None))!.Provider.ShouldBe("openai");
     }
 
     [AvaloniaFact]

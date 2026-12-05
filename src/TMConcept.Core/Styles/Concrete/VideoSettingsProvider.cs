@@ -13,12 +13,12 @@ public sealed class VideoSettingsProvider(IEnumerable<IVideoChoiceSource> source
     private readonly IReadOnlyList<IVideoChoiceSource> _sources = sources.OrderBy(s => s.Order).ToList();
 
     /// <inheritdoc />
-    public async Task<VideoSettingsOutcome> ForRunAsync(Guid profileId, CancellationToken cancellationToken)
+    public async Task<VideoSettingsOutcome> ForRunAsync(Profiles.ChoiceScope scope, CancellationToken cancellationToken)
     {
         var builder = new VideoSettingsBuilder();
         foreach (var source in _sources)
         {
-            await source.ReadAsync(profileId, builder, cancellationToken).ConfigureAwait(false);
+            await source.ReadAsync(scope, builder, cancellationToken).ConfigureAwait(false);
         }
 
         return builder.Build();

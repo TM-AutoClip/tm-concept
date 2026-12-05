@@ -112,7 +112,7 @@ public sealed class MusicScreenshotTests
         using var scene = await ScreenshotScene.CreateAsync(Language);
         await PiecesAsync(scene);
         var editor = scene.Harness.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(scene.Profile.Id, CancellationToken.None);
+        await editor.LoadAsync(scene.Profile.Scope(), CancellationToken.None);
         var window = new Window
         {
             Width = 1100, Height = 1000,

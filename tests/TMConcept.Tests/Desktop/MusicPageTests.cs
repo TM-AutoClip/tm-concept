@@ -279,13 +279,13 @@ public sealed class MusicPageTests
             Reference = new TMConcept.Core.References.ReferenceTempoProfile { Source = "clip.mp4", CutsPer10Seconds = 6.3 },
         };
 
-        await store.SaveAsync(one.Id, media, CancellationToken.None);
+        await store.SaveAsync(one.Scope(), media, CancellationToken.None);
 
-        var read = await store.GetAsync(one.Id, CancellationToken.None);
+        var read = await store.GetAsync(one.Scope(), CancellationToken.None);
         read.Music.Source.ShouldBe(MusicSource.OwnFile);
         read.Music.LevelDb.ShouldBe(-20);
         read.Reference.ShouldNotBeNull().Source.ShouldBe("clip.mp4");
-        (await store.GetAsync(two.Id, CancellationToken.None)).Music.Source.ShouldBe(MusicSource.Off, "another profile has its own (empty) choice");
+        (await store.GetAsync(two.Scope(), CancellationToken.None)).Music.Source.ShouldBe(MusicSource.Off, "another profile has its own (empty) choice");
 
         // A template saved before 0.1.54 with its own music: its old value is not read, the video takes the profile's.
         var template = System.Text.Json.JsonSerializer.Deserialize("{\"name\":\"Old\",\"music\":{\"source\":2}}",
@@ -295,7 +295,7 @@ public sealed class MusicPageTests
         var settings = builder.Build().Settings.ShouldNotBeNull();
         settings.Music.Source.ShouldBe(MusicSource.OwnFile);
         settings.Reference.ShouldNotBeNull();
-        builder.Media = await store.GetAsync(two.Id, CancellationToken.None);
+        builder.Media = await store.GetAsync(two.Scope(), CancellationToken.None);
         settings = builder.Build().Settings.ShouldNotBeNull();
         settings.Music.Source.ShouldBe(MusicSource.Off, "an empty choice: no music, whatever an old template held");
         settings.Reference.ShouldBeNull();

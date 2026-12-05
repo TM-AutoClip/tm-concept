@@ -37,29 +37,29 @@ public sealed class LookStorageTests
         var media = new VideoMediaStore(rows, new Documents.RecordingLogger<VideoMediaStore>());
         var templates = new TemplateChoiceStore(rows, new Documents.RecordingLogger<TemplateChoiceStore>());
 
-        var empty = await looks.GetAsync(one.Id, None);
+        var empty = await looks.GetAsync(one.Scope(), None);
         (empty.DrawStyle, empty.Motion, empty.Finish).ShouldBe((DrawStyle.Auto, MotionIntensity.Normal, true), "no choice: the AI chooses");
-        (await templates.GetAsync(one.Id, None)).TemplateId.ShouldBeNull("no template chosen yet");
+        (await templates.GetAsync(one.Scope(), None)).TemplateId.ShouldBeNull("no template chosen yet");
         log.Lines.ShouldBeEmpty("no choice is not a damaged one");
 
         var template = Guid.NewGuid();
-        await looks.SaveAsync(one.Id, new VideoLook { DrawStyle = DrawStyle.StickFigure, Motion = MotionIntensity.Lively, Finish = false }, None);
-        await media.SaveAsync(one.Id, new VideoMedia { Music = new VideoMusic { Source = MusicSource.Library } }, None);
-        await templates.SaveAsync(one.Id, new TemplateChoice { TemplateId = template }, None);
-        var back = await looks.GetAsync(one.Id, None);
+        await looks.SaveAsync(one.Scope(), new VideoLook { DrawStyle = DrawStyle.StickFigure, Motion = MotionIntensity.Lively, Finish = false }, None);
+        await media.SaveAsync(one.Scope(), new VideoMedia { Music = new VideoMusic { Source = MusicSource.Library } }, None);
+        await templates.SaveAsync(one.Scope(), new TemplateChoice { TemplateId = template }, None);
+        var back = await looks.GetAsync(one.Scope(), None);
         (back.DrawStyle, back.Motion, back.Finish).ShouldBe((DrawStyle.StickFigure, MotionIntensity.Lively, false));
-        (await media.GetAsync(one.Id, None)).Music.Source.ShouldBe(MusicSource.Library);
-        (await templates.GetAsync(one.Id, None)).TemplateId.ShouldBe(template);
-        (await looks.GetAsync(two.Id, None)).DrawStyle.ShouldBe(DrawStyle.Auto, "another profile keeps its own");
-        (await new StepModelStore(h.Database).ListAsync(one.Id, None)).ShouldBeEmpty("no fake step choice rows any more");
+        (await media.GetAsync(one.Scope(), None)).Music.Source.ShouldBe(MusicSource.Library);
+        (await templates.GetAsync(one.Scope(), None)).TemplateId.ShouldBe(template);
+        (await looks.GetAsync(two.Scope(), None)).DrawStyle.ShouldBe(DrawStyle.Auto, "another profile keeps its own");
+        (await new StepModelStore(h.Database).ListAsync(one.Scope(), None)).ShouldBeEmpty("no fake step choice rows any more");
         (await h.QueryAsync(db => db.ProfileChoices.Where(c => c.ProfileId == one.Id).Select(c => c.Kind).OrderBy(k => k).ToListAsync(None)))
             .ShouldBe([ProfileChoiceKind.Template, ProfileChoiceKind.Look, ProfileChoiceKind.Media], "one row per kind");
 
         foreach (var damaged in new[] { "{not json", "{\"drawStyle\":99}", "{\"motion\":-4}" })
         {
             log.Lines.Clear();
-            await rows.SaveAsync(two.Id, ProfileChoiceKind.Look, damaged, None);
-            (await looks.GetAsync(two.Id, None)).DrawStyle.ShouldBe(DrawStyle.Auto, damaged);
+            await rows.SaveAsync(two.Scope(), ProfileChoiceKind.Look, damaged, None);
+            (await looks.GetAsync(two.Scope(), None)).DrawStyle.ShouldBe(DrawStyle.Auto, damaged);
             log.Lines.ShouldHaveSingleItem(damaged).ShouldStartWith("Warning:", Case.Sensitive, "a damaged value is never swallowed silently");
         }
 
@@ -90,15 +90,18 @@ public sealed class LookStorageTests
         var concept = new Concept { ProfileId = profile.Id, Title = "Mohács", Summary = "s", Content = "c", Language = ContentLanguages.English };
         await new ProfileStore(h.Database).SaveAsync(profile, None);
         await new ConceptStore(h.Database).AddAsync([concept], None);
+
+        // The step rows are written before stepping down (plan 0.1.92: their direction column is a later step's; its Down drops it and keeps
+        // the rows).
+        var choices = new StepModelStore(h.Database);
+        await choices.SaveAsync(new StepModelChoice { Step = "video-look", ProfileId = profile.Id, Provider = "app", Model = "look", OptionsJson = "{\"drawStyle\":3}" }, None);
+        await choices.SaveAsync(new StepModelChoice { Step = "video-media", ProfileId = profile.Id, Provider = "app", Model = "media", OptionsJson = "{}" }, None);
+        await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.VideoCode, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5" }, None);
         await h.QueryAsync(async db =>
         {
             await db.GetService<IMigrator>().MigrateAsync(steps.Single(s => SchemaUpgrader.Name(s) == "Version0158"), None);
             return 0;
         });
-        var choices = new StepModelStore(h.Database);
-        await choices.SaveAsync(new StepModelChoice { Step = "video-look", ProfileId = profile.Id, Provider = "app", Model = "look", OptionsJson = "{\"drawStyle\":3}" }, None);
-        await choices.SaveAsync(new StepModelChoice { Step = "video-media", ProfileId = profile.Id, Provider = "app", Model = "media", OptionsJson = "{}" }, None);
-        await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.VideoCode, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5" }, None);
 
         // A saved template and a made video in the old flat shape (0.1.58–0.1.62): the video's frozen copy held the look, music and the
         // model's own style words next to the template's fields.
@@ -121,8 +124,8 @@ public sealed class LookStorageTests
         await h.Vault.OpenAsync(None);
 
         (await h.QueryAsync(async db => (await db.Database.GetAppliedMigrationsAsync(None)).ToList())).ShouldBe(steps);
-        (await choices.ListAsync(profile.Id, None)).ShouldHaveSingleItem().Step.ShouldBe(PipelineSteps.VideoCode, "the model choice stays, the fake rows go");
-        var look = await new VideoLookStore(new ProfileChoiceRows(h.Database), new Documents.RecordingLogger<VideoLookStore>()).GetAsync(profile.Id, None);
+        (await choices.ListAsync(profile.Scope(), None)).ShouldHaveSingleItem().Step.ShouldBe(PipelineSteps.VideoCode, "the model choice stays, the fake rows go");
+        var look = await new VideoLookStore(new ProfileChoiceRows(h.Database), new Documents.RecordingLogger<VideoLookStore>()).GetAsync(profile.Scope(), None);
         look.DrawStyle.ShouldBe(DrawStyle.Auto, "the old look is not carried over (the developer's decision): the choices start again");
         (await h.QueryAsync(db => db.VideoStyles.CountAsync(None))).ShouldBe(0, "the old templates are removed (decision 1a): the user makes them again");
 

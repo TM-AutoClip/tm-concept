@@ -26,6 +26,7 @@ public sealed partial class MusicComposerViewModel : ViewModelBase
 {
     private readonly IMusicPromptTranslator _translator;
     private readonly ICurrentProfile _profile;
+    private readonly Core.Profiles.IChoiceScopes _scopes;
     private readonly IMusicLyricsReader _reader;
     private readonly IAppText _text;
     private readonly ILogger<MusicComposerViewModel> _logger;
@@ -34,7 +35,7 @@ public sealed partial class MusicComposerViewModel : ViewModelBase
 
     /// <summary>Creates the empty form over its parts (<see cref="Show"/> gives it a model).</summary>
     public MusicComposerViewModel(MusicDetailsViewModel details, MusicLyricsViewModel words, IMusicPromptTranslator translator, ICurrentProfile profile,
-        IMusicLyricsReader reader, IAppText text, ILogger<MusicComposerViewModel> logger)
+        IMusicLyricsReader reader, IAppText text, ILogger<MusicComposerViewModel> logger, Core.Profiles.IChoiceScopes scopes)
     {
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(words);
@@ -43,6 +44,7 @@ public sealed partial class MusicComposerViewModel : ViewModelBase
         _reader = reader;
         _translator = translator;
         _profile = profile;
+        _scopes = scopes;
         _text = text;
         _logger = logger;
         Details.Changed += (_, _) => Compose();
@@ -200,7 +202,7 @@ public sealed partial class MusicComposerViewModel : ViewModelBase
         _translating?.Dispose();
         _translating = new CancellationTokenSource();
         var token = _translating.Token;
-        var profile = _profile.Profile?.Id;
+        var profile = _scopes.Selected(_profile.Profile);
         Translating = true;
         TranslateNote = _text["music.translate.working"];
         try

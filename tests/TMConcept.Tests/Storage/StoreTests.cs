@@ -58,7 +58,7 @@ public sealed class StoreTests
 
         (await concepts.GetAsync(trashed.Id, None)).ShouldBeNull();
         (await concepts.GetAsync(kept.Id, None)).ShouldNotBeNull();
-        (await concepts.HistoryAsync(p.Id, None)).Select(s => s.Title).ShouldBe(["Kept"]);
+        (await concepts.HistoryAsync(p.Id, p.Format, None)).Select(s => s.Title).ShouldBe(["Kept"]);
         (await new EmbeddingStore(h.Database).ListAsync(p.Id, "m", None)).ShouldBeEmpty();
         (await h.QueryAsync(db => db.Concepts.CountAsync())).ShouldBe(1);
     }

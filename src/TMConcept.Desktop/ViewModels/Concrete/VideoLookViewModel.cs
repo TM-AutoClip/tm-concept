@@ -116,25 +116,25 @@ public sealed partial class VideoLookViewModel : ViewModelBase, IVideoChoiceSect
     }
 
     /// <inheritdoc />
-    public async Task LoadAsync(Guid? profileId, CancellationToken cancellationToken) =>
-        Load(profileId is { } id ? await _store.GetAsync(id, cancellationToken).ConfigureAwait(true) : new VideoLook());
+    public async Task LoadAsync(ChoiceScope? scope, CancellationToken cancellationToken) =>
+        Load(scope is { } kept ? await _store.GetAsync(kept, cancellationToken).ConfigureAwait(true) : new VideoLook());
 
     /// <inheritdoc />
     public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <inheritdoc />
-    public async Task SaveAsync(Guid profileId, CancellationToken cancellationToken)
+    public async Task SaveAsync(ChoiceScope scope, CancellationToken cancellationToken)
     {
         var look = ToLook();
-        await _store.SaveAsync(profileId, look, cancellationToken).ConfigureAwait(true);
+        await _store.SaveAsync(scope, look, cancellationToken).ConfigureAwait(true);
         _logger.LogInformation("Profile look saved: style {Style}, motion {Motion}, finishing {Finish}", look.DrawStyle, look.Motion, look.Finish ? "on" : "off");
     }
 
     /// <inheritdoc />
-    public async Task ReadAsync(Guid profileId, VideoSettingsBuilder builder, CancellationToken cancellationToken)
+    public async Task ReadAsync(ChoiceScope scope, VideoSettingsBuilder builder, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.Look = await _store.GetAsync(profileId, cancellationToken).ConfigureAwait(false);
+        builder.Look = await _store.GetAsync(scope, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

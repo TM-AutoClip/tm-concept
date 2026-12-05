@@ -213,7 +213,7 @@ public sealed class PythonVoiceTests
         var profile = new Profile { Name = "Tr", ContentLanguage = ContentLanguages.Turkish, ConceptText = "x" };
         await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(profile.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.Turkish, PipelineSteps.VideoPage);
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.XttsV2);
         var text = h.Get<IAppText>();
@@ -248,7 +248,7 @@ public sealed class PythonVoiceTests
             var profile = new Profile { Name = "Tr", ContentLanguage = ContentLanguages.Turkish, ConceptText = "x" };
             await h.Get<IProfileStore>().SaveAsync(profile, CancellationToken.None);
             var picker = h.Get<StepPickerViewModel>();
-            await picker.LoadAsync(profile.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
+            await picker.LoadAsync(profile.Scope(), ContentLanguages.Turkish, PipelineSteps.VideoPage);
             var speech = picker.Row(PipelineSteps.Speech)!;
             var text = h.Get<IAppText>();
 

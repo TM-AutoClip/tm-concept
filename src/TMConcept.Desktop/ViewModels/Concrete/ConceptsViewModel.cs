@@ -87,7 +87,8 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         Detail.Attach(Settings.Picker, this);
 
         // Plan 0.1.91: another direction chosen (on any page): the panel's one rule (IShapeFilter.Closes; this page's lists hold one direction
-        // only), then the lists show the chosen one from the board's memory; a hidden page before it is shown.
+        // only), then the lists show the chosen one from the board's memory; a hidden page before it is shown. Plan 0.1.92: the model bar too
+        // (each direction has its own models).
         shapes.Changed += (_, _) => _ = SafeAsync(async () =>
         {
             if (Detail.Card is { } open && shapes.Closes(open.Concept, listed: false, Detail.Unsaved))
@@ -95,9 +96,11 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
                 await Detail.LoadAsync(null).ConfigureAwait(true);
             }
 
+            _settingsRead = false;
             if (Shown)
             {
                 await ReloadAsync().ConfigureAwait(true);
+                await LoadSettingsAsync(newProfile: false).ConfigureAwait(true);
             }
             else
             {

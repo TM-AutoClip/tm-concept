@@ -284,13 +284,13 @@ public sealed class SlownessTwoTests
         templates.SelectedStyle = null;
         templates.SelectedStyle = style;
         var store = h.Get<IProfileChoiceStore<TemplateChoice>>();
-        for (var i = 0; i < 500 && (await store.GetAsync(profile.Id, None)).TemplateId != style.Id; i++)
+        for (var i = 0; i < 500 && (await store.GetAsync(profile.Scope(), None)).TemplateId != style.Id; i++)
         {
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(10);
         }
 
-        (await store.GetAsync(profile.Id, None)).TemplateId.ShouldBe(style.Id);
+        (await store.GetAsync(profile.Scope(), None)).TemplateId.ShouldBe(style.Id);
         await shell.NavigateAsync<ConceptsViewModel>();
         w.Steps.Lists = 0;
 

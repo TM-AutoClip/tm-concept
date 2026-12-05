@@ -12,7 +12,8 @@ public interface IMusicPromptTranslator
     /// <summary>
     /// <paramref name="texts"/> in English, in their order (an empty text stays empty and is not sent). A profile without a ready concept model
     /// throws <see cref="Models.ModelNotReadyException"/>; a failed call <see cref="Providers.ProviderException"/>; an unreadable or incomplete
-    /// answer <see cref="MusicGenerationException"/> (<see cref="MusicFailure.Translation"/>).
+    /// answer <see cref="MusicGenerationException"/> (<see cref="MusicFailure.Translation"/>). The concept model is the one of
+    /// <paramref name="scope"/>'s direction (plan 0.1.92: the direction chosen on the pages).
     /// </summary>
-    Task<IMusicTranslation> TranslateAsync(IReadOnlyList<string> texts, Guid? profileId, CancellationToken cancellationToken);
+    Task<IMusicTranslation> TranslateAsync(IReadOnlyList<string> texts, Profiles.ChoiceScope? scope, CancellationToken cancellationToken);
 }

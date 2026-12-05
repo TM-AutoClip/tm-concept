@@ -14,7 +14,7 @@ public sealed class MusicFormFactory(IMusicModelList models, IMusicLibrary libra
     IReferenceMeasurer measurer, IReferenceTempoMapper references, IFilePicker files, IReferenceToolsInstaller referenceTools, IActivityLog activity, IAppText text,
     IMusicSettingRowMaker settingRows, IMusicModelSettings settingStore, IMusicGenerators generators, IMusicLengthPlanner planner,
     ILogger<MusicSettingsViewModel> settingsLogger, IMusicPromptVocabulary vocabulary, IMusicLyricsReader lyricsReader, IMusicPromptTranslator translator,
-    Startup.ICurrentProfile profile, ILogger<MusicComposerViewModel> composerLogger) : IMusicFormFactory
+    Startup.ICurrentProfile profile, ILogger<MusicComposerViewModel> composerLogger, Core.Profiles.IChoiceScopes scopes) : IMusicFormFactory
 {
     /// <inheritdoc />
     public MusicGenerateViewModel Generate() => new(models);
@@ -24,7 +24,8 @@ public sealed class MusicFormFactory(IMusicModelList models, IMusicLibrary libra
 
     /// <inheritdoc />
     public MusicComposerViewModel Composer() =>
-        new(new MusicDetailsViewModel(vocabulary, text), new MusicLyricsViewModel(lyricsReader, text), translator, profile, lyricsReader, text, composerLogger);
+        new(new MusicDetailsViewModel(vocabulary, text), new MusicLyricsViewModel(lyricsReader, text), translator, profile, lyricsReader, text, composerLogger,
+            scopes);
 
     /// <inheritdoc />
     public MusicPickerViewModel Picker(MusicTrack? track) => new(library, search, libraryInstaller, activity, text, track);

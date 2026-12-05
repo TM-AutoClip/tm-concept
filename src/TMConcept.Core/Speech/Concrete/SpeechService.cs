@@ -38,10 +38,10 @@ public sealed class SpeechService(IEnumerable<ISpeechEngine> engines, IStepModel
             : Engines.FirstOrDefault(e => !e.IsLocal && e.Code == model.Provider);
     }
 
-    /// <summary>The narration of a profile (its saved choice) for text in <paramref name="language"/>; null when it is off.</summary>
-    public async Task<SpeechSetup?> ResolveAsync(Guid? profileId, string language, CancellationToken cancellationToken)
+    /// <summary>The narration of a profile in a direction (its saved choice, plan 0.1.92) for text in <paramref name="language"/>; null when it is off.</summary>
+    public async Task<SpeechSetup?> ResolveAsync(ChoiceScope? scope, string language, CancellationToken cancellationToken)
     {
-        var choice = await resolver.ChoiceAsync(PipelineSteps.Speech, profileId, cancellationToken).ConfigureAwait(false);
+        var choice = await resolver.ChoiceAsync(PipelineSteps.Speech, scope, cancellationToken).ConfigureAwait(false);
         return StepModelResolver.IsOff(choice) ? null : await SetupAsync(choice!, language, cancellationToken).ConfigureAwait(false);
     }
 

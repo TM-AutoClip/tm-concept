@@ -43,11 +43,11 @@ public sealed class LocalModelTests
         await h.Get<IProfileStore>().SaveAsync(turkish, CancellationToken.None);
 
         var picker = h.Get<StepPickerViewModel>();
-        await picker.LoadAsync(turkish.Id, ContentLanguages.Turkish, PipelineSteps.VideoPage);
+        await picker.LoadAsync(turkish.Scope(), ContentLanguages.Turkish, PipelineSteps.VideoPage);
         picker.Row(PipelineSteps.Speech)!.Options.ShouldNotContain(o => o.Model != null && o.Model.Id == SpeechEngines.Kokoro, "Kokoro reads English only");
         picker.Row(PipelineSteps.Speech)!.Options.ShouldContain(o => o.Model != null && o.Model.Id == SpeechEngines.Supertonic);
 
-        await picker.LoadAsync(english.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(english.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Selected = speech.Options.First(o => o.Model?.Id == SpeechEngines.Kokoro);
         speech.Voices.First().Label.ShouldBe("Heart (American, female)");
@@ -58,13 +58,13 @@ public sealed class LocalModelTests
 
         // The concept page offers the local meaning check first; choosing it installs it at the start.
         var concepts = h.Get<StepPickerViewModel>();
-        await concepts.LoadAsync(turkish.Id, ContentLanguages.Turkish, PipelineSteps.ConceptPage);
+        await concepts.LoadAsync(turkish.Scope(), ContentLanguages.Turkish, PipelineSteps.ConceptPage);
         var semantic = concepts.Row(PipelineSteps.Embedding)!;
         semantic.Options[1].Model!.Id.ShouldBe(LocalEmbeddingModels.Id);
         semantic.Selected = semantic.Options[1];
         (await concepts.PrepareAsync([PipelineSteps.Embedding], "install.purpose.concepts", CancellationToken.None)).ShouldBeTrue();
         embedding.Installs.ShouldBe(1);
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Embedding, turkish.Id, CancellationToken.None))!.Model.ShouldBe(LocalEmbeddingModels.Id);
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Embedding, turkish.Scope(), CancellationToken.None))!.Model.ShouldBe(LocalEmbeddingModels.Id);
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class VoiceLanguageTests
         var profile = await ProfileAsync(h, ContentLanguages.German, SpeechEngines.Kokoro, "3");
         var picker = h.Get<StepPickerViewModel>();
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.German, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.German, PipelineSteps.VideoPage);
 
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Options.ShouldNotContain(o => o.Model != null && o.Model.Id == SpeechEngines.Kokoro, "Kokoro speaks English only");
@@ -63,7 +63,7 @@ public sealed class VoiceLanguageTests
 
         // The replacement is saved at the next prepare, so a video never uses the English-only voice.
         (await picker.PrepareAsync([PipelineSteps.Speech], "install.purpose.video", CancellationToken.None)).ShouldBeTrue();
-        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Speech, profile.Id, CancellationToken.None))!.Model.ShouldBe(SpeechEngines.Supertonic);
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Speech, profile.Scope(), CancellationToken.None))!.Model.ShouldBe(SpeechEngines.Supertonic);
 
         // Choosing something clears the note about the replaced voice.
         speech.Voice = speech.Voices[2];
@@ -77,7 +77,7 @@ public sealed class VoiceLanguageTests
         var profile = await ProfileAsync(h, ContentLanguages.English, SpeechEngines.Supertonic, "42");
         var picker = h.Get<StepPickerViewModel>();
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.VideoPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.VideoPage);
 
         var speech = picker.Row(PipelineSteps.Speech)!;
         speech.Recommended.IndexOf("Kokoro", StringComparison.Ordinal).ShouldBeLessThan(speech.Recommended.IndexOf("Supertonic", StringComparison.Ordinal));

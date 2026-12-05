@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TMConcept.Core.Models;
+using TMConcept.Core.Profiles;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -21,7 +22,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Models.StepModelChoice",
                 typeof(StepModelChoice),
                 baseEntityType,
-                propertyCount: 6,
+                propertyCount: 7,
                 foreignKeyCount: 1,
                 keyCount: 1);
 
@@ -32,6 +33,14 @@ namespace TMConcept.Storage.Database
                 fieldInfo: typeof(StepModelChoice).GetField("<ProfileId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new StoredIdConverter());
+
+            var format = runtimeEntityType.AddProperty(
+                "Format",
+                typeof(VideoFormat),
+                propertyInfo: typeof(StepModelChoice).GetProperty("Format", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(StepModelChoice).GetField("<Format>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                afterSaveBehavior: PropertySaveBehavior.Throw);
+            format.SetSentinelFromProviderValue(0);
 
             var step = runtimeEntityType.AddProperty(
                 "Step",
@@ -67,7 +76,7 @@ namespace TMConcept.Storage.Database
                 fieldInfo: typeof(StepModelChoice).GetField("<Provider>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var key = runtimeEntityType.AddKey(
-                new[] { profileId, step });
+                new[] { profileId, format, step });
             runtimeEntityType.SetPrimaryKey(key);
 
             return runtimeEntityType;

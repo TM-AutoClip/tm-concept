@@ -57,7 +57,7 @@ public sealed class MusicPageLayoutTests
     {
         using var scene = await ScreenshotScene.CreateAsync("tr");
         var editor = scene.Harness.Get<VideoMediaViewModel>();
-        await editor.LoadAsync(scene.Profile.Id, CancellationToken.None);
+        await editor.LoadAsync(scene.Profile.Scope(), CancellationToken.None);
         var view = new VideoMediaView { DataContext = editor };
         var window = new Window { Width = 760, Height = 900, Content = view };
         scene.Harness.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);

@@ -9,7 +9,9 @@ namespace TMConcept.Tests.Architecture;
 /// job shape (the profile's last chosen direction for a job without a concept), the two picture shapes that hold the field of their own
 /// direction (no branch on the direction anywhere else), the profile editor that shows and writes the profile's own fields, the data step
 /// of <c>Version0190</c> that moves the old length into its direction's field, and (plan 0.1.91 review) the profile store whose narrow write of
-/// the "Dikey | Yatay" choice names the column in its update (an expression, not a read of the direction for a job).
+/// the "Dikey | Yatay" choice names the column in its update (an expression, not a read of the direction for a job), and (plan 0.1.92 review) the
+/// data step of <c>Version0192Direction</c> that reads only the id and the stored direction of each profile (a projection, so it never reads
+/// a column a later schema step adds) to keep the profile's choices in that direction.
 /// </summary>
 public sealed class JobShapeReadTests
 {
@@ -20,6 +22,7 @@ public sealed class JobShapeReadTests
         "TMConcept.Core.Videos.ConceptJobShape",
         "TMConcept.Desktop.ViewModels.ProfileViewModel",
         "TMConcept.Storage.Database.Version0190DataStep",
+        "TMConcept.Storage.Database.Version0192DirectionDataStep",
         "TMConcept.Storage.Stores.ProfileStore",
     ];
 

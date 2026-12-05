@@ -295,7 +295,7 @@ public sealed class PageSwitchTests
         var profile = await ProfileAsync(h);
         var picker = h.Get<StepPickerViewModel>();
 
-        await picker.LoadAsync(profile.Id, ContentLanguages.English, PipelineSteps.ConceptPage);
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
 
         // Loaded while the look still waits: the known models are there, the server is not yet.
         picker.LocalServersLooked.IsCompleted.ShouldBeFalse();

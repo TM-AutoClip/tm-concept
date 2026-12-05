@@ -40,6 +40,12 @@ public sealed class CoreServicesModule : IServiceModule
         // Plan 0.1.91: the direction chosen on top of the pages, one per profile (kept as the profile's last chosen direction).
         services.AddSingleton<Core.Profiles.IShapeSelection, Core.Profiles.ShapeSelection>();
 
+        // Plan 0.1.92: which direction a concept and a made video belong to, and the profile and direction a choice is kept under; the
+        // "copy the other direction's models" of the model bars.
+        services.AddSingleton<Core.Profiles.IShapeMembership, Core.Profiles.ShapeMembership>();
+        services.AddSingleton<Core.Profiles.IChoiceScopes, Core.Profiles.ChoiceScopes>();
+        services.AddSingleton<Core.Models.IStepModelCopy, Core.Models.StepModelCopy>();
+
         // The text helpers of the spoken text (were static classes): Turkish letters, suffix harmony and numbers, Roman numerals, English
         // numbers, and the built-in pronunciations.
         services.AddSingleton<Core.Text.ITurkishLetters, Core.Text.TurkishLetters>();
