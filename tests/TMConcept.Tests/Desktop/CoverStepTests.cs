@@ -409,6 +409,57 @@ public sealed class CoverStepTests
         page.Cover.State.ShouldBe(text["produced.cover.state.none"]);
     }
 
+    /// <summary>
+    /// Group audit "kapak" (5 Dec 2026): "Kapağı yeniden üret" said nothing while it ran and could be stopped only by closing the window. Now
+    /// the panel says the cover is being made and its own cancel button stops it: the old cover file, its record and the video stay as they
+    /// were, no intermediate file is left, and what the cover's words paid is said with the cancel.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task MakingTheCoverAgainSaysSoAndItsCancelKeepsTheOldCover()
+    {
+        var engine = new FakeEngine();
+        var images = new PictureImages();
+        var chat = new FakeChat().Answer(_ => Answer(Prompts(2))).Answer(_ => Answer("```js\n" + engine.SampleCode + "\n```"))
+            .Answer(_ => Answer(Cover)).Answer(_ => Answer(Cover));
+        using var h = Harness(chat, engine, images, new Logs());
+        var (profile, concept, code) = await PrepareAsync(h, cover: true);
+        var record = await VideoAsync(h, profile, concept, code);
+        var library = h.Get<IAppPaths>().LibraryDirectory;
+        var folder = LibraryPaths.Resolve(library, record.Folder);
+        var cover = LibraryPaths.Resolve(library, record.CoverPath);
+        var oldCover = await File.ReadAllBytesAsync(cover);
+        var filesBefore = Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
+        var drawing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        images.Before = async token =>
+        {
+            drawing.TrySetResult();
+            await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+        };
+        var text = h.Get<IAppText>();
+        var page = h.Get<ProducedViewModel>();
+        await page.ActivateAsync();
+        page.Selected = page.Items.Single();
+
+        var remake = page.Cover.RemakeCommand.ExecuteAsync(null);
+        await drawing.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        page.Cover.Busy.ShouldBeTrue();
+        page.Cover.Status.ShouldBe(text["produced.cover.working"], "the panel says the cover is being made");
+        page.Working.ShouldBeTrue("the page works while the cover is made");
+        page.Cover.CancelCommand.Execute(null);
+        await remake.WaitAsync(TimeSpan.FromSeconds(30));
+
+        page.Cover.Busy.ShouldBeFalse();
+        page.Working.ShouldBeFalse();
+        page.Cover.Status.ShouldStartWith(text["produced.cover.canceled"]);
+        page.Cover.Status.ShouldContain(text.Format("cost.exact", string.Empty).Trim(), Case.Sensitive, "the cover's words were paid: said with the cancel");
+        (await File.ReadAllBytesAsync(cover)).ShouldBe(oldCover, "the old cover stays");
+        Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList()
+            .ShouldBe(filesBefore, "no intermediate file is left");
+        var stored = (await h.Get<IVideoStore>().GetAsync(record.Id, None)).ShouldNotBeNull();
+        (stored.CoverState, stored.CoverPath).ShouldBe((CoverState.Made, record.CoverPath), "the record keeps the old cover");
+        page.Cover.HasCover.ShouldBeTrue();
+    }
+
     private static T Named<T>(Avalonia.Visual root, string name)
         where T : Avalonia.Controls.Control =>
         Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants((Avalonia.LogicalTree.ILogical)root).OfType<T>().First(c => c.Name == name);
@@ -418,16 +469,20 @@ public sealed class CoverStepTests
     {
         public List<ImageRequest> Requests { get; } = [];
 
+        /// <summary>Awaited before a picture is painted (a slow local model in the cancel test).</summary>
+        public Func<CancellationToken, Task> Before { get; set; } = _ => Task.CompletedTask;
+
         public string Code => "fal";
 
         public ImageEngineProblem? Problem(ResolvedModel model) => null;
 
-        public Task<ImageResult> GenerateAsync(ImageRequest request, CancellationToken cancellationToken)
+        public async Task<ImageResult> GenerateAsync(ImageRequest request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
+            await Before(cancellationToken).ConfigureAwait(false);
             Directory.CreateDirectory(Path.GetDirectoryName(request.Output)!);
             File.Copy(TextLayerTests.Picture(TestFolders.New("pictures-"), 96, 160), request.Output, overwrite: true);
-            return Task.FromResult(new ImageResult(request.Output, 0.03m));
+            return new ImageResult(request.Output, 0.03m);
         }
     }
 

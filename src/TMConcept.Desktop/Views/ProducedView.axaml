@@ -81,6 +81,9 @@
                         IsEnabled="{Binding Cover.HasCover}" Margin="0,0,8,4" />
                 <Button Name="RemakeCoverButton" Classes="small" Content="{DynamicResource produced.cover.remake}" Command="{Binding Cover.RemakeCommand}"
                         IsEnabled="{Binding !Cover.Busy}" ToolTip.Tip="{DynamicResource produced.cover.remake.tip}" Margin="0,0,8,4" />
+                <!-- Group audit "kapak": a cover made again can be stopped here (the old cover stays). -->
+                <Button Name="CancelCoverButton" Classes="small" Content="{DynamicResource common.cancel}" Command="{Binding Cover.CancelCommand}"
+                        IsVisible="{Binding Cover.Busy}" Margin="0,0,8,4" />
               </WrapPanel>
               <TextBlock Name="CoverStatus" Text="{Binding Cover.Status}" Classes="small" TextWrapping="Wrap"
                          IsVisible="{Binding Cover.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -19,10 +19,10 @@ public interface ICoverPanelViewModel : IViewModel
     /// <summary>What the panel says about the cover (none asked for, could not be made, file gone); empty when it is shown.</summary>
     string State { get; }
 
-    /// <summary>The cover is being made again.</summary>
+    /// <summary>The cover is being made again (the panel says so and shows its cancel button).</summary>
     bool Busy { get; }
 
-    /// <summary>The outcome of the last "make again" (or why it did not start).</summary>
+    /// <summary>While <see cref="Busy"/>: that the cover is being made; afterwards the outcome of the last "make again" (or why it did not start).</summary>
     string Status { get; }
 
     /// <summary>Opens the cover in the system's picture viewer.</summary>
@@ -33,6 +33,9 @@ public interface ICoverPanelViewModel : IViewModel
 
     /// <summary>Makes the cover of the shown version again.</summary>
     IAsyncRelayCommand RemakeCommand { get; }
+
+    /// <summary>Stops the running "make again" (the panel's own cancel button; the old cover stays).</summary>
+    IRelayCommand CancelCommand { get; }
 
     /// <summary>Shows the cover of <paramref name="row"/> (null: nothing shown).</summary>
     void Show(VideoRowViewModel? row);

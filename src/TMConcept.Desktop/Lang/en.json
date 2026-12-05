@@ -1931,6 +1931,7 @@
   "produced.cover.platforms": "Some platforms (such as YouTube) accept a custom cover only from a phone-verified channel.",
   "produced.cover.busy": "Wait until the running work ends (a video queue or a new version uses the graphics card).",
   "produced.cover.no_profile": "Choose a profile first.",
+  "produced.cover.working": "Making the cover again… (Cancel stops it; the old cover stays)",
   "produced.cover.done": "The cover was made again.",
   "produced.cover.done.activity": "Cover made again: {0}",
   "produced.cover.no_models": "Choose a cover text and a cover picture model for this video's direction on the Concept → video page.",

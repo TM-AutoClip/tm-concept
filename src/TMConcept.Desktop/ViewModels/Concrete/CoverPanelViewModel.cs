@@ -63,6 +63,9 @@ public sealed partial class CoverPanelViewModel(ICoverRemaker remaker, ICurrentP
     IAsyncRelayCommand ICoverPanelViewModel.RemakeCommand => RemakeCommand;
 
     /// <inheritdoc />
+    IRelayCommand ICoverPanelViewModel.CancelCommand => CancelMakeCommand;
+
+    /// <inheritdoc />
     public void Show(VideoRowViewModel? row)
     {
         _row = row;
@@ -72,6 +75,13 @@ public sealed partial class CoverPanelViewModel(ICoverRemaker remaker, ICurrentP
 
     /// <inheritdoc />
     public void Cancel() => _cancel?.Cancel();
+
+    /// <summary>
+    /// The panel's cancel button (group audit "kapak": a cover made again with a local picture model can take minutes, and the page's only
+    /// other way to stop it was closing the window).
+    /// </summary>
+    [RelayCommand]
+    private void CancelMake() => Cancel();
 
     /// <summary>Opens the cover in the system's picture viewer.</summary>
     [RelayCommand]
@@ -106,7 +116,7 @@ public sealed partial class CoverPanelViewModel(ICoverRemaker remaker, ICurrentP
     private async Task MakeAsync(IProfile profile, VideoRowViewModel row)
     {
         Busy = true;
-        Status = string.Empty;
+        Status = text["produced.cover.working"];
         using var cancel = new CancellationTokenSource();
         _cancel = cancel;
         var video = row.Video;

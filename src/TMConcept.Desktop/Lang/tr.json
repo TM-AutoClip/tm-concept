@@ -1931,6 +1931,7 @@
   "produced.cover.platforms": "Bazı platformlar (ör. YouTube) özel kapağı yalnız telefonla doğrulanmış kanaldan kabul eder.",
   "produced.cover.busy": "Süren iş bitene kadar bekle (video sırası ya da yeni sürüm ekran kartını kullanıyor).",
   "produced.cover.no_profile": "Önce bir profil seç.",
+  "produced.cover.working": "Kapak yeniden üretiliyor… (İptal ile durdurabilirsin; eski kapak durur)",
   "produced.cover.done": "Kapak yeniden üretildi.",
   "produced.cover.done.activity": "Kapak yeniden üretildi: {0}",
   "produced.cover.no_models": "Konsept → video sayfasında bu videonun yönü için bir kapak yazısı ve bir kapak görseli modeli seç.",
