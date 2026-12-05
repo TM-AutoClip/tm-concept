@@ -19,4 +19,5 @@ namespace TMConcept.Storage;
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(SignInRecord))]
 [JsonSerializable(typeof(List<AccountVoice>))]
+[JsonSerializable(typeof(List<string>))]
 internal sealed partial class StorageJsonContext : JsonSerializerContext;

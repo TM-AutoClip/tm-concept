@@ -15,6 +15,9 @@ public interface IProviderCall
     /// <summary>Reads the provider's error answers.</summary>
     IProviderErrorReader Errors { get; }
 
+    /// <summary>The failure code of a 429 answer (<c>rate</c>; a provider with a fixed limit of its own names it, e.g. <c>rate.nvidia</c>).</summary>
+    string RateCode { get; }
+
     /// <summary>How many images the request carries (counted for its log line, never written).</summary>
     int ImageCount { get; }
 

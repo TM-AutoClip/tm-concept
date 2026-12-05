@@ -302,7 +302,7 @@ public sealed class EndpointTests
         var embedded = new EmbeddedModelCatalog();
         var catalog = new MergedModelCatalog(embedded, registry, new TMConcept.Core.AppOllama.AppModelRegistry(
             new TMConcept.Core.AppOllama.AppModelStore(new TMConcept.Core.AppOllama.AppOllamaLayout("m", "h")), AppModels.Set, AppModels.Advisor,
-            NullLogger<TMConcept.Core.AppOllama.AppModelRegistry>.Instance));
+            NullLogger<TMConcept.Core.AppOllama.AppModelRegistry>.Instance), new Fakes.FakeAccountModelList(), new AccountCatalogModels(embedded));
         var before = catalog.All.Count;
         var endpoint = new LocalEndpoint
         {

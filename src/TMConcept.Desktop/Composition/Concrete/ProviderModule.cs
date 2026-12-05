@@ -28,6 +28,8 @@ public sealed class ProviderModule : IServiceModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton(ProviderTransport.Network);
         services.AddSingleton<ProviderHttp>();
+        // Plan 0.1.96: the providers take the contract (they use only its ProviderCall requests).
+        services.AddSingleton<IProviderHttp>(s => s.GetRequiredService<ProviderHttp>());
         services.AddSingleton<Providers.Pricing.IPriceCheck, Providers.Pricing.PriceCheck>();
         services.AddSingleton<Providers.Pricing.PriceUpdater>();
         services.AddSingleton<Providers.Speech.ISpeechAudioWriter, Providers.Speech.SpeechAudioWriter>();
@@ -63,6 +65,16 @@ public sealed class ProviderModule : IServiceModule
         AddChat<ZaiProvider>(services);
         AddChat<MistralProvider>(services);
         AddChat<DeepSeekProvider>(services);
+        // Plan 0.1.96: NVIDIA's API lists the models of the user's key; the lists are kept, read again after a key is saved and on "Refresh
+        // models", and the catalog offers them (known facts and the template for the others come from Catalogs/nvidia.json).
+        AddChat<NvidiaProvider>(services);
+        services.AddSingleton<IAccountModelSource>(s => s.GetRequiredService<NvidiaProvider>());
+        services.AddSingleton<AccountModelLibrary>();
+        services.AddSingleton<IAccountModelLibrary>(s => s.GetRequiredService<AccountModelLibrary>());
+        services.AddSingleton<IAccountModelList>(s => s.GetRequiredService<AccountModelLibrary>());
+        services.AddSingleton<Core.Keys.IAccountListLibrary>(s => s.GetRequiredService<AccountModelLibrary>());
+        services.AddSingleton<Core.Keys.IKeySavedFollowUp, Core.Keys.AccountListFollowUp>();
+        services.AddSingleton<IAccountCatalogModels, AccountCatalogModels>();
         AddProvider<FalProvider>(services);
         // 0.1.35: speech-only providers (their engines are registered with the other voices).
         AddProvider<Providers.Speech.GoogleProvider>(services);

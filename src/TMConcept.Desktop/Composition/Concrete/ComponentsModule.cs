@@ -71,6 +71,7 @@ public sealed class ComponentsModule(AppPaths paths) : IServiceModule
         services.AddSingleton<Components.ILicenseTerms, Components.RemotionLicenseTerms>();
         services.AddSingleton<Components.ILicenseTerms, Components.ModelLicenseTerms>();
         services.AddSingleton<Components.ILicenseTerms, Components.SupertonicLicenseTerms>();
+        services.AddSingleton<Components.ILicenseTerms, Components.NvidiaTrialTerms>();
         services.AddSingleton<Components.IComponentWorkGate, Components.ComponentWorkGate>();
     }
 }

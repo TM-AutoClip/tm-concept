@@ -247,7 +247,8 @@ public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<Pr
             404 when detail.Contains("not found for account", StringComparison.OrdinalIgnoreCase) => "no_access",
             404 => "model",
             413 => "too_large",
-            429 => "rate",
+            // Plan 0.1.96: a provider with a fixed limit names its own code (NVIDIA's trial: 40 requests a minute).
+            429 => call.RateCode,
             >= 500 => "busy",
             _ => "http",
         };

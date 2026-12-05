@@ -8,7 +8,7 @@ namespace TMConcept.Providers.Speech;
 /// allowed, in <c>x-goog-api-key</c>; the free key test lists the voices (<c>GET v1/voices</c>). From 0.1.47 the provider can also be used
 /// through "Sign in with Google" (<see cref="GoogleAuth.GoogleCloudSignIn"/>), which needs no key row.
 /// </summary>
-public sealed class GoogleCloudProvider(ProviderHttp http, ILogger<GoogleCloudProvider> logger) : ProviderBase(http, logger)
+public sealed class GoogleCloudProvider(IProviderHttp http, ILogger<GoogleCloudProvider> logger) : ProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "google-cloud";

@@ -15,6 +15,7 @@ public sealed class EmbeddedModelCatalog : IEmbeddedModelCatalog
     private const string Prefix = "TMConcept.Catalogs.";
     private readonly Lock _gate = new();
     private readonly IReadOnlyList<CatalogModel> _files;
+    private readonly Dictionary<string, AccountModelTemplate> _templates = new(StringComparer.Ordinal);
     private volatile IReadOnlyList<CatalogModel> _embedded;
     private readonly PriceTable _builtIn;
     private volatile IReadOnlyList<CatalogModel> _all;
@@ -36,6 +37,18 @@ public sealed class EmbeddedModelCatalog : IEmbeddedModelCatalog
                 model.PricedOn = model.PricedOn.Length > 0 ? model.PricedOn : file.PricedOn;
                 model.PriceSource = PriceSources.BuiltIn;
                 models.Add(model);
+            }
+
+            if (file.AccountModels is { } template)
+            {
+                // Plan 0.1.96: an unknown model has no known price, so only a free provider may offer one (a file that says otherwise is a
+                // build error, caught by the catalog tests).
+                if (!template.FreeTier)
+                {
+                    throw new InvalidDataException("The accountModels of " + name + " must be freeTier: an unlisted model has no price");
+                }
+
+                _templates[file.Provider] = template;
             }
         }
 
@@ -82,6 +95,9 @@ public sealed class EmbeddedModelCatalog : IEmbeddedModelCatalog
             return added.Count;
         }
     }
+
+    /// <inheritdoc />
+    public IAccountModelTemplate? AccountTemplate(string provider) => _templates.GetValueOrDefault(provider);
 
     /// <inheritdoc />
     public IReadOnlyList<PriceTable> Prices => _prices;

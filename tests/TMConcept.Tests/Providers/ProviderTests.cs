@@ -335,6 +335,7 @@ public sealed class ProviderTests
             new ZaiProvider(http, NullLogger<ZaiProvider>.Instance),
             new MistralProvider(http, NullLogger<MistralProvider>.Instance),
             new DeepSeekProvider(http, NullLogger<DeepSeekProvider>.Instance),
+            new NvidiaProvider(http, NullLogger<NvidiaProvider>.Instance),
             new FalProvider(http, NullLogger<FalProvider>.Instance),
         ];
 
@@ -356,6 +357,14 @@ public sealed class ProviderTests
             model.PricedOn.ShouldNotBeNullOrEmpty();
             var priced = model.InputUsd > 0 || model.OutputUsd > 0 || model.ImageUsd > 0 || model.SpeechUsdPerMillionCharacters > 0
                 || model.MusicUsdPerPiece > 0 || model.MusicUsdPerMinute > 0;
+            if (model.FreeTier)
+            {
+                // Plan 0.1.96: a free (trial) model costs nothing, and says under which terms (NVIDIA's API trial).
+                priced.ShouldBeFalse(model.Provider + "/" + model.Id + " is free");
+                model.Terms.ShouldNotBeNullOrEmpty(model.Provider + "/" + model.Id);
+                continue;
+            }
+
             priced.ShouldBeTrue(model.Provider + "/" + model.Id);
         }
     }

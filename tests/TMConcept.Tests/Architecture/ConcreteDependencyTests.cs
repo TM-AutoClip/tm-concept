@@ -12,7 +12,7 @@ namespace TMConcept.Tests.Architecture;
 public sealed class ConcreteDependencyTests
 {
     /// <summary>The most lines the baseline may have; only ever lowered (to the count when constructors leave it).</summary>
-    public const int Ceiling = 164;
+    public const int Ceiling = 151;
 
     private const string Baseline = "ConcreteDependencyBaseline.txt";
 

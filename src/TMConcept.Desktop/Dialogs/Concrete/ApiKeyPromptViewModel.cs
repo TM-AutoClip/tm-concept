@@ -12,10 +12,11 @@ namespace TMConcept.Desktop.Dialogs;
 /// <summary>
 /// Content of the key gate's window: which provider needs a key and why, its step-by-step guide, the key's label and value, and "Test and
 /// save". The key is tested first with the provider's free request and saved only when it works (fal has no free test: its key is saved
-/// with a note and checked at its first use). The key is never logged or shown again.
+/// with a note and checked at its first use). The key is never logged or shown again. A saved key has the provider's account lists (voices,
+/// models) read again in the background (<see cref="IKeySavedFollowUp"/>, plan 0.1.96), as on the key page.
 /// </summary>
-public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeyStore keys, IShellLauncher shell, IAppText text, TimeProvider clock,
-    ILogger logger) : ViewModelBase
+public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeyStore keys, IKeySavedFollowUp keySaved, IShellLauncher shell, IAppText text,
+    TimeProvider clock, ILogger logger) : ViewModelBase
 {
     /// <summary>Raised when the window should close (a key was saved).</summary>
     public event EventHandler? CloseRequested;
@@ -101,6 +102,7 @@ public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeySto
             };
             await keys.SaveAsync(key, CancellationToken.None).ConfigureAwait(true);
             logger.LogInformation("An API key was saved for {Provider} from the key gate", provider.Code);
+            _ = keySaved.Saved(provider.Code);
             Secret = string.Empty;
             Failed = false;
             Saved = true;

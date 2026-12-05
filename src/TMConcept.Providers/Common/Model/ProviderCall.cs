@@ -9,6 +9,15 @@ namespace TMConcept.Providers.Common;
 /// </summary>
 public sealed record ProviderCall(string Provider, string Model, IReadOnlyList<string> RequestIdHeaders, IProviderErrorReader Errors) : IProviderCall
 {
+    /// <summary>The common failure code of a 429 answer.</summary>
+    public const string DefaultRateCode = "rate";
+
+    /// <summary>
+    /// The failure code of a 429 answer (plan 0.1.96): <c>rate</c>, or a provider's own code when its limit is fixed and worth saying (NVIDIA's
+    /// trial: <c>rate.nvidia</c>, "40 requests a minute"). The text of a code is <c>provider.fail.&lt;code&gt;</c>.
+    /// </summary>
+    public string RateCode { get; init; } = DefaultRateCode;
+
     /// <summary>
     /// The images the request carries (0.1.77): when there are any, a failed request's log line says "N images, X KB" in place of its body,
     /// so no picture (base64) ever reaches the log.

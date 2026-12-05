@@ -14,7 +14,7 @@ namespace TMConcept.Providers.Endpoints;
 /// <c>&lt;think&gt;</c> blocks are removed from the answer (and from the live progress), a stream without usage is no warning (a local call
 /// is free), and the answer limit is fitted into the context the user confirmed for the model.
 /// </summary>
-public sealed class EndpointProvider(LocalEndpoint endpoint, EndpointModel? model, ILocalServerKind kind, EndpointTransport transport, ProviderHttp http,
+public sealed class EndpointProvider(LocalEndpoint endpoint, EndpointModel? model, ILocalServerKind kind, EndpointTransport transport, IProviderHttp http,
     ILogger logger)
     : OpenAICompatibleProviderBase(http, logger)
 {

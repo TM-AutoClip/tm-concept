@@ -13,4 +13,10 @@ public interface IEmbeddedModelCatalog : IModelCatalog
 
     /// <summary>Adds the repository catalog's models that are not built in; returns how many were added.</summary>
     int AddModels(IReadOnlyList<CatalogModel> models);
+
+    /// <summary>
+    /// How <paramref name="provider"/>'s file offers a model the user's key lists but the file does not describe (plan 0.1.96); null: the
+    /// provider offers only the models of its file.
+    /// </summary>
+    IAccountModelTemplate? AccountTemplate(string provider);
 }

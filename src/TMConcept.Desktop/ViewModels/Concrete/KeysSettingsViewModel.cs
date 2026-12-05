@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using TMConcept.Core.Keys;
 using TMConcept.Core.Models;
 using TMConcept.Core.Providers;
-using TMConcept.Core.Speech;
 using TMConcept.Desktop.Dialogs;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
@@ -19,11 +18,12 @@ namespace TMConcept.Desktop.ViewModels;
 /// test). A provider can have several keys. Keys stay in the encrypted database and go into a password-encrypted backup only when ticked.
 /// The last entry of the provider list adds a local server (OpenAI-compatible) instead of a key (<see cref="Endpoint"/>). Google Cloud
 /// (0.1.47, H3) has two ways: "Sign in with Google" with the user's own desktop client (<see cref="Google"/>, A) or the API key (C). A key
-/// of a provider that lists the account's voices (ElevenLabs, H4) has them read in the background once it is saved.
+/// of a provider that lists the account's voices (ElevenLabs, H4) or its models (NVIDIA, plan 0.1.96) has them read in the background once
+/// it is saved (<see cref="IKeySavedFollowUp"/>); a provider that lists its models also has "Refresh models" (<see cref="RefreshModelsCommand"/>).
 /// </summary>
 public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> providers, IApiKeyStore keys, IConfirmDialog confirm, IShellLauncher shell,
     IAppText text, TimeProvider clock, EndpointEditorViewModel endpoint, ILogger<KeysSettingsViewModel> logger, GoogleSignInViewModel google,
-    IAccountVoiceLibrary accountVoices) : SettingsSectionBase
+    IKeySavedFollowUp keySaved, IAccountModelLibrary accountModels) : SettingsSectionBase
 {
     /// <inheritdoc />
     public override string TitleKey => "settings.keys";
@@ -70,8 +70,16 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
 
     /// <summary>Provider of the new key.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Guide), nameof(Policy), nameof(IsEndpoint), nameof(IsKey), nameof(IsGoogleCloud), nameof(IsSignIn))]
+    [NotifyPropertyChangedFor(nameof(Guide), nameof(Policy), nameof(IsEndpoint), nameof(IsKey), nameof(IsGoogleCloud), nameof(IsSignIn),
+        nameof(ListsModels))]
     public partial ProviderOption? Provider { get; set; }
+
+    /// <summary>The chosen provider lists the models of a key (NVIDIA): "Refresh models" is shown.</summary>
+    public bool ListsModels => Provider?.Code is { } code && accountModels.Supports(code);
+
+    /// <summary>The outcome of the last "Refresh models" (empty before one).</summary>
+    [ObservableProperty]
+    public partial string ModelsStatus { get; set; } = string.Empty;
 
     /// <summary>Label of the new key.</summary>
     [ObservableProperty]
@@ -186,7 +194,7 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
         }
 
         logger.LogInformation("An API key was saved for {Provider}", key.Provider);
-        RefreshAccountVoices(key.Provider);
+        _ = keySaved.Saved(key.Provider);
         Secret = string.Empty;
         Label = string.Empty;
         Status = result.Code == "ok" ? "✓ " + text["keys.test.ok"] : "• " + text["keys.test.untested"];
@@ -273,25 +281,39 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
         }
     }
 
-    /// <summary>Reads the account's voices of a provider that lists them (ElevenLabs) in the background; the page does not wait.</summary>
-    private void RefreshAccountVoices(string provider)
+    /// <summary>
+    /// "Refresh models" (plan 0.1.96): reads the model list of the chosen provider again with its key and says how many models it lists, or
+    /// why it could not and what is offered now (the last list read, or only the built-in models when no list was ever read).
+    /// </summary>
+    [RelayCommand]
+    public async Task RefreshModelsAsync()
     {
-        if (!accountVoices.Supports(provider))
+        if (Provider?.Code is not { } code || !accountModels.Supports(code) || Busy)
         {
             return;
         }
 
-        _ = Task.Run(async () =>
+        Busy = true;
+        try
         {
-            try
-            {
-                await accountVoices.RefreshAsync(provider, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                logger.LogWarning(ex, "The account voices of {Provider} could not be read after the key was saved", provider);
-            }
-        });
+            ModelsStatus = "… " + text["keys.models.reading"];
+            var result = await accountModels.RefreshAsync(code, CancellationToken.None).ConfigureAwait(true);
+            ModelsStatus = result.Ok
+                ? "✓ " + text.Format("keys.models.read", result.Count)
+                : "✗ " + (result.Code == "key"
+                    ? text["keys.models.no_key"]
+                    : text.Format(result.Kept ? "keys.models.failed" : "keys.models.failed_none", ProviderErrors.Text(text, result.Code)));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The list could not be saved (the database): said here, the last list stays.
+            logger.LogError(ex, "The model list of {Provider} could not be refreshed", code);
+            ModelsStatus = "✗ " + text.Format("error.generic", ex.Message);
+        }
+        finally
+        {
+            Busy = false;
+        }
     }
 
     private async Task ReloadAsync()

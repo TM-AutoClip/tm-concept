@@ -53,6 +53,10 @@ public sealed class StepModelResolver(IStepModelStore steps, IApiKeyStore keys, 
             return new ResolveOutcome(null, MissingReason.Model, $"No model is chosen for the step '{step}'.");
         }
 
+        // A built-in model the key's model list leaves out (plan 0.1.96) is still found and runs on purpose: the list may be older than the
+        // account (it is read when a key is saved and on "Refresh models"). The picker shows the choice as unavailable with that reason; if the
+        // provider refuses the model, the chat call marks it as out of reach for the key (no_access, AccessMarkingChatClientFactory) and the
+        // next resolve says so.
         if (catalog.Find(choice!.Provider, choice.Model) is not { } model)
         {
             return new ResolveOutcome(null, MissingReason.Unknown, $"The model '{choice.Provider}/{choice.Model}' is not in the catalog.");

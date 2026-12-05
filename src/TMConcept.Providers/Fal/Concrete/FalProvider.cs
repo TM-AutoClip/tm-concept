@@ -7,7 +7,7 @@ namespace TMConcept.Providers.Fal;
 /// fal (image and speech models through its queue at queue.fal.run; the key goes in <c>Authorization: Key …</c>). fal has no free request
 /// to test a key with, so a key is saved untested and checked at its first use.
 /// </summary>
-public sealed class FalProvider(ProviderHttp http, ILogger<FalProvider> logger) : ProviderBase(http, logger)
+public sealed class FalProvider(IProviderHttp http, ILogger<FalProvider> logger) : ProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "fal";

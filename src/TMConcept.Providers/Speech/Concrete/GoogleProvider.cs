@@ -7,7 +7,7 @@ namespace TMConcept.Providers.Speech;
 /// Google's Gemini API (0.1.35, speech only): generativelanguage.googleapis.com, the key in <c>x-goog-api-key</c>; the free key test lists
 /// the models (<c>GET v1beta/models</c>).
 /// </summary>
-public sealed class GoogleProvider(ProviderHttp http, ILogger<GoogleProvider> logger) : ProviderBase(http, logger)
+public sealed class GoogleProvider(IProviderHttp http, ILogger<GoogleProvider> logger) : ProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "google";

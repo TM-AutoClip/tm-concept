@@ -74,7 +74,10 @@ public sealed class SpeechServicesModule(AppPaths paths) : IServiceModule
         services.AddSingleton<Core.Speech.ISpeechEngine, Providers.Speech.ElevenLabsSpeechEngine>();
         // 0.1.47 (C6, H4): the voices of the user's ElevenLabs account, read when a key is saved and when a voice picker shows them.
         services.AddSingleton<Core.Speech.IAccountVoiceSource, Providers.Speech.ElevenLabsVoiceSource>();
-        services.AddSingleton<Core.Speech.IAccountVoiceLibrary, Core.Speech.AccountVoiceLibrary>();
+        services.AddSingleton<Core.Speech.AccountVoiceLibrary>();
+        services.AddSingleton<Core.Speech.IAccountVoiceLibrary>(s => s.GetRequiredService<Core.Speech.AccountVoiceLibrary>());
+        // Plan 0.1.96: read again after a key is saved, with every other account list (Core.Keys.AccountListFollowUp).
+        services.AddSingleton<Core.Keys.IAccountListLibrary>(s => s.GetRequiredService<Core.Speech.AccountVoiceLibrary>());
         services.AddSingleton<Core.Pronunciation.ISpeechTextNormalizer, Core.Pronunciation.TurkishSpeechTextNormalizer>();
         services.AddSingleton<Core.Pronunciation.IPronunciationService, Core.Pronunciation.PronunciationService>();
         services.AddSingleton<Core.Speech.ISpeechService, Core.Speech.SpeechService>();

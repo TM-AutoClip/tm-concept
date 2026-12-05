@@ -190,6 +190,11 @@
           <TextBlock Text="{DynamicResource keys.guide.title}" Classes="h2" />
           <TextBlock Text="{Binding Guide}" TextWrapping="Wrap" IsVisible="{Binding !IsSignIn}" />
           <Button Content="{DynamicResource keys.open_page}" Command="{Binding OpenKeyPageCommand}" IsVisible="{Binding IsKey}" />
+          <!-- Plan 0.1.96: a provider that lists the models of a key (NVIDIA) reads the list again here; it is also read when a key is saved. -->
+          <StackPanel Spacing="4" IsVisible="{Binding ListsModels}">
+            <Button Content="{DynamicResource keys.models.refresh}" Command="{Binding RefreshModelsCommand}" IsEnabled="{Binding !Busy}" />
+            <TextBlock Text="{Binding ModelsStatus}" Classes="small" TextWrapping="Wrap" />
+          </StackPanel>
           <!-- The help of "Sign in with Google": Google's pages step by step, each with its button. -->
           <ItemsControl ItemsSource="{Binding Google.Steps}" IsVisible="{Binding IsSignIn}">
             <ItemsControl.ItemTemplate>

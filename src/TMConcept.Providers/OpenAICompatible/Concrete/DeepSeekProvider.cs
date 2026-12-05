@@ -4,7 +4,7 @@ using TMConcept.Providers.Common;
 namespace TMConcept.Providers.OpenAICompatible;
 
 /// <summary>DeepSeek (api.deepseek.com). Asks for json_object.</summary>
-public sealed class DeepSeekProvider(ProviderHttp http, ILogger<DeepSeekProvider> logger) : OpenAICompatibleProviderBase(http, logger)
+public sealed class DeepSeekProvider(IProviderHttp http, ILogger<DeepSeekProvider> logger) : OpenAICompatibleProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "deepseek";

@@ -26,6 +26,9 @@ public static class SettingKeys
     /// <summary>Start of the voice lists read from an account, one row per provider (<see cref="AccountVoiceCache"/>).</summary>
     public const string AccountVoicesPrefix = "voices.";
 
+    /// <summary>Start of the model lists read with a key, one row per provider (plan 0.1.96, <see cref="AccountModelCache"/>).</summary>
+    public const string AccountModelsPrefix = "account-models.";
+
     /// <summary>The backup key kept in the database (never in a backup).</summary>
     public const string BackupKey = "backup-key";
 
@@ -50,6 +53,7 @@ public static class SettingKeys
         new(EndpointTokens, false, BackupParts.Keys),
         new(SignInPrefix, true, BackupParts.Keys),
         new(AccountVoicesPrefix, true, BackupParts.Settings),
+        new(AccountModelsPrefix, true, BackupParts.Settings),
         new(BackupKey, false, BackupParts.Never),
         new(BackupLast, false, BackupParts.Never),
         new(BackupLastManual, false, BackupParts.Never),

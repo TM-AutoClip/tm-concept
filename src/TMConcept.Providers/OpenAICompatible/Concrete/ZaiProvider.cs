@@ -4,7 +4,7 @@ using TMConcept.Providers.Common;
 namespace TMConcept.Providers.OpenAICompatible;
 
 /// <summary>Z.ai (GLM models, api.z.ai). Asks for json_object (json_schema support is not documented).</summary>
-public sealed class ZaiProvider(ProviderHttp http, ILogger<ZaiProvider> logger) : OpenAICompatibleProviderBase(http, logger)
+public sealed class ZaiProvider(IProviderHttp http, ILogger<ZaiProvider> logger) : OpenAICompatibleProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "zai";

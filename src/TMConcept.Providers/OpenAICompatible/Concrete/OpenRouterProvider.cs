@@ -9,7 +9,7 @@ namespace TMConcept.Providers.OpenAICompatible;
 /// (OpenRouter caches Anthropic models only on that opt-in), so its catalog lists no cache prices for them and the estimate assumes no
 /// cache reads.
 /// </summary>
-public sealed class OpenRouterProvider(ProviderHttp http, ILogger<OpenRouterProvider> logger) : OpenAICompatibleProviderBase(http, logger)
+public sealed class OpenRouterProvider(IProviderHttp http, ILogger<OpenRouterProvider> logger) : OpenAICompatibleProviderBase(http, logger)
 {
     private static readonly IProviderErrorReader OwnErrors = new OpenRouterErrorReader();
 

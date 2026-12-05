@@ -61,6 +61,17 @@ API kullanımı sohbet aboneliklerinden (Claude Pro, ChatGPT Plus…) ayrı ücr
 4. Anahtarı kopyala ve TM Concept'e yapıştır.
 5. Not: şartlarda API verisinin eğitimde kullanılıp kullanılmadığı yazmıyor.
 
+## NVIDIA API (build.nvidia.com)
+
+1. **build.nvidia.com**'u aç ve NVIDIA hesabınla gir (ücretsiz).
+2. Profil → **API Keys → Generate API Key**.
+3. Anahtarı kopyala (`nvapi-` ile başlar) ve TM Concept'e yapıştır.
+4. Kaydedince program anahtarının çağırabildiği modelleri okur (`GET /v1/models`); anahtar sayfasındaki **Modelleri yenile** yeniden okur.
+   Programın tanıdığı modeller bilgileriyle (bağlam, yanıt sınırı, görsel okuma) gelir; diğerleri düz sohbet modeli olarak sunulur.
+5. Ücretsiz bir denemedir: dakikada 40 istek ("NVIDIA deneme sınırı"), yalnız deneme ve kişisel değerlendirme için (üretimde
+   kullanılmaz), girdiler modelleri geliştirmede kullanılabilir, modeller haber verilmeden kalkabilir. Bu şartlar ilk kullanımdan önce
+   bir kez sorulur; program bu modellere kişi ya da yüz fotoğrafı hiç göndermez.
+
 ## fal (görseller)
 
 1. **fal.ai**'yi aç ve giriş yap.

@@ -61,6 +61,17 @@ API use is billed separately from chat subscriptions (Claude Pro, ChatGPT Plus�
 4. Copy the key and paste it into TM Concept.
 5. Note: the terms do not say whether API data is used for training.
 
+## NVIDIA API (build.nvidia.com)
+
+1. Open **build.nvidia.com** and sign in with an NVIDIA account (free).
+2. Profile → **API Keys → Generate API Key**.
+3. Copy the key (it starts with `nvapi-`) and paste it into TM Concept.
+4. Once saved, the app reads the models your key can call (`GET /v1/models`); **Refresh models** on the key page reads them again.
+   Models the app knows keep their facts (context, output limit, pictures); the others are offered as plain chat models.
+5. It is a free trial: 40 requests a minute ("NVIDIA trial limit"), for trial and personal evaluation only (no production use), inputs
+   may be used to improve the models, models may go away without notice. These terms are asked once before the first use, and the app
+   never sends a photo of a person or a face to these models.
+
 ## fal (images)
 
 1. Open **fal.ai** and sign in.

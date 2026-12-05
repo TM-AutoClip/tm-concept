@@ -140,7 +140,9 @@ public sealed class AppOllamaApiTests : IDisposable
         var store = new AppModelStore(new AppOllamaLayout(Path.Combine(_folder, "models"), Path.Combine(_folder, "home")));
         Core.AppModelFiles.Write(store, "qwen3:8b", "weights");
         var registry = new AppModelRegistry(store, AppModels.Set, AppModels.Advisor, NullLogger<AppModelRegistry>.Instance);
-        var catalog = new MergedModelCatalog(new EmbeddedModelCatalog(), new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance), registry);
+        var embedded = new EmbeddedModelCatalog();
+        var catalog = new MergedModelCatalog(embedded, new EndpointRegistry(new MemoryEndpointStore(), NullLogger<EndpointRegistry>.Instance), registry,
+            new Fakes.FakeAccountModelList(), new AccountCatalogModels(embedded));
         var running = new FakeRunningAppServer(server.Root);
         using var api = new AppOllamaApi(FakeLocalServer.Transport(), NullLoggerFactory.Instance);
         var factory = new ChatClientFactory([new AppOllamaChatTransport(api, running, registry, AppModels.Advisor, NullLoggerFactory.Instance)]);

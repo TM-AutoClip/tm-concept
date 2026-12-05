@@ -124,6 +124,37 @@ public sealed class ModelChoiceTests
     }
 
     [AvaloniaFact]
+    public async Task ABuiltInModelTheKeysListLeavesOutIsShownWithThatReasonAndItsName()
+    {
+        // Plan 0.1.96: the model is in the app, the key's model list does not include it; the step says so, not "this version has no such model".
+        var lists = new Fakes.FakeAccountModelList();
+        using var h = new DesktopHarness(s => s.AddSingleton<IAccountModelList>(lists));
+        var profile = await ProfileAsync(h);
+        lists.Set("nvidia", "meta/llama-3.3-70b-instruct");
+        var saved = new StepModelChoice { Step = PipelineSteps.Concepts, ProfileId = profile.Id, Provider = "nvidia", Model = "z-ai/glm-5.3-flash" };
+        await h.Get<IStepModelStore>().SaveAsync(saved, None);
+        var catalog = h.Get<IModelCatalog>();
+        var glm = catalog.Find("nvidia", "z-ai/glm-5.3-flash").ShouldNotBeNull();
+        catalog.All.ShouldNotContain(glm, "hidden by the key's list");
+        var picker = h.Get<StepPickerViewModel>();
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
+        var text = h.Get<IAppText>();
+        var row = picker.Row(PipelineSteps.Concepts)!;
+
+        (await picker.PrepareAsync([PipelineSteps.Concepts], "install.purpose.concepts", None)).ShouldBeFalse();
+
+        row.Selected!.Kind.ShouldBe(StepOptionKind.Unavailable);
+        row.Selected.Label.ShouldBe(text.Format("models.unavailable.label", glm.Name));
+        row.Note.ShouldBe(text["models.unavailable.account"]);
+        (await h.Get<IStepModelStore>().GetAsync(PipelineSteps.Concepts, profile.Scope(), None))!.Model.ShouldBe("z-ai/glm-5.3-flash", "kept");
+
+        // The key lists it again (a refresh): offered as before, nothing to redo.
+        lists.Set("nvidia", "meta/llama-3.3-70b-instruct", "z-ai/glm-5.3-flash");
+        await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
+        picker.Row(PipelineSteps.Concepts)!.Selected!.Model!.Id.ShouldBe("z-ai/glm-5.3-flash");
+    }
+
+    [AvaloniaFact]
     public async Task APickerListBeingReplacedSavesNothing()
     {
         using var h = new DesktopHarness();

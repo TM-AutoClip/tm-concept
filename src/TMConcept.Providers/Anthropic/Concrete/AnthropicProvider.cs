@@ -7,7 +7,7 @@ using TMConcept.Providers.Common;
 namespace TMConcept.Providers.Anthropic;
 
 /// <summary>Anthropic (Claude) through its own Messages API at api.anthropic.com; the key goes in the <c>x-api-key</c> header.</summary>
-public sealed class AnthropicProvider(ProviderHttp http, ILogger<AnthropicProvider> logger) : ProviderBase(http, logger), IChatTransport
+public sealed class AnthropicProvider(IProviderHttp http, ILogger<AnthropicProvider> logger) : ProviderBase(http, logger), IChatTransport
 {
     /// <summary>API version header (the current version; it no longer accepts sampling parameters, none are sent).</summary>
     public const string ApiVersion = "2026-10-21";

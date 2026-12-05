@@ -7,7 +7,7 @@ namespace TMConcept.Providers.Common;
 /// Shared body of a provider: the fixed address, the key test (a free GET with the key in the provider's own header) and the HTTP layer.
 /// A subclass gives its address, test path and how the key is attached.
 /// </summary>
-public abstract class ProviderBase(ProviderHttp http, ILogger logger) : IProvider
+public abstract class ProviderBase(IProviderHttp http, ILogger logger) : IProvider
 {
     private static readonly IProviderErrorReader StandardErrors = new StandardErrorReader();
 
@@ -27,7 +27,7 @@ public abstract class ProviderBase(ProviderHttp http, ILogger logger) : IProvide
     public virtual bool CanTest => true;
 
     /// <summary>The HTTP layer.</summary>
-    protected ProviderHttp Http { get; } = http;
+    protected IProviderHttp Http { get; } = http;
 
     /// <summary>Logger of the provider.</summary>
     protected ILogger Logger { get; } = logger;
@@ -42,7 +42,10 @@ public abstract class ProviderBase(ProviderHttp http, ILogger logger) : IProvide
     public virtual IProviderErrorReader Errors => StandardErrors;
 
     /// <summary>A request of this provider for <paramref name="model"/> (empty: no model, e.g. the key test), for <see cref="ProviderHttp"/>.</summary>
-    public ProviderCall Call(string model = "") => new(Name, model, RequestIdHeaders, Errors);
+    public ProviderCall Call(string model = "") => new(Name, model, RequestIdHeaders, Errors) { RateCode = RateCode };
+
+    /// <summary>The failure code of this provider's 429 answer (plan 0.1.96): the common <c>rate</c> unless its limit is fixed and worth saying.</summary>
+    public virtual string RateCode => ProviderCall.DefaultRateCode;
 
     /// <summary>Relative path of the free test request.</summary>
     protected virtual string TestPath => "models";

@@ -18,7 +18,7 @@ namespace TMConcept.Providers.Anthropic;
 /// and the time (a warning when it ended badly; never the prompt or the key). The request's progress gets sent → thinking (lines but no text
 /// yet: thinking blocks, pings) → writing → done (<see cref="ChatProgressReporter"/>).
 /// </summary>
-public sealed class AnthropicChatClient(AnthropicProvider provider, ProviderHttp http, CatalogModel model, string apiKey, ILogger logger) : IChatClient
+public sealed class AnthropicChatClient(AnthropicProvider provider, IProviderHttp http, CatalogModel model, string apiKey, ILogger logger) : IChatClient
 {
     private static readonly HashSet<string> ImageTypes = new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/gif", "image/webp" };
 

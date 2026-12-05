@@ -21,6 +21,8 @@ internal sealed class FakeAccountVoiceLibrary : IAccountVoiceLibrary
 
     public Task LoadAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
+    public Task ReadAgainAsync(string provider, CancellationToken cancellationToken) => RefreshAsync(provider, cancellationToken);
+
     public Task<AccountVoiceRefresh> RefreshAsync(string provider, CancellationToken cancellationToken)
     {
         if (Failure is { } failure)

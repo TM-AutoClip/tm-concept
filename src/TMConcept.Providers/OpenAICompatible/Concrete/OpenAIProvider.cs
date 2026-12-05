@@ -4,7 +4,7 @@ using TMConcept.Providers.Common;
 namespace TMConcept.Providers.OpenAICompatible;
 
 /// <summary>OpenAI (api.openai.com).</summary>
-public sealed class OpenAIProvider(ProviderHttp http, ILogger<OpenAIProvider> logger) : OpenAICompatibleProviderBase(http, logger)
+public sealed class OpenAIProvider(IProviderHttp http, ILogger<OpenAIProvider> logger) : OpenAICompatibleProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "openai";

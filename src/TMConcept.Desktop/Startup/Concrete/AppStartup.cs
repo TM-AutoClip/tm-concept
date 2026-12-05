@@ -246,6 +246,13 @@ public sealed class AppStartup(IServiceProvider services, IVault vault, IAppText
             services.GetRequiredService<Providers.Pricing.PriceUpdater>().LoadSaved();
         }
 
+        // Plan 0.1.96: the model lists last read with the user's keys (NVIDIA's), before a picker or a saved step reads the catalog. Only the
+        // saved copies: no request at the start.
+        using (timer.Step("startup.account_models"))
+        {
+            await services.GetRequiredService<Core.Models.IAccountModelLibrary>().LoadAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+
         CleanWork();
     }
 

@@ -11,4 +11,9 @@ public sealed class ModelCatalogFile : IModelCatalogFile
 
     /// <summary>Models.</summary>
     public List<CatalogModel> Models { get; set; } = [];
+
+    /// <summary>
+    /// How a model the user's key lists but this file does not describe is offered (plan 0.1.96); null: such models are not offered.
+    /// </summary>
+    public AccountModelTemplate? AccountModels { get; set; }
 }

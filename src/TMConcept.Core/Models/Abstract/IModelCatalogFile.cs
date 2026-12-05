@@ -11,4 +11,7 @@ public interface IModelCatalogFile
 
     /// <summary>Models.</summary>
     List<CatalogModel> Models { get; }
+
+    /// <summary>See <see cref="ModelCatalogFile.AccountModels"/>.</summary>
+    AccountModelTemplate? AccountModels { get; }
 }

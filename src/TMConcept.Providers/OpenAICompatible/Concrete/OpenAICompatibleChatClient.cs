@@ -26,7 +26,7 @@ namespace TMConcept.Providers.OpenAICompatible;
 /// while its model loads, <c>&lt;think&gt;</c> blocks removed from the answer and from the live progress, no warning for a stream without
 /// usage, and the answer limit fitted into the model's context (a prompt that cannot fit is not sent).
 /// </summary>
-public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase provider, ProviderHttp http, CatalogModel model, string apiKey, ILogger logger)
+public sealed class OpenAICompatibleChatClient(OpenAICompatibleProviderBase provider, IProviderHttp http, CatalogModel model, string apiKey, ILogger logger)
     : IChatClient
 {
     // Fields a provider may not know: after a 400/422 the request goes once more without the ones it had.

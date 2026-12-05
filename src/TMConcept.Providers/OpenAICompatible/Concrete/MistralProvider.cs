@@ -4,7 +4,7 @@ using TMConcept.Providers.Common;
 namespace TMConcept.Providers.OpenAICompatible;
 
 /// <summary>Mistral (api.mistral.ai).</summary>
-public sealed class MistralProvider(ProviderHttp http, ILogger<MistralProvider> logger) : OpenAICompatibleProviderBase(http, logger)
+public sealed class MistralProvider(IProviderHttp http, ILogger<MistralProvider> logger) : OpenAICompatibleProviderBase(http, logger)
 {
     /// <inheritdoc />
     public override string Code => "mistral";

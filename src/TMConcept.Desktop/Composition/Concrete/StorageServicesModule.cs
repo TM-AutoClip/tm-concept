@@ -86,6 +86,8 @@ public sealed class StorageServicesModule(IOsModule os) : IServiceModule
         // Local servers (package B): kept as settings rows, no table of their own.
         services.AddSingleton<Core.Endpoints.IEndpointStore, EndpointStore>();
         services.AddSingleton<ISignInStore, SignInStore>();
+        // The lists read from an account: one store per kind (voices 0.1.47, models plan 0.1.96) over one shared base.
         services.AddSingleton<Core.Speech.IAccountVoiceCache, AccountVoiceCache>();
+        services.AddSingleton<Core.Models.IAccountModelCache, AccountModelCache>();
     }
 }

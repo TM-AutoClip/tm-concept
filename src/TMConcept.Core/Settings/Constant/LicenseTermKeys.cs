@@ -11,4 +11,7 @@ public static class LicenseTermKeys
 
     /// <summary>The use restrictions of the Supertonic 3 voice (OpenRAIL-M).</summary>
     public const string Supertonic = "terms/supertonic";
+
+    /// <summary>NVIDIA's API trial terms (plan 0.1.96), asked once before the first model under them runs.</summary>
+    public const string Nvidia = "terms/nvidia";
 }
