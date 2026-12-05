@@ -10,7 +10,11 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed class VideoStepSetTests
 {
-    private readonly VideoStepSet _steps = new(new TMConcept.Core.Videos.QualityRules());
+    private readonly CoverBox _cover = new();
+
+    private readonly VideoStepSet _steps;
+
+    public VideoStepSetTests() => _steps = new(new TMConcept.Core.Videos.QualityRules(), _cover);
 
     [Fact]
     public void TheCodeIsAlwaysMadeReadyTheOthersOnlyWhenChosenAndTheQualityCheckOnlyWhenTheTemplateReviews()
@@ -23,6 +27,26 @@ public sealed class VideoStepSetTests
             PipelineSteps.QualityCheck]);
         _steps.Required(_ => true, fast).ShouldNotContain(PipelineSteps.QualityCheck, "a Fast template never loads the reviewer (F11)");
         _steps.Required(s => s == PipelineSteps.Speech, careful).ShouldBe([PipelineSteps.VideoCode, PipelineSteps.Speech]);
+    }
+
+    [Fact]
+    public void TheCoverModelsAreMadeReadyOnlyWithTheBoxOnAndBothChosen()
+    {
+        var fast = new ProductionSettings { Quality = QualityMode.Fast };
+        _steps.Required(_ => true, fast).ShouldNotContain(PipelineSteps.CoverText, "\"Kapak da üret\" is off");
+
+        _cover.On = true;
+        _steps.Required(_ => true, fast).ShouldBe([PipelineSteps.VideoCode, PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.Speech,
+            PipelineSteps.CoverText, PipelineSteps.CoverImage]);
+        _steps.Required(s => s != PipelineSteps.CoverImage, fast).ShouldNotContain(PipelineSteps.CoverText, "one cover model without the other makes no cover");
+        _steps.Page.ShouldContain(PipelineSteps.CoverText);
+        _steps.Page.ShouldContain(PipelineSteps.CoverImage);
+    }
+
+    /// <summary>"Kapak da üret" as a test sets it.</summary>
+    private sealed class CoverBox : TMConcept.Core.Covers.ICoverSwitch
+    {
+        public bool On { get; set; }
     }
 
     [Fact]

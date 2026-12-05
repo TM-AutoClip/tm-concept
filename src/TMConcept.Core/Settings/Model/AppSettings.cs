@@ -34,6 +34,13 @@ public sealed class AppSettings : IAppSettings
     /// </summary>
     public int TopicMaxOutputTokens { get; set; } = 16_000;
 
+    /// <summary>
+    /// "Kapak da üret" next to night mode on the Concept → video page (plan 0.1.94; app-wide, off by default): every video reads it when it
+    /// starts (<see cref="Covers.ICoverSwitch"/>), so a change while the queue runs reaches the next video. A cover is made only when the
+    /// video's direction also has a cover text and a cover image model (no default model).
+    /// </summary>
+    public bool MakeCover { get; set; }
+
     /// <summary>"Araştırmadan" on the concept page (0.1.22): its backends, limits and the user's MCP servers.</summary>
     public ResearchSettings Research { get; set; } = new();
 }

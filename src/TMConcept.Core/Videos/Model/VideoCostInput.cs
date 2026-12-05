@@ -15,7 +15,7 @@ namespace TMConcept.Core.Videos;
 public sealed record VideoCostInput(Concept Concept, Profile Profile, IVideoEngine? Engine, CatalogModel? Code, CatalogModel? Image, CatalogModel? Speech,
     bool Subtitles, Styles.IVideoSettings? Style, IReadOnlyList<Scene> Scenes, IReadOnlyList<Scene> Spoken, RenderInput Input) : IVideoCostInput
 {
-    /// <summary>The cover text model chosen on the page (plan 0.1.93; null = no cover: the page fills it with 0.1.94's cover box).</summary>
+    /// <summary>The cover text model chosen on the page (plan 0.1.93; null = no cover: the page fills it while "Kapak da üret" is on, 0.1.94).</summary>
     public CatalogModel? CoverText { get; init; }
 
     /// <summary>The cover image model chosen on the page (plan 0.1.93; null = no cover).</summary>

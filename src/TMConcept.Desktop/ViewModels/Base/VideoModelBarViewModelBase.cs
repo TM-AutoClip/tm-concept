@@ -15,12 +15,14 @@ public abstract partial class VideoModelBarViewModelBase : ViewModelBase, IVideo
     private Func<Func<Task>, Task> _guard = work => work();
     private bool _attached;
 
-    /// <summary>Creates the bar over the page's picker and the video choice sections.</summary>
-    protected VideoModelBarViewModelBase(StepPickerViewModel picker, IEnumerable<IVideoChoiceSection> sections)
+    /// <summary>Creates the bar over the page's picker, the video choice sections and the cover box.</summary>
+    protected VideoModelBarViewModelBase(StepPickerViewModel picker, IEnumerable<IVideoChoiceSection> sections, ICoverSwitchViewModel cover)
     {
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(sections);
+        ArgumentNullException.ThrowIfNull(cover);
         Picker = picker;
+        Cover = cover;
         Picker.Columns = 4;
         Picker.Compact = true;
         Sections = sections.OrderBy(s => s.Order).ToList();
@@ -30,6 +32,9 @@ public abstract partial class VideoModelBarViewModelBase : ViewModelBase, IVideo
 
     /// <inheritdoc />
     public StepPickerViewModel Picker { get; }
+
+    /// <inheritdoc />
+    public ICoverSwitchViewModel Cover { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<IVideoChoiceSection> BarSections { get; }
@@ -77,11 +82,16 @@ public abstract partial class VideoModelBarViewModelBase : ViewModelBase, IVideo
 
         Picker.Changed += async (_, _) =>
         {
+            // The cover box follows every change of the models, also the ones a load makes (plan 0.1.94).
+            Cover.Follow(Picker);
             if (!Loading)
             {
                 await _guard(_afterChange).ConfigureAwait(true);
             }
         };
+
+        // Turned by the user: the estimate counts the covers or stops counting them.
+        Cover.Changed += async (_, _) => await _guard(_afterChange).ConfigureAwait(true);
     }
 
     /// <inheritdoc />

@@ -193,7 +193,7 @@ public sealed class VideoPagePartsTests
         var section = new FakeSection();
         var session = new FakeSession { Profile = new Profile { Name = "P" } };
         var bar = new VideoModelBarViewModel(h.Get<StepPickerViewModel>(), [section], session, h.Get<IContentLanguageProvider>(), h.Get<IVideoStepSet>(),
-            h.Get<IVideoSettingsProvider>(), h.Get<IAppText>(), h.Get<IChoiceScopes>(), h.Get<TMConcept.Desktop.Shapes.IShapeFilter>());
+            h.Get<IVideoSettingsProvider>(), h.Get<IAppText>(), h.Get<IChoiceScopes>(), h.Get<TMConcept.Desktop.Shapes.IShapeFilter>(), h.Get<ICoverSwitchViewModel>());
         var told = 0;
         bar.Attach(() =>
         {

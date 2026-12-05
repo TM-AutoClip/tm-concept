@@ -208,7 +208,7 @@ public sealed class VideoPageTests
         // One line: code, engine, images, narration and the concept model of the AI edit; the cards are folded away.
         page.ModelsOpen.ShouldBeFalse();
         page.Picker.Rows.Select(r => r.Step.Code).ShouldBe([PipelineSteps.VideoCode, PipelineSteps.Images, PipelineSteps.ImagePoints, PipelineSteps.QualityCheck,
-            PipelineSteps.Speech, PipelineSteps.Concepts]);
+            PipelineSteps.Speech, PipelineSteps.CoverText, PipelineSteps.CoverImage, PipelineSteps.Concepts]);
         var line = Find<Avalonia.Controls.TextBlock>(view, "SummaryLine").Text!;
         foreach (var part in new[] { "video-code", "engine", "images", "image-points", "speech", "concepts" })
         {

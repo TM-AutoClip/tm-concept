@@ -57,6 +57,8 @@ public sealed class VideoStepsModule : IServiceModule
         services.AddSingleton<Core.Covers.ICoverWriter, Core.Covers.ModelCoverWriter>();
         services.AddSingleton<Core.Covers.ICoverImageSource, Core.Covers.GeneratedCoverImageSource>();
         services.AddSingleton<Core.Covers.ICoverMaker, Core.Covers.CoverMaker>();
+        services.AddSingleton<Core.Covers.ICoverProduction, Core.Covers.CoverProduction>(); // plan 0.1.94: shared by the cover step and "make it again"
+        services.AddSingleton<Core.Covers.ICoverRemaker, Core.Covers.CoverRemaker>(); // plan 0.1.94: "Kapağı yeniden üret" on the Produced page
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.CoverVideoStep>();
         services.AddSingleton<Core.Videos.IVideoQueueRunner, Core.Videos.VideoQueueRunner>();
         services.AddSingleton<Core.Videos.ISceneNarrator, Core.Videos.SceneNarrator>();

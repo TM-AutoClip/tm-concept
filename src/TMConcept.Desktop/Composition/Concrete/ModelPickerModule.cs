@@ -16,6 +16,7 @@ public sealed class ModelPickerModule : IServiceModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddTransient<StepPickerViewModel>();
+        services.AddTransient<IStepModelPicker, StepPickerViewModel>(); // plan 0.1.94: a picker a part holds without showing it
         services.AddSingleton<Catalog.IModelNotes, Catalog.ModelNotes>();
         services.AddSingleton<IStepOptionFactory, StepOptionFactory>();
         services.AddSingleton<IStepRowFactory, StepRowFactory>();

@@ -66,6 +66,27 @@
             <Button Content="{DynamicResource produced.again}" Command="{Binding ProduceAgainCommand}" Margin="0,0,8,8" />
             <Button Classes="danger" Content="{DynamicResource common.delete}" Command="{Binding DeleteCommand}" Margin="0,0,8,8" />
           </WrapPanel>
+          <!-- Plan 0.1.94: the shown version's cover (made with the video when "Kapak da üret" was on, or made again here). -->
+          <Border Name="CoverPanel" Classes="card" Padding="8">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{DynamicResource produced.cover}" FontWeight="SemiBold" />
+              <Image Name="CoverPreview" Source="{Binding Cover.Preview, Converter={x:Static c:FileBitmapConverter.Instance}, ConverterParameter=480}"
+                     MaxHeight="240" HorizontalAlignment="Left" Stretch="Uniform" IsVisible="{Binding Cover.HasCover}" />
+              <TextBlock Name="CoverState" Text="{Binding Cover.State}" Classes="muted" TextWrapping="Wrap"
+                         IsVisible="{Binding Cover.State, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <WrapPanel>
+                <Button Name="OpenCoverButton" Classes="small" Content="{DynamicResource produced.cover.open}" Command="{Binding Cover.OpenCommand}"
+                        IsEnabled="{Binding Cover.HasCover}" Margin="0,0,8,4" />
+                <Button Name="RevealCoverButton" Classes="small" Content="{DynamicResource produced.cover.reveal}" Command="{Binding Cover.RevealCommand}"
+                        IsEnabled="{Binding Cover.HasCover}" Margin="0,0,8,4" />
+                <Button Name="RemakeCoverButton" Classes="small" Content="{DynamicResource produced.cover.remake}" Command="{Binding Cover.RemakeCommand}"
+                        IsEnabled="{Binding !Cover.Busy}" ToolTip.Tip="{DynamicResource produced.cover.remake.tip}" Margin="0,0,8,4" />
+              </WrapPanel>
+              <TextBlock Name="CoverStatus" Text="{Binding Cover.Status}" Classes="small" TextWrapping="Wrap"
+                         IsVisible="{Binding Cover.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Name="CoverPlatformNote" Text="{DynamicResource produced.cover.platforms}" Classes="tiny muted" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
           <Panel IsVisible="{Binding Selected.Rating, Converter={x:Static ObjectConverters.IsNotNull}}">
             <v:VideoRatingView Name="RatingView" DataContext="{Binding Selected.Rating}" />
           </Panel>

@@ -36,7 +36,7 @@ public sealed partial class StepPickerViewModel(IModelCatalog catalog, IStepMode
     IModelStartGate gate, Catalog.IHardwareSnapshotProvider hardware, IAppText text, ILogger<StepPickerViewModel> logger, ILocalServerSync localServers,
     IAccountVoiceLibrary accountVoices, IStepRowFactory rowFactory, IStepChoiceCodec codec, IStepNoteWriter notes,
     IStepVoiceList voices, IStepReadiness readiness, IStepRequirements requirements, IStepSummary summary, IStepRowSync rowSync,
-    IVoiceSampleSpeaker speaker, ISpeechService speech, IStepModelCopy copies) : ViewModelBase, IModelChoices
+    IVoiceSampleSpeaker speaker, ISpeechService speech, IStepModelCopy copies) : ViewModelBase, IStepModelPicker
 {
     // Never disposed (both): without AvailableWaitHandle they hold nothing unmanaged (a picker lives as long as its page).
     private readonly SemaphoreSlim _saving = new(1, 1);

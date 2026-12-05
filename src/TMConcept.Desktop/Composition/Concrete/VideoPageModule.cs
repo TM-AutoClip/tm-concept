@@ -24,6 +24,10 @@ public sealed class VideoPageModule : IServiceModule
         services.AddTransient<IVideoChecks, VideoChecks>();
         services.AddTransient<IVideoQueueRun, VideoQueueRun>();
         services.AddTransient<IQueueDirectionCheck, QueueDirectionCheck>();
+
+        // Plan 0.1.94: the "Kapak da üret" box of the bar (the page's own) and the cover panel of the Produced page (its own).
+        services.AddTransient<ICoverSwitchViewModel, CoverSwitchViewModel>();
+        services.AddTransient<ICoverPanelViewModel, CoverPanelViewModel>();
         services.AddSingleton<IVideoPreparation, VideoPreparation>();
         services.AddSingleton<IVideoItemProducer, VideoItemProducer>();
         services.AddSingleton<IVideoOutcomeReport, VideoOutcomeReport>();

@@ -15,4 +15,11 @@ public interface IQueueDirectionCheck
     /// direction; null when every such direction has its template and code model (or every item is in the shown direction).
     /// </summary>
     Task<string?> MissingAsync(Guid profileId, IReadOnlyList<IQueueItem> items, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Plan 0.1.94: with "Kapak da üret" on, a warning naming a direction of <paramref name="items"/> other than the shown one that lacks a
+    /// cover text or a cover image model (its videos are made without a cover; the queue is not held up for it); null when the box is off or
+    /// every such direction has both.
+    /// </summary>
+    Task<string?> CoverGapAsync(Guid profileId, IReadOnlyList<IQueueItem> items, CancellationToken cancellationToken);
 }

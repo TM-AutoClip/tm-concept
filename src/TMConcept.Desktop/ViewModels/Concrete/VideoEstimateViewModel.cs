@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <inheritdoc cref="IVideoEstimate" />
 public sealed class VideoEstimateViewModel(IConceptStore concepts, IEnumerable<IVideoEngine> engines, IVideoCostEstimator estimator,
-    IVideoSettingsProvider settings, IAppText text) : VideoEstimateViewModelBase
+    IVideoSettingsProvider settings, IAppText text, Core.Covers.ICoverSwitch cover) : VideoEstimateViewModelBase
 {
     private readonly IReadOnlyList<IVideoEngine> _engines = engines.ToList();
 
@@ -30,8 +30,12 @@ public sealed class VideoEstimateViewModel(IConceptStore concepts, IEnumerable<I
         var engine = _engines.FirstOrDefault(e => e.Kind == models.Row(PipelineSteps.VideoCode)?.Engine?.Kind);
         var reviewer = models.Model(PipelineSteps.QualityCheck);
         var preview = settings.Preview().Settings;
+
+        // Plan 0.1.94: with "Kapak da üret" on and both cover models chosen, every video's cover is counted (one without the other makes none).
+        var (coverText, coverImage) = (models.Model(PipelineSteps.CoverText), models.Model(PipelineSteps.CoverImage));
+        var covered = cover.On && coverText is not null && coverImage is not null;
         var estimate = estimator.Estimate(queued, profile, engine, code, models.Model(PipelineSteps.Images), models.Model(PipelineSteps.Speech),
-            preview?.Subtitles ?? true, preview, reviewer);
+            preview?.Subtitles ?? true, preview, reviewer, covered ? coverText : null, covered ? coverImage : null);
         Line = text.Format("concepts.estimate.tiny", text.Usd(estimate.MinUsd), text.Usd(estimate.MaxUsd));
         var tip = text.Format("video.estimate", queued.Count, text.Usd(estimate.MinUsd), text.Usd(estimate.MaxUsd));
 
@@ -43,6 +47,6 @@ public sealed class VideoEstimateViewModel(IConceptStore concepts, IEnumerable<I
                 text.Usd(line.Cost.MaxUsd));
         }
 
-        Tip = tip;
+        Tip = covered ? tip + "\n" + text["video.estimate.cover"] : tip;
     }
 }

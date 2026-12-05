@@ -86,6 +86,42 @@ public sealed class QueueDirectionCheckTests
     }
 
     [AvaloniaFact]
+    public async Task WithTheCoverBoxOnAQueuedDirectionWithoutCoverModelsIsNamedAsAWarning()
+    {
+        // Plan 0.1.94: those videos would be made coverless without a word (the queue is not held up for an optional step).
+        using var s = await StartAsync();
+        var check = s.H.Get<IQueueDirectionCheck>();
+        var text = s.H.Get<IAppText>();
+        var items = await s.H.Get<IQueueStore>().ListAsync(s.Profile.Id, None);
+        var store = s.H.Get<IStepModelStore>();
+        var direction = text["shape.switch.horizontal"];
+
+        (await check.CoverGapAsync(s.Profile.Id, items, None)).ShouldBeNull("the box is off: no cover is asked for");
+
+        s.H.Get<IAppSession>().Settings.MakeCover = true;
+        await store.SaveAsync(new StepModelChoice
+        {
+            ProfileId = s.Profile.Id, Format = VideoFormat.Vertical, Step = PipelineSteps.CoverText, Provider = "anthropic", Model = "claude-sonnet-5-5",
+        }, None);
+        (await check.CoverGapAsync(s.Profile.Id, items, None)).ShouldBe(text.Format("video.queue.direction_cover", direction,
+            text["steps.short." + PipelineSteps.CoverText] + ", " + text["steps.short." + PipelineSteps.CoverImage]), "the vertical choices are not the horizontal video's");
+
+        await store.SaveAsync(new StepModelChoice
+        {
+            ProfileId = s.Profile.Id, Format = VideoFormat.Horizontal, Step = PipelineSteps.CoverText, Provider = "anthropic", Model = "claude-sonnet-5-5",
+        }, None);
+        (await check.CoverGapAsync(s.Profile.Id, items, None)).ShouldBe(text.Format("video.queue.direction_cover", direction,
+            text["steps.short." + PipelineSteps.CoverImage]));
+
+        await store.SaveAsync(new StepModelChoice
+        {
+            ProfileId = s.Profile.Id, Format = VideoFormat.Horizontal, Step = PipelineSteps.CoverImage, Provider = "fal", Model = "fal-ai/flux-2/flash",
+        }, None);
+        (await check.CoverGapAsync(s.Profile.Id, items, None)).ShouldBeNull("the horizontal direction has both cover models");
+        (await check.MissingAsync(s.Profile.Id, items, None)).ShouldNotBeNull("the cover models never stand in for the required choices");
+    }
+
+    [AvaloniaFact]
     public async Task TheQueueIsNotStartedAndTheReasonReachesThePageAndTheActivityPanel()
     {
         using var s = await StartAsync();

@@ -21,7 +21,8 @@ public interface IVideoStepSet
     /// <summary>
     /// The steps made ready before videos start: the code always (a required step); images, image points and narration when a model is chosen
     /// (<paramref name="chosen"/>); the quality check only when the template reviews (<paramref name="production"/>; F11, 0.1.50: a Fast
-    /// template never loads it) and a model is chosen.
+    /// template never loads it) and a model is chosen; the cover's text and image models only when "Kapak da üret" is on and both are chosen
+    /// (plan 0.1.94).
     /// </summary>
     IReadOnlyList<string> Required(Func<string, bool> chosen, IProductionSettings? production);
 

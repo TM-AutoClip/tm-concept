@@ -34,6 +34,9 @@ public interface IAppSettings
     /// </summary>
     int TopicMaxOutputTokens { get; }
 
+    /// <summary>See <see cref="AppSettings.MakeCover"/>.</summary>
+    bool MakeCover { get; }
+
     /// <summary>"Araştırmadan" on the concept page (0.1.22): its backends, limits and the user's MCP servers.</summary>
     ResearchSettings Research { get; }
 }

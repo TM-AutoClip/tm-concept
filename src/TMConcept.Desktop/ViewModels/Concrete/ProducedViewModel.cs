@@ -27,7 +27,7 @@ namespace TMConcept.Desktop.ViewModels;
 public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoStore videos, Videos.IVideoRows rows, Videos.IVideoFiles files,
     Core.Deletion.IVideoDeletion deletion, IConfirmDialog confirm, IConceptEvents events, Concepts.IConceptActions actions, IActivityLog activity, PlayerViewModel player,
     IMediaTools media, IAppText text, VersionEditorViewModel editor, TimeNotesViewModel notes, Videos.IVideoDetails about, ILogger<ProducedViewModel> logger,
-    Shapes.IShapeFilter shapes, IFrameShapeSwitchViewModel shape)
+    Shapes.IShapeFilter shapes, IFrameShapeSwitchViewModel shape, ICoverPanelViewModel cover)
     : PageViewModelBase
 {
     private readonly List<VideoRowViewModel> _all = [];
@@ -59,6 +59,9 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
 
     /// <summary>F16 (0.1.49): the notes on the shown version under the player, and "Fix" (a new version where only the noted scenes change).</summary>
     public TimeNotesViewModel Notes { get; } = notes;
+
+    /// <summary>Plan 0.1.94: the shown version's cover (preview, open, show in folder, make it again).</summary>
+    public ICoverPanelViewModel Cover { get; } = cover;
 
     /// <summary>Search.</summary>
     [ObservableProperty]
@@ -119,14 +122,21 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
             {
                 if (e.PropertyName == nameof(VersionEditorViewModel.Busy))
                 {
-                    Working = Editor.Busy || Notes.Busy;
+                    UpdateWorking();
+                }
+            };
+            Cover.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ICoverPanelViewModel.Busy))
+                {
+                    UpdateWorking();
                 }
             };
             Notes.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(TimeNotesViewModel.Busy))
                 {
-                    Working = Editor.Busy || Notes.Busy;
+                    UpdateWorking();
 
                     // Another version chosen while a fixed one was made: its notes are read now (a busy list is not reloaded).
                     if (!Notes.Busy && SelectedVersion?.Video.Id != Notes.VersionId)
@@ -183,7 +193,11 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
     public override Task ProfileChangedAsync() => ReloadAsync();
 
     /// <inheritdoc />
-    public override void CancelWork() => Editor.Cancel();
+    public override void CancelWork()
+    {
+        Editor.Cancel();
+        Cover.Cancel();
+    }
 
     /// <summary>Opens the selected video in the system's player.</summary>
     [RelayCommand]
@@ -283,10 +297,13 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
         await ReloadAsync().ConfigureAwait(true);
     }
 
+    /// <summary>The page works while a new version, a fixed version or a cover is made (one place for every busy part).</summary>
+    private void UpdateWorking() => Working = Editor.Busy || Notes.Busy || Cover.Busy;
+
     /// <summary>Whether a delete must wait: a new version or a video queue is running (the status says so).</summary>
     private bool RefuseWhileWorking()
     {
-        if (!session.WorkRunning && !Editor.Busy)
+        if (!session.WorkRunning && !Editor.Busy && !Cover.Busy)
         {
             return false;
         }
@@ -318,6 +335,7 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
         Status = string.Empty;
         Scenes.Clear();
         ScenesNote = string.Empty;
+        Cover.Show(value);
         if (value is null)
         {
             Player.Unload();

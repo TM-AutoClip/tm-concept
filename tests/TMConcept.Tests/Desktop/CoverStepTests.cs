@@ -16,7 +16,9 @@ using TMConcept.Core.Paths;
 using TMConcept.Core.Pipeline;
 using TMConcept.Core.Profiles;
 using TMConcept.Core.Videos;
+using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Startup;
+using TMConcept.Desktop.ViewModels;
 using TMConcept.Tests.Engines;
 using TMConcept.Tests.Providers;
 using static TMConcept.Tests.Desktop.VideoPageTests;
@@ -27,7 +29,10 @@ namespace TMConcept.Tests.Desktop;
 /// Plan 0.1.93, the cover step in the real composition (fake servers, a fake engine and a fake image server only): with a cover text and a
 /// cover image model chosen, the saved video gets <c>v1/cover.jpg</c> at the shape's size with its <c>cover.json</c>, the record says so and
 /// counts what the cover paid; a cover that cannot be made leaves the video exactly as it is (no throw, its files kept, an error in the log,
-/// marked coverless); without cover models nothing is asked and nothing changes.
+/// marked coverless); without cover models nothing is asked and nothing changes. Plan 0.1.94: "Kapak da üret" (off without both cover models
+/// of the direction, with the reason; a ticked box can always be turned off; a failed save and a tick while a queue runs are said in the
+/// activity panel), read by every video as it starts, and "Kapağı yeniden üret" on the Produced page (only the cover changes; no cover model
+/// and a provider's refusal are said in the app's words, the old cover state kept).
 /// </summary>
 public sealed class CoverStepTests
 {
@@ -64,6 +69,8 @@ public sealed class CoverStepTests
         await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.Images, ProfileId = profile.Id, Provider = "fal", Model = "fal-ai/flux-2/flash" }, None);
         if (cover)
         {
+            // Plan 0.1.94: "Kapak da üret" on (the models alone make no cover).
+            h.Get<IAppSession>().Settings.MakeCover = true;
             await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.CoverText, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5" }, None);
             await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.CoverImage, ProfileId = profile.Id, Provider = "fal", Model = "fal-ai/flux-2/flash" }, None);
         }
@@ -174,6 +181,238 @@ public sealed class CoverStepTests
         reports[0].Plan.ShouldNotContain(VideoStepKind.Cover);
     }
 
+    [AvaloniaFact]
+    public async Task TheBoxIsOffWithoutBothCoverModelsAndSaysWhichIsMissing()
+    {
+        using var h = Harness(new FakeChat(), new FakeEngine(), new PictureImages(), new Logs());
+        var (profile, _, _) = await PrepareAsync(h, cover: false);
+        await h.Get<IStepModelStore>().SaveAsync(new StepModelChoice
+        {
+            Step = PipelineSteps.CoverText, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5",
+        }, None);
+        var page = h.Get<VideoViewModel>();
+        await page.ActivateAsync();
+        var box = page.Bar.Cover;
+        var text = h.Get<IAppText>();
+        var view = new TMConcept.Desktop.Views.VideoView { DataContext = page };
+        var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 720 };
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var check = Named<Avalonia.Controls.CheckBox>(view, "MakeCoverBox");
+
+        // Only the cover text is chosen: off to the touch, and it names the cover picture alone.
+        box.CanMake.ShouldBeFalse();
+        box.Reason.ShouldBe(text.Format("video.cover.missing", text["steps.short." + PipelineSteps.CoverImage]));
+        check.IsEnabled.ShouldBeFalse();
+        box.ReasonShown.ShouldBeFalse("a user who makes no covers is not told about them under the header");
+
+        // The setting is on (an earlier session) but the direction lacks a model: the line under the header says why nothing is made.
+        h.Get<IAppSession>().Settings.MakeCover = true;
+        await h.Get<IAppSession>().SaveAsync(h.Get<IAppSession>().Settings, None);
+        box.ReasonShown.ShouldBeTrue();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Named<Avalonia.Controls.TextBlock>(view, "CoverReason").IsVisible.ShouldBeTrue();
+
+        // Both chosen: the box can be changed, and a change is the app's setting at once (the next video reads it).
+        await h.Get<IStepModelStore>().SaveAsync(new StepModelChoice
+        {
+            Step = PipelineSteps.CoverImage, ProfileId = profile.Id, Provider = "fal", Model = "fal-ai/flux-2/flash",
+        }, None);
+        await page.Bar.LoadAsync();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        (box.CanMake, box.Reason, box.ReasonShown).ShouldBe((true, string.Empty, false));
+        check.IsEnabled.ShouldBeTrue();
+        check.IsChecked = false;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        h.Get<ICoverSwitch>().On.ShouldBeFalse();
+        await ((CoverSwitchViewModel)box).Saving;
+        (await h.Get<TMConcept.Core.Settings.ISettingsStore>().GetAsync(None)).MakeCover.ShouldBeFalse("the box is kept for the next start");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task AChangeOfTheBoxWhileAVideoIsMadeReachesTheNextVideo()
+    {
+        var engine = new FakeEngine();
+        var images = new PictureImages();
+        IAppSession? session = null;
+        var chat = new FakeChat().Answer(_ => Answer(Prompts(2)))
+            .Answer(_ =>
+            {
+                // Turned off while the first video is made (its code call runs): that video read the box when it started.
+                session!.Settings.MakeCover = false;
+                return Answer("```js\n" + engine.SampleCode + "\n```");
+            })
+            .Answer(_ => Answer(Cover)).Answer(_ => Answer(Prompts(2))).Answer(_ => Answer("```js\n" + engine.SampleCode + "\n```"));
+        using var h = Harness(chat, engine, images, new Logs());
+        session = h.Get<IAppSession>();
+        var (profile, concept, code) = await PrepareAsync(h, cover: true);
+        var next = new Concept
+        {
+            ProfileId = profile.Id, Title = "Theodosian walls", Topic = "Byzantine walls", Summary = "s", Language = "en",
+            Content = "[on screen: walls]\nThe walls.\n[on screen: gate]\nThe gate.",
+        };
+        await h.Get<IConceptStore>().AddAsync([next], None);
+
+        var first = await VideoAsync(h, profile, concept, code);
+        var second = await VideoAsync(h, profile, next, code);
+
+        first.CoverState.ShouldBe(CoverState.Made, "the box was on when the first video started");
+        second.CoverState.ShouldBe(CoverState.None, "the change reached the next video");
+        chat.Requests.Count.ShouldBe(5, "no cover call for the second video");
+        images.Requests.Count.ShouldBe(5, "two scene pictures each and one cover");
+    }
+
+    [AvaloniaFact]
+    public async Task MakingTheCoverAgainChangesOnlyTheCover()
+    {
+        var engine = new FakeEngine();
+        var images = new PictureImages();
+        const string again = """{"hook":"Ships on fire","image_prompt":"a burning fleet at dawn","layout":"bottom","risk_zone":"top"}""";
+        var chat = new FakeChat().Answer(_ => Answer(Prompts(2))).Answer(_ => Answer("```js\n" + engine.SampleCode + "\n```"))
+            .Answer(_ => Answer(Cover)).Answer(_ => Answer(again));
+        using var h = Harness(chat, engine, images, new Logs());
+        var (profile, concept, code) = await PrepareAsync(h, cover: true);
+        var record = await VideoAsync(h, profile, concept, code);
+        var library = h.Get<IAppPaths>().LibraryDirectory;
+        var folder = LibraryPaths.Resolve(library, record.Folder);
+        var cover = LibraryPaths.Resolve(library, record.CoverPath);
+        var oldCover = await File.ReadAllBytesAsync(cover);
+        var video = await File.ReadAllBytesAsync(Path.Combine(folder, VideoFolders.VideoFile));
+        var filesBefore = Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
+        var before = (await h.Get<IVideoStore>().GetAsync(record.Id, None)).ShouldNotBeNull();
+
+        // "Kapağı yeniden üret" on the Produced page, with the shown version.
+        var page = h.Get<ProducedViewModel>();
+        await page.ActivateAsync();
+        page.Selected = page.Items.Single();
+        page.Cover.HasCover.ShouldBeTrue();
+        page.Cover.Preview.ShouldBe(cover);
+        await page.Cover.RemakeCommand.ExecuteAsync(null);
+
+        var appText = h.Get<IAppText>();
+        var paid = (await h.Get<IVideoStore>().GetAsync(record.Id, None))!.TotalUsd - before.TotalUsd;
+        page.Cover.Status.ShouldBe(appText["produced.cover.done"] + " " + appText.Format("cost.exact", appText.Usd(paid)), "what the new cover paid is said");
+        page.Cover.Preview.ShouldBe(cover, "the new cover is in the old one's place");
+        chat.Requests.Count.ShouldBe(4, "one more call: the cover's words only");
+        chat.Requests[3].User.ShouldContain("The siege.", Case.Sensitive, "the version's narration is what the cover is written from");
+        images.Requests.Count.ShouldBe(4, "the two scenes, the first cover and the new one: no scene is drawn again");
+        (await File.ReadAllBytesAsync(cover)).ShouldNotBe(oldCover, "the cover changed");
+        (await File.ReadAllBytesAsync(Path.Combine(folder, VideoFolders.VideoFile))).ShouldBe(video, "the video did not");
+        Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList()
+            .ShouldBe(filesBefore, "the old cover is replaced for good, no intermediate file is left");
+        (await File.ReadAllTextAsync(Path.Combine(folder, VideoFolders.CoverInfoFile))).ShouldContain("Ships on fire");
+
+        var after = (await h.Get<IVideoStore>().GetAsync(record.Id, None)).ShouldNotBeNull();
+        (after.CoverPath, after.CoverState).ShouldBe((before.CoverPath, CoverState.Made));
+        (after.Title, after.Folder, after.FileName, after.ThumbnailName, after.DurationMs, after.Width, after.Height, after.SettingsJson, after.Warnings)
+            .ShouldBe((before.Title, before.Folder, before.FileName, before.ThumbnailName, before.DurationMs, before.Width, before.Height, before.SettingsJson,
+                before.Warnings));
+        var costs = await h.Get<IVideoStore>().CostsAsync(record.Id, None);
+        costs.Count(c => c.Step == PipelineSteps.CoverText).ShouldBe(2);
+        costs.Count(c => c.Step == PipelineSteps.CoverImage).ShouldBe(2);
+        after.TotalUsd.ShouldBe(before.TotalUsd + 0.03m + costs.First(c => c.Step == PipelineSteps.CoverText).Usd,
+            "the new cover's money is added (both cover calls answer the same size, so they cost the same)");
+    }
+
+    [AvaloniaFact]
+    public async Task ATickedBoxCanAlwaysBeTurnedOffEvenWithoutCoverModels()
+    {
+        using var h = Harness(new FakeChat(), new FakeEngine(), new PictureImages(), new Logs());
+        await PrepareAsync(h, cover: false);
+        var session = h.Get<IAppSession>();
+        session.Settings.MakeCover = true;
+        await session.SaveAsync(session.Settings, None);
+        var page = h.Get<VideoViewModel>();
+        await page.ActivateAsync();
+        var box = page.Bar.Cover;
+        var view = new TMConcept.Desktop.Views.VideoView { DataContext = page };
+        var window = new Avalonia.Controls.Window { Content = view, Width = 1280, Height = 720 };
+        h.Get<ILanguageResources>().Attach(window.Resources.MergedDictionaries);
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var check = Named<Avalonia.Controls.CheckBox>(view, "MakeCoverBox");
+
+        // Ticked in an earlier session, no cover model in this direction: it cannot make covers, but it is never locked on.
+        (box.CanMake, box.CanToggle, box.ReasonShown).ShouldBe((false, true, true));
+        check.IsEnabled.ShouldBeTrue("turning the box off is never refused");
+        check.IsChecked = false;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        h.Get<ICoverSwitch>().On.ShouldBeFalse();
+        (box.CanToggle, box.ReasonShown).ShouldBe((false, false));
+        check.IsEnabled.ShouldBeFalse("off and without the models, it cannot be ticked again");
+        await ((CoverSwitchViewModel)box).Saving;
+        (await h.Get<TMConcept.Core.Settings.ISettingsStore>().GetAsync(None)).MakeCover.ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task TheBoxTellsAFailedSaveAndATickWhileAQueueRuns()
+    {
+        using var h = Harness(new FakeChat(), new FakeEngine(), new PictureImages(), new Logs());
+        var text = h.Get<IAppText>();
+        var lines = new Lines();
+        var session = h.Get<ICurrentProfile>();
+        session.WorkRunning = true;
+        var box = new CoverSwitchViewModel(new UnsavedSettings(), text, lines, session,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CoverSwitchViewModel>.Instance);
+
+        box.MakeCover = true;
+        await box.Saving;
+
+        box.MakeCover.ShouldBeTrue("the box keeps its value for this session");
+        lines.Items.ShouldBe([(TMConcept.Core.Activity.ActivityLevel.Warning, text["video.cover.unprepared"]),
+            (TMConcept.Core.Activity.ActivityLevel.Warning, text["video.cover.save_failed"])], ignoreOrder: true);
+
+        // Off: nothing to make ready; nothing is said but the failed save.
+        session.WorkRunning = false;
+        box.MakeCover = false;
+        await box.Saving;
+        lines.Items.Count(l => l.Text == text["video.cover.unprepared"]).ShouldBe(1);
+        lines.Items.Count(l => l.Text == text["video.cover.save_failed"]).ShouldBe(2);
+    }
+
+    [AvaloniaFact]
+    public async Task MakingTheCoverAgainSaysWhyInTheAppsWordsAndKeepsTheOldState()
+    {
+        var engine = new FakeEngine();
+        var images = new PictureImages();
+        var chat = new FakeChat().Answer(_ => Answer(Prompts(2))).Answer(_ => Answer("```js\n" + engine.SampleCode + "\n```"))
+            .Answer(_ => throw new TMConcept.Core.Providers.ProviderException("401 from the provider") { Code = "auth" });
+        using var h = Harness(chat, engine, images, new Logs());
+        var (profile, concept, code) = await PrepareAsync(h, cover: false);
+        var record = await VideoAsync(h, profile, concept, code);
+        var text = h.Get<IAppText>();
+        var page = h.Get<ProducedViewModel>();
+        await page.ActivateAsync();
+        page.Selected = page.Items.Single();
+        page.Cover.State.ShouldBe(text["produced.cover.state.none"]);
+
+        // No cover model in the version's direction: asked before anything is made ready or paid.
+        (await h.Get<ICoverRemaker>().ReadyAsync(profile, record, None)).ShouldBeFalse();
+        await page.Cover.RemakeCommand.ExecuteAsync(null);
+        page.Cover.Status.ShouldBe(text["produced.cover.no_models"]);
+        chat.Requests.Count.ShouldBe(2, "nothing was asked");
+
+        // Both chosen, the provider refuses the key: its words are the app's (not the provider's English), the record stays as it was.
+        var choices = h.Get<IStepModelStore>();
+        await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.CoverText, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5" }, None);
+        await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.CoverImage, ProfileId = profile.Id, Provider = "fal", Model = "fal-ai/flux-2/flash" }, None);
+        await page.Cover.RemakeCommand.ExecuteAsync(null);
+
+        page.Cover.Status.ShouldBe(text.Format("produced.cover.failed_now", text["provider.fail.auth"]));
+        page.Cover.Status.ShouldNotContain("401 from the provider");
+        chat.Requests.Count.ShouldBe(3);
+        var stored = (await h.Get<IVideoStore>().GetAsync(record.Id, None)).ShouldNotBeNull();
+        (stored.CoverState, stored.CoverPath).ShouldBe((CoverState.None, string.Empty), "a failed remake keeps the old state");
+        page.Cover.State.ShouldBe(text["produced.cover.state.none"]);
+    }
+
+    private static T Named<T>(Avalonia.Visual root, string name)
+        where T : Avalonia.Controls.Control =>
+        Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants((Avalonia.LogicalTree.ILogical)root).OfType<T>().First(c => c.Name == name);
+
     /// <summary>An image server that paints a real picture for every request (scenes and cover) and keeps the requests.</summary>
     private sealed class PictureImages : IImageEngine
     {
@@ -190,6 +429,31 @@ public sealed class CoverStepTests
             File.Copy(TextLayerTests.Picture(TestFolders.New("pictures-"), 96, 160), request.Output, overwrite: true);
             return Task.FromResult(new ImageResult(request.Output, 0.03m));
         }
+    }
+
+    /// <summary>Keeps the activity panel's lines.</summary>
+    private sealed class Lines : TMConcept.Core.Activity.IActivityLog
+    {
+        public List<(TMConcept.Core.Activity.ActivityLevel Level, string Text)> Items { get; } = [];
+
+        public void Add(TMConcept.Core.Activity.ActivityLevel level, string text) => Items.Add((level, text));
+
+        public void Add(TMConcept.Core.Activity.ActivityLevel level, string text, string fileText) => Items.Add((level, text));
+    }
+
+    /// <summary>Settings whose save always fails (a full or read-only disk).</summary>
+    private sealed class UnsavedSettings : ISettingsAccess
+    {
+        public TMConcept.Core.Settings.AppSettings Settings { get; } = new();
+
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public Task SaveAsync(TMConcept.Core.Settings.AppSettings settings, CancellationToken cancellationToken) =>
+            Task.FromException(new IOException("The disk is full."));
     }
 
     /// <summary>Reports as they come (no thread hop).</summary>

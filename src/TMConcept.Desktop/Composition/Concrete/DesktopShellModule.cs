@@ -98,6 +98,7 @@ public sealed class DesktopShellModule : IServiceModule
         services.AddSingleton<Catalog.IModelOptionFactory, Catalog.ModelOptionFactory>();
         services.AddSingleton<Catalog.IModelFactLookup, Catalog.ModelFactLookup>(); // 0.1.88: was a static class
         services.AddSingleton<Core.Pipeline.IVideoStepSet, Core.Pipeline.VideoStepSet>();
+        services.AddSingleton<Core.Covers.ICoverSwitch, Videos.CoverSwitch>(); // plan 0.1.94: "Kapak da üret", read by every video as it starts
         // S3 (B8): the music forms' parts (the model choice shared by the music page and the video page, the library, the reference video).
         services.AddSingleton<Music.IMusicChoiceText, Music.MusicChoiceText>();
         services.AddSingleton<Music.IMusicModelList, Music.MusicModelList>();

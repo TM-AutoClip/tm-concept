@@ -16,6 +16,11 @@ public interface IVideoModelBar : IViewModel
     /// </summary>
     StepPickerViewModel Picker { get; }
 
+    /// <summary>
+    /// "Kapak da üret" (plan 0.1.94): shown next to night mode, it follows the bar's cover models; turning it tells the page as a changed choice does.
+    /// </summary>
+    ICoverSwitchViewModel Cover { get; }
+
     /// <summary>The video choices shown in the page's bar (the template).</summary>
     IReadOnlyList<IVideoChoiceSection> BarSections { get; }
 

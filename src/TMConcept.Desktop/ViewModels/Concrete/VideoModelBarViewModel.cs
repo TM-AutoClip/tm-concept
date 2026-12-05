@@ -24,8 +24,9 @@ public sealed class VideoModelBarViewModel : VideoModelBarViewModelBase
 
     /// <summary>Creates the bar; it loads again whenever another direction is chosen for the selected profile.</summary>
     public VideoModelBarViewModel(StepPickerViewModel picker, IEnumerable<IVideoChoiceSection> sections, ICurrentProfile session,
-        IContentLanguageProvider languages, IVideoStepSet steps, IVideoSettingsProvider settings, IAppText text, IChoiceScopes scopes, IShapeFilter shapes)
-        : base(picker, sections)
+        IContentLanguageProvider languages, IVideoStepSet steps, IVideoSettingsProvider settings, IAppText text, IChoiceScopes scopes, IShapeFilter shapes,
+        ICoverSwitchViewModel cover)
+        : base(picker, sections, cover)
     {
         ArgumentNullException.ThrowIfNull(shapes);
         _session = session;
@@ -49,6 +50,7 @@ public sealed class VideoModelBarViewModel : VideoModelBarViewModelBase
             var profile = _session.Profile;
             _scope = _scopes.Selected(profile);
             await Picker.LoadAsync(_scope, _languages.Of(profile, _text.Language), _steps.Page).ConfigureAwait(true);
+            Cover.Follow(Picker);
             foreach (var section in Sections)
             {
                 await section.LoadAsync(_scope, CancellationToken.None).ConfigureAwait(true);

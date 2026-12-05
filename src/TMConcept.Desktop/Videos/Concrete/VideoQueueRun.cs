@@ -31,6 +31,8 @@ public sealed class VideoQueueRun(IVideoItemProducer producer, IVideoPreparation
             return;
         }
 
+        await WarnCoverGapAsync(profileId, items, cancellationToken).ConfigureAwait(true);
+
         // The queue is read again before every item: ✕, ↑↓ and new items during the run count; a failed item is tried once per press.
         var tried = new HashSet<Guid>();
         var result = await runner.RunAsync(async _ =>
@@ -67,8 +69,13 @@ public sealed class VideoQueueRun(IVideoItemProducer producer, IVideoPreparation
             return;
         }
 
-        if (await PrepareAsync([row.Item], host, cancellationToken).ConfigureAwait(true)
-            && await ProduceAsync(row, host, cancellationToken).ConfigureAwait(true) == QueueItemOutcome.Stopped)
+        if (!await PrepareAsync([row.Item], host, cancellationToken).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        await WarnCoverGapAsync(row.Item.ProfileId, [row.Item], cancellationToken).ConfigureAwait(true);
+        if (await ProduceAsync(row, host, cancellationToken).ConfigureAwait(true) == QueueItemOutcome.Stopped)
         {
             host.Status = text["video.queue.stopped.memory"];
         }
@@ -127,6 +134,18 @@ public sealed class VideoQueueRun(IVideoItemProducer producer, IVideoPreparation
         host.Status = reason;
         activity.Add(ActivityLevel.Warning, text["video.error.missing"] + " " + reason);
         return false;
+    }
+
+    /// <summary>
+    /// Plan 0.1.94: "Kapak da üret" is on but a direction of the queue other than the shown one has no cover models: the activity panel says
+    /// that its videos are made without a cover (the queue is not held up for an optional step).
+    /// </summary>
+    private async Task WarnCoverGapAsync(Guid profileId, IReadOnlyList<QueueItem> items, CancellationToken cancellationToken)
+    {
+        if (await directions.CoverGapAsync(profileId, items, cancellationToken).ConfigureAwait(true) is { } gap)
+        {
+            activity.Add(ActivityLevel.Warning, gap);
+        }
     }
 
     /// <summary>A press that cannot run: the reason on the page's (red) status line and in the activity panel.</summary>

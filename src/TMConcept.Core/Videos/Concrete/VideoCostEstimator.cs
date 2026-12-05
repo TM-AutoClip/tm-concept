@@ -42,11 +42,12 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
 
     /// <inheritdoc />
     public CostEstimate Estimate(IReadOnlyList<Concept> concepts, Profile profile, IVideoEngine? engine, CatalogModel? code, CatalogModel? image,
-        CatalogModel? speech, bool subtitles, Styles.IVideoSettings? style = null, CatalogModel? reviewer = null)
+        CatalogModel? speech, bool subtitles, Styles.IVideoSettings? style = null, CatalogModel? reviewer = null, CatalogModel? coverText = null,
+        CatalogModel? coverImage = null)
     {
         ArgumentNullException.ThrowIfNull(concepts);
         return QualityLines(concepts, profile, engine, code, image, reviewer, subtitles, style).Aggregate(
-            Base(concepts, profile, engine, code, image, speech, subtitles, style), (sum, line) => sum.Plus(line.Cost));
+            Base(concepts, profile, engine, code, image, speech, subtitles, style, (coverText, coverImage)), (sum, line) => sum.Plus(line.Cost));
     }
 
     /// <inheritdoc />
@@ -163,7 +164,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
 
     /// <summary>The estimate without the quality mode (the video as it was made before 0.1.50): every line for every concept with scenes.</summary>
     private CostEstimate Base(IReadOnlyList<Concept> concepts, Profile profile, IVideoEngine? engine, CatalogModel? code, CatalogModel? image,
-        CatalogModel? speech, bool subtitles, Styles.IVideoSettings? style)
+        CatalogModel? speech, bool subtitles, Styles.IVideoSettings? style, (CatalogModel? Text, CatalogModel? Image) cover)
     {
         ArgumentNullException.ThrowIfNull(concepts);
         ArgumentNullException.ThrowIfNull(profile);
@@ -178,7 +179,11 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
 
             var closing = styles.Closing(style, profile.ContentLanguage);
             var spoken = closing is { Voice: true } ? Styles.ClosingNarration.Append(scenes, closing.Sentence) : scenes;
-            var input = new VideoCostInput(concept, profile, engine, code, image, speech, subtitles, style, scenes, spoken, Timed(concept, profile, spoken, style));
+            var input = new VideoCostInput(concept, profile, engine, code, image, speech, subtitles, style, scenes, spoken, Timed(concept, profile, spoken, style))
+            {
+                CoverText = cover.Text,
+                CoverImage = cover.Image,
+            };
             total = _lines.Aggregate(total, (sum, line) => sum.Plus(line.Estimate(input)));
         }
 

@@ -97,6 +97,8 @@ public static class PipelineSteps
         new(DocumentText, ModelCapability.Vision, ["anthropic/claude-haiku-5-5"], Optional: true),
         new(ImagePoints, ModelCapability.Vision, ["app-ollama/gemma3:4b", "anthropic/claude-haiku-5-5"], Optional: true),
         new(QualityCheck, ModelCapability.Vision, ["app-ollama/gemma3:4b", "anthropic/claude-haiku-5-5"], Optional: true),
+        new(CoverText, ModelCapability.Chat, ["anthropic/claude-haiku-5-5", "app-ollama/gemma3:4b"], Optional: true),
+        new(CoverImage, ModelCapability.Image, ["local/z-image-turbo", "fal/fal-ai/flux-2/flash"], Optional: true),
     ];
 
     /// <summary>The steps chosen on the Generate concepts page.</summary>
@@ -104,8 +106,8 @@ public static class PipelineSteps
 
     /// <summary>
     /// The steps chosen on the Concept → video page: the video's own (code with its engine, images, the image points of
-    /// a video drawn by the app, the quality check (0.1.50), narration) and the concept step, which the AI edit of an approved concept uses there (production names the
-    /// video's own itself).
+    /// a video drawn by the app, the quality check (0.1.50), narration, the cover's text and picture (0.1.94; used only with "Kapak da üret")) and
+    /// the concept step, which the AI edit of an approved concept uses there (production names the video's own itself).
     /// </summary>
-    public static readonly IReadOnlyList<string> VideoPage = [VideoCode, Images, ImagePoints, QualityCheck, Speech, Concepts];
+    public static readonly IReadOnlyList<string> VideoPage = [VideoCode, Images, ImagePoints, QualityCheck, Speech, CoverText, CoverImage, Concepts];
 }

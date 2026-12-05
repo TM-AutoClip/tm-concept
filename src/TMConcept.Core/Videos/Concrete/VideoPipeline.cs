@@ -32,7 +32,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable<IVideoStep> steps, IStepModelResolver resolver, IVideoAssembler assembler,
     IAppPaths paths, IGpuCoordinator gpu, TimeProvider clock, IVideoWorkLayout layout, ILogger<VideoPipeline> logger,
-    IQualityRules qualityRules, Profiles.IChoiceScopes scopes) : IVideoPipeline
+    IQualityRules qualityRules, Profiles.IChoiceScopes scopes, Covers.ICoverSwitch cover) : IVideoPipeline
 {
     /// <summary>Work folders of runs older than this are removed by <see cref="CleanWork"/>.</summary>
     public static readonly TimeSpan WorkKeep = TimeSpan.FromDays(7);
@@ -72,11 +72,13 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
         var reviewerChoice = qualityRules.Reviews(options.Settings)
             ? await resolver.ChoiceAsync(PipelineSteps.QualityCheck, scope, cancellationToken).ConfigureAwait(false)
             : null;
-        // Plan 0.1.93: the cover's text and image models of the video's direction (no default: none chosen = no cover).
+        // Plan 0.1.93: the cover's text and image models of the video's direction (no default: none chosen = no cover). Plan 0.1.94: only
+        // when "Kapak da üret" is on as this video starts (read once here: a change while the queue runs reaches the next video).
+        var covered = cover.On;
         var choices = new VideoStepChoices(speechChoice, imageChoice, reviewerChoice)
         {
-            CoverText = await resolver.ChoiceAsync(PipelineSteps.CoverText, scope, cancellationToken).ConfigureAwait(false),
-            CoverImage = await resolver.ChoiceAsync(PipelineSteps.CoverImage, scope, cancellationToken).ConfigureAwait(false),
+            CoverText = covered ? await resolver.ChoiceAsync(PipelineSteps.CoverText, scope, cancellationToken).ConfigureAwait(false) : null,
+            CoverImage = covered ? await resolver.ChoiceAsync(PipelineSteps.CoverImage, scope, cancellationToken).ConfigureAwait(false) : null,
         };
         logger.LogInformation("Video {Id} started: concept {Concept}, {Engine}, code model {Provider}/{Model}, voice {Voice}, images {Images}", id, job.Concept.Id,
             engine.Name, job.CodeModel.Model.Provider, job.CodeModel.Model.Id, choices.SpeechOn ? speechChoice!.Provider + "/" + speechChoice.Model : "off",

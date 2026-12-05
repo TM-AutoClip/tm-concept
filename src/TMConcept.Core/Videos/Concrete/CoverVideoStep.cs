@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Logging;
 using TMConcept.Core.Covers;
-using TMConcept.Core.Models;
-using TMConcept.Core.Paths;
-using TMConcept.Core.Pipeline;
 
 namespace TMConcept.Core.Videos;
 
@@ -14,10 +11,10 @@ namespace TMConcept.Core.Videos;
 /// A cover failure NEVER fails the video (the video is already in the library; a throw here would make the run's guard remove it): it is
 /// logged as an error, the video is marked coverless (<see cref="CoverState.Failed"/>) and the run ends as a success, so the night mode's
 /// error count does not see it. A cancel during the cover ends the same way (coverless); the queue stops on its own token. What the cover
-/// paid (also when it failed) is added to the video's cost lines and total.
+/// paid (also when it failed) is added to the video's cost lines and total; the making and the record's write are
+/// <see cref="ICoverProduction"/>'s, shared with "Kapağı yeniden üret" (plan 0.1.94).
 /// </summary>
-public sealed class CoverVideoStep(ICoverMaker maker, IStepModelResolver resolver, IVideoStore videos, IAppPaths paths, Frames.IFrameShapeCatalog frames,
-    ILogger<CoverVideoStep> logger) : IVideoStep
+public sealed class CoverVideoStep(ICoverProduction covers, ILogger<CoverVideoStep> logger) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 850;
@@ -39,49 +36,23 @@ public sealed class CoverVideoStep(ICoverMaker maker, IStepModelResolver resolve
         }
 
         var record = run.Record ?? throw new InvalidOperationException("The cover is made after the video is saved.");
-        var paidBefore = run.Steps.Spent.Count;
+        var concept = run.Job.Concept;
+
+        // Plan 0.1.94: made and recorded the way "Kapağı yeniden üret" does it (ICoverProduction); a new video without a cover is Failed.
+        var order = new CoverOrder(record, run.Choices.CoverText, run.Choices.CoverImage, concept.Title, concept.Topic,
+            string.Join(' ', run.Scenes.Select(s => s.Narration)), run.Job.Profile.ContentLanguage, run.Steps, string.Empty, CoverState.Failed);
         try
         {
-            var text = await resolver.ResolveAsync(PipelineSteps.CoverText, run.Choices.CoverText, cancellationToken).ConfigureAwait(false);
-            var image = await resolver.ResolveAsync(PipelineSteps.CoverImage, run.Choices.CoverImage, cancellationToken).ConfigureAwait(false);
-            var shape = frames.Of(run.Width, run.Height);
-            var concept = run.Job.Concept;
-            var brief = new CoverBrief(run.Id, concept.Title, concept.Topic, string.Join(' ', run.Scenes.Select(s => s.Narration)),
-                run.Job.Profile.ContentLanguage, shape.ImageLine);
-            var folder = Path.Combine(paths.LibraryDirectory, record.Folder);
-            var file = await maker.MakeAsync(new CoverJob(brief, text, image, folder, shape, run.Steps), cancellationToken).ConfigureAwait(false);
-            record.CoverPath = LibraryPaths.Relative(paths.LibraryDirectory, file);
-            record.CoverState = CoverState.Made;
+            await covers.MakeAsync(order, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             logger.LogInformation("The cover of video {Id} was canceled; the video is kept without a cover", run.Id);
-            Coverless(record);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Every failure of the cover (the model, the key, the picture, the disk) leaves a coverless video, never a failed one.
+            // Every failure of the cover (the model, the key, the picture, the disk, its record line) leaves a coverless video, never a failed one.
             logger.LogError(ex, "The cover of video {Id} could not be made; the video is kept without a cover", run.Id);
-            Coverless(record);
         }
-
-        var paid = run.Steps.Spent.Skip(paidBefore).ToList();
-        try
-        {
-            await videos.SetCoverAsync(record.Id, record.CoverPath, record.CoverState, paid, CancellationToken.None).ConfigureAwait(false);
-            record.TotalUsd += paid.Sum(c => c.Usd);
-            record.CostExact &= paid.All(c => c.Exact);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // Not even the record's cover line may fail the saved video: the cover file stays in its folder, the record reads coverless.
-            logger.LogError(ex, "The cover of video {Id} could not be recorded", run.Id);
-        }
-    }
-
-    private static void Coverless(VideoRecord record)
-    {
-        record.CoverPath = string.Empty;
-        record.CoverState = CoverState.Failed;
     }
 }

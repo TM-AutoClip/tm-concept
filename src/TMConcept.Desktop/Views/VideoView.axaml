@@ -72,14 +72,22 @@
                   <TextBlock Text="{Binding QueueList.Header}" Classes="h2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <!-- Night mode: not kept, may be changed while the queue runs (read at every decision). -->
+                <!-- Plan 0.1.94: "Kapak da üret" (app-wide, kept; read by every video as it starts). Can be ticked only with both cover
+                     models of the chosen direction: its tip (and, while it is on, the line under the header) says which is missing. -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                   <CheckBox Name="NightModeBox" IsChecked="{Binding NightMode}" Content="{DynamicResource video.night}" />
                   <views:HelpTip Text="{DynamicResource video.night.hint}" />
+                  <CheckBox Name="MakeCoverBox" IsChecked="{Binding Bar.Cover.MakeCover}" IsEnabled="{Binding Bar.Cover.CanToggle}" Content="{DynamicResource video.cover}"
+                            Margin="8,0,0,0" ToolTip.Tip="{Binding Bar.Cover.Reason}" ToolTip.ShowOnDisabled="True"
+                            ToolTip.ServiceEnabled="{Binding !Bar.Cover.CanMake}" />
+                  <views:HelpTip Text="{DynamicResource video.cover.hint}" />
                 </StackPanel>
                 <Button Name="ProduceAllButton" Grid.Column="2" Classes="accent" Content="{DynamicResource video.produce_all}"
                         Command="{Binding ProduceAllCommand}" IsEnabled="{Binding CanProduce}" />
                 <Button Grid.Column="3" Content="{DynamicResource common.cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding Busy}" />
               </Grid>
+              <TextBlock Name="CoverReason" Text="{Binding Bar.Cover.Reason}" Classes="tiny warning" TextWrapping="Wrap"
+                         IsVisible="{Binding Bar.Cover.ReasonShown}" />
               <TextBlock Name="QueueEstimate" Text="{Binding Estimate.Line}" ToolTip.Tip="{Binding Estimate.Tip}" Classes="tiny"
                          IsVisible="{Binding Estimate.Line, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <TextBlock Text="{Binding Status}" Classes="error" TextWrapping="Wrap"
