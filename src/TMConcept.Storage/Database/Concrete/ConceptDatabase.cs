@@ -25,12 +25,12 @@ namespace TMConcept.Storage.Database;
 public sealed class ConceptDatabase : IConceptDatabase
 {
     private readonly IAppPaths _paths;
-    private readonly DatabaseKey _key;
+    private readonly IDatabaseKey _key;
     private readonly IDatabaseWork _work;
     private readonly ISchemaSteps _steps;
 
     /// <summary>The database of <paramref name="paths"/>' data folder, opened with <paramref name="key"/>.</summary>
-    internal ConceptDatabase(IAppPaths paths, DatabaseKey key, IDatabaseWork work, ISchemaSteps steps)
+    internal ConceptDatabase(IAppPaths paths, IDatabaseKey key, IDatabaseWork work, ISchemaSteps steps)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(key);

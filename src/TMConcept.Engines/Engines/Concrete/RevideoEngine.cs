@@ -14,7 +14,7 @@ namespace TMConcept.Engines.Engines;
 /// browser from Puppeteer. A TypeScript generator scene rendered with Vite + headless Chrome; the browser has no network and no GPU.
 /// Work folder: src/project.ts + src/input.ts (the app's), src/scene.tsx (the model's), input.json.
 /// </summary>
-public sealed class RevideoEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, ILogger<RevideoEngine> logger,
+public sealed class RevideoEngine(IAppPaths paths, IToolLocator tools, IChromeLocator chrome, IProcessRunner runner, ILogger<RevideoEngine> logger,
     ITemplateHelpers helpers, IEngineCodeCheck codeCheck, IEngineProgressParser progressParser)
     : VideoEngineBase(new EnginePackage("revideo", paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)
 {

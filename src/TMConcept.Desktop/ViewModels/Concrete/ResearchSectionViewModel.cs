@@ -26,7 +26,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// for the subject, addresses and languages now in the boxes (a change asks for a new search), and at most "Pages" ticked pages. Like the
 /// other sections it only ADDS to the concept list and shares the page's one call at a time; the model may be online or local.
 /// </summary>
-public sealed partial class ResearchSectionViewModel(IAppSession session, IResearchRun run, ResearchBackendSet backends, IActivityLog activity, IWorkStatus work,
+public sealed partial class ResearchSectionViewModel(IAppSession session, IResearchRun run, IResearchBackendSet backends, IActivityLog activity, IWorkStatus work,
     IAppText text, ILogger<ResearchSectionViewModel> logger) : ConceptSectionBase(text, logger)
 {
     private CancellationTokenSource? _searchCancel;

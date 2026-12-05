@@ -26,7 +26,7 @@ namespace TMConcept.Providers.Endpoints;
 /// ("too_large"), with <paramref name="tooLargeHint"/> saying what the user can do (null: give the model a larger context under API keys,
 /// where the user's own servers are set up).
 /// </summary>
-public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? saved, CatalogModel model, string token, OllamaServer server, LocalServerHttp http,
+public sealed class OllamaChatClient(LocalEndpoint endpoint, EndpointModel? saved, CatalogModel model, string token, OllamaServer server, ILocalServerHttp http,
     ILogger logger, string? tooLargeHint = null) : IChatClient
 {
     /// <summary>What a prompt too large for the context of a user's own server's model can do.</summary>

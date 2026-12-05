@@ -6,11 +6,11 @@ namespace TMConcept.Desktop.Startup;
 /// The master password typed in a window. The window checks the input (twice for a new password) and puts it here right before the vault
 /// call that needs it; it is cleared after one use.
 /// </summary>
-public sealed class UiMasterPassword : IMasterPasswordSource
+public sealed class UiMasterPassword : IMasterPasswordEntry
 {
     private string? _next;
 
-    /// <summary>Sets the password for the next request.</summary>
+    /// <inheritdoc />
     public void Provide(string password) => _next = password;
 
     /// <inheritdoc />

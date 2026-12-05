@@ -17,7 +17,7 @@ namespace TMConcept.Engines.Engines;
 /// (<see cref="CodeMode"/>): an online model writes free code after the guide, a model on this computer only fills in the app's tested
 /// templates (<c>TM3.video({…})</c>), and the app's own animation is such a call too.
 /// </summary>
-public sealed class ThreeJsEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
+public sealed class ThreeJsEngine(IAppPaths paths, IToolLocator tools, IChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
     ILogger<ThreeJsEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures,
     IEngineCodeCheck codeCheck, IEngineProgressParser progressParser, Core.Plans.IPlanDrawer drawer)
     : VideoEngineBase(new EnginePackage(ThreeLibrary.PackageName, paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)

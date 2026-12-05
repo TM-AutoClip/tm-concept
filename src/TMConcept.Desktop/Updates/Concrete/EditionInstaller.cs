@@ -10,7 +10,7 @@ namespace TMConcept.Desktop.Updates;
 /// the release notes and GitHub's digest; missing or different = refused), starts it and closes this app so the installed copy can open the
 /// same data folder. The portable file stays where it is. Windows only: Linux keeps the portable archive.
 /// </summary>
-public sealed class EditionInstaller(IReleaseFeed feed, Engines.Tools.ToolDownloader downloader, ISelfReplacer replacer, IAppEdition edition,
+public sealed class EditionInstaller(IReleaseFeed feed, Core.Tools.IArchiveDownloader downloader, ISelfReplacer replacer, IAppEdition edition,
     ISetupLauncher launcher, IAppRestarter restarter, ICurrentProfile session, IInstalledCopy installed, ILogger<EditionInstaller> logger,
     IReleaseNotes releaseNotes) : IEditionInstaller
 {

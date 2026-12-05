@@ -7,7 +7,7 @@ namespace TMConcept.Speech.Music;
 /// The source a local music family runs from as a component (28 Nov 2026; code <see cref="ComponentCodes.MusicCodePrefix"/> + the source's name:
 /// "music-code.audiocraft"). A pinned GitHub source archive, unpacked; downloaded only after the user's yes, with the family's first model.
 /// </summary>
-public sealed class LocalMusicSourceComponent(LocalMusicFamily family, string name, LocalMusicStore store, LocalMusicLayout layout) : IComponent
+public sealed class LocalMusicSourceComponent(LocalMusicFamily family, string name, LocalMusicStore store, ILocalMusicLayout layout) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.MusicCodePrefix + name;

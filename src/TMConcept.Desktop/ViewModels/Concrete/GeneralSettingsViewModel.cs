@@ -28,11 +28,11 @@ namespace TMConcept.Desktop.ViewModels;
 /// Text recognition (0.1.27, per computer, shown on Windows): whether the local OCR of scanned pages may use the graphics card when it is free.
 /// </summary>
 public sealed partial class GeneralSettingsViewModel(IAppSession session, IAppText text, IUiPreferences preferences, INotifier notifier,
-    IComponentPlanner components, Engines.Engines.SampleRender sample, IConfirmDialog confirm, ShellLauncher shell,
-    IActivityLog activity, PreferencesImageAcceleration acceleration, Engines.Images.ImageBackendSelector backends, IComponentInstallFlow installs,
+    IComponentPlanner components, Engines.Engines.ISampleRender sample, IConfirmDialog confirm, IShellLauncher shell,
+    IActivityLog activity, IImageAccelerationChoice acceleration, Engines.Images.IImageBackendSelector backends, IComponentInstallFlow installs,
     ILogger<GeneralSettingsViewModel> logger, IComponentReinstaller reinstaller, Updates.IAppUpdater updater, IAppUpdateDialog updateDialog,
     DiskSpace.IDiskCleaner cleaner, IWhatsNewCheck whatsNew, Updates.IAppEdition edition, Updates.IEditionInstaller editionInstaller,
-    PreferencesOcrAcceleration ocrAcceleration, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Models.IGpuCoordinator gpu,
+    IOcrAccelerationChoice ocrAcceleration, TMConcept.Documents.Ocr.OcrGpuModel ocrCard, Core.Models.IGpuCoordinator gpu,
     Acceleration.IAccelerationNames names, IInstalledComponentList installed, Core.DiskSpace.IDiskSizes diskSizes)
     : SettingsSectionBase
 {

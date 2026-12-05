@@ -21,7 +21,7 @@ namespace TMConcept.Speech.Music;
 /// for its final record) and ACE-Step turns its own bars off when its output is not a terminal, so the screen shows an indeterminate bar with
 /// the time so far, like an online model.
 /// </summary>
-public sealed class RakkaseMusicGenerator(RakkaseInstaller installer, RakkaseLayout layout, IProcessRunner runner,
+public sealed class RakkaseMusicGenerator(IRakkaseInstaller installer, RakkaseLayout layout, IProcessRunner runner,
     Core.Music.IMusicPromptBuilder musicPrompts, ILogger<RakkaseMusicGenerator> logger)
     : AudioGeneratorBase
 {

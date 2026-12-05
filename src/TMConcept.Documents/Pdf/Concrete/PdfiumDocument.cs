@@ -1,7 +1,7 @@
 namespace TMConcept.Documents.Pdf;
 
 /// <summary>A PDF opened by PDFium (0.1.27); every call goes through the library's one lock.</summary>
-internal sealed class PdfiumDocument(PdfiumLibrary library, IntPtr handle) : IPdfRenderDocument
+internal sealed class PdfiumDocument(IPdfiumLibrary library, IntPtr handle) : IPdfRenderDocument
 {
     private IntPtr _handle = handle;
 

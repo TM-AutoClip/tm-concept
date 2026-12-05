@@ -57,8 +57,8 @@ public sealed class ActivityLoggerProvider(Func<IActivityFeed?> feed, ILogScrubb
         return text.Length <= MaxLength ? text : text[..(MaxLength - 1)] + "…";
     }
 
-    /// <summary>Shows one entry in the panel (never throws: a log line must not break the code that wrote it).</summary>
-    internal void Forward(LogLevel level, string category, string message, Exception? exception)
+    /// <inheritdoc />
+    public void Forward(LogLevel level, string category, string message, Exception? exception)
     {
         if (_disposed || t_showing)
         {

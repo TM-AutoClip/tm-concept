@@ -9,7 +9,7 @@ namespace TMConcept.Speech.Components;
 /// music family) the CUDA build of PyTorch on a computer with an NVIDIA card (about 4 GB), the processor build otherwise (under 1 GB); without
 /// it (music 5's sound cleaning) only PyPI's packages. Its download line says how large it is, which build it is and where it comes from.
 /// </summary>
-public sealed class PythonEnvironmentComponent(PythonEnvironment environment, PythonInstaller installer, PythonLayout layout) : IComponent
+public sealed class PythonEnvironmentComponent(PythonEnvironment environment, IPythonInstaller installer, IPythonLayout layout) : IComponent
 {
     /// <summary>The component code of an environment.</summary>
     public static string CodeOf(string key) => ComponentCodes.PythonEnvironmentPrefix + key;

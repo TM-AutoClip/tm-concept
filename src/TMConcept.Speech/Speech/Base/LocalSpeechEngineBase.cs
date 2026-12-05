@@ -11,7 +11,7 @@ namespace TMConcept.Speech.Speech;
 /// runs the models that are not sherpa-onnx ones). The window process never loads the native libraries. A voice is one component of the
 /// install window (<see cref="Components.VoiceComponent"/>).
 /// </summary>
-public abstract class LocalSpeechEngineBase(IToolLocator tools, SpeechWorkerClient worker, ILogger logger) : ISpeechEngine
+public abstract class LocalSpeechEngineBase(IToolLocator tools, ISpeechWorkerClient worker, ILogger logger) : ISpeechEngine
 {
     /// <inheritdoc />
     public abstract string Code { get; }

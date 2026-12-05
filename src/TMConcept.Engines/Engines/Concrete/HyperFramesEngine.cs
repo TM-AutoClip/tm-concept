@@ -17,7 +17,7 @@ namespace TMConcept.Engines.Engines;
 /// off and <c>--no-browser-gpu</c>. 1 Dec 2026: while the local three.js is installed (<see cref="IThreeLibrary"/>, the Three.js engine's
 /// component) the prompt starts with its short guide and a file that uses <c>THREE</c> gets it on the page (copied for the render only).
 /// </summary>
-public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, ChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
+public sealed class HyperFramesEngine(IAppPaths paths, IToolLocator tools, IChromeLocator chrome, IProcessRunner runner, IThreeLibrary three,
     ILogger<HyperFramesEngine> logger, ITemplateHelpers helpers, IStyleTextureCss textures,
     IEngineCodeCheck codeCheck, IEngineProgressParser progressParser, Core.Plans.IPlanDrawer drawer)
     : VideoEngineBase(new EnginePackage(PackageName, paths, tools, runner, logger), chrome, tools, runner, logger, codeCheck, progressParser)

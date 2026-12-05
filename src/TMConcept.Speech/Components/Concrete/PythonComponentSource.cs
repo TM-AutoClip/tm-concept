@@ -9,7 +9,7 @@ namespace TMConcept.Speech.Components;
 /// The components of the Python voices: the Python, one environment per <see cref="PythonEnvironment"/> a registered voice uses, and each
 /// voice's model files (with the licence of its catalog entry). uv itself is a tool component of the engines' source.
 /// </summary>
-public sealed class PythonComponentSource(IEnumerable<ISpeechEngine> voices, IModelCatalog catalog, PythonInstaller installer, PythonLayout layout,
+public sealed class PythonComponentSource(IEnumerable<ISpeechEngine> voices, IModelCatalog catalog, IPythonInstaller installer, IPythonLayout layout,
     PythonModelStore models) : IComponentSource
 {
     private readonly Lazy<IReadOnlyList<IComponent>> _components = new(() =>

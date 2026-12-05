@@ -17,9 +17,12 @@ public sealed class SpeechModule : ISpeechModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<ISpeechModelInstaller, SpeechModelInstaller>();
         services.AddSingleton<PythonLayout>();
+        services.AddSingleton<IPythonLayout>(s => s.GetRequiredService<PythonLayout>());
         services.AddSingleton<IPythonFiles, PythonFiles>();
         services.AddSingleton<PythonInstaller>();
+        services.AddSingleton<IPythonInstaller>(s => s.GetRequiredService<PythonInstaller>());
         services.AddSingleton<PythonModelStore>();
         services.AddSingleton<PythonWorkerClient>();
+        services.AddSingleton<IPythonWorkerClient>(s => s.GetRequiredService<PythonWorkerClient>());
     }
 }

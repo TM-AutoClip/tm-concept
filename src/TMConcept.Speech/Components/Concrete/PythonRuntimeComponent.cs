@@ -5,7 +5,7 @@ using TMConcept.Speech.Python;
 namespace TMConcept.Speech.Components;
 
 /// <summary>The Python of the Python voices (uv installs it into the tools folder; after uv).</summary>
-public sealed class PythonRuntimeComponent(PythonInstaller installer, PythonLayout layout) : IComponent
+public sealed class PythonRuntimeComponent(IPythonInstaller installer, IPythonLayout layout) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.Python;

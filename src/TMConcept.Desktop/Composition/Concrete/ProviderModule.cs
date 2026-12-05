@@ -54,6 +54,7 @@ public sealed class ProviderModule : IServiceModule
         AddProvider<Providers.Speech.ElevenLabsProvider>(services);
         // 0.1.47 (C6, H3): "Sign in with Google" for Google Cloud Text-to-Speech with the user's own desktop client (the API key stays).
         services.AddSingleton<Providers.GoogleAuth.GoogleTokenClient>();
+        services.AddSingleton<Providers.GoogleAuth.IGoogleTokenClient>(s => s.GetRequiredService<Providers.GoogleAuth.GoogleTokenClient>());
         services.AddSingleton<Providers.GoogleAuth.IGoogleOAuthClientFile, Providers.GoogleAuth.GoogleOAuthClientFile>();
         services.AddSingleton<Providers.GoogleAuth.GoogleCloudSignIn>();
         services.AddSingleton<Core.Keys.IProviderSignIn>(s => s.GetRequiredService<Providers.GoogleAuth.GoogleCloudSignIn>());
@@ -69,6 +70,7 @@ public sealed class ProviderModule : IServiceModule
         services.AddSingleton<IEndpointRegistry, EndpointRegistry>();
         services.AddSingleton<ILocalServerSync, LocalServerSync>();
         services.AddSingleton<EmbeddedModelCatalog>();
+        services.AddSingleton<IEmbeddedModelCatalog>(s => s.GetRequiredService<EmbeddedModelCatalog>());
         services.AddSingleton<IModelCatalog, MergedModelCatalog>();
         // 0.1.83: one class per server kind (Generic, Ollama, LM Studio); the transport looks them up by the saved kind.
         services.AddSingleton<ILocalServerKind, GenericServerKind>();

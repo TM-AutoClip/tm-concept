@@ -11,7 +11,7 @@ namespace TMConcept.Speech.Music;
 /// otherwise float16 with the T5 text encoder kept in float32, which overflows in float16), makes the piece with sampling and the checkpoint's
 /// own guidance, and writes a 32 kHz WAV (two channels for the stereo models). The melody models run from the text alone.
 /// </summary>
-public sealed class MusicGenGenerator(LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python, PythonLayout pythonLayout, IProcessRunner runner,
+public sealed class MusicGenGenerator(LocalMusicStore store, ILocalMusicLayout layout, IPythonInstaller python, IPythonLayout pythonLayout, IProcessRunner runner,
     IMusicProgressParser progress, ILogger<MusicGenGenerator> logger) : LocalMusicGeneratorBase(LocalMusicFamilies.MusicGen, store, layout, python, pythonLayout, runner, progress, logger)
 {
     /// <inheritdoc />

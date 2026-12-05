@@ -13,7 +13,7 @@ namespace TMConcept.Desktop.Documents;
 
 /// <inheritdoc cref="IPageReadEngines" />
 public sealed class PageReadEngines(IComponentInstallFlow installs, IDocumentTextReader reader, IStepModelResolver resolver, ISpendingMeter spending,
-    global::TMConcept.Documents.Ocr.LocalOcrEngine ocr, IModelCatalog catalog, global::TMConcept.Documents.Pdf.IPdfiumStore pdfium,
+    global::TMConcept.Documents.Ocr.ILocalOcrEngine ocr, IModelCatalog catalog, global::TMConcept.Documents.Pdf.IPdfiumStore pdfium,
     global::TMConcept.Documents.Ocr.IDirectMlRuntimeStore cardRuntime, IOcrAccelerationSetting ocrSetting, IAppText text, ILogger<PageReadEngines> logger)
     : PageReadEnginesBase
 {

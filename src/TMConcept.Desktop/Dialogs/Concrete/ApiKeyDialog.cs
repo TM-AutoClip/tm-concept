@@ -9,7 +9,7 @@ using TMConcept.Desktop.Views;
 namespace TMConcept.Desktop.Dialogs;
 
 /// <summary><see cref="IApiKeyDialog"/> as a modal window over the active window (no window = no key, logged).</summary>
-public sealed class ApiKeyDialog(IWindowHost host, IEnumerable<IProvider> providers, IApiKeyStore keys, ShellLauncher shell, IAppText text, TimeProvider clock,
+public sealed class ApiKeyDialog(IWindowHost host, IEnumerable<IProvider> providers, IApiKeyStore keys, IShellLauncher shell, IAppText text, TimeProvider clock,
     ILogger<ApiKeyDialog> logger) : IApiKeyDialog
 {
     private readonly IReadOnlyList<IProvider> _providers = providers.ToList();

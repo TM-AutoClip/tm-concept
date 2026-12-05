@@ -14,7 +14,7 @@ namespace TMConcept.Speech.Python;
 /// the narration step holds the card's lease, so no other local model is on it), otherwise on the processor. The worker checks the card's
 /// free memory itself and uses the processor when it is short. A voice that copies a voice gets the user's sample as a work file per request.
 /// </summary>
-public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, PythonInstaller installer, PythonModelStore models, PythonWorkerClient worker,
+public sealed class PythonSpeechEngine(PythonVoice voice, IPythonLayout layout, IPythonInstaller installer, PythonModelStore models, IPythonWorkerClient worker,
     IVoiceSampleLibrary samples, IGpuInfo gpu, ILogger<PythonSpeechEngine> logger, Core.Speech.IWaveFile waves) : ISpeechEngine
 {
     /// <summary>The voice.</summary>
@@ -160,7 +160,7 @@ public sealed class PythonSpeechEngine(PythonVoice voice, PythonLayout layout, P
     /// tools folder (not the user's home), the processor gets <paramref name="threads"/> threads, UTF-8 everywhere, no telemetry. XTTS-v2's package asks once
     /// for its licence on the console; the user accepted it in the app before the download, so it is told so.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> WorkerEnvironment(PythonVoice voice, PythonLayout layout, bool cuda, int threads)
+    public static IReadOnlyDictionary<string, string> WorkerEnvironment(PythonVoice voice, IPythonLayout layout, bool cuda, int threads)
     {
         ArgumentNullException.ThrowIfNull(voice);
         ArgumentNullException.ThrowIfNull(layout);

@@ -25,7 +25,7 @@ namespace TMConcept.Desktop.Components;
 /// The database, the key file, the profiles, the concepts and the videos are outside that folder and never touched.
 /// </summary>
 public sealed class ComponentReinstaller(IComponentPlanner planner, IComponentInstallFlow flow, Core.DiskSpace.IFolderDiscard discard, AppPaths paths,
-    Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IActivityLog activity, IAppText text, IComponentWorkGate gate,
+    Speech.Speech.ISpeechWorkerClient speech, Speech.Python.IPythonWorkerClient python, IActivityLog activity, IAppText text, IComponentWorkGate gate,
     IInstallJournal journal, ILogger<ComponentReinstaller> logger, Core.AppOllama.IAppOllamaServer ollama, Dialogs.IInstallDialog window,
     Core.DiskSpace.IDiskSizes diskSizes) : IComponentReinstaller
 {

@@ -15,7 +15,7 @@ namespace TMConcept.Speech.Speech;
 /// with the ONNX Runtime of the sherpa-onnx libraries, on the processor: that build has no graphics card support, so the card is never used
 /// and its memory does not matter; it is much slower than Supertonic (measured on 8 Nov 2026, see the release notes). No speed setting.
 /// </summary>
-public sealed class ChatterboxSpeechEngine(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, SpeechWorkerClient worker,
+public sealed class ChatterboxSpeechEngine(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, ISpeechWorkerClient worker,
     IVoiceSampleLibrary samples, ILogger<ChatterboxSpeechEngine> logger)
     : LocalSpeechEngineBase(tools, worker, logger)
 {

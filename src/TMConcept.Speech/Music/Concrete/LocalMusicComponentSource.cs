@@ -12,8 +12,8 @@ namespace TMConcept.Speech.Music;
 /// those whose generators are registered (<see cref="ILocalMusicFamilyGenerator"/>), in their order; a family without a generator gets no
 /// components.
 /// </summary>
-public sealed class LocalMusicComponentSource(IModelCatalog catalog, PythonInstaller installer, PythonLayout pythonLayout, LocalMusicStore store,
-    LocalMusicLayout layout, IEnumerable<ILocalMusicFamilyGenerator> generators) : IComponentSource
+public sealed class LocalMusicComponentSource(IModelCatalog catalog, IPythonInstaller installer, IPythonLayout pythonLayout, LocalMusicStore store,
+    ILocalMusicLayout layout, IEnumerable<ILocalMusicFamilyGenerator> generators) : IComponentSource
 {
     private readonly Lazy<IReadOnlyList<IComponent>> _components = new(() =>
     {

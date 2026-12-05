@@ -14,7 +14,7 @@ namespace TMConcept.Core.Music;
 /// checked complete, the folders of older catalog versions next to it are deleted for good (nothing reads them any more).
 /// </summary>
 public sealed class MusicLibraryStore(IAppPaths paths, IArchiveDownloader downloader, IFolderDiscard discard, IMusicCatalog catalog,
-    ILogger<MusicLibraryStore> logger) : IMusicLibrary
+    ILogger<MusicLibraryStore> logger) : IMusicLibraryInstall
 {
     private readonly MusicCatalogFile _catalog = catalog.Shipped;
 
@@ -30,7 +30,7 @@ public sealed class MusicLibraryStore(IAppPaths paths, IArchiveDownloader downlo
     /// <inheritdoc />
     public bool Ready => File.Exists(Path.Combine(Folder, MusicLibraryRules.Marker)) && Missing().Count == 0;
 
-    /// <summary>The tracks whose file is not here (or has another size).</summary>
+    /// <inheritdoc />
     public IReadOnlyList<MusicTrack> Missing() => _catalog.Tracks.Where(t => !Present(t)).ToList();
 
     /// <inheritdoc />
@@ -48,7 +48,7 @@ public sealed class MusicLibraryStore(IAppPaths paths, IArchiveDownloader downlo
         return new ToolArchive(ToolKind.MusicTrack, version, "any", new Uri(track.DownloadUrl), track.Sha256, string.Empty, track.File, track.Bytes);
     }
 
-    /// <summary>Downloads and checks every missing track, then writes the marker (network; only after the user agreed).</summary>
+    /// <inheritdoc />
     public async Task InstallAsync(IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Folder);

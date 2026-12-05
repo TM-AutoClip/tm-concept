@@ -13,7 +13,7 @@ namespace TMConcept.Speech.Music;
 /// its check file looked for, then put in place of the old one, then its marker (the archive's address). Nothing is started here. A model's
 /// files are a pinned file store (<see cref="PinnedAssetStoreBase{TKey}"/>, S8; the key is the family and the model).
 /// </summary>
-public sealed class LocalMusicStore(LocalMusicLayout layout, IArchiveDownloader downloader, ILogger<LocalMusicStore> logger)
+public sealed class LocalMusicStore(ILocalMusicLayout layout, IArchiveDownloader downloader, ILogger<LocalMusicStore> logger)
     : PinnedAssetStoreBase<(LocalMusicFamily Family, LocalMusicVariant Variant)>(downloader)
 {
     private PinnedSourceUnpacker Files => new(Downloader, logger);

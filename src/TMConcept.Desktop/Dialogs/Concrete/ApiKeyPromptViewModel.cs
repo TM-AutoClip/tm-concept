@@ -14,7 +14,7 @@ namespace TMConcept.Desktop.Dialogs;
 /// save". The key is tested first with the provider's free request and saved only when it works (fal has no free test: its key is saved
 /// with a note and checked at its first use). The key is never logged or shown again.
 /// </summary>
-public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeyStore keys, ShellLauncher shell, IAppText text, TimeProvider clock,
+public sealed partial class ApiKeyPromptViewModel(IProvider provider, IApiKeyStore keys, IShellLauncher shell, IAppText text, TimeProvider clock,
     ILogger logger) : ViewModelBase
 {
     /// <summary>Raised when the window should close (a key was saved).</summary>

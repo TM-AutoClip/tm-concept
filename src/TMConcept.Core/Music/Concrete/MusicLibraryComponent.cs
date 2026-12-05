@@ -7,7 +7,7 @@ namespace TMConcept.Core.Music;
 /// The ready music library as a component (0.1.45, C4; rule 18: nothing is downloaded without the user's yes): every track of the catalog
 /// from incompetech.com, listed with its size in the one confirmation of the install flow, never part of the app's file.
 /// </summary>
-public sealed class MusicLibraryComponent(MusicLibraryStore store) : IComponent
+public sealed class MusicLibraryComponent(IMusicLibraryInstall store) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.MusicLibrary;

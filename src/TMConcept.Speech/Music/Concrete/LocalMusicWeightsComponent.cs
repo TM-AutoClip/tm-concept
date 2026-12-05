@@ -11,7 +11,7 @@ namespace TMConcept.Speech.Music;
 /// starts), so they are never a leftover while a model uses them and become one when the family's last model is removed.
 /// </summary>
 public sealed class LocalMusicWeightsComponent(LocalMusicFamily family, LocalMusicVariant variant, IReadOnlyList<string> dependsOn, string license,
-    bool nonCommercial, LocalMusicStore store, LocalMusicLayout layout) : IComponent
+    bool nonCommercial, LocalMusicStore store, ILocalMusicLayout layout) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.MusicModelPrefix + variant.Id;

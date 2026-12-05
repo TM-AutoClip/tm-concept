@@ -43,7 +43,7 @@ public sealed class StepTimer(TimeProvider time) : IStepTimer
     public IDisposable Step(string name, bool countConnections = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
-        return new StepScope(this, name, time.GetTimestamp(), countConnections ? Connections : null);
+        return new StepScope(this, time, name, time.GetTimestamp(), countConnections ? Connections : null);
     }
 
     /// <inheritdoc />

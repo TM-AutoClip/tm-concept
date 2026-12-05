@@ -14,7 +14,7 @@ namespace TMConcept.Speech.Speech;
 /// a word its dictionary does not hold (names, coined words) is left out of the audio; the worker reports such words and the video gets a
 /// warning (<see cref="KokoroLexicon"/>). Every voice, British ones too, is read with the American English dictionary.
 /// </summary>
-public sealed class KokoroSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, SpeechWorkerClient worker, Core.Text.IEnglishNumbers numbers,
+public sealed class KokoroSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, ISpeechWorkerClient worker, Core.Text.IEnglishNumbers numbers,
     ILogger<KokoroSpeechEngine> logger)
     : SherpaSpeechEngineBase(installer, tools, worker, SpeechModels.Kokoro, logger)
 {

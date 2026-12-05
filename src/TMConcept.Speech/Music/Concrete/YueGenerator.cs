@@ -14,7 +14,7 @@ namespace TMConcept.Speech.Music;
 /// bit ones through transformers. The post-processing writes WAV wherever the code asks for MP3 (no FFmpeg needed); the mix is written as a
 /// WAV cut to the asked seconds.
 /// </summary>
-public sealed class YueGenerator(LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python, PythonLayout pythonLayout, IProcessRunner runner,
+public sealed class YueGenerator(LocalMusicStore store, ILocalMusicLayout layout, IPythonInstaller python, IPythonLayout pythonLayout, IProcessRunner runner,
     IMusicProgressParser progress, ILogger<YueGenerator> logger) : LocalMusicGeneratorBase(LocalMusicFamilies.Yue, store, layout, python, pythonLayout, runner, progress, logger)
 {
     /// <inheritdoc />

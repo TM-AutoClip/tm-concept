@@ -11,7 +11,7 @@ namespace TMConcept.Storage.Keys;
 /// by a protector (DPAPI on Windows, Secret Service on Linux, or a master password). The user does not type anything when an operating
 /// system protector is used.
 /// </summary>
-public sealed class Vault(IAppPaths paths, DatabaseKey key, IEnumerable<IKeyProtector> protectors, ConceptDatabase conceptDatabase,
+public sealed class Vault(IAppPaths paths, IDatabaseKey key, IEnumerable<IKeyProtector> protectors, ConceptDatabase conceptDatabase,
     IDatabaseWork databaseWork, IKeyFile keyFile, ILogger<Vault> logger) : IVault
 {
     private readonly List<IKeyProtector> _protectors = protectors.ToList();

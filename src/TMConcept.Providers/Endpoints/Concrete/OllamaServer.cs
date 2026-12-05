@@ -12,7 +12,7 @@ namespace TMConcept.Providers.Endpoints;
 /// left out), <c>GET /api/ps</c> gives the loaded ones with their share on the graphics card (<c>size_vram</c> of <c>size</c>), and a request
 /// with <c>keep_alive: 0</c> unloads a model; the unload is confirmed by reading <c>/api/ps</c> until the model is gone.
 /// </summary>
-public sealed class OllamaServer(LocalServerHttp http, ILogger logger) : ILocalServerApi
+public sealed class OllamaServer(ILocalServerHttp http, ILogger logger) : ILocalServerApi
 {
     private const double Gibibyte = 1024.0 * 1024 * 1024;
 

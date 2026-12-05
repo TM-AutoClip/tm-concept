@@ -14,7 +14,7 @@ namespace TMConcept.Storage.Backup;
 /// database inside records its schema steps (since 0.1.17): an older one is upgraded through every step it lacks while it is restored; one
 /// made before upgrades were recorded, or by a newer version, is refused (<see cref="IBackupVerifier"/>).
 /// </summary>
-public sealed class BackupRestorer(IAppPaths paths, Vault vault, ConceptDatabase database, IDatabaseWork databaseWork, IBackupPassword passwords,
+public sealed class BackupRestorer(IAppPaths paths, IVault vault, ConceptDatabase database, IDatabaseWork databaseWork, IBackupPassword passwords,
     IBackupAttachments attachments, IBackupFolder folder, IBackupSeal seal, IBackupVerifier verifier, TimeProvider clock, ILogger<BackupRestorer> logger)
     : IBackupRestorer
 {

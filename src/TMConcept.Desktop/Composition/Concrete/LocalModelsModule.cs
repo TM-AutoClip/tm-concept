@@ -61,7 +61,9 @@ public sealed class LocalModelsModule : IServiceModule
         services.AddSingleton<Core.Tools.IToolLocator>(s => s.GetRequiredService<Engines.Tools.ToolInstaller>());
         services.AddSingleton<Core.Processes.IChildProcessGuard>(s => s.GetRequiredService<Engines.Processes.ChildProcessGuardBase>());
         services.AddSingleton<Engines.Engines.ChromeLocator>();
+        services.AddSingleton<Engines.Engines.IChromeLocator>(s => s.GetRequiredService<Engines.Engines.ChromeLocator>());
         services.AddSingleton<Engines.Engines.SampleRender>();
+        services.AddSingleton<Engines.Engines.ISampleRender>(s => s.GetRequiredService<Engines.Engines.SampleRender>());
         services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.HyperFramesEngine>();
         services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.RemotionEngine>();
         services.AddSingleton<Core.Engines.IVideoEngine, Engines.Engines.RevideoEngine>();

@@ -53,6 +53,8 @@ public sealed class ResearchModule : IServiceModule
         services.AddSingleton<TMConcept.Documents.Research.TavilyResearchBackend>();
         services.AddSingleton(TMConcept.Documents.Mcp.McpHttpTransport.Network);
         services.AddSingleton<TMConcept.Documents.Mcp.McpConnector>();
+        services.AddSingleton<TMConcept.Documents.Mcp.IMcpConnector>(s => s.GetRequiredService<TMConcept.Documents.Mcp.McpConnector>());
         services.AddSingleton<TMConcept.Documents.Research.ResearchBackendSet>();
+        services.AddSingleton<TMConcept.Documents.Research.IResearchBackendSet>(s => s.GetRequiredService<TMConcept.Documents.Research.ResearchBackendSet>());
     }
 }

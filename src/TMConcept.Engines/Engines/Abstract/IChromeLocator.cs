@@ -18,5 +18,5 @@ public interface IChromeLocator
     string? FindRemotion();
 
     /// <summary>Installs the pinned browser through <paramref name="package"/>.</summary>
-    Task InstallAsync(EnginePackage package, IProgress<ToolProgress>? progress, CancellationToken cancellationToken);
+    Task InstallAsync(IEnginePackage package, IProgress<ToolProgress>? progress, CancellationToken cancellationToken);
 }

@@ -13,7 +13,7 @@ namespace TMConcept.Speech.Music;
 /// <c>low_vram</c> and an 8 GiB budget (YuE2 keeps 2 GiB of it in reserve), the other with the 24 GiB budget its model card names (the
 /// entries' own options, <see cref="LocalMusicVariant.Options"/>).
 /// </summary>
-public sealed class Yue2Generator(LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python, PythonLayout pythonLayout, IProcessRunner runner,
+public sealed class Yue2Generator(LocalMusicStore store, ILocalMusicLayout layout, IPythonInstaller python, IPythonLayout pythonLayout, IProcessRunner runner,
     IMusicProgressParser progress, ILogger<Yue2Generator> logger) : LocalMusicGeneratorBase(LocalMusicFamilies.Yue2, store, layout, python, pythonLayout, runner, progress, logger)
 {
     /// <inheritdoc />

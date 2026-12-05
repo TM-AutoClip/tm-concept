@@ -19,7 +19,7 @@ namespace TMConcept.Speech.Python;
 /// cache (<c>tools/speech-py/cache</c>, inside the app's data folder) is pruned after each install that ended well (<c>uv cache prune</c>:
 /// what no environment needs any more goes; a failure only writes a warning).
 /// </summary>
-public sealed class PythonInstaller(PythonLayout layout, IToolLocator tools, IProcessRunner runner, IGpuInfo gpu, ILogger<PythonInstaller> logger,
+public sealed class PythonInstaller(IPythonLayout layout, IToolLocator tools, IProcessRunner runner, IGpuInfo gpu, ILogger<PythonInstaller> logger,
     IPythonFiles files) : IPythonInstaller
 {
     /// <inheritdoc />

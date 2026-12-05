@@ -10,7 +10,7 @@ using TMConcept.Engines.Tools;
 namespace TMConcept.Engines.Components;
 
 /// <summary>The components of this project: Node.js, ffmpeg, the local voice's libraries, uv (the Python voices' installer), the engines and their browser, stable-diffusion.cpp and the local image models.</summary>
-public sealed class EngineComponentSource(IToolInstaller installer, IEnumerable<IVideoEngine> engines, ChromeLocator chrome, LocalImageStore images,
+public sealed class EngineComponentSource(IToolInstaller installer, IEnumerable<IVideoEngine> engines, IChromeLocator chrome, LocalImageStore images,
     IImageBackendSelector backends, IProcessRunner runner, ILoggerFactory loggers, ILocalImageCatalog catalog) : IComponentSource
 {
     private readonly Lazy<IReadOnlyList<IComponent>> _components = new(() =>

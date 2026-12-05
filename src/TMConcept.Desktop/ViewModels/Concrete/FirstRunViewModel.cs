@@ -16,7 +16,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// before anything is restored). Everything is in one window; a step cannot
 /// finish with a required value missing.
 /// </summary>
-public sealed partial class FirstRunViewModel(IVault vault, IBackupService backup, IAppSession session, UiMasterPassword masterPassword,
+public sealed partial class FirstRunViewModel(IVault vault, IBackupService backup, IAppSession session, IMasterPasswordEntry masterPassword,
     IUiPreferences preferences, IFileDialogs dialogs, Dialogs.IConfirmDialog confirm, IAppText text, ILogger<FirstRunViewModel> logger) : ViewModelBase
 {
     /// <summary>Raised when the database is open.</summary>

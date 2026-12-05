@@ -14,8 +14,8 @@ namespace TMConcept.Speech.Music;
 /// never built), frees the transformer before the VAE decodes in chunks, and writes a 44.1 kHz stereo WAV cut to the asked seconds. The two
 /// code versions differ in the sampler's arguments (<see cref="CodeVersion"/>).
 /// </summary>
-public abstract class DiffRhythmGeneratorBase(LocalMusicFamily family, string codeVersion, LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python,
-    PythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : LocalMusicGeneratorBase(family, store, layout, python, pythonLayout, runner, progress, logger)
+public abstract class DiffRhythmGeneratorBase(LocalMusicFamily family, string codeVersion, LocalMusicStore store, ILocalMusicLayout layout, IPythonInstaller python,
+    IPythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : LocalMusicGeneratorBase(family, store, layout, python, pythonLayout, runner, progress, logger)
 {
     /// <summary>The DiffRhythm code version the script follows (<see cref="DiffRhythmPins.CurrentVersion"/> or <see cref="DiffRhythmPins.LegacyVersion"/>).</summary>
     public string CodeVersion { get; } = codeVersion;

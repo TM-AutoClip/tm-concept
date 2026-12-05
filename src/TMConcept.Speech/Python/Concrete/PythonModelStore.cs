@@ -8,7 +8,7 @@ namespace TMConcept.Speech.Python;
 /// its SHA-256 matched; a broken download is deleted), only when the user confirmed the download. The worker reads them from there, offline.
 /// The missing files, "installed" and the download come from <see cref="PinnedAssetStoreBase{TKey}"/> (S8).
 /// </summary>
-public sealed class PythonModelStore(PythonLayout layout, IArchiveDownloader downloader, ILogger<PythonModelStore> logger)
+public sealed class PythonModelStore(IPythonLayout layout, IArchiveDownloader downloader, ILogger<PythonModelStore> logger)
     : PinnedAssetStoreBase<PythonVoice>(downloader)
 {
     /// <summary>The model folder of a voice.</summary>

@@ -7,14 +7,14 @@ namespace TMConcept.Documents.Ocr;
 /// </summary>
 internal sealed class DirectMlOcrNetwork : IOcrNetwork
 {
-    private readonly DirectMlRuntime _runtime;
+    private readonly IDirectMlRuntime _runtime;
     private readonly string _input;
     private readonly string _output;
     private readonly int _widthStep;
     private IntPtr _session;
 
     /// <summary>Opens <paramref name="file"/> on the graphics card (<see cref="OcrCardException"/> when it cannot be).</summary>
-    public DirectMlOcrNetwork(DirectMlRuntime runtime, string file, int widthStep)
+    public DirectMlOcrNetwork(IDirectMlRuntime runtime, string file, int widthStep)
     {
         _runtime = runtime;
         _widthStep = widthStep;

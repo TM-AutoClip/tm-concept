@@ -13,22 +13,22 @@ namespace TMConcept.Speech.Embeddings;
 /// (a file is there only after its SHA-256 matched), run in the worker process with the sherpa-onnx libraries' ONNX Runtime. Free, no key;
 /// the texts never leave this computer.
 /// </summary>
-public sealed class LocalEmbedder(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, SpeechWorkerClient worker, ILogger<LocalEmbedder> logger)
-    : ILocalEmbedder
+public sealed class LocalEmbedder(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, ISpeechWorkerClient worker, ILogger<LocalEmbedder> logger)
+    : ILocalEmbedderInstall
 {
     /// <inheritdoc />
     public string ModelId => LocalEmbeddingModels.Id;
 
-    /// <summary>The model's folder.</summary>
+    /// <inheritdoc />
     public string Folder => Path.Combine(paths.ToolsDirectory, "embeddings", LocalEmbeddingModels.Id);
 
-    /// <summary>Files that are not there yet.</summary>
+    /// <inheritdoc />
     public IReadOnlyList<ToolArchive> Missing => LocalEmbeddingModels.Files.Where(f => !File.Exists(Path.Combine(Folder, f.ExecutablePath))).ToList();
 
-    /// <summary>Whether the files and the libraries are installed.</summary>
+    /// <inheritdoc />
     public bool Ready => Missing.Count == 0 && tools.Status(ToolKind.SpeechRuntime).Ready;
 
-    /// <summary>Downloads the missing files (network; only after the user agreed).</summary>
+    /// <inheritdoc />
     public async Task InstallAsync(IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
     {
         var missing = Missing;

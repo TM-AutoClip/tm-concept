@@ -12,7 +12,7 @@ namespace TMConcept.Engines.Engines;
 /// Shared engine work: code check, safe writes (only inside the work folder), install (packages + browser), and the Node process with
 /// progress lines. The process environment is cleaned of secrets by the process runner; temp files stay in the work folder.
 /// </summary>
-public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrome, IToolLocator tools, IProcessRunner runner, ILogger logger,
+public abstract class VideoEngineBase(IEnginePackage package, IChromeLocator chrome, IToolLocator tools, IProcessRunner runner, ILogger logger,
     IEngineCodeCheck codeCheck, IEngineProgressParser progressParser) : IVideoEngine
 {
     /// <summary>The input file name in the work folder.</summary>
@@ -65,13 +65,13 @@ public abstract class VideoEngineBase(EnginePackage package, ChromeLocator chrom
         Experimental ? "engines.experimental" : NeedsLicenseConsent ? "engines.license_short" : "engines.default";
 
     /// <summary>The packages.</summary>
-    protected EnginePackage Package { get; } = package;
+    protected IEnginePackage Package { get; } = package;
 
     /// <summary>The folder of the engine's packages (its size and what Remove takes away).</summary>
     public string PackageRoot => Package.Root;
 
     /// <summary>The browser.</summary>
-    protected ChromeLocator Chrome { get; } = chrome;
+    protected IChromeLocator Chrome { get; } = chrome;
 
     /// <summary>Logger.</summary>
     protected ILogger Logger { get; } = logger;

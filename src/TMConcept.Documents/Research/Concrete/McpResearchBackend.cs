@@ -18,7 +18,7 @@ namespace TMConcept.Documents.Research;
 /// answer itself is one hit whose text is kept as it is. Every answer is data, like a web page: cleaned, stored, and sent to the model only
 /// inside the documents prompt's data block. One session per run; disposing ends it (and the server program).
 /// </summary>
-public sealed partial class McpResearchBackend(McpServerSettings server, McpConnector connector, WebPageFetcher web, ILogger<McpResearchBackend> logger)
+public sealed partial class McpResearchBackend(McpServerSettings server, IMcpConnector connector, WebPageFetcher web, ILogger<McpResearchBackend> logger)
     : ResearchBackendBase, IAsyncDisposable
 {
     private static readonly string[] UrlNames = ["url", "link", "href", "uri", "source"];

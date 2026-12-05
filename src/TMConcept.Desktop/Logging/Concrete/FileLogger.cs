@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace TMConcept.Desktop.Logging;
 
 /// <summary>One category of <see cref="FileLoggerProvider"/>; writes Information and above.</summary>
-internal sealed class FileLogger(string category, FileLoggerProvider provider) : IAppLogger
+internal sealed class FileLogger(string category, IFileLoggerProvider provider) : IAppLogger
 {
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull => null;

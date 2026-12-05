@@ -18,7 +18,7 @@ namespace TMConcept.Desktop.DiskSpace;
 /// shown by the page); the others go on. Library folders a removal emptied are removed too (<see cref="Core.Deletion.LibraryPruner"/>).
 /// </summary>
 public sealed class DiskCleaner(IEnumerable<IDiskItemSource> sources, IComponentUsage usage, IComponentPlanner planner, ICurrentProfile session,
-    Speech.Speech.SpeechWorkerClient speech, Speech.Python.PythonWorkerClient python, IGpuCoordinator gpu, IFolderDiscard discard, AppPaths paths, IAppText text, Engines.Engines.SampleRender sample, Core.AppOllama.IAppOllamaServer appOllama,
+    Speech.Speech.ISpeechWorkerClient speech, Speech.Python.IPythonWorkerClient python, IGpuCoordinator gpu, IFolderDiscard discard, AppPaths paths, IAppText text, Engines.Engines.ISampleRender sample, Core.AppOllama.IAppOllamaServer appOllama,
     Core.Documents.IDocumentLibrary documents, Core.Deletion.ILibraryPruner pruner, ILogger<DiskCleaner> logger,
     Core.DiskSpace.IDiskSizes diskSizes) : IDiskCleaner
 {

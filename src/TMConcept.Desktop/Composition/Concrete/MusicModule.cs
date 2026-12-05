@@ -46,6 +46,7 @@ public sealed class MusicModule : IServiceModule
         // ffmpeg and the Openverse audio search (no key; only when the user searches).
         services.AddSingleton<Core.Music.MusicLibraryStore>();
         services.AddSingleton<Core.Music.IMusicLibrary>(s => s.GetRequiredService<Core.Music.MusicLibraryStore>());
+        services.AddSingleton<Core.Music.IMusicLibraryInstall>(s => s.GetRequiredService<Core.Music.MusicLibraryStore>());
         services.AddSingleton<Core.Music.IMusicFileUsage, Core.Music.MusicFileUsage>();
         services.AddSingleton<Core.Components.IComponentSource, Core.Music.MusicLibraryComponentSource>();
         services.AddSingleton<Core.Music.IMusicAudio, Engines.Media.FfmpegMusicAudio>();
@@ -54,12 +55,14 @@ public sealed class MusicModule : IServiceModule
         // Lyria / ElevenLabs Music models.
         services.AddSingleton<Speech.Music.RakkaseLayout>();
         services.AddSingleton<Speech.Music.RakkaseInstaller>();
+        services.AddSingleton<Speech.Music.IRakkaseInstaller>(s => s.GetRequiredService<Speech.Music.RakkaseInstaller>());
         services.AddSingleton<Core.Components.IComponentSource, Speech.Music.MusicComponentSource>();
         services.AddSingleton<ILocalModelSource, Speech.Music.MusicModelSource>();
         services.AddSingleton<Core.Music.IAudioGenerator, Speech.Music.RakkaseMusicGenerator>();
         // 28 Nov 2026: the MusicGen, MAGNeT, AudioLDM 2, DiffRhythm, SongGeneration and YuE families (most with non-commercial weights: the orange warning and a one-time question;
         // each family its own Python environment, each model its own weights component, all installed only after a yes).
         services.AddSingleton<Speech.Music.LocalMusicLayout>();
+        services.AddSingleton<Speech.Music.ILocalMusicLayout>(s => s.GetRequiredService<Speech.Music.LocalMusicLayout>());
         // 0.1.61: the scripts' progress lines ("TMC-P: 2/3 16/40 blocks"), read the same way for every family.
         services.AddSingleton<Core.Music.IMusicProgressParser, Speech.Music.MusicProgressLineParser>();
         services.AddSingleton<Speech.Music.LocalMusicStore>();

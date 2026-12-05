@@ -12,7 +12,7 @@ namespace TMConcept.Speech.Music;
 /// own float16 language model with xformers attention), makes the checkpoint's fixed length with its default decoding, cuts it to the asked
 /// seconds, normalises its loudness and writes a WAV (32 kHz for music, 16 kHz for sound effects).
 /// </summary>
-public sealed class MagnetGenerator(LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python, PythonLayout pythonLayout, IProcessRunner runner,
+public sealed class MagnetGenerator(LocalMusicStore store, ILocalMusicLayout layout, IPythonInstaller python, IPythonLayout pythonLayout, IProcessRunner runner,
     IMusicProgressParser progress, ILogger<MagnetGenerator> logger) : LocalMusicGeneratorBase(LocalMusicFamilies.Magnet, store, layout, python, pythonLayout, runner, progress, logger)
 {
     /// <inheritdoc />

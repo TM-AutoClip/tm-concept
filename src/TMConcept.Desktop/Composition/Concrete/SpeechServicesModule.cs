@@ -44,6 +44,7 @@ public sealed class SpeechServicesModule(AppPaths paths) : IServiceModule
         new Speech.Composition.SpeechModule().Register(services); // 0.1.84: voice model installer, Python layout, files, installer, models, worker
         services.AddSingleton(s => new Speech.Speech.SpeechWorkerClient(s.GetRequiredService<Core.Processes.IChildProcessGuard>(),
             s.GetRequiredService<ILogger<Speech.Speech.SpeechWorkerClient>>()) { LogDirectory = paths.LogDirectory, LibraryDirectory = paths.LibraryDirectory });
+        services.AddSingleton<Speech.Speech.ISpeechWorkerClient>(s => s.GetRequiredService<Speech.Speech.SpeechWorkerClient>());
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.SupertonicSpeechEngine>();
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.KokoroSpeechEngine>();
         services.AddSingleton<Core.Speech.IVoiceSampleConverter, Engines.Media.FfmpegVoiceSampleConverter>();
@@ -66,6 +67,7 @@ public sealed class SpeechServicesModule(AppPaths paths) : IServiceModule
         services.AddSingleton<Core.Speech.ISpeechEngine, Speech.Speech.AhenkCepSpeechEngine>();
         services.AddSingleton<Speech.Embeddings.LocalEmbedder>();
         services.AddSingleton<Core.Duplicates.ILocalEmbedder>(s => s.GetRequiredService<Speech.Embeddings.LocalEmbedder>());
+        services.AddSingleton<Speech.Embeddings.ILocalEmbedderInstall>(s => s.GetRequiredService<Speech.Embeddings.LocalEmbedder>());
         services.AddSingleton<Core.Speech.ISpeechEngine, Providers.Speech.OpenAISpeechEngine>();
         services.AddSingleton<Core.Speech.ISpeechEngine, Providers.Speech.GeminiSpeechEngine>();
         services.AddSingleton<Core.Speech.ISpeechEngine, Providers.Speech.GoogleCloudSpeechEngine>();

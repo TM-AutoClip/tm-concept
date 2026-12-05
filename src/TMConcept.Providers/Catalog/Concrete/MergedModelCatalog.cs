@@ -15,7 +15,7 @@ namespace TMConcept.Providers.Catalog;
 /// </summary>
 public sealed class MergedModelCatalog : IModelCatalog
 {
-    private readonly EmbeddedModelCatalog _embedded;
+    private readonly IEmbeddedModelCatalog _embedded;
     private readonly IEndpointRegistry _endpoints;
     private readonly IAppModelRegistry _appModels;
     private volatile IReadOnlyList<CatalogModel> _local = [];
@@ -24,7 +24,7 @@ public sealed class MergedModelCatalog : IModelCatalog
     /// Merges <paramref name="embedded"/> with the models of <paramref name="endpoints"/> and of <paramref name="appModels"/> and
     /// follows their changes.
     /// </summary>
-    public MergedModelCatalog(EmbeddedModelCatalog embedded, IEndpointRegistry endpoints, IAppModelRegistry appModels)
+    public MergedModelCatalog(IEmbeddedModelCatalog embedded, IEndpointRegistry endpoints, IAppModelRegistry appModels)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(appModels);

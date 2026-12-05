@@ -31,17 +31,14 @@ public sealed class LocalMusicLayout(IAppPaths paths) : ILocalMusicLayout
         return Path.Combine(FamilyFolder(family), variant.Folder);
     }
 
-    /// <summary>The folder of the files a model shares with others of its family; null when it shares none.</summary>
+    /// <inheritdoc />
     public string? SharedFolder(LocalMusicFamily family, LocalMusicVariant variant)
     {
         ArgumentNullException.ThrowIfNull(variant);
         return variant.SharedFolder.Length == 0 ? null : Path.Combine(FamilyFolder(family), variant.SharedFolder);
     }
 
-    /// <summary>
-    /// The folders of the files <paramref name="variant"/> keeps outside its own folder (each top folder of its files' paths that is not its own:
-    /// MAGNeT's <c>t5-base</c>, DiffRhythm's and YuE 1's <c>shared</c>, SongGeneration's <c>runtime</c>, YuE2's <c>yue2-3b</c>).
-    /// </summary>
+    /// <inheritdoc />
     public IReadOnlyList<string> OutsideFolders(LocalMusicFamily family, LocalMusicVariant variant)
     {
         ArgumentNullException.ThrowIfNull(variant);
@@ -49,7 +46,7 @@ public sealed class LocalMusicLayout(IAppPaths paths) : ILocalMusicLayout
             .Select(top => Path.Combine(FamilyFolder(family), top)).ToList();
     }
 
-    /// <summary>The arguments of <paramref name="variant"/>'s own options (<see cref="LocalMusicVariant.Options"/>), a path inside the family's folder made full.</summary>
+    /// <inheritdoc />
     public IReadOnlyList<string> OptionArguments(LocalMusicFamily family, LocalMusicVariant variant)
     {
         ArgumentNullException.ThrowIfNull(variant);
@@ -75,7 +72,7 @@ public sealed class LocalMusicLayout(IAppPaths paths) : ILocalMusicLayout
         return Path.Combine(FamilyFolder(family), "source", family.Key);
     }
 
-    /// <summary>The source's marker.</summary>
+    /// <inheritdoc />
     public string SourceMarker(LocalMusicFamily family) => Path.Combine(SourceFolder(family), Marker);
 
     /// <summary>A family's archive while it is unpacked.</summary>

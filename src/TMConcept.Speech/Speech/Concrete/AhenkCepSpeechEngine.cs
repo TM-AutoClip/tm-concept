@@ -16,7 +16,7 @@ namespace TMConcept.Speech.Speech;
 /// through the Turkish normalizer first (numbers, dates, abbreviations, foreign names). The licence asks for attribution (the release's
 /// THIRD-PARTY-NOTICES) and for saying that the voice is AI-generated.
 /// </summary>
-public sealed class AhenkCepSpeechEngine(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, SpeechWorkerClient worker,
+public sealed class AhenkCepSpeechEngine(IAppPaths paths, IArchiveDownloader downloader, IToolLocator tools, ISpeechWorkerClient worker,
     ILogger<AhenkCepSpeechEngine> logger)
     : LocalSpeechEngineBase(tools, worker, logger)
 {

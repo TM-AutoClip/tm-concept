@@ -20,22 +20,22 @@ public sealed class PythonLayout(IAppPaths paths) : IPythonLayout
     /// <summary>The Python uv installs (<c>UV_PYTHON_INSTALL_DIR</c>).</summary>
     public string PythonFolder => Path.Combine(Root, "python");
 
-    /// <summary>The file that names the installed interpreter (written after <c>uv python find</c>).</summary>
+    /// <inheritdoc />
     public string PythonMarker => Path.Combine(PythonFolder, ".tmc-python-" + PythonPins.PythonVersion);
 
     /// <summary>uv's cache.</summary>
     public string CacheFolder => Path.Combine(Root, "cache");
 
-    /// <summary>The scripts the worker runs.</summary>
+    /// <inheritdoc />
     public string ScriptsFolder => Path.Combine(Root, "scripts");
 
-    /// <summary>The lock files given to uv.</summary>
+    /// <inheritdoc />
     public string LocksFolder => Path.Combine(Root, "locks");
 
-    /// <summary>The folder libraries write their settings and caches to (instead of the user's home).</summary>
+    /// <inheritdoc />
     public string HomeFolder => Path.Combine(Root, "home");
 
-    /// <summary>The temporary folder of the Python processes (TEMP / TMP / TMPDIR; plan L5, 1 Dec 2026).</summary>
+    /// <inheritdoc />
     public IChildTempFolder Temp { get; } = new ChildTempFolder(paths);
 
     /// <summary>The folder of an environment.</summary>

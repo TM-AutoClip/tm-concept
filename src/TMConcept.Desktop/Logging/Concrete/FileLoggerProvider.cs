@@ -42,7 +42,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, IFileLoggerProvider
         _file.Dispose();
     }
 
-    /// <summary>Formats, scrubs and appends one entry.</summary>
-    internal void Write(LogLevel level, string category, EventId eventId, string message, Exception? exception) =>
+    /// <inheritdoc />
+    public void Write(LogLevel level, string category, EventId eventId, string message, Exception? exception) =>
         _file.Write(_scrubber.Scrub(LogLine.Format(_clock.GetLocalNow(), level, category, eventId, message, exception)), level);
 }

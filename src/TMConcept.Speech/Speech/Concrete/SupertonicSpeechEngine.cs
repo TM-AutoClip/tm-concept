@@ -11,7 +11,7 @@ namespace TMConcept.Speech.Speech;
 /// output language of the app among them), ten built-in voices, 24 kHz, on the processor; the output language goes to the model as its code. Its weights carry OpenRAIL-M use restrictions; one of them requires saying that the content is machine-generated, so the
 /// video details show "AI voice — say so when publishing".
 /// </summary>
-public sealed class SupertonicSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, SpeechWorkerClient worker,
+public sealed class SupertonicSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, ISpeechWorkerClient worker,
     ILogger<SupertonicSpeechEngine> logger)
     : SherpaSpeechEngineBase(installer, tools, worker, SpeechModels.Supertonic, logger)
 {

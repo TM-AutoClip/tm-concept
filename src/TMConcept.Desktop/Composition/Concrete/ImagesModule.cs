@@ -56,8 +56,10 @@ public sealed class ImagesModule : IServiceModule
         services.AddSingleton<Core.Hardware.IGpuInfo, Engines.Hardware.GpuDetector>();
         services.AddSingleton<PreferencesImageAcceleration>();
         services.AddSingleton<Core.Hardware.IImageAccelerationSetting>(s => s.GetRequiredService<PreferencesImageAcceleration>());
+        services.AddSingleton<IImageAccelerationChoice>(s => s.GetRequiredService<PreferencesImageAcceleration>());
         services.AddSingleton<PreferencesOcrAcceleration>();
         services.AddSingleton<Core.Hardware.IOcrAccelerationSetting>(s => s.GetRequiredService<PreferencesOcrAcceleration>());
+        services.AddSingleton<IOcrAccelerationChoice>(s => s.GetRequiredService<PreferencesOcrAcceleration>());
         new Engines.Composition.EnginesModule().Register(services); // 0.1.84: the image builds and catalog, PCI vendors, engine helpers, Ollama unpacking
         services.AddSingleton<Catalog.IHardwareSnapshotProvider, Catalog.HardwareSnapshotProvider>();
     }

@@ -24,8 +24,8 @@ namespace TMConcept.Speech.Music;
 /// (<see cref="LocalMusicOutput"/>; a card out of memory is <see cref="MusicFailure.Memory"/>). The caller holds the graphics card's lock
 /// (<see cref="IMusicPieceRunner"/>). Never tried on a real card by the app's tests (no GPU work in tests).
 /// </summary>
-public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusicStore store, LocalMusicLayout layout, PythonInstaller python,
-    PythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : AudioGeneratorBase, ILocalMusicFamilyGenerator
+public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusicStore store, ILocalMusicLayout layout, IPythonInstaller python,
+    IPythonLayout pythonLayout, IProcessRunner runner, IMusicProgressParser progress, ILogger logger) : AudioGeneratorBase, ILocalMusicFamilyGenerator
 {
     /// <inheritdoc />
     public LocalMusicFamily Family { get; } = family;
@@ -34,7 +34,7 @@ public abstract class LocalMusicGeneratorBase(LocalMusicFamily family, LocalMusi
     public override AudioKind Kinds => AudioKind.Music;
 
     /// <summary>Where the family's files are.</summary>
-    protected LocalMusicLayout Layout { get; } = layout;
+    protected ILocalMusicLayout Layout { get; } = layout;
 
     /// <inheritdoc />
     protected override bool Makes(CatalogModel model)

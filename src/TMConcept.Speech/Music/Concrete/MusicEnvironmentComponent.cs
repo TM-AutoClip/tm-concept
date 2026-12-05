@@ -8,7 +8,7 @@ namespace TMConcept.Speech.Music;
 /// Python): rakkase's and ACE-Step 1.5's sources and ACE-Step's packages (PyTorch for NVIDIA CUDA 12.8; large). Its download lines name the
 /// two archives and the packages with their sizes, so the one confirmation shows how large it is.
 /// </summary>
-public sealed class MusicEnvironmentComponent(RakkaseInstaller installer, RakkaseLayout layout) : IComponent
+public sealed class MusicEnvironmentComponent(IRakkaseInstaller installer, RakkaseLayout layout) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.MusicEnvironment;

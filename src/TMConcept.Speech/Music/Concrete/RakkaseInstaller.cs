@@ -16,7 +16,7 @@ namespace TMConcept.Speech.Music;
 /// <c>scripts/modeller.json</c> into <c>checkpoints/</c>, each pinned by its SHA-256 and size, only from Hugging Face, never outside that folder;
 /// the marker last. Nothing runs at install that the user did not agree to; the model itself is never started here.
 /// </summary>
-public sealed class RakkaseInstaller(RakkaseLayout layout, PythonInstaller python, PythonLayout pythonLayout, IToolLocator tools, IProcessRunner runner,
+public sealed class RakkaseInstaller(RakkaseLayout layout, IPythonInstaller python, IPythonLayout pythonLayout, IToolLocator tools, IProcessRunner runner,
     IArchiveDownloader downloader, ILogger<RakkaseInstaller> logger) : IRakkaseInstaller
 {
     private PinnedSourceUnpacker Files => new(downloader, logger);

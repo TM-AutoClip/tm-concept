@@ -72,7 +72,7 @@ public sealed partial class ChromeLocator(IAppPaths paths, IToolPlatform platfor
     /// Installs Chrome Headless Shell with <c>@puppeteer/browsers</c> from an engine package, at the version its locked Puppeteer expects
     /// (read from the package; "stable" when it cannot be read). Network; only after the user agreed.
     /// </summary>
-    public async Task InstallAsync(EnginePackage package, IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
+    public async Task InstallAsync(IEnginePackage package, IProgress<ToolProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(package);
         if (Find() is not null)

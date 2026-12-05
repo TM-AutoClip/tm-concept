@@ -16,7 +16,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// one made before upgrades were recorded (0.1.16 or earlier) can be set aside after a confirmation (renamed with its key file, never
 /// deleted), and the first start follows (new start or restore).
 /// </summary>
-public sealed partial class UnlockViewModel(IVault vault, UiMasterPassword masterPassword, IConfirmDialog confirm, IAppText text, Updates.ISelfReplacer replacer,
+public sealed partial class UnlockViewModel(IVault vault, IMasterPasswordEntry masterPassword, IConfirmDialog confirm, IAppText text, Updates.ISelfReplacer replacer,
     Updates.IAppUpdater updater, IAppUpdateDialog updateDialog, ILogger<UnlockViewModel> logger)
     : ViewModelBase
 {

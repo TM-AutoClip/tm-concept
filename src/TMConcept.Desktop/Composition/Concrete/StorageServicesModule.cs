@@ -42,9 +42,11 @@ public sealed class StorageServicesModule(IOsModule os) : IServiceModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<DatabaseKey>();
+        services.AddSingleton<IDatabaseKey>(s => s.GetRequiredService<DatabaseKey>());
         services.AddSingleton(KdfParameters.Default);
         services.AddSingleton<UiMasterPassword>();
         services.AddSingleton<IMasterPasswordSource>(s => s.GetRequiredService<UiMasterPassword>());
+        services.AddSingleton<IMasterPasswordEntry>(s => s.GetRequiredService<UiMasterPassword>());
         services.AddSingleton<IKeyProtector, PasswordKeyProtector>();
         os.Register(services);
         new TMConcept.Storage.Composition.StorageModule().Register(services);

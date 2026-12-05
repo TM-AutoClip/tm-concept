@@ -4,7 +4,7 @@ using TMConcept.Core.Tools;
 namespace TMConcept.Documents.Ocr;
 
 /// <summary>The local OCR's two models as a component (downloaded only after the user confirmed the download list with its sizes).</summary>
-public sealed class LocalOcrComponent(LocalOcrEngine engine) : IComponent
+public sealed class LocalOcrComponent(ILocalOcrEngine engine) : IComponent
 {
     /// <inheritdoc />
     public string Code => LocalOcrModels.ComponentCode;

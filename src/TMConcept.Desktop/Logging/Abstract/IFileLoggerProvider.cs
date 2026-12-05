@@ -7,4 +7,7 @@ public interface IFileLoggerProvider : ILoggerProvider
 {
     /// <summary>The file written now.</summary>
     string CurrentFile { get; }
+
+    /// <summary>Formats, scrubs and appends one entry.</summary>
+    void Write(LogLevel level, string category, EventId eventId, string message, Exception? exception);
 }

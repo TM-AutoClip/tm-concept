@@ -12,7 +12,7 @@ namespace TMConcept.Providers.GoogleAuth;
 /// (<see cref="ISignInStore"/>); the access token only in memory, renewed by itself shortly before it ends (<see cref="AccessAsync"/>).
 /// <see cref="SignOutAsync"/> deletes the sign-in here first, then asks Google to revoke it. Tokens and the client secret are never logged.
 /// </summary>
-public sealed class GoogleCloudSignIn(ISignInStore store, GoogleTokenClient tokens, TimeProvider clock, ILogger<GoogleCloudSignIn> logger) : IProviderSignIn
+public sealed class GoogleCloudSignIn(ISignInStore store, IGoogleTokenClient tokens, TimeProvider clock, ILogger<GoogleCloudSignIn> logger) : IProviderSignIn
 {
     /// <summary>The provider code (the Google Cloud Text-to-Speech provider's).</summary>
     public const string ProviderCode = "google-cloud";

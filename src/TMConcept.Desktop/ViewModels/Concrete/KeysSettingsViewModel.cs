@@ -21,7 +21,7 @@ namespace TMConcept.Desktop.ViewModels;
 /// (0.1.47, H3) has two ways: "Sign in with Google" with the user's own desktop client (<see cref="Google"/>, A) or the API key (C). A key
 /// of a provider that lists the account's voices (ElevenLabs, H4) has them read in the background once it is saved.
 /// </summary>
-public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> providers, IApiKeyStore keys, IConfirmDialog confirm, ShellLauncher shell,
+public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> providers, IApiKeyStore keys, IConfirmDialog confirm, IShellLauncher shell,
     IAppText text, TimeProvider clock, EndpointEditorViewModel endpoint, ILogger<KeysSettingsViewModel> logger, GoogleSignInViewModel google,
     IAccountVoiceLibrary accountVoices) : SettingsSectionBase
 {

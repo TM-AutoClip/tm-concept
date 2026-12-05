@@ -10,7 +10,7 @@ namespace TMConcept.Providers.Catalog;
 /// prices replaces the list in one step. The repository's model catalog (0.1.26) may add models of the known providers and local image
 /// models at start (<see cref="AddModels"/>); a built-in model is never replaced.
 /// </summary>
-public sealed class EmbeddedModelCatalog : IModelCatalog
+public sealed class EmbeddedModelCatalog : IEmbeddedModelCatalog
 {
     private const string Prefix = "TMConcept.Catalogs.";
     private readonly Lock _gate = new();

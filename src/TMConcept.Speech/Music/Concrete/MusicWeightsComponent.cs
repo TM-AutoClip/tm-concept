@@ -10,7 +10,7 @@ namespace TMConcept.Speech.Music;
 /// a model is never downloaded by itself): ACE-Step 1.5 (MIT) and its Qwen3-Embedding-0.6B text encoder (Apache-2.0), about 6.4 GB from
 /// Hugging Face, each file pinned by rakkase's list.
 /// </summary>
-public sealed class MusicWeightsComponent(RakkaseInstaller installer, RakkaseLayout layout, ILogger<MusicWeightsComponent> logger) : IComponent
+public sealed class MusicWeightsComponent(IRakkaseInstaller installer, RakkaseLayout layout, ILogger<MusicWeightsComponent> logger) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.MusicModel;

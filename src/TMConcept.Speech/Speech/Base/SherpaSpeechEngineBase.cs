@@ -8,7 +8,7 @@ namespace TMConcept.Speech.Speech;
 /// A local sherpa-onnx voice. Two downloads make it ready: the voice model (an archive, <see cref="SpeechModelInstaller"/>) and the
 /// sherpa-onnx libraries (a tool, <see cref="ToolKind.SpeechRuntime"/>). Speaking happens in the speech worker process, on the processor.
 /// </summary>
-public abstract class SherpaSpeechEngineBase(ISpeechModelInstaller installer, IToolLocator tools, SpeechWorkerClient worker, ToolArchive model,
+public abstract class SherpaSpeechEngineBase(ISpeechModelInstaller installer, IToolLocator tools, ISpeechWorkerClient worker, ToolArchive model,
     ILogger logger) : LocalSpeechEngineBase(tools, worker, logger)
 {
     /// <inheritdoc />

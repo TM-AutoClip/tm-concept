@@ -5,7 +5,7 @@ using TMConcept.Speech.Embeddings;
 namespace TMConcept.Speech.Components;
 
 /// <summary>The local embedding model of the semantic duplicate check (after the sherpa-onnx libraries, whose ONNX Runtime it uses).</summary>
-public sealed class EmbeddingComponent(LocalEmbedder embedder) : IComponent
+public sealed class EmbeddingComponent(ILocalEmbedderInstall embedder) : IComponent
 {
     /// <inheritdoc />
     public string Code => ComponentCodes.EmbeddingPrefix + LocalEmbeddingModels.Id;

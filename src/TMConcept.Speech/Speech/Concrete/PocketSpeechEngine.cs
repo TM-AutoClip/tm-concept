@@ -12,7 +12,7 @@ namespace TMConcept.Speech.Speech;
 /// has no speed setting (the speed of the step is not used). Weights CC-BY-4.0: attribution in THIRD-PARTY-NOTICES and the step's note.
 /// Numbers are left as digits (its tokenizer reads them).
 /// </summary>
-public sealed class PocketSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, SpeechWorkerClient worker, IVoiceSampleLibrary samples,
+public sealed class PocketSpeechEngine(ISpeechModelInstaller installer, IToolLocator tools, ISpeechWorkerClient worker, IVoiceSampleLibrary samples,
     ILogger<PocketSpeechEngine> logger)
     : SherpaSpeechEngineBase(installer, tools, worker, SpeechModels.Pocket, logger)
 {

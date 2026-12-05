@@ -20,7 +20,7 @@ namespace TMConcept.Speech.Music;
 /// is spectral gating: ffmpeg's own and this one. The script's stage lines go to the log; a failed run writes its tail to the log and its own
 /// failure line into the error (<see cref="LocalMusicOutput"/>).
 /// </summary>
-public sealed class NoiseReduceCleaner(IMusicCleanFiles files, PythonInstaller installer, PythonLayout layout, IToolLocator tools, IProcessRunner runner,
+public sealed class NoiseReduceCleaner(IMusicCleanFiles files, IPythonInstaller installer, IPythonLayout layout, IToolLocator tools, IProcessRunner runner,
     ILogger<NoiseReduceCleaner> logger) : MusicCleanerBase
 {
     /// <summary>The script shipped with the app (Python/Files).</summary>

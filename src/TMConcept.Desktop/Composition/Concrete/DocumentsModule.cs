@@ -62,6 +62,7 @@ public sealed class DocumentsModule : IServiceModule
         // 0.1.25: the local OCR of scanned pages (an optional component) and its image decoder.
         services.AddSingleton<TMConcept.Documents.Ocr.IPageImageDecoder, Documents.SkiaPageImageDecoder>();
         services.AddSingleton<TMConcept.Documents.Ocr.LocalOcrEngine>();
+        services.AddSingleton<TMConcept.Documents.Ocr.ILocalOcrEngine>(s => s.GetRequiredService<TMConcept.Documents.Ocr.LocalOcrEngine>());
         services.AddSingleton<Core.Components.IComponentSource, TMConcept.Documents.Ocr.LocalOcrComponentSource>();
 
         // 0.1.27: PDFium draws PDF pages (a component) for OCR and vision models; DirectML runs the local OCR on a free graphics card (Windows).
@@ -72,6 +73,7 @@ public sealed class DocumentsModule : IServiceModule
         services.AddSingleton<TMConcept.Documents.Ocr.IDirectMlRuntimeStore, TMConcept.Documents.Ocr.DirectMlRuntimeStore>();
         services.AddSingleton<Core.Components.IComponentSource, TMConcept.Documents.Ocr.DirectMlRuntimeComponentSource>();
         services.AddSingleton<TMConcept.Documents.Ocr.DirectMlOcrNetworkFactory>();
+        services.AddSingleton<TMConcept.Documents.Ocr.IGpuOcrNetworkFactory>(s => s.GetRequiredService<TMConcept.Documents.Ocr.DirectMlOcrNetworkFactory>());
         services.AddSingleton<TMConcept.Documents.Ocr.OcrGpuModel>();
     }
 }
