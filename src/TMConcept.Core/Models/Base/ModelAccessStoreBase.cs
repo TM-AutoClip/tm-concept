@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Activity;
 
 namespace TMConcept.Core.Models;
 
@@ -9,6 +10,9 @@ namespace TMConcept.Core.Models;
 public abstract class ModelAccessStoreBase(TimeProvider clock, ILogger logger) : IModelAccessStore
 {
     private volatile IReadOnlyList<ModelAccessMark> _marks = [];
+
+    /// <inheritdoc />
+    public event EventHandler? Changed;
 
     /// <inheritdoc />
     public bool IsGreyed(CatalogModel model)
@@ -33,7 +37,9 @@ public abstract class ModelAccessStoreBase(TimeProvider clock, ILogger logger) :
         ArgumentNullException.ThrowIfNull(model);
         if (string.IsNullOrEmpty(apiKey) || await KeyOfAsync(model.Provider, apiKey, cancellationToken).ConfigureAwait(false) is not { } keyId)
         {
-            logger.LogWarning("{Provider} cannot reach {Model} with this account; the call was not made with a saved key, so nothing is marked",
+            // The provider's own error reaches the user in their language through the caller (models.no_access): the activity panel does not
+            // get this English line too (group audit "sağlayıcılar").
+            logger.LogWarning(LogEvents.OnScreen, "{Provider} cannot reach {Model} with this account; the call was not made with a saved key, so nothing is marked",
                 model.Provider, model.Id);
             return;
         }
@@ -41,7 +47,8 @@ public abstract class ModelAccessStoreBase(TimeProvider clock, ILogger logger) :
         await WriteAsync(new ModelAccessMark { KeyId = keyId, Provider = model.Provider, ModelId = model.Id, MarkedAtUtc = clock.GetUtcNow() },
             cancellationToken).ConfigureAwait(false);
         _marks = await ReadAllAsync(cancellationToken).ConfigureAwait(false);
-        logger.LogWarning("{Provider} said {Model} is not found for this account: the model is greyed for that key until the key changes",
+        Changed?.Invoke(this, EventArgs.Empty);
+        logger.LogWarning(LogEvents.OnScreen, "{Provider} said {Model} is not found for this account: the model is greyed for that key until the key changes",
             model.Provider, model.Id);
     }
 
@@ -52,6 +59,7 @@ public abstract class ModelAccessStoreBase(TimeProvider clock, ILogger logger) :
         _marks = await ReadAllAsync(cancellationToken).ConfigureAwait(false);
         if (removed > 0)
         {
+            Changed?.Invoke(this, EventArgs.Empty);
             logger.LogInformation("A key was deleted or changed: {Count} model access mark(s) of it deleted", removed);
         }
     }

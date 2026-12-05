@@ -14,4 +14,10 @@ public interface IModelAccess
 
     /// <summary>Whether the saved key <paramref name="keyId"/> was told it cannot reach <paramref name="model"/> (read from the database).</summary>
     Task<bool> BlocksAsync(Guid keyId, CatalogModel model, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The marks changed (one written, or a key's marks deleted; raised on the thread of the write): a page that keeps its model bar reads it
+    /// again at its next visit, also when the mark was made while the page was shown (group audit "sağlayıcılar").
+    /// </summary>
+    event EventHandler? Changed;
 }

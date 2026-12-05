@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using TMConcept.Desktop.Dialogs;
@@ -142,6 +143,54 @@ public sealed class GuideTests
             model.Next();
             window.FindControl<TextBlock>("GuideCounter")!.Text.ShouldBe(text.Format("guide.counter", 2, 8));
             window.FindControl<Button>("GuideNext")!.Content.ShouldBe(text["guide.next"]);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// Group audit "sağlayıcılar": every provider of the key page has its key guide and its data line in Turkish and English. Google Cloud
+    /// and ElevenLabs had no data line: the page showed the text key "keys.policy.google-cloud" under the rewritten guide, and the activity
+    /// panel said a text was missing.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task EveryProviderOfTheKeyPageHasItsGuideAndItsDataLineInBothLanguages()
+    {
+        using var h = new DesktopHarness();
+        await FirstRunTests.CreateAsync(h);
+        var keys = h.Get<KeysSettingsViewModel>();
+        await keys.ActivateAsync();
+        foreach (var language in Localizer.Supported)
+        {
+            var texts = Localizer.Keys(language).ToHashSet(StringComparer.Ordinal);
+            keys.Providers.SelectMany(p => new[] { "keys.guide." + p.Code, "keys.policy." + p.Code }).Where(k => !texts.Contains(k))
+                .ShouldBeEmpty(language);
+        }
+    }
+
+    /// <summary>
+    /// Group audit "sağlayıcılar": at the window's minimum size (420×340) the step's text keeps room to be read. The notes stood under the
+    /// scroll area and took its height (the Gemini guide's two notes left one clipped line of the step); they now scroll with the step.
+    /// </summary>
+    [AvaloniaFact]
+    public void AtItsMinimumSizeTheGuideWindowLeavesTheStepsTextRoomAndItsNotesScrollWithIt()
+    {
+        using var h = new DesktopHarness();
+        var model = new GuideStepperViewModel(h.Get<IGuideCatalog>().For("google")!, h.Get<IAppText>(), new RecordingShell());
+        var window = new GuideWindow { DataContext = model, Width = 420, Height = 340 };
+        window.Show();
+        try
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var text = window.FindControl<SelectableTextBlock>("GuideStepText")!;
+            var scroll = text.FindAncestorOfType<ScrollViewer>().ShouldNotBeNull();
+            scroll.Viewport.Height.ShouldBeGreaterThan(100, "the step's text has more than a line or two of room");
+            window.FindControl<ItemsControl>("GuideNotes")!.FindAncestorOfType<ScrollViewer>().ShouldBe(scroll, "the notes scroll with the step");
+            var next = window.FindControl<Button>("GuideNext")!;
+            Avalonia.VisualExtensions.TranslatePoint(next, new Avalonia.Point(0, next.Bounds.Height), window)!.Value.Y.ShouldBeLessThanOrEqualTo(window.ClientSize.Height,
+                "the buttons stay in the window");
         }
         finally
         {

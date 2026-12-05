@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Activity;
 using TMConcept.Core.Models;
 using TMConcept.Core.Providers;
 
@@ -43,7 +44,7 @@ public sealed class AccessMarkingChatClientFactory(IChatClientFactory inner, IMo
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning(ex, "{Provider} cannot reach {Model} with this key, but the mark could not be written; the provider's error is shown",
+                logger.LogWarning(LogEvents.OnScreen, ex, "{Provider} cannot reach {Model} with this key, but the mark could not be written; the provider's error is shown",
                     inner.Model.Provider, inner.Model.Id);
             }
         }

@@ -6,6 +6,13 @@ namespace TMConcept.Tests.Fakes;
 internal sealed class BrokenAccessStore : IModelAccessStore
 {
     /// <inheritdoc />
+    public event EventHandler? Changed
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
     public bool IsGreyed(CatalogModel model) => false;
 
     /// <inheritdoc />

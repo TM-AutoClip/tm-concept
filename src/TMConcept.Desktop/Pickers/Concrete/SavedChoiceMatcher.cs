@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TMConcept.Core.Activity;
 using TMConcept.Core.Models;
 using TMConcept.Core.Profiles;
 using TMConcept.Desktop.Catalog;
@@ -46,7 +47,9 @@ public sealed class SavedChoiceMatcher(IModelCatalog catalog, IStepChoiceCodec c
             codec.Clone(choice));
         row.Options.Insert(1, unavailable);
         row.Unavailable = reason;
-        logger.LogWarning("The saved model {Provider}/{Model} of the step {Step} is not offered now; it stays chosen and is shown as unavailable", choice.Provider,
+        // The row says why in the user's language (row.Unavailable): the activity panel does not get this English line too (group audit
+        // "sağlayıcılar": a retired model put it there on every page load).
+        logger.LogWarning(LogEvents.OnScreen, "The saved model {Provider}/{Model} of the step {Step} is not offered now; it stays chosen and is shown as unavailable", choice.Provider,
             choice.Model, row.Step.Code);
         return unavailable;
     }

@@ -1,8 +1,10 @@
 using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
+using TMConcept.Core.Activity;
 using TMConcept.Core.Chat;
 using TMConcept.Core.Hardware;
 using TMConcept.Core.Keys;
@@ -88,10 +90,13 @@ public sealed class ProviderBaseTests
         var store = h.Get<IStepModelStore>();
         var saved = new StepModelChoice { Step = PipelineSteps.Concepts, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-old-test" };
         await store.SaveAsync(saved, None);
+        var feed = h.Get<IActivityFeed>();
+        var before = feed.Recent().Count;
 
         var picker = h.Get<StepPickerViewModel>();
         await picker.LoadAsync(profile.Scope(), ContentLanguages.English, PipelineSteps.ConceptPage);
         var row = picker.Row(PipelineSteps.Concepts)!;
+        feed.Recent().Skip(before).Select(e => e.Text).ShouldBeEmpty("the row says why in the user's language; no English line in the panel (group audit)");
         var text = h.Get<IAppText>();
 
         row.Options.ShouldNotContain(o => o.Model != null && o.Model.Id == "claude-old-test");
@@ -164,6 +169,70 @@ public sealed class ProviderBaseTests
         missing.Of(MissingReason.Unknown, "anthropic", "video.no_model").ShouldBe(text["video.no_model"]);
         text.Format("models.no_access", "anthropic").ShouldNotBe(text["video.no_model"]);
     }
+
+    /// <summary>
+    /// Group audit "sağlayıcılar": a "not found for account" answer reaches the user once, in their language, through the caller
+    /// (<c>models.no_access</c>); the mark's English log lines (marked, not a saved key, not written) stay in the log file and never reach
+    /// the activity panel (the screenshot of the Concepts page showed "ModelAccessStore: anthropic said … is not found for this account" there).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task TheAccessMarksLogLinesStayOutOfTheActivityPanel()
+    {
+        using var h = new DesktopHarness();
+        await ProfileAsync(h);
+        var key = new ApiKey { Provider = "anthropic", Label = "mine", Secret = "fake-test-key-cccccccccccccccc" };
+        await h.Get<IApiKeyStore>().SaveAsync(key, None);
+        var haiku = h.Get<IModelCatalog>().Find("anthropic", "claude-haiku-5-5")!;
+        var panel = h.Get<IActivityFeed>();
+        var before = panel.Recent().Count;
+        var fake = new FakeChat().AnswerAsync(_ => Task.FromException<ChatResponse>(NoAccess())).AnswerAsync(_ => Task.FromException<ChatResponse>(NoAccess()))
+            .AnswerAsync(_ => Task.FromException<ChatResponse>(NoAccess()));
+        var marked = new AccessMarkingChatClientFactory(fake, h.Get<IModelAccessStore>(), h.Get<ILogger<AccessMarkingChatClientFactory>>());
+        var broken = new AccessMarkingChatClientFactory(fake, new BrokenAccessStore(), h.Get<ILogger<AccessMarkingChatClientFactory>>());
+
+        await Should.ThrowAsync<ProviderException>(() => marked.Create(haiku, key.Secret).SendAsync(new ChatRequest("s", "u"), None));
+        await Should.ThrowAsync<ProviderException>(() => marked.Create(haiku, "not-a-saved-key").SendAsync(new ChatRequest("s", "u"), None));
+        await Should.ThrowAsync<ProviderException>(() => broken.Create(haiku, key.Secret).SendAsync(new ChatRequest("s", "u"), None));
+
+        h.Get<IModelAccessStore>().IsGreyed(haiku).ShouldBeTrue("the mark itself is still written");
+        panel.Recent().Skip(before).Select(e => e.Text).ShouldBeEmpty("the caller shows the provider's error in the user's language");
+    }
+
+    /// <summary>
+    /// Group audit "sağlayıcılar": the pages keep their model bars until settings change, and a new access mark did not count as a change, so
+    /// a model greyed during a run (a concept run on the Concepts page, a video on the video page) still looked fine on both pages until the
+    /// profile changed or the app started again. A mark (and a key's marks going) now tells the pages, which read their bars again at their
+    /// next visit, also the page that was shown when the mark was made.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task AMarkMadeWhileTheAppRunsGreysTheModelOnThePagesAtTheirNextVisit()
+    {
+        using var scene = await Screenshots.ScreenshotScene.CreateAsync("tr");
+        var haiku = scene.Harness.Get<IModelCatalog>().Find("anthropic", "claude-haiku-5-5")!;
+        var video = (await scene.Shell.NavigateAsync<VideoViewModel>())!;
+        Option(video.Picker, PipelineSteps.VideoCode, haiku).IsUnreachable.ShouldBeFalse();
+        var concepts = (await scene.Shell.NavigateAsync<ConceptsViewModel>())!;
+        Option(concepts.Settings.Picker, PipelineSteps.Topics, haiku).IsUnreachable.ShouldBeFalse();
+
+        // Marked while the Concepts page is shown (its own run).
+        var key = (await scene.Harness.Get<IApiKeyStore>().ListAsync("anthropic", None))[0];
+        await scene.Harness.Get<IModelAccessStore>().MarkAsync(haiku, key.Secret, None);
+
+        video = (await scene.Shell.NavigateAsync<VideoViewModel>())!;
+        Option(video.Picker, PipelineSteps.VideoCode, haiku).IsUnreachable.ShouldBeTrue("the video page reads its bar again");
+        concepts = (await scene.Shell.NavigateAsync<ConceptsViewModel>())!;
+        Option(concepts.Settings.Picker, PipelineSteps.Topics, haiku).IsUnreachable.ShouldBeTrue("the Concepts page reads its bar again");
+
+        // The key is deleted while the Concepts page is shown: its marks go, and both pages show the model as before at their next visit.
+        await scene.Harness.Get<IApiKeyStore>().DeleteAsync(key.Id, None);
+        video = (await scene.Shell.NavigateAsync<VideoViewModel>())!;
+        Option(video.Picker, PipelineSteps.VideoCode, haiku).IsUnreachable.ShouldBeFalse();
+        concepts = (await scene.Shell.NavigateAsync<ConceptsViewModel>())!;
+        Option(concepts.Settings.Picker, PipelineSteps.Topics, haiku).IsUnreachable.ShouldBeFalse();
+    }
+
+    private static StepOption Option(StepPickerViewModel picker, string step, CatalogModel model) =>
+        picker.Row(step)!.Options.Single(o => o.Model?.Id == model.Id);
 
     private static ProviderException NoAccess() =>
         new("Anthropic: HTTP 404. Function 'x': Not found for account 'y'") { Code = "no_access", Status = 404 };

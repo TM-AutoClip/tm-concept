@@ -50,18 +50,24 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptsViewModel(ICurrentProfile session, IConceptActions actions, IConceptEvents events, IAppText text,
         ConceptSettingsViewModel settings, IConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
-        IEndpointRegistry endpoints, IAppModelRegistry appModels, IConceptCardLists lists, Shapes.IShapeFilter shapes, IFrameShapeSwitchViewModel shape)
+        IEndpointRegistry endpoints, IAppModelRegistry appModels, IConceptCardLists lists, Shapes.IShapeFilter shapes, IFrameShapeSwitchViewModel shape,
+        Core.Models.IModelAccess access)
     {
         _lists = lists;
         Shape = shape;
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(appModels);
+        ArgumentNullException.ThrowIfNull(access);
         _timer = timer;
 
         // A server or a model of the app's Ollama added or removed (anywhere, also in the background): the model bar is read again at
         // the next visit.
         endpoints.Changed += (_, _) => _settingsRead = false;
         appModels.Changed += (_, _) => _settingsRead = false;
+
+        // A key was told it cannot reach a model (a run of this page or another), or a key's marks went: the bar greys or ungreys it at the
+        // next visit, also when this page was shown at the time (its own writes are the bar's choices; a mark is not one of them).
+        access.Changed += (_, _) => _settingsRead = false;
         _session = session;
         _actions = actions;
         _events = events;

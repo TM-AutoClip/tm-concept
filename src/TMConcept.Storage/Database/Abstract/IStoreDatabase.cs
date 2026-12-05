@@ -12,4 +12,9 @@ internal interface IStoreDatabase
 
     /// <summary>Writes: <paramref name="work"/> on its own connection after every earlier write to the file has ended (one writer at a time).</summary>
     Task<T> WriteAsync<T>(Func<ConceptDbContext, Task<T>> work, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Told after a store wrote what pages read once and keep (their model bars); the store calls it after its write ended without an error.
+    /// </summary>
+    Core.Settings.ISettingsWriteNotice Writes { get; }
 }
