@@ -30,7 +30,7 @@ public sealed class VideoPagePartsTests
     {
         using var h = new DesktopHarness();
         var text = h.Get<IAppText>();
-        var list = new VideoApprovedListViewModel(text, h.Get<ISceneFormat>());
+        var list = new VideoApprovedListViewModel(text, h.Get<ISceneFormat>(), new TMConcept.Tests.Fakes.FakeShapeFilter());
         var first = Concept("Walls");
         var second = Concept("Fire", 2);
         list.Apply([first, second], null);

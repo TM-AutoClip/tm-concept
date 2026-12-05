@@ -86,8 +86,4 @@ public sealed class VideoRows(IVideoStore videos, IVideoRater rater, IAppPaths p
     /// <summary>The newest version of each video (<paramref name="rows"/> newest first), at most <paramref name="max"/>.</summary>
     public static IReadOnlyList<VideoRowViewModel> Latest(IEnumerable<VideoRowViewModel> rows, int max = int.MaxValue) =>
         rows.GroupBy(r => r.GroupKey, StringComparer.Ordinal).Select(g => g.First()).Take(max).ToList();
-
-    /// <summary>The newest version of each of <paramref name="profileId"/>'s videos, newest first, at most <paramref name="max"/>.</summary>
-    public async Task<IReadOnlyList<VideoRowViewModel>> LatestAsync(Guid profileId, IEnumerable<VideoRowViewModel> kept, int max,
-        CancellationToken cancellationToken) => Latest(await ListAsync(profileId, kept, cancellationToken).ConfigureAwait(true), max);
 }

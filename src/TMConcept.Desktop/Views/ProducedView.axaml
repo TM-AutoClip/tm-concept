@@ -13,6 +13,8 @@
     <DockPanel>
       <StackPanel DockPanel.Dock="Top" Spacing="8">
         <TextBlock Text="{DynamicResource nav.produced}" Classes="h1" />
+        <!-- Plan 0.1.91: the direction the list shows. -->
+        <v:FrameShapeSwitch Name="ShapeSwitch" DataContext="{Binding Shape}" HorizontalAlignment="Left" />
         <TextBox Text="{Binding Search}" PlaceholderText="{DynamicResource common.search}" />
         <TextBlock Text="{Binding Status}" Classes="error" TextWrapping="Wrap" />
       </StackPanel>

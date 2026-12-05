@@ -50,9 +50,10 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
     public ConceptsViewModel(ICurrentProfile session, IConceptActions actions, IConceptEvents events, IAppText text,
         ConceptSettingsViewModel settings, IConceptRunner runner, TopicSectionViewModel topics, IdeaSectionViewModel ideas, DocumentSectionViewModel documents,
         ResearchSectionViewModel research, ConceptDetailViewModel detail, IStepTimer timer, ILogger<ConceptsViewModel> logger,
-        IEndpointRegistry endpoints, IAppModelRegistry appModels, IConceptCardLists lists)
+        IEndpointRegistry endpoints, IAppModelRegistry appModels, IConceptCardLists lists, Shapes.IShapeFilter shapes, IFrameShapeSwitchViewModel shape)
     {
         _lists = lists;
+        Shape = shape;
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(appModels);
         _timer = timer;
@@ -80,28 +81,30 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         Documents.AttachLibrary();
         Research.Attach(Runner);
         Research.AttachLibrary(Documents.Library);
-        Research.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ResearchSectionViewModel.Searching))
-            {
-                UpdateWorking();
-            }
-        };
-        Documents.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(DocumentSectionViewModel.Finding))
-            {
-                UpdateWorking();
-            }
-        };
-        Documents.Library.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(DocumentLibraryViewModel.Busy))
-            {
-                UpdateWorking();
-            }
-        };
+        WorkingFollows(Research, nameof(ResearchSectionViewModel.Searching));
+        WorkingFollows(Documents, nameof(DocumentSectionViewModel.Finding));
+        WorkingFollows(Documents.Library, nameof(DocumentLibraryViewModel.Busy));
         Detail.Attach(Settings.Picker, this);
+
+        // Plan 0.1.91: another direction chosen (on any page): the panel's one rule (IShapeFilter.Closes; this page's lists hold one direction
+        // only), then the lists show the chosen one from the board's memory; a hidden page before it is shown.
+        shapes.Changed += (_, _) => _ = SafeAsync(async () =>
+        {
+            if (Detail.Card is { } open && shapes.Closes(open.Concept, listed: false, Detail.Unsaved))
+            {
+                await Detail.LoadAsync(null).ConfigureAwait(true);
+            }
+
+            if (Shown)
+            {
+                await ReloadAsync().ConfigureAwait(true);
+            }
+            else
+            {
+                _listRead = false;
+            }
+        });
+
         Runner.BatchSaved += (_, batch) =>
         {
             _lists.AddNew(batch.Accepted);
@@ -109,20 +112,8 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         };
         Runner.Finished += (_, _) => _ = SafeAsync(ReloadAsync);
         Runner.Changed += (_, _) => UpdateWorking();
-        Topics.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(TopicSectionViewModel.Suggesting))
-            {
-                UpdateWorking();
-            }
-        };
-        Detail.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ConceptDetailViewModel.AiRunning))
-            {
-                UpdateWorking();
-            }
-        };
+        WorkingFollows(Topics, nameof(TopicSectionViewModel.Suggesting));
+        WorkingFollows(Detail, nameof(ConceptDetailViewModel.AiRunning));
         Detail.Changed += (_, change) =>
         {
             Move(change.Card, change.Status, selectNext: false);
@@ -138,6 +129,9 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
 
     /// <inheritdoc />
     public override int Order => 10;
+
+    /// <summary>The "Dikey | Yatay" switch on top of the page (plan 0.1.91): the lists show the chosen direction, a new concept is written in it.</summary>
+    public IFrameShapeSwitchViewModel Shape { get; }
 
     /// <summary>The bar: models, fine-tuning, word check.</summary>
     public ConceptSettingsViewModel Settings { get; }
@@ -570,6 +564,15 @@ public sealed partial class ConceptsViewModel : PageViewModelBase
         ApprovedHeader = _text.Format("concepts.list.approved", _lists.ApprovedCount);
         OnPropertyChanged(nameof(EmptyText));
     }
+
+    /// <summary>A part's busy flag <paramref name="property"/> changing tells the page whether it works.</summary>
+    private void WorkingFollows(System.ComponentModel.INotifyPropertyChanged part, string property) => part.PropertyChanged += (_, e) =>
+    {
+        if (e.PropertyName == property)
+        {
+            UpdateWorking();
+        }
+    };
 
     private void UpdateWorking() => Working = Runner.Busy || Topics.Suggesting || Documents.Finding || Research.Searching || Documents.Library.Busy || Detail.AiRunning;
 

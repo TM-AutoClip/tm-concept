@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TMConcept.Desktop.ViewModels"
+             xmlns:views="using:TMConcept.Desktop.Views"
+             x:Class="TMConcept.Desktop.Views.FrameShapeSwitch"
+             x:DataType="vm:IFrameShapeSwitchViewModel">
+  <!-- Plan 0.1.91: one segment per shape of the catalog (no name of a direction here); the checked one is the profile's choice. The items
+       stand in their own presenters, so the rounded ends are set on the first and the last presenter's button. -->
+  <UserControl.Styles>
+    <Style Selector="ContentPresenter:nth-child(1) > ToggleButton.segment">
+      <Setter Property="CornerRadius" Value="6,0,0,6" />
+    </Style>
+    <Style Selector="ContentPresenter:nth-last-child(1) > ToggleButton.segment">
+      <Setter Property="CornerRadius" Value="0,6,6,0" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <ItemsControl Name="ShapeOptions" ItemsSource="{Binding Options}" IsEnabled="{Binding Enabled}" VerticalAlignment="Center">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:IFrameShapeOption">
+          <ToggleButton Classes="segment" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}"
+                        MinHeight="0" Padding="10,3" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <views:HelpTip Text="{DynamicResource shape.switch.tip}" />
+  </StackPanel>
+</UserControl>

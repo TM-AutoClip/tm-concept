@@ -61,8 +61,9 @@ public sealed partial class VideoViewModel : PageViewModelBase, IVideoRunHost
     public VideoViewModel(ICurrentProfile session, IConceptBoard board, IConceptActions actions, IConceptEvents events, IVideoModelBar bar,
         IVideoApprovedList approved, IVideoQueueList queue, IVideoProducedList produced, IVideoEstimate estimate, IVideoLastResult last, IVideoChecks checks,
         IVideoQueueRun run, ConceptDetailViewModel detail, PlayerViewModel player, PlanReviewViewModel review, IActivityLog activity, IAppText text,
-        ILogger<VideoViewModel> logger)
+        ILogger<VideoViewModel> logger, IFrameShapeSwitchViewModel shape)
     {
+        Shape = shape;
         _session = session;
         _board = board;
         _actions = actions;
@@ -96,6 +97,7 @@ public sealed partial class VideoViewModel : PageViewModelBase, IVideoRunHost
                 Working = Busy || Detail.AiRunning;
             }
         };
+        ApprovedList.Attach(Detail, card => QueueList.Holds(card.Id)); // plan 0.1.91: the panel follows a direction change (the queue keeps all)
     }
 
     /// <inheritdoc />
@@ -103,6 +105,9 @@ public sealed partial class VideoViewModel : PageViewModelBase, IVideoRunHost
 
     /// <inheritdoc />
     public override int Order => 20;
+
+    /// <summary>"Dikey | Yatay" (plan 0.1.91): the approved and made lists show the chosen direction; the queue makes (and lists) every one.</summary>
+    public IFrameShapeSwitchViewModel Shape { get; }
 
     /// <summary>The models bar: the page's models, the template in the bar and the choices under the model cards.</summary>
     public IVideoModelBar Bar { get; }

@@ -23,7 +23,7 @@ public interface IConceptCardLists
     /// <summary>Whether <paramref name="card"/> is new or approved (shown by the search or not).</summary>
     bool Holds(ConceptCardViewModel card);
 
-    /// <summary>Adds the new concepts of a batch that are not listed yet, each at its place by number.</summary>
+    /// <summary>Adds the new concepts of a batch that are not listed yet (of the chosen direction, plan 0.1.91), each at its place by number.</summary>
     void AddNew(IEnumerable<Concept> accepted);
 
     /// <summary>
@@ -34,7 +34,8 @@ public interface IConceptCardLists
 
     /// <summary>
     /// Rebuilds both lists from a read of the store (no await inside: a reload and a batch arriving at the same time cannot add a card twice);
-    /// a card still listed, or the open one (<paramref name="open"/>), keeps its object and takes its stored status.
+    /// a card still listed, or the open one (<paramref name="open"/>), keeps its object and takes its stored status. Only the concepts of the
+    /// direction chosen on the page are listed (plan 0.1.91).
     /// </summary>
     void Apply(IReadOnlyList<Concept> fresh, IReadOnlyList<Concept> approved, ConceptCardViewModel? open, string search);
 

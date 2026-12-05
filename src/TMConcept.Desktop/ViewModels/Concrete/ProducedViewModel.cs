@@ -26,7 +26,8 @@ namespace TMConcept.Desktop.ViewModels;
 /// </summary>
 public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoStore videos, Videos.IVideoRows rows, Videos.IVideoFiles files,
     Core.Deletion.IVideoDeletion deletion, IConfirmDialog confirm, IConceptEvents events, Concepts.IConceptActions actions, IActivityLog activity, PlayerViewModel player,
-    IMediaTools media, IAppText text, VersionEditorViewModel editor, TimeNotesViewModel notes, Videos.IVideoDetails about, ILogger<ProducedViewModel> logger)
+    IMediaTools media, IAppText text, VersionEditorViewModel editor, TimeNotesViewModel notes, Videos.IVideoDetails about, ILogger<ProducedViewModel> logger,
+    Shapes.IShapeFilter shapes, IFrameShapeSwitchViewModel shape)
     : PageViewModelBase
 {
     private readonly List<VideoRowViewModel> _all = [];
@@ -40,7 +41,10 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
     /// <inheritdoc />
     public override int Order => 30;
 
-    /// <summary>Videos (filtered): the newest version of each.</summary>
+    /// <summary>The "Dikey | Yatay" switch on top of the page (plan 0.1.91): the list shows the videos of the chosen direction.</summary>
+    public IFrameShapeSwitchViewModel Shape { get; } = shape;
+
+    /// <summary>Videos (filtered by the search and the chosen direction): the newest version of each.</summary>
     public ObservableCollection<VideoRowViewModel> Items { get; } = [];
 
     /// <summary>The versions of the selected video, oldest first.</summary>
@@ -137,6 +141,17 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
 
             // A video made, produced again or deleted with its concept (0.1.82, B3b): read now when shown, else only marked (0.1.80, B3a).
             events.Changed += async (_, change) => await (change.Concerns(ConceptStatus.Produced) || change.Deleted ? ReloadLoggedAsync(always: false) : Task.CompletedTask).ConfigureAwait(true);
+
+            // Plan 0.1.91: another direction chosen (on any page): the list shows it from what was read (nothing is read again).
+            shapes.Changed += (_, _) =>
+            {
+                // The same video stays chosen when it has a version of the chosen direction (its newest of it), else nothing is chosen.
+                Filter();
+                if (Selected is { } shown && !Items.Contains(shown))
+                {
+                    Selected = Items.FirstOrDefault(r => r.GroupKey == shown.GroupKey);
+                }
+            };
         }
 
         return ReloadAsync();
@@ -461,11 +476,15 @@ public sealed partial class ProducedViewModel(ICurrentProfile session, IVideoSto
         }
     }
 
-    /// <summary>The newest version of each video (the store lists newest first), filtered by the search.</summary>
+    /// <summary>
+    /// The newest version of each video among its versions of the chosen direction (plan 0.1.91 review: filtered before the newest is taken,
+    /// so a video whose newest version is of the other direction still shows its newest of this one; the store lists newest first), filtered
+    /// by the search.
+    /// </summary>
     private void Filter()
     {
         var search = TurkishFold.Fold(Search);
-        Collections.CollectionSync.Apply(Items, Videos.VideoRows.Latest(_all)
+        Collections.CollectionSync.Apply(Items, Videos.VideoRows.Latest(_all.Where(r => shapes.Shows(r.Video)))
             .Where(r => search.Length == 0 || TurkishFold.Fold(r.Title).Contains(search, StringComparison.Ordinal)).ToList());
     }
 }

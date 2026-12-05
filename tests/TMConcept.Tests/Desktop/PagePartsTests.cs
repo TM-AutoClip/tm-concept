@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using TMConcept.Core.Channels;
 using TMConcept.Core.Concepts;
@@ -167,7 +168,8 @@ public sealed class PagePartsTests
     [AvaloniaFact]
     public void TheConceptListsKeepTheStoresOrderAndTheirCards()
     {
-        using var h = new DesktopHarness();
+        // The lists' order and cards, not the direction (plan 0.1.91, ShapeSwitchTests): every concept is of the chosen direction here.
+        using var h = new DesktopHarness(s => s.AddSingleton<TMConcept.Desktop.Shapes.IShapeFilter>(new TMConcept.Tests.Fakes.FakeShapeFilter()));
         var lists = h.Get<IConceptCardLists>();
         lists.AddNew([Concept(1), Concept(3), Concept(2)]);
         lists.New.Select(c => c.Concept.Number).ShouldBe([3, 2, 1]);
@@ -199,7 +201,8 @@ public sealed class PagePartsTests
     [AvaloniaFact]
     public void ARebuildKeepsTheObjectOfAListedCardAndOfTheOpenOne()
     {
-        using var h = new DesktopHarness();
+        // The lists' order and cards, not the direction (plan 0.1.91, ShapeSwitchTests): every concept is of the chosen direction here.
+        using var h = new DesktopHarness(s => s.AddSingleton<TMConcept.Desktop.Shapes.IShapeFilter>(new TMConcept.Tests.Fakes.FakeShapeFilter()));
         var lists = h.Get<IConceptCardLists>();
         var listed = Concept(1);
         lists.AddNew([listed]);

@@ -13,11 +13,13 @@
        click on the dimmed page or Close folds them. -->
   <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="12,10">
     <Border Name="PageBar" Classes="bar">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-        <views:ModelSummaryBar Name="ModelsBar" Picker="{Binding Bar.Picker}" IsOpen="{Binding Bar.ModelsOpen}" />
-        <views:HelpTip Grid.Column="1" Text="{DynamicResource video.models.tip}" VerticalAlignment="Center" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+        <!-- Plan 0.1.91: the direction the approved and made lists show (the queue lists every direction it makes). -->
+        <views:FrameShapeSwitch Name="ShapeSwitch" DataContext="{Binding Shape}" />
+        <views:ModelSummaryBar Name="ModelsBar" Grid.Column="1" Picker="{Binding Bar.Picker}" IsOpen="{Binding Bar.ModelsOpen}" />
+        <views:HelpTip Grid.Column="2" Text="{DynamicResource video.models.tip}" VerticalAlignment="Center" />
         <!-- S1: the video choices of the bar (the template, per profile), sections from DI shown by the view locator. -->
-        <ItemsControl Name="BarChoices" Grid.Column="2" ItemsSource="{Binding Bar.BarSections}" VerticalAlignment="Center">
+        <ItemsControl Name="BarChoices" Grid.Column="3" ItemsSource="{Binding Bar.BarSections}" VerticalAlignment="Center">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Orientation="Horizontal" Spacing="12" />

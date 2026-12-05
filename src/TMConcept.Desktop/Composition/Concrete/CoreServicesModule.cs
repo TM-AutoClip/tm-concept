@@ -37,6 +37,9 @@ public sealed class CoreServicesModule : IServiceModule
         // The content language of the work: one answer for the pages and services (no "tr" branches of their own).
         services.AddSingleton<Core.Profiles.IContentLanguageProvider, Core.Profiles.ContentLanguageProvider>();
 
+        // Plan 0.1.91: the direction chosen on top of the pages, one per profile (kept as the profile's last chosen direction).
+        services.AddSingleton<Core.Profiles.IShapeSelection, Core.Profiles.ShapeSelection>();
+
         // The text helpers of the spoken text (were static classes): Turkish letters, suffix harmony and numbers, Roman numerals, English
         // numbers, and the built-in pronunciations.
         services.AddSingleton<Core.Text.ITurkishLetters, Core.Text.TurkishLetters>();

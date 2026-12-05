@@ -55,6 +55,15 @@ public sealed class ProfileStore(ConceptDatabase database) : IProfileStore
     }
 
     /// <inheritdoc />
+    public async Task SaveFormatAsync(Guid id, VideoFormat format, CancellationToken cancellationToken)
+    {
+        await database.WriteAsync(async db =>
+        {
+            await db.Profiles.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.Format, format), cancellationToken).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await database.WriteAsync(async db =>

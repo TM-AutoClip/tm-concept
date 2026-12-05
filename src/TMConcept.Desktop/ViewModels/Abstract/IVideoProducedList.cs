@@ -23,10 +23,16 @@ public interface IVideoProducedList : IViewModel
     /// <summary>"No videos yet." when there are none.</summary>
     string Empty { get; }
 
-    /// <summary>Reads the made videos of <paramref name="profileId"/> (rows still listed are kept); not shown until <see cref="Apply"/>.</summary>
+    /// <summary>
+    /// Reads every version of <paramref name="profileId"/>'s made videos (rows still listed are kept); not shown until <see cref="Apply"/>.
+    /// </summary>
     Task<IReadOnlyList<VideoRowViewModel>> ReadAsync(Guid profileId);
 
-    /// <summary>Shows <paramref name="rows"/> with the fewest changes; the chosen video stays chosen when it is still listed.</summary>
+    /// <summary>
+    /// Shows the newest version of each video among the versions of the direction chosen on the page (plan 0.1.91 review: filtered first, so
+    /// a video whose newest version is of the other direction shows its newest version of this one; as many as the list holds) with the
+    /// fewest changes; the chosen video stays chosen when it is still listed. Another choice shows them again from this read, without a new one.
+    /// </summary>
     void Apply(IReadOnlyList<VideoRowViewModel> rows);
 
     /// <summary>Opens the chosen video in the system's player; the status line (null when nothing is chosen).</summary>

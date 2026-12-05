@@ -23,5 +23,7 @@ internal sealed class FlakyProfileStore(ProfileStore inner) : IProfileStore
         return inner.SaveAsync(profile, cancellationToken);
     }
 
+    public Task SaveFormatAsync(Guid id, VideoFormat format, CancellationToken cancellationToken) => inner.SaveFormatAsync(id, format, cancellationToken);
+
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => inner.DeleteAsync(id, cancellationToken);
 }

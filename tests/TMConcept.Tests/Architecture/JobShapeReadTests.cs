@@ -7,8 +7,9 @@ namespace TMConcept.Tests.Architecture;
 /// Plan 0.1.89 (orientation prep): video, plan and concept code read a job's direction and target length only through <c>IJobShape</c>,
 /// never from the profile's <c>Format</c> / <c>TargetSecondsVertical</c> / <c>TargetSecondsHorizontal</c>. Plan 0.1.90 allows: the concept's
 /// job shape (the profile's last chosen direction for a job without a concept), the two picture shapes that hold the field of their own
-/// direction (no branch on the direction anywhere else), the profile editor that shows and writes the profile's own fields, and the data step
-/// of <c>Version0190</c> that moves the old length into its direction's field.
+/// direction (no branch on the direction anywhere else), the profile editor that shows and writes the profile's own fields, the data step
+/// of <c>Version0190</c> that moves the old length into its direction's field, and (plan 0.1.91 review) the profile store whose narrow write of
+/// the "Dikey | Yatay" choice names the column in its update (an expression, not a read of the direction for a job).
 /// </summary>
 public sealed class JobShapeReadTests
 {
@@ -19,6 +20,7 @@ public sealed class JobShapeReadTests
         "TMConcept.Core.Videos.ConceptJobShape",
         "TMConcept.Desktop.ViewModels.ProfileViewModel",
         "TMConcept.Storage.Database.Version0190DataStep",
+        "TMConcept.Storage.Stores.ProfileStore",
     ];
 
     [Fact]

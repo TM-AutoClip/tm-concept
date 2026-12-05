@@ -7,7 +7,4 @@ public interface IVideoRows
 {
     /// <summary>Every version of <paramref name="profileId"/>'s videos, newest first; rows in <paramref name="kept"/> are used again.</summary>
     Task<IReadOnlyList<VideoRowViewModel>> ListAsync(Guid profileId, IEnumerable<VideoRowViewModel> kept, CancellationToken cancellationToken);
-
-    /// <summary>The newest version of each of <paramref name="profileId"/>'s videos, newest first, at most <paramref name="max"/>.</summary>
-    Task<IReadOnlyList<VideoRowViewModel>> LatestAsync(Guid profileId, IEnumerable<VideoRowViewModel> kept, int max, CancellationToken cancellationToken);
 }

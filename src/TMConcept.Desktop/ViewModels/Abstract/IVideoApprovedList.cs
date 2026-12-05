@@ -26,9 +26,17 @@ public interface IVideoApprovedList : IViewModel
 
     /// <summary>
     /// Shows <paramref name="approved"/> with the fewest changes: a card still listed keeps its object (and <paramref name="open"/>, the
-    /// panel's card, is reused when it is listed again), so the open concept stays.
+    /// panel's card, is reused when it is listed again), so the open concept stays. Only the concepts of the direction chosen on the page are
+    /// listed (plan 0.1.91); another choice shows them again from this read, without a new one.
     /// </summary>
     void Apply(IReadOnlyList<Concept> approved, ConceptCardViewModel? open);
+
+    /// <summary>
+    /// Follows another direction chosen on the switch with the page's panel (plan 0.1.91 review): the panel's open concept closes by the
+    /// pages' one rule (<see cref="Shapes.IShapeFilter.Closes"/>; <paramref name="listed"/> = the page still lists it elsewhere), then the
+    /// list shows what was read last of the chosen direction with the panel's card now (list and panel keep one object) and marks its row.
+    /// </summary>
+    void Attach(ConceptDetailViewModel detail, Func<ConceptCardViewModel, bool> listed);
 
     /// <summary>Marks the row of <paramref name="card"/> (or none) without opening anything again.</summary>
     void Mark(ConceptCardViewModel? card);

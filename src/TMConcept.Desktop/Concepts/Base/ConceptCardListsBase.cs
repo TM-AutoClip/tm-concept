@@ -7,7 +7,8 @@ namespace TMConcept.Desktop.Concepts;
 
 /// <summary>
 /// The page's lists (<see cref="IConceptCardLists"/>): the order by number, the move between them, the rebuild that keeps the cards and the
-/// search; a subclass makes the card of a concept that is not listed yet.
+/// search; only the concepts of the direction chosen on the page are listed (plan 0.1.91); a subclass makes the card of a concept that is not
+/// listed yet and says which direction is chosen.
 /// </summary>
 public abstract class ConceptCardListsBase : IConceptCardLists
 {
@@ -31,7 +32,7 @@ public abstract class ConceptCardListsBase : IConceptCardLists
         ArgumentNullException.ThrowIfNull(accepted);
 
         // Checked while adding: a concept twice in one batch is listed once.
-        foreach (var concept in accepted.Where(c => New.All(n => n.Id != c.Id)))
+        foreach (var concept in accepted.Where(c => Shows(c) && New.All(n => n.Id != c.Id)))
         {
             var card = Card(concept);
             New.Insert(Place(New, card), card);
@@ -82,9 +83,9 @@ public abstract class ConceptCardListsBase : IConceptCardLists
             return card;
         }
 
-        Collections.CollectionSync.Apply(New, fresh.DistinctBy(c => c.Id).Select(Kept).ToList());
+        Collections.CollectionSync.Apply(New, fresh.Where(Shows).DistinctBy(c => c.Id).Select(Kept).ToList());
         _approved.Clear();
-        _approved.AddRange(approved.DistinctBy(c => c.Id).Select(Kept));
+        _approved.AddRange(approved.Where(Shows).DistinctBy(c => c.Id).Select(Kept));
         Filter(search);
     }
 
@@ -97,6 +98,9 @@ public abstract class ConceptCardListsBase : IConceptCardLists
 
     /// <summary>The card of a concept that is not listed yet.</summary>
     protected abstract ConceptCardViewModel Card(Concept concept);
+
+    /// <summary>Whether <paramref name="concept"/> belongs to the direction chosen on the page (plan 0.1.91).</summary>
+    protected abstract bool Shows(Concept concept);
 
     /// <summary>Where <paramref name="card"/> goes in <paramref name="list"/> so that it stays in the store's order (the highest number first).</summary>
     private static int Place(IList<ConceptCardViewModel> list, ConceptCardViewModel card)

@@ -28,6 +28,10 @@ public sealed class PagePartsModule : IServiceModule
         services.AddSingleton<IAccelerationNames, AccelerationNames>();
         services.AddSingleton<IInstalledComponentList, InstalledComponentList>();
 
+        // Plan 0.1.91: the "Dikey | Yatay" switch on top of the Concepts, video and Produced pages (each page its own, one choice behind them).
+        services.AddTransient<IFrameShapeSwitchViewModel, FrameShapeSwitchViewModel>();
+        services.AddSingleton<Shapes.IShapeFilter, Shapes.ShapeFilter>();
+
         // The concept page: its two lists.
         services.AddTransient<IConceptCardLists, ConceptCardLists>();
 
