@@ -14,7 +14,7 @@ internal sealed class StorageHarness : IDisposable
     {
         Passwords = new FixedPasswords(password);
         Protector = new PasswordKeyProtector(Passwords, KdfParameters.Fast);
-        Database = new ConceptDatabase(Paths, Key, Work, Steps);
+        Database = new ConceptDatabase(Paths, Key, Work, CreatingSteps);
         Vault = new Vault(Paths, Key, [Protector], Database, Work, new KeyFile(), NullLogger<Vault>.Instance);
     }
 
@@ -23,6 +23,12 @@ internal sealed class StorageHarness : IDisposable
     /// the list, so a step registered later is in every harness-based upgrade test too).
     /// </summary>
     public static EfSchemaSteps Steps { get; } = ModuleSteps();
+
+    /// <summary>
+    /// The steps this harness's database goes through: the app's steps with the one-call shortcut for a new file only
+    /// (<see cref="QuickNewFileSchemaSteps"/>, test speed 5 Dec 2026), both over the same data steps; an older file is upgraded step by step.
+    /// </summary>
+    private static QuickNewFileSchemaSteps CreatingSteps { get; } = new(AppDataSteps());
 
     /// <summary>This harness's database work (its writer gates); the vault, the database and the backups share it, as in the app.</summary>
     public DatabaseWork Work { get; } = new();
@@ -62,11 +68,14 @@ internal sealed class StorageHarness : IDisposable
 
     public void Dispose() => Paths.Dispose();
 
-    private static EfSchemaSteps ModuleSteps()
+    private static EfSchemaSteps ModuleSteps() => new(AppDataSteps());
+
+    /// <summary>New instances of the app's data steps, from <see cref="StorageModule.AddDataSteps"/> itself.</summary>
+    public static List<IMigrationDataStep> AppDataSteps()
     {
         var services = new ServiceCollection();
         StorageModule.AddDataSteps(services);
         using var provider = services.BuildServiceProvider();
-        return new EfSchemaSteps(provider.GetServices<IMigrationDataStep>().ToList());
+        return provider.GetServices<IMigrationDataStep>().ToList();
     }
 }

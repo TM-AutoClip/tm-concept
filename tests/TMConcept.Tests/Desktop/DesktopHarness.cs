@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TMConcept.Desktop.Composition;
 using TMConcept.Desktop.Os;
 using TMConcept.Desktop.Paths;
@@ -62,6 +63,13 @@ internal sealed class DesktopHarness : IDisposable
             {
                 Root = Path.Combine(folder, "installed-edition"),
             });
+            // A new database is created by one EF Core migrate call instead of one per step (test speed, 5 Dec 2026): the same schema and
+            // history (QuickNewFileSchemaStepsTests), about 1.3 s less per harness; an older file still goes through the app's steps one by one.
+            // The app's own registration is removed first, so exactly one ISchemaSteps is left; the app's steps are built inside the
+            // shortcut from the same data steps (one list, no drift).
+            s.RemoveAll<TMConcept.Storage.Database.ISchemaSteps>();
+            s.AddSingleton<TMConcept.Storage.Database.ISchemaSteps>(p => new QuickNewFileSchemaSteps(
+                p.GetServices<TMConcept.Storage.Database.IMigrationDataStep>().ToList()));
             overrides?.Invoke(s);
         });
     }

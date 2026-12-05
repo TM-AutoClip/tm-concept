@@ -56,8 +56,20 @@ public sealed class PlanReviewPageTests
         }
     }
 
-    private static DesktopHarness Harness(FakeChat chat, FakeEngine engine, FakeImages? images = null, FakeSheet? sheet = null) => new(s =>
+    /// <summary>
+    /// The page's real services with fakes for the providers; <paramref name="queueClock"/> (night mode tests) is the queue's clock, so the
+    /// night gap between two videos is moved by the test instead of waited for (test speed 5 Dec 2026: it waited 10 real seconds).
+    /// </summary>
+    private static DesktopHarness Harness(FakeChat chat, FakeEngine engine, FakeImages? images = null, FakeSheet? sheet = null,
+        TimeProvider? queueClock = null) => new(s =>
     {
+        if (queueClock is not null)
+        {
+            s.RemoveAll<IVideoQueueRunner>();
+            s.AddSingleton<IVideoQueueRunner>(p => new VideoQueueRunner(queueClock,
+                p.GetRequiredService<Microsoft.Extensions.Logging.ILogger<VideoQueueRunner>>(), p.GetRequiredService<IMemoryShortfallScope>()));
+        }
+
         s.AddSingleton<IChatClientFactory>(chat);
         s.RemoveAll<IVideoEngine>();
         s.AddSingleton<IVideoEngine>(engine);
@@ -108,6 +120,18 @@ public sealed class PlanReviewPageTests
 
         await page.EnqueueAsync(page.Approved.Single());
         return (page, concept);
+    }
+
+    /// <summary>
+    /// Waits until the queue waits its night gap after the video (one timer on its clock), then moves the clock past it. Not
+    /// <see cref="Core.CountingTimeProvider.AdvanceAfterTimerAsync"/>: this page's <see cref="Until"/> runs the UI thread's jobs while it waits
+    /// (the page's work before the gap is posted there in an Avalonia test), and the gap is checked to be exactly one timer.
+    /// </summary>
+    private static async Task NightGapAsync(Core.CountingTimeProvider clock)
+    {
+        await Until(() => clock.Timers >= 1);
+        clock.Timers.ShouldBe(1, "one gap: after the one video, before the queue finds it empty");
+        clock.Advance(VideoQueueRunner.NightGap);
     }
 
     private static async Task Until(Func<bool> condition)
@@ -203,11 +227,14 @@ public sealed class PlanReviewPageTests
     {
         var engine = new FakeEngine();
         var chat = new FakeChat().Answer(_ => Plan());
-        using var h = Harness(chat, engine);
+        var clock = new Core.CountingTimeProvider();
+        using var h = Harness(chat, engine, queueClock: clock);
         var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true);
         page.NightMode = true;
 
-        await page.ProduceAllAsync();
+        var run = page.ProduceAllAsync();
+        await NightGapAsync(clock);
+        await run;
 
         page.Review.Waiting.ShouldBeFalse();
         engine.Renders.ShouldBe(1, "no preview");
@@ -218,12 +245,14 @@ public sealed class PlanReviewPageTests
     public async Task NightModeSwitchedOnDuringTheWaitLetsTheVideoGoOn()
     {
         var engine = new FakeEngine();
-        using var h = Harness(new FakeChat().Answer(_ => Plan()), engine);
+        var clock = new Core.CountingTimeProvider();
+        using var h = Harness(new FakeChat().Answer(_ => Plan()), engine, queueClock: clock);
         var (page, concept) = await OpenAsync(h, s => s.Production.PlanReview = true);
 
         var run = page.ProduceAllAsync();
         await Until(() => page.Review.Waiting);
         page.NightMode = true;
+        await NightGapAsync(clock);
         await run;
 
         (await h.Get<IVideoStore>().ListAsync(concept.ProfileId, CancellationToken.None)).ShouldHaveSingleItem();

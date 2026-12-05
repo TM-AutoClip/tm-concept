@@ -4,6 +4,15 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!--
+      Test speed (5 Dec 2026): the classes run side by side and many tests wait on child processes, files and the database work's thread pool
+      jobs; in a full run whole groups of unrelated tests stood still together for about 10 s (fast when run alone). The likely cause is the
+      pool growing one thread at a time from the default minimum; this was NOT measured on its own (the run that went from 19 to 6 minutes had
+      all three test speed fixes). A larger minimum only lets the pool start threads at once. Caution: the app runs with the default minimum,
+      so this can hide thread pool starvation (sync-over-async) in product code that the real program would show as stalls; that is tracked
+      as a separate product item (memory/concept/KURALLAR.md rule 47). Test project only.
+    -->
+    <ThreadPoolMinThreads>32</ThreadPoolMinThreads>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Xunit" />
