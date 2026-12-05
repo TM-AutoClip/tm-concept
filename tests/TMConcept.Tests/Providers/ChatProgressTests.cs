@@ -113,7 +113,7 @@ public sealed class ChatProgressTests
 
             """, "text/event-stream");
         var model = Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat));
-        var client = new OpenRouterProvider(Http(fake.Transport), NullLogger<OpenRouterProvider>.Instance).CreateChat(model, Key);
+        var client = new OpenRouterProvider(Http(fake.Transport), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance).CreateChat(model, Key);
         var steps = new List<ChatProgress>();
 
         await client.SendAsync(new ChatRequest("s", "u", Stream: true, Progress: new ForwardProgress<ChatProgress>(steps.Add)), CancellationToken.None);

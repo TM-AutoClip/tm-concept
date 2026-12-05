@@ -17,4 +17,7 @@ public interface IAccountModelTemplate
 
     /// <summary>See <see cref="AccountModelTemplate.Skip"/>.</summary>
     List<string> Skip { get; }
+
+    /// <summary>See <see cref="AccountModelTemplate.AddOnly"/>.</summary>
+    bool AddOnly { get; }
 }

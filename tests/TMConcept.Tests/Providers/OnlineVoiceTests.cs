@@ -110,7 +110,7 @@ public sealed class OnlineVoiceTests : IDisposable
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http,
             new TMConcept.Providers.GoogleAuth.GoogleCloudSignIn(new Fakes.FakeSignInStore(), new TMConcept.Providers.GoogleAuth.GoogleTokenClient(http, TimeProvider.System),
-                TimeProvider.System, NullLogger<TMConcept.Providers.GoogleAuth.GoogleCloudSignIn>.Instance),
+                new TMConcept.Providers.OAuth.LoopbackListenerFactory(new TMConcept.Providers.OAuth.RedirectQuery()), TimeProvider.System, NullLogger<TMConcept.Providers.GoogleAuth.GoogleCloudSignIn>.Instance),
             new SpeechAudioWriter(new TMConcept.Core.Speech.WaveFile()), new TMConcept.Core.Speech.WaveFile());
         var clip = await engine.SynthesizeAsync(new SpeechRequest("Bir.", "tr", "Achernar", 1.2, Path.Combine(_folder, "c.wav"),
             Model("google-cloud", "chirp3-hd", 30m)), CancellationToken.None);

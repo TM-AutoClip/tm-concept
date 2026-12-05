@@ -61,14 +61,20 @@ public sealed class ProviderModule : IServiceModule
         services.AddSingleton<IModelRetirement>(s => s.GetRequiredService<ModelRetirement>());
         AddChat<AnthropicProvider>(services);
         AddChat<OpenAIProvider>(services);
+        // Plan 0.1.97: a request to a free OpenRouter model falls back only to free models of the last free list read.
+        services.AddSingleton<IFreeModelFallbacks, OpenRouterFreeFallbacks>();
         AddChat<OpenRouterProvider>(services);
         AddChat<ZaiProvider>(services);
         AddChat<MistralProvider>(services);
         AddChat<DeepSeekProvider>(services);
         // Plan 0.1.96: NVIDIA's API lists the models of the user's key; the lists are kept, read again after a key is saved and on "Refresh
         // models", and the catalog offers them (known facts and the template for the others come from Catalogs/nvidia.json).
+        // Plan 0.1.97: one reader of OpenAI-shaped model lists (NVIDIA's models of a key, OpenRouter's free models).
+        services.AddSingleton<IModelListReader, ModelListReader>();
         AddChat<NvidiaProvider>(services);
         services.AddSingleton<IAccountModelSource>(s => s.GetRequiredService<NvidiaProvider>());
+        // Plan 0.1.97: OpenRouter's free models (GET /api/v1/models, only ":free" text models), offered by Catalogs/openrouter.json's template.
+        services.AddSingleton<IAccountModelSource, OpenRouterFreeModels>();
         services.AddSingleton<AccountModelLibrary>();
         services.AddSingleton<IAccountModelLibrary>(s => s.GetRequiredService<AccountModelLibrary>());
         services.AddSingleton<IAccountModelList>(s => s.GetRequiredService<AccountModelLibrary>());
@@ -86,6 +92,10 @@ public sealed class ProviderModule : IServiceModule
         services.AddSingleton<Providers.GoogleAuth.IGoogleOAuthClientFile, Providers.GoogleAuth.GoogleOAuthClientFile>();
         services.AddSingleton<Providers.GoogleAuth.GoogleCloudSignIn>();
         services.AddSingleton<Core.Keys.IProviderSignIn>(s => s.GetRequiredService<Providers.GoogleAuth.GoogleCloudSignIn>());
+        // Plan 0.1.97: "Connect with OpenRouter" (OAuth PKCE on a one-time loopback address); the key it gets is one row of the key store.
+        services.AddSingleton<Providers.OAuth.IRedirectQuery, Providers.OAuth.RedirectQuery>();
+        services.AddSingleton<Providers.OAuth.ILoopbackListenerFactory, Providers.OAuth.LoopbackListenerFactory>();
+        services.AddSingleton<Providers.OAuth.IKeySignIn, Providers.OAuth.OpenRouterKeySignIn>();
         services.AddSingleton<Providers.Embeddings.IEmbeddingTransport, Providers.Embeddings.OpenAIEmbeddings>();
         services.AddSingleton<Providers.Embeddings.IEmbeddingTransport, Providers.Embeddings.OpenRouterEmbeddings>();
         services.AddSingleton<Providers.Embeddings.EmbeddingService>();

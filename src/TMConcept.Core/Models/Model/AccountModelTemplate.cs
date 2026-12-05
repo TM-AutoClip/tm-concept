@@ -27,4 +27,10 @@ public sealed class AccountModelTemplate : IAccountModelTemplate
     /// are not offered. Compared without case.
     /// </summary>
     public List<string> Skip { get; set; } = [];
+
+    /// <summary>
+    /// The list only adds models (plan 0.1.97, OpenRouter's free models): it is not what the key can reach, so a built-in model missing from it
+    /// stays offered. False (NVIDIA): the list is the key's own, and a built-in model missing from it is not offered.
+    /// </summary>
+    public bool AddOnly { get; set; }
 }

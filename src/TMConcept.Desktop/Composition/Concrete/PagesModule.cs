@@ -61,6 +61,8 @@ public sealed class PagesModule : IServiceModule
         // Local servers (package B): the form on Settings → API keys that adds them.
         services.AddSingleton<EndpointEditorViewModel>();
         services.AddSingleton<GoogleSignInViewModel>();
+        // Plan 0.1.97: one "Connect with …" panel per registered key sign-in (Settings → API keys makes them from IEnumerable<IKeySignIn>).
+        services.AddSingleton<IKeySignInViewModelFactory, KeySignInViewModelFactory>();
         services.AddSingleton<Dialogs.IConfirmDialog, Dialogs.ConfirmDialog>();
         services.AddSingleton<Dialogs.IInstallDialog, Dialogs.InstallDialog>();
         // Package C (version change): after a new app version the installed components are updated, reinstalled or left for later.

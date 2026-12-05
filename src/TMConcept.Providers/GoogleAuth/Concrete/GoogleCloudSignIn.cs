@@ -13,7 +13,8 @@ namespace TMConcept.Providers.GoogleAuth;
 /// (<see cref="ISignInStore"/>); the access token only in memory, renewed by itself shortly before it ends (<see cref="AccessAsync"/>).
 /// <see cref="SignOutAsync"/> deletes the sign-in here first, then asks Google to revoke it. Tokens and the client secret are never logged.
 /// </summary>
-public sealed class GoogleCloudSignIn(ISignInStore store, IGoogleTokenClient tokens, TimeProvider clock, ILogger<GoogleCloudSignIn> logger) : IProviderSignIn
+public sealed class GoogleCloudSignIn(ISignInStore store, IGoogleTokenClient tokens, ILoopbackListenerFactory listeners, TimeProvider clock,
+    ILogger<GoogleCloudSignIn> logger) : IProviderSignIn
 {
     /// <summary>The provider code (the Google Cloud Text-to-Speech provider's).</summary>
     public const string ProviderCode = "google-cloud";
@@ -128,7 +129,8 @@ public sealed class GoogleCloudSignIn(ISignInStore store, IGoogleTokenClient tok
 
         var verifier = Pkce.NewVerifier();
         var state = Pkce.NewState();
-        using var listener = new LoopbackCodeListener(pages);
+        // Plan 0.1.97: every sign-in gets its listener from DI. Google sends the state back with a refusal too: a refusal without it is refused.
+        using var listener = listeners.Start(pages, refusalWithoutState: false);
         var address = GoogleAuthorization.Url(client.ClientId, listener.RedirectUri, Pkce.Challenge(verifier), state);
         logger.LogInformation("Google sign-in: listening on 127.0.0.1 for the browser's answer");
         showAddress(address);

@@ -252,7 +252,7 @@ public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<Pr
             >= 500 => "busy",
             _ => "http",
         };
-        var answer = Text(body, ProviderErrorLog.AnswerMaxBytes, apiKey);
+        var answer = call.SensitiveBody ? ProviderErrorLog.LeftOut : Text(body, ProviderErrorLog.AnswerMaxBytes, apiKey);
         if (failed is null)
         {
             // An error inside a stream or a 200 body: the caller saw it, not this class; no path, time or request body here.
@@ -312,6 +312,12 @@ public sealed partial class ProviderHttp(ProviderTransport transport, ILogger<Pr
     /// </summary>
     private static async Task<string> RequestBodyAsync(HttpRequestMessage request, ProviderCall call, string apiKey)
     {
+        if (call.SensitiveBody)
+        {
+            // Plan 0.1.97: a sign-in's key exchange ({"code", "code_verifier"}) is never written, not even masked.
+            return ProviderErrorLog.LeftOut;
+        }
+
         if (call.ImageCount > 0)
         {
             return string.Create(CultureInfo.InvariantCulture, $"{call.ImageCount} images, {Math.Max(1, call.ImageBytes / 1024)} KB (not written)");

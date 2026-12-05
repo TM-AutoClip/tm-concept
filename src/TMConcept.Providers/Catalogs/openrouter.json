@@ -7,5 +7,12 @@
     { "id": "z-ai/glm-5.3", "name": "GLM-5.3 (OpenRouter)", "capabilities": "Chat", "inputUsd": 1.40, "outputUsd": 4.40, "cacheReadUsd": 0.26 },
     { "id": "deepseek/deepseek-v4-pro", "name": "DeepSeek V4 Pro (OpenRouter)", "capabilities": "Chat", "inputUsd": 1.32, "outputUsd": 3.96 },
     { "id": "openai/text-embedding-3-small", "name": "text-embedding-3-small (OpenRouter)", "capabilities": "Embedding", "inputUsd": 0.02, "outputUsd": 0 }
-  ]
+  ],
+  "accountModels": {
+    "capabilities": "Chat",
+    "freeTier": true,
+    "addOnly": true,
+    "nameSuffix": " (OpenRouter)",
+    "skip": ["embed", "rerank", "guard", "safety", "moderation", "image", "audio", "tts", "whisper"]
+  }
 }

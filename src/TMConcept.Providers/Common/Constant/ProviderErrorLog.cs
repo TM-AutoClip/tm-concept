@@ -18,4 +18,9 @@ public static class ProviderErrorLog
 
     /// <summary>Media types whose body is text (also any type ending in <c>+json</c> or starting with <c>text/</c>).</summary>
     public static readonly IReadOnlyList<string> TextTypes = ["application/json", "application/x-www-form-urlencoded", "application/xml"];
+
+    /// <summary>
+    /// What a log line writes in place of a body that carries a secret as a whole (<see cref="ProviderCall.SensitiveBody"/>, plan 0.1.97).
+    /// </summary>
+    public const string LeftOut = "(not written: it carries a sign-in secret)";
 }

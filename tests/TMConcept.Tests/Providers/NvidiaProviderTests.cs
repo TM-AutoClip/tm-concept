@@ -37,7 +37,8 @@ public sealed class NvidiaProviderTests
     private static (NvidiaProvider Provider, FakeHttp Fake, TMConcept.Tests.Documents.RecordingLogger<ProviderHttp> Log) Create(FakeHttp fake)
     {
         var log = new TMConcept.Tests.Documents.RecordingLogger<ProviderHttp>();
-        return (new NvidiaProvider(new ProviderHttp(fake.Transport, log), NullLogger<NvidiaProvider>.Instance), fake, log);
+        var http = new ProviderHttp(fake.Transport, log);
+        return (new NvidiaProvider(http, new ModelListReader(http), NullLogger<NvidiaProvider>.Instance), fake, log);
     }
 
     [Fact]

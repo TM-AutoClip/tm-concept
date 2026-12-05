@@ -99,7 +99,7 @@ public sealed class ProviderTests
     public async Task OpenRouterErrorInsideA200IsAFailureWithItsStatus()
     {
         var fake = new FakeHttp().Answer(HttpStatusCode.OK, """{"error":{"code":429,"message":"upstream rate limited"},"usage":{"prompt_tokens":0}}""");
-        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var provider = new OpenRouterProvider(Http(fake), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance);
         var client = provider.CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
 
         var error = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
@@ -118,7 +118,7 @@ public sealed class ProviderTests
                 """)
             .Answer(HttpStatusCode.OK, """{"choices":[],"usage":{"prompt_tokens":100,"completion_tokens":0}}""")
             .Answer(HttpStatusCode.OK, """{"choices":[{"message":{"content":"[{"},"finish_reason":"length"}],"usage":{"prompt_tokens":10,"completion_tokens":9}}""");
-        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var provider = new OpenRouterProvider(Http(fake), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance);
         var client = provider.CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
 
         var failed = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
@@ -242,7 +242,7 @@ public sealed class ProviderTests
     {
         const string Body = """{"error":{"code":502,"message":"Provider returned error","metadata":{"provider_name":"Upstream AI","raw":"model overloaded, try later"}}}""";
         var fake = new FakeHttp().Answer(HttpStatusCode.OK, Body.Replace("{\"error\"", "{\"usage\":{\"prompt_tokens\":0},\"error\"", StringComparison.Ordinal));
-        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var provider = new OpenRouterProvider(Http(fake), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance);
         var client = provider.CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
 
         var error = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
@@ -264,7 +264,7 @@ public sealed class ProviderTests
              "error":{"code":502,"message":"Provider returned error","metadata":{"provider_name":"Upstream AI","raw":"stream reset"}}}],
              "usage":{"prompt_tokens":10,"completion_tokens":3}}
             """);
-        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var provider = new OpenRouterProvider(Http(fake), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance);
         var client = provider.CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
 
         var error = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u"), CancellationToken.None));
@@ -309,7 +309,7 @@ public sealed class ProviderTests
             {"choices":[{"message":{"content":"{}"},"finish_reason":"stop"}],
              "usage":{"prompt_tokens":1000,"completion_tokens":200,"prompt_tokens_details":{"cached_tokens":400},"cost":0.0123}}
             """);
-        var provider = new OpenRouterProvider(Http(fake), NullLogger<OpenRouterProvider>.Instance);
+        var provider = new OpenRouterProvider(Http(fake), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance);
         var model = Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat));
         var client = provider.CreateChat(model, Key);
 
@@ -331,11 +331,11 @@ public sealed class ProviderTests
         [
             new AnthropicProvider(http, NullLogger<AnthropicProvider>.Instance),
             new OpenAIProvider(http, NullLogger<OpenAIProvider>.Instance),
-            new OpenRouterProvider(http, NullLogger<OpenRouterProvider>.Instance),
+            new OpenRouterProvider(http, new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance),
             new ZaiProvider(http, NullLogger<ZaiProvider>.Instance),
             new MistralProvider(http, NullLogger<MistralProvider>.Instance),
             new DeepSeekProvider(http, NullLogger<DeepSeekProvider>.Instance),
-            new NvidiaProvider(http, NullLogger<NvidiaProvider>.Instance),
+            new NvidiaProvider(http, new ModelListReader(http), NullLogger<NvidiaProvider>.Instance),
             new FalProvider(http, NullLogger<FalProvider>.Instance),
         ];
 

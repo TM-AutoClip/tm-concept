@@ -13,6 +13,8 @@ namespace TMConcept.Providers.OAuth;
 /// <para>Plan 0.1.95 (shared by every sign-in, moved from GoogleAuth): the answer may come to <c>127.0.0.1</c> or to <c>localhost</c>
 /// (<see cref="LocalhostRedirectUri"/>; a browser may reach that name over IPv6, so the same port is also taken on <c>::1</c> when the
 /// system has it). A request whose Host header names neither (another site pointing its name at this computer) gets 404.</para>
+/// <para>Plan 0.1.97: the query is read by <see cref="IRedirectQuery"/> (the same reader as a pasted address); listeners come from
+/// <see cref="ILoopbackListenerFactory"/>.</para>
 /// </summary>
 public sealed class LoopbackCodeListener : ILoopbackCodeListener
 {
@@ -24,12 +26,21 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
 
     private readonly IReadOnlyList<TcpListener> _listeners;
     private readonly LoopbackPages _pages;
+    private readonly IRedirectQuery _query;
+    private readonly bool _refusalWithoutState;
     private int _stopped;
 
-    /// <summary>Starts listening.</summary>
-    public LoopbackCodeListener(LoopbackPages? pages = null)
+    /// <summary>
+    /// Starts listening. <paramref name="refusalWithoutState"/>: the provider sends no state back when the user refuses (OpenRouter), so an
+    /// answer without state and without code ends the wait as a refusal; a code is still taken only with this sign-in's state.
+    /// </summary>
+    public LoopbackCodeListener(IRedirectQuery query, LoopbackPages pages, bool refusalWithoutState = false)
     {
-        _pages = pages ?? LoopbackPages.English;
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(pages);
+        _query = query;
+        _pages = pages;
+        _refusalWithoutState = refusalWithoutState;
         _listeners = Bind();
         Port = ((IPEndPoint)_listeners[0].LocalEndpoint).Port;
     }
@@ -151,7 +162,18 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
                     return;
                 }
 
-                var query = Query(target);
+                var query = _query.Read(target);
+                if (_refusalWithoutState && !query.ContainsKey("code") && !query.ContainsKey("state"))
+                {
+                    // Plan 0.1.97: OpenRouter returns the state unchanged, but not when the user denies access (its PKCE docs). Such an answer
+                    // (with or without an error) ends the wait as a refusal at once instead of a wrong state or a 404 and the 10-minute wait.
+                    // It can only stop this sign-in: a code is never taken without this sign-in's state (below).
+                    await WriteAsync(stream, 200, _pages.Failed, limit.Token).ConfigureAwait(false);
+                    var reason = query.TryGetValue("error", out var refusal) ? " (" + Clean(refusal) + ")" : string.Empty;
+                    done.TrySetException(new LoopbackSignInException("The sign-in was refused or not finished in the browser" + reason + ".") { Code = "denied" });
+                    return;
+                }
+
                 if (!query.TryGetValue("code", out var code) && !query.ContainsKey("state") && !query.ContainsKey("error"))
                 {
                     // Not an answer of the sign-in (the address opened by hand): nothing to do with it.
@@ -234,28 +256,6 @@ public sealed class LoopbackCodeListener : ILoopbackCodeListener
     {
         var mark = target.IndexOf('?', StringComparison.Ordinal);
         return mark >= 0 ? target[..mark] : target;
-    }
-
-    /// <summary>The query of a request target (the first value of each name, decoded).</summary>
-    public static Dictionary<string, string> Query(string target)
-    {
-        ArgumentNullException.ThrowIfNull(target);
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        var mark = target.IndexOf('?', StringComparison.Ordinal);
-        if (mark < 0)
-        {
-            return values;
-        }
-
-        foreach (var pair in target[(mark + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var equals = pair.IndexOf('=', StringComparison.Ordinal);
-            var name = Uri.UnescapeDataString((equals >= 0 ? pair[..equals] : pair).Replace('+', ' '));
-            var value = equals >= 0 ? Uri.UnescapeDataString(pair[(equals + 1)..].Replace('+', ' ')) : string.Empty;
-            values.TryAdd(name, value);
-        }
-
-        return values;
     }
 
     private static string Clean(string error) => new([.. error.Where(c => char.IsAsciiLetterOrDigit(c) || c == '_').Take(40)]);

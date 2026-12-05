@@ -61,7 +61,7 @@ public sealed class SemanticTests
         var service = new EmbeddingService(
         [
             new OpenAIEmbeddings(new OpenAIProvider(http, NullLogger<OpenAIProvider>.Instance), http),
-            new OpenRouterEmbeddings(new OpenRouterProvider(http, NullLogger<OpenRouterProvider>.Instance), http),
+            new OpenRouterEmbeddings(new OpenRouterProvider(http, new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance), http),
         ], []);
         var model = new EmbeddedModelCatalog().All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Embedding));
 

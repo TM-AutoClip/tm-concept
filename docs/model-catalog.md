@@ -44,11 +44,14 @@ network, and the start never fails because of the file.
   person is ever sent to such a model); empty = the usual terms. `freeTier` marks a model offered free of charge (a free tier or a
   trial): what is sent to it may be used by the provider, so a photo of a person or a face is not sent to it by default (the user may
   send it anyway for one call, unless its terms forbid that). The built-in catalogs (`src/TMConcept.Providers/Catalogs/*.json`) have the
-  same two fields. A built-in catalog may also have `accountModels` (0.1.96, today only `nvidia.json`): how a model the user's key
+  same two fields. A built-in catalog may also have `accountModels` (0.1.96: `nvidia.json`; 0.1.97: `openrouter.json`): how a model the user's key
   lists (`GET /v1/models`) but the file does not describe is offered: `capabilities`, `terms`, `freeTier` (required: such a model has no
   known price, so only a free provider may have a template), `nameSuffix` and `skip` (parts of an id that mark a model which is not for
   chat: embedding, reranking, safety, picture models). Once a key's list was read, a built-in model of that provider missing from it is
-  no longer offered (a saved choice of it is still found).
+  no longer offered (a saved choice of it is still found), unless the template says `addOnly` (0.1.97, OpenRouter): that list is the
+  provider's free (`:free`) text models, read with the key from `GET /api/v1/models`, not what the key can reach, so it only adds models
+  and every built-in model stays offered. A request to such a free model carries OpenRouter's fallback array (`models`) with only other
+  models of that free list, so it never ends on a paid model.
 - **retired** (0.1.95): models their providers retired, by provider (one the app knows) and id, built in or not. No list offers them
   any more, as for a model whose `retiresOn` date has come; a step whose saved model is retired says "removed, choose a new model" and
   never starts with another model in its place.

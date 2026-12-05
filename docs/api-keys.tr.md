@@ -32,6 +32,16 @@ API kullanımı sohbet aboneliklerinden (Claude Pro, ChatGPT Plus…) ayrı ücr
 
 ## OpenRouter
 
+**Kolay yol (0.1.97): OpenRouter ile bağlan.** Ayarlar → API anahtarları → OpenRouter → **OpenRouter ile bağlan**. Tarayıcıda OpenRouter'ın
+sayfası açılır; orada izin verince TM Concept kendi hesabının bir anahtarını alır (OAuth PKCE; cevap yalnız bu bilgisayarın loopback
+adresine döner, tek kullanımlık state ile denetlenir). Anahtar "OpenRouter (bağlantı)" satırı olarak kaydedilir. Tarayıcı programa
+dönemezse vardığı adresi (ya da yalnız kodu) adresin altındaki kutuya yapıştır. İptal beklemeyi durdurur; 10 dakika sonra kendiliğinden
+biter. **Bağlantıyı kaldır** anahtarı bu bilgisayardan kalıcı siler; iptal etmek için openrouter.ai → Settings → Keys'ten sil ("Anahtar
+sayfasını aç"). Ücretsiz (`:free`) modeller için openrouter.ai → Settings → Privacy'de girdileri eğitimde kullanabilen ücretsiz uçlara
+izin verilmelidir. Kod, doğrulayıcı ve anahtar hiçbir zaman günlüğe yazılmaz.
+
+Elle:
+
 1. **openrouter.ai**'yi aç ve giriş yap.
 2. **Credits** → kredi al (alırken küçük bir ücret eklenir).
 3. **Settings → Keys → Create key**.

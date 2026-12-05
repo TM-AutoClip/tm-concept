@@ -32,6 +32,16 @@ API use is billed separately from chat subscriptions (Claude Pro, ChatGPT Plus�
 
 ## OpenRouter
 
+**Easy way (0.1.97): Connect with OpenRouter.** Settings → API keys → OpenRouter → **Connect with OpenRouter**. The browser opens
+OpenRouter's page; allow it there and TM Concept gets a key of your own account (OAuth PKCE; the answer comes back only to this
+computer's loopback address, checked by a one-time state). The key is saved as the row "OpenRouter (connection)". If the browser cannot
+come back to the app, paste the address it ended on (or only the code) into the box under the address. Cancel stops the wait; it ends by
+itself after 10 minutes. **Disconnect** deletes the key from this computer for good; to revoke it, delete it on
+openrouter.ai → Settings → Keys ("Open the key page"). Free (`:free`) models need the free endpoints that may train on inputs allowed in
+openrouter.ai → Settings → Privacy. The code, the verifier and the key are never written to a log.
+
+By hand:
+
 1. Open **openrouter.ai** and sign in.
 2. **Credits** → buy credit (a small fee is added when buying).
 3. **Settings → Keys → Create key**.

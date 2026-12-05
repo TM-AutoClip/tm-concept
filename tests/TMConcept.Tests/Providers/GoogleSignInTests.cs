@@ -54,7 +54,7 @@ public sealed class GoogleSignInTests : IDisposable
         var url = GoogleAuthorization.Url(Client.ClientId, new Uri("http://127.0.0.1:50123/"), "challenge-value", "state-value");
 
         url.GetLeftPart(UriPartial.Path).ShouldBe("https://accounts.google.com/o/oauth2/v2/auth");
-        var query = LoopbackCodeListener.Query(url.PathAndQuery);
+        var query = new RedirectQuery().Read(url.PathAndQuery);
         query["client_id"].ShouldBe(Client.ClientId);
         query["redirect_uri"].ShouldBe("http://127.0.0.1:50123/");
         query["response_type"].ShouldBe("code");
@@ -70,7 +70,7 @@ public sealed class GoogleSignInTests : IDisposable
     [Fact]
     public async Task TheListenerTakesOneCodeAndCloses()
     {
-        var listener = new LoopbackCodeListener(new LoopbackPages("done-page", "failed-page"));
+        var listener = new LoopbackCodeListener(new RedirectQuery(), new LoopbackPages("done-page", "failed-page"));
         using var _ = listener;
         listener.RedirectUri.Host.ShouldBe("127.0.0.1");
         var waiting = listener.WaitForCodeAsync("s-1", CancellationToken.None);
@@ -92,7 +92,7 @@ public sealed class GoogleSignInTests : IDisposable
     [Fact]
     public async Task TheListenerTakesTheAnswerAtLocalhostAndIgnoresAnotherHostName()
     {
-        using var listener = new LoopbackCodeListener(new LoopbackPages("done-page", "failed-page"));
+        using var listener = new LoopbackCodeListener(new RedirectQuery(), new LoopbackPages("done-page", "failed-page"));
         listener.LocalhostRedirectUri.ShouldBe(new Uri("http://localhost:" + listener.Port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/"));
         var waiting = listener.WaitForCodeAsync("s-2", CancellationToken.None);
 
@@ -111,7 +111,7 @@ public sealed class GoogleSignInTests : IDisposable
     [Fact]
     public async Task AnAnswerWithAnotherStateIsRefused()
     {
-        using var listener = new LoopbackCodeListener();
+        using var listener = new LoopbackCodeListener(new RedirectQuery(), LoopbackPages.English);
         var waiting = listener.WaitForCodeAsync("right-state", CancellationToken.None);
 
         var answer = await _local.GetAsync(new Uri(listener.RedirectUri, "?state=wrong-state&code=stolen"), TestContext.Current.CancellationToken);
@@ -124,7 +124,7 @@ public sealed class GoogleSignInTests : IDisposable
     [Fact]
     public async Task ARefusalInTheBrowserAndACancelEndTheWait()
     {
-        using (var listener = new LoopbackCodeListener())
+        using (var listener = new LoopbackCodeListener(new RedirectQuery(), LoopbackPages.English))
         {
             var waiting = listener.WaitForCodeAsync("s", CancellationToken.None);
             await _local.GetAsync(new Uri(listener.RedirectUri, "?error=access_denied&state=s"), TestContext.Current.CancellationToken);
@@ -132,7 +132,7 @@ public sealed class GoogleSignInTests : IDisposable
         }
 
         // A refusal with another state (or none) is not this sign-in's: it is refused as a wrong state, not believed.
-        using (var listener = new LoopbackCodeListener())
+        using (var listener = new LoopbackCodeListener(new RedirectQuery(), LoopbackPages.English))
         {
             var waiting = listener.WaitForCodeAsync("s", CancellationToken.None);
             (await _local.GetAsync(new Uri(listener.RedirectUri, "?error=access_denied&state=other"), TestContext.Current.CancellationToken))
@@ -140,7 +140,7 @@ public sealed class GoogleSignInTests : IDisposable
             (await Should.ThrowAsync<LoopbackSignInException>(() => waiting)).Code.ShouldBe("state");
         }
 
-        using (var listener = new LoopbackCodeListener())
+        using (var listener = new LoopbackCodeListener(new RedirectQuery(), LoopbackPages.English))
         {
             using var cancel = new CancellationTokenSource();
             var waiting = listener.WaitForCodeAsync("s", cancel.Token);
@@ -174,7 +174,7 @@ public sealed class GoogleSignInTests : IDisposable
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 24, 8, 0, 0, TimeSpan.Zero));
         var store = new MemorySignIns();
         await store.SaveAsync(Record("refresh-1"), CancellationToken.None);
-        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
+        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), new LoopbackListenerFactory(new RedirectQuery()), clock, NullLogger<GoogleCloudSignIn>.Instance);
 
         (await signIn.AccessAsync(CancellationToken.None)).ShouldBe(new GoogleCloudAccess("access-1", "my-project"));
         clock.Advance(TimeSpan.FromMinutes(50));
@@ -204,7 +204,7 @@ public sealed class GoogleSignInTests : IDisposable
         var fake = new FakeHttp();
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var clock = new FakeTimeProvider();
-        var signIn = new GoogleCloudSignIn(new MemorySignIns(), new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
+        var signIn = new GoogleCloudSignIn(new MemorySignIns(), new GoogleTokenClient(http, clock), new LoopbackListenerFactory(new RedirectQuery()), clock, NullLogger<GoogleCloudSignIn>.Instance);
 
         (await signIn.AccessAsync(CancellationToken.None)).ShouldBeNull();
         (await signIn.IsSignedInAsync(CancellationToken.None)).ShouldBeFalse();
@@ -220,21 +220,21 @@ public sealed class GoogleSignInTests : IDisposable
         using var http = new ProviderHttp(fake.Transport, NullLogger<ProviderHttp>.Instance);
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 24, 8, 0, 0, TimeSpan.Zero));
         var store = new MemorySignIns();
-        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
+        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), new LoopbackListenerFactory(new RedirectQuery()), clock, NullLogger<GoogleCloudSignIn>.Instance);
         Uri? shown = null;
         Task<HttpResponseMessage>? browser = null;
 
         // The "browser": asks the local address with the state of the authorization address, as Google's redirect would.
         await signIn.SignInAsync(Client, " my-project ", address =>
         {
-            var query = LoopbackCodeListener.Query(address.PathAndQuery);
+            var query = new RedirectQuery().Read(address.PathAndQuery);
             browser = _local.GetAsync(new Uri(query["redirect_uri"] + "?state=" + Uri.EscapeDataString(query["state"]) + "&code=the-code"), TestContext.Current.CancellationToken);
             return true;
         }, address => shown = address, LoopbackPages.English, CancellationToken.None);
 
         shown.ShouldNotBeNull();
         (await browser!).StatusCode.ShouldBe(HttpStatusCode.OK);
-        var shownQuery = LoopbackCodeListener.Query(shown!.PathAndQuery);
+        var shownQuery = new RedirectQuery().Read(shown!.PathAndQuery);
         var exchange = Form(fake.Requests[0].Body);
         exchange["grant_type"].ShouldBe("authorization_code");
         exchange["code"].ShouldBe("the-code");
@@ -261,7 +261,7 @@ public sealed class GoogleSignInTests : IDisposable
         var clock = new FakeTimeProvider();
         var store = new MemorySignIns();
         await store.SaveAsync(Record("refresh-1"), CancellationToken.None);
-        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
+        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), new LoopbackListenerFactory(new RedirectQuery()), clock, NullLogger<GoogleCloudSignIn>.Instance);
 
         (await signIn.SignOutAsync(CancellationToken.None)).ShouldBeFalse();
         (await signIn.IsSignedInAsync(CancellationToken.None)).ShouldBeFalse();
@@ -278,7 +278,7 @@ public sealed class GoogleSignInTests : IDisposable
         var clock = new FakeTimeProvider();
         var store = new MemorySignIns();
         await store.SaveAsync(Record("refresh-1"), CancellationToken.None);
-        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), clock, NullLogger<GoogleCloudSignIn>.Instance);
+        var signIn = new GoogleCloudSignIn(store, new GoogleTokenClient(http, clock), new LoopbackListenerFactory(new RedirectQuery()), clock, NullLogger<GoogleCloudSignIn>.Instance);
         var engine = new GoogleCloudSpeechEngine(new GoogleCloudProvider(http, NullLogger<GoogleCloudProvider>.Instance), http, signIn, new SpeechAudioWriter(new TMConcept.Core.Speech.WaveFile()), new TMConcept.Core.Speech.WaveFile());
         var model = new ResolvedModel(new CatalogModel { Provider = "google-cloud", Id = "chirp3-hd", Name = "c", Capabilities = ModelCapability.Speech },
             new ApiKey { Provider = "google-cloud", Label = "Google", Secret = "fake-api-key-not-used-0123" }, string.Empty);
@@ -301,7 +301,7 @@ public sealed class GoogleSignInTests : IDisposable
         RefreshToken = refresh,
     };
 
-    private static Dictionary<string, string> Form(string body) => LoopbackCodeListener.Query("/?" + body);
+    private static Dictionary<string, string> Form(string body) => new RedirectQuery().Read("/?" + body);
 
     private byte[] Wave(int samples)
     {

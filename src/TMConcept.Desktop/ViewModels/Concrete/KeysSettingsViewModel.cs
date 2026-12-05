@@ -9,6 +9,7 @@ using TMConcept.Desktop.Dialogs;
 using TMConcept.Desktop.Localization;
 using TMConcept.Desktop.Os;
 using TMConcept.Providers.GoogleAuth;
+using TMConcept.Providers.OAuth;
 
 namespace TMConcept.Desktop.ViewModels;
 
@@ -20,10 +21,13 @@ namespace TMConcept.Desktop.ViewModels;
 /// (0.1.47, H3) has two ways: "Sign in with Google" with the user's own desktop client (<see cref="Google"/>, A) or the API key (C). A key
 /// of a provider that lists the account's voices (ElevenLabs, H4) or its models (NVIDIA, plan 0.1.96) has them read in the background once
 /// it is saved (<see cref="IKeySavedFollowUp"/>); a provider that lists its models also has "Refresh models" (<see cref="RefreshModelsCommand"/>).
+/// Plan 0.1.97: a provider with a key sign-in (OpenRouter) also has "Connect with …" (<see cref="KeySignIn"/>, one panel per registered
+/// <see cref="IKeySignIn"/>) above its key form; the key it gets is one more row of the list below.
 /// </summary>
 public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> providers, IApiKeyStore keys, IConfirmDialog confirm, IShellLauncher shell,
     IAppText text, TimeProvider clock, EndpointEditorViewModel endpoint, ILogger<KeysSettingsViewModel> logger, GoogleSignInViewModel google,
-    IKeySavedFollowUp keySaved, IAccountModelLibrary accountModels) : SettingsSectionBase
+    IKeySavedFollowUp keySaved, IAccountModelLibrary accountModels, IEnumerable<IKeySignIn> keySignIns, IKeySignInViewModelFactory keySignInPanels)
+    : SettingsSectionBase
 {
     /// <inheritdoc />
     public override string TitleKey => "settings.keys";
@@ -40,6 +44,18 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
 
     /// <summary>"Sign in with Google" (Google Cloud).</summary>
     public GoogleSignInViewModel Google { get; } = google;
+
+    /// <summary>
+    /// The "Connect with …" panels, one for every registered key sign-in (plan 0.1.97: OpenRouter; another provider's sign-in only adds its
+    /// class and its registration).
+    /// </summary>
+    public IReadOnlyList<IKeySignInViewModel> KeySignIns { get; } = [.. keySignIns.Select(keySignInPanels.Create)];
+
+    /// <summary>The panel of the chosen provider's key sign-in; null when the provider has none.</summary>
+    public IKeySignInViewModel? KeySignIn => KeySignIns.FirstOrDefault(p => p.Provider == Provider?.Code);
+
+    /// <summary>The chosen provider can be connected with a sign-in that gives a key (OpenRouter): its panel shows above the key form.</summary>
+    public bool IsKeySignIn => KeySignIn is not null;
 
     /// <summary>The local server entry is chosen: its form replaces the key fields.</summary>
     public bool IsEndpoint => Provider?.IsEndpoint ?? false;
@@ -71,7 +87,7 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
     /// <summary>Provider of the new key.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Guide), nameof(Policy), nameof(IsEndpoint), nameof(IsKey), nameof(IsGoogleCloud), nameof(IsSignIn),
-        nameof(ListsModels))]
+        nameof(ListsModels), nameof(KeySignIn), nameof(IsKeySignIn))]
     public partial ProviderOption? Provider { get; set; }
 
     /// <summary>The chosen provider lists the models of a key (NVIDIA): "Refresh models" is shown.</summary>
@@ -106,6 +122,12 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
         Endpoint.Reload();
         await ReloadAsync().ConfigureAwait(true);
         await Google.ReloadAsync().ConfigureAwait(true);
+        foreach (var panel in KeySignIns)
+        {
+            panel.Changed -= OnKeySignInChanged;
+            panel.Changed += OnKeySignInChanged;
+            await panel.ReloadAsync().ConfigureAwait(true);
+        }
 
         // Google Cloud opens on the sign-in (A) unless only an API key is in use (C).
         UseSignIn = Google.SignedIn || Keys.All(k => k.Key.Provider != GoogleCloudSignIn.ProviderCode);
@@ -313,6 +335,19 @@ public sealed partial class KeysSettingsViewModel(IEnumerable<IProvider> provide
         finally
         {
             Busy = false;
+        }
+    }
+
+    /// <summary>The connection's key row was written or deleted: the list reads again.</summary>
+    private async void OnKeySignInChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            await ReloadAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logger.LogError(ex, "The key list could not be read again after the connection changed");
         }
     }
 

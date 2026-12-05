@@ -53,6 +53,34 @@
           </StackPanel>
         </StackPanel>
 
+        <!-- Plan 0.1.97: "Connect with …" of the chosen provider's key sign-in (OpenRouter, OAuth PKCE) gives a key of the user's own account; the key form below stays the other way. -->
+        <Border Classes="card" Padding="10" IsVisible="{Binding IsKeySignIn}">
+          <StackPanel Spacing="8" DataContext="{Binding KeySignIn}" x:DataType="vm:IKeySignInViewModel">
+            <TextBlock Text="{Binding State}" Classes.ok="{Binding Connected}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="accent" Content="{Binding ConnectText}" Command="{Binding ConnectCommand}" IsEnabled="{Binding !Busy}" />
+              <Button Content="{DynamicResource common.cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding Busy}" />
+              <Button Classes="danger" Content="{DynamicResource keysignin.disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding Connected}"
+                      IsEnabled="{Binding !Busy}" />
+              <Button Content="{DynamicResource keysignin.revoke_page}" Command="{Binding OpenRevokePageCommand}" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding HasAddress}">
+              <TextBlock Text="{DynamicResource keysignin.address}" Classes="small" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Text="{Binding Address}" IsReadOnly="True" FontFamily="Consolas, DejaVu Sans Mono, monospace" />
+                <Button Grid.Column="1" Content="{DynamicResource google.copy}" Command="{Binding CopyAddressCommand}" />
+              </Grid>
+              <TextBlock Text="{DynamicResource keysignin.paste}" Classes="small" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Classes="secret" Text="{Binding PastedCode}" PlaceholderText="{DynamicResource keysignin.paste.placeholder}" />
+                <Button Grid.Column="1" Content="{DynamicResource keysignin.paste.use}" Command="{Binding PasteCommand}" />
+              </Grid>
+            </StackPanel>
+            <TextBlock Text="{Binding Status}" Classes.error="{Binding Failed}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Note}" Classes="small" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
         <StackPanel Spacing="10" IsVisible="{Binding IsKey}">
           <TextBox Text="{Binding Label}" PlaceholderText="{DynamicResource keys.label}" />
           <TextBox Classes="secret" Text="{Binding Secret}" PlaceholderText="{DynamicResource keys.secret}" />

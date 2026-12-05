@@ -150,7 +150,7 @@ public sealed class StreamTests
         openaiBody["reasoning_effort"]!.GetValue<string>().ShouldBe("low");
 
         var routed = Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat));
-        var routerBody = ((OpenAICompatibleChatClient)new OpenRouterProvider(http, new ListLogger<OpenRouterProvider>()).CreateChat(routed, Key))
+        var routerBody = ((OpenAICompatibleChatClient)new OpenRouterProvider(http, new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), new ListLogger<OpenRouterProvider>()).CreateChat(routed, Key))
             .Body(new ChatRequest("S", "U", MaxOutputTokens: 64_000, Effort: "high"));
         routerBody["max_tokens"]!.GetValue<int>().ShouldBe(64_000);
         routerBody["reasoning"]!["effort"]!.GetValue<string>().ShouldBe("high");
@@ -221,7 +221,7 @@ public sealed class StreamTests
 
             """, "text/event-stream");
         var model = Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat));
-        var client = new OpenRouterProvider(Http(fake.Transport), NullLogger<OpenRouterProvider>.Instance).CreateChat(model, Key);
+        var client = new OpenRouterProvider(Http(fake.Transport), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance).CreateChat(model, Key);
 
         var answer = await client.SendAsync(new ChatRequest("s", "u", Stream: true), CancellationToken.None);
 
@@ -307,7 +307,7 @@ public sealed class StreamTests
             data: {"error":{"code":502,"message":"upstream died"}}
 
             """, "text/event-stream");
-        var client = new OpenRouterProvider(Http(fake.Transport), NullLogger<OpenRouterProvider>.Instance)
+        var client = new OpenRouterProvider(Http(fake.Transport), new OpenRouterFreeFallbacks(new TMConcept.Tests.Fakes.FakeAccountModelList()), NullLogger<OpenRouterProvider>.Instance)
             .CreateChat(Catalog.All.First(m => m.Provider == "openrouter" && m.Capabilities.HasFlag(ModelCapability.Chat)), Key);
 
         var failed = await Should.ThrowAsync<ProviderException>(() => client.SendAsync(new ChatRequest("s", "u", Stream: true), CancellationToken.None));

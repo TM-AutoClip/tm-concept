@@ -23,4 +23,7 @@ public interface IProviderCall
 
     /// <summary>How many bytes of images the request carries.</summary>
     long ImageBytes { get; }
+
+    /// <summary>Neither the request body nor the answer is ever written to a log line (a sign-in's key exchange, plan 0.1.97).</summary>
+    bool SensitiveBody { get; }
 }
