@@ -5,7 +5,8 @@
              x:Class="TMConcept.Desktop.Views.MusicView"
              x:DataType="vm:MusicViewModel">
   <!-- 0.1.54: "Müzik üret": a piece from the user's own words (and a reference sound's tempo) into "Müziklerim"; own files can be added too. -->
-  <Grid ColumnDefinitions="*,*" ColumnSpacing="16" Margin="0,8">
+  <!-- Group audit "müzik" (5 Dec 2026): the page keeps the same 12 px edge as Konseptler and Konseptten video (it touched the window). -->
+  <Grid ColumnDefinitions="*,*" ColumnSpacing="16" Margin="12,10">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="10" MaxWidth="640" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal">

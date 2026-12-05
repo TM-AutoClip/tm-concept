@@ -5,7 +5,9 @@
              x:Class="TMConcept.Desktop.Views.MusicSettingsView"
              x:DataType="vm:MusicSettingsViewModel">
   <!-- Music 1 (2 Dec 2026): the chosen music model's notes (language, length) and its own settings, every row built from the model's
-       declaration (a slider with a number box, a drop-down or a check box), with its help text and recommended value. -->
+       declaration (a slider with a number box, a drop-down or a check box), with its help text and recommended value.
+       Group audit "müzik" (5 Dec 2026): the recommended value sits under its control, not in a column of its own, so a narrow window (1024 wide,
+       the panel about 340 px) keeps every row inside the page instead of cutting the value off at the edge. -->
   <StackPanel Spacing="6" IsVisible="{Binding HasModel}">
     <TextBlock Name="MusicLanguageNote" Text="{Binding LanguageNote}" Classes="small warning" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
                IsVisible="{Binding LanguageNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -20,7 +22,7 @@
     <ItemsControl Name="MusicSettingRows" ItemsSource="{Binding Rows}">
       <ItemsControl.DataTemplates>
         <DataTemplate DataType="vm:NumberSettingRowViewModel">
-          <Grid ColumnDefinitions="150,*,110,Auto" ColumnSpacing="8" Margin="0,2">
+          <Grid ColumnDefinitions="150,*,110" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,2">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="124" />
               <views:HelpTip Text="{Binding Description}" />
@@ -29,11 +31,11 @@
                     TickFrequency="{Binding Step}" IsSnapToTickEnabled="True" Value="{Binding Number}" VerticalAlignment="Center" />
             <NumericUpDown Grid.Column="2" Value="{Binding Box}" Minimum="{Binding Min}" Maximum="{Binding Max}" Increment="{Binding Step}"
                            FormatString="{Binding Format}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="3" Text="{Binding RecommendedText}" Classes="tiny muted" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding RecommendedText}" Classes="tiny muted" TextWrapping="Wrap" />
           </Grid>
         </DataTemplate>
         <DataTemplate DataType="vm:ChoiceSettingRowViewModel">
-          <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8" Margin="0,2">
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,2">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="124" />
               <views:HelpTip Text="{Binding Description}" />
@@ -45,17 +47,17 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBlock Grid.Column="2" Text="{Binding RecommendedText}" Classes="tiny muted" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RecommendedText}" Classes="tiny muted" TextWrapping="Wrap" />
           </Grid>
         </DataTemplate>
         <DataTemplate DataType="vm:ToggleSettingRowViewModel">
-          <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="8" Margin="0,2">
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,2">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="124" />
               <views:HelpTip Text="{Binding Description}" />
             </StackPanel>
             <CheckBox Grid.Column="1" IsChecked="{Binding On}" />
-            <TextBlock Grid.Column="2" Text="{Binding RecommendedText}" Classes="tiny muted" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RecommendedText}" Classes="tiny muted" TextWrapping="Wrap" />
           </Grid>
         </DataTemplate>
       </ItemsControl.DataTemplates>
