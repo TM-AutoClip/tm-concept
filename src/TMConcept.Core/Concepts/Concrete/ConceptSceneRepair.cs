@@ -16,7 +16,7 @@ namespace TMConcept.Core.Concepts;
 /// estimate like the batch.
 /// </summary>
 public sealed class ConceptSceneRepair(Scenes.ISceneFormat format, IConceptPrompts prompts, IConceptBatchPrompt batchPrompt, IConceptResponseParser responseParser,
-    IConceptRunCharge charge, ILogger<ConceptSceneRepair> logger) : IConceptSceneRepair
+    IConceptRunCharge charge, ILogger<ConceptSceneRepair> logger, Videos.IJobShape shape) : IConceptSceneRepair
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<ParsedConcept>> RepairAsync(IChatClient client, ConceptRequest request, Run run, ConceptPrompt prompt,
@@ -28,7 +28,8 @@ public sealed class ConceptSceneRepair(Scenes.ISceneFormat format, IConceptPromp
         ArgumentNullException.ThrowIfNull(prompt);
         ArgumentNullException.ThrowIfNull(concepts);
         var profile = request.Profile;
-        IReadOnlyList<SceneProblem> Check(ParsedConcept concept) => format.Check(concept.Content, profile.ContentLanguage, profile.TargetSeconds);
+        var seconds = shape.SecondsOf(new Videos.JobShapeSource(profile, null));
+        IReadOnlyList<SceneProblem> Check(ParsedConcept concept) => format.Check(concept.Content, profile.ContentLanguage, seconds);
         var failing = concepts.Select((c, i) => (Index: i, Problems: Check(c))).Where(f => f.Problems.Count > 0).ToList();
         if (failing.Count == 0)
         {

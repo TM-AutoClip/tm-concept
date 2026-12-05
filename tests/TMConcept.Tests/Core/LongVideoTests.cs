@@ -73,7 +73,7 @@ public sealed partial class LongVideoTests
     public void OnlyALongVideosConceptPromptTellsTheChapters()
     {
         var wide = Profile(600);
-        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(wide, PromptMemory.Empty, string.Empty, 2,
+        var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(wide, PromptMemory.Empty, string.Empty, 2,
             Guide: Styled.Guidance.For(wide, null, PromptPart.Concept, ContentLanguages.English)));
 
         prompt.System.ShouldContain("LENGTH: a long-form YouTube video, not a short: tell it in 4–7 chapters");
@@ -82,13 +82,13 @@ public sealed partial class LongVideoTests
         Placeholder().IsMatch(prompt.System + prompt.User).ShouldBeFalse();
 
         var shortWide = Profile(150);
-        var plain = new ConceptPromptBuilder().Build(new ConceptPromptInput(shortWide, PromptMemory.Empty, string.Empty, 2,
+        var plain = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(shortWide, PromptMemory.Empty, string.Empty, 2,
             Guide: Styled.Guidance.For(shortWide, null, PromptPart.Concept, ContentLanguages.English)));
         plain.System.ShouldNotContain("LENGTH:");
         plain.System.ShouldContain("about one scene every 13.5 s");
 
         var turkish = Profile(900, language: ContentLanguages.Turkish);
-        var small = new ConceptPromptBuilder().Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 1,
+        var small = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 1,
             Guide: Styled.Guidance.For(turkish, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.Turkish)));
         small.System.ShouldContain("UZUNLUK: uzun YouTube videosu: 4–7 bölüm");
         Placeholder().IsMatch(small.System + small.User).ShouldBeFalse();
@@ -98,11 +98,11 @@ public sealed partial class LongVideoTests
     public void ALongVideosTopicsAreDeepEnoughForChapters()
     {
         var wide = Profile(720);
-        var topics = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(wide, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
+        var topics = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(wide, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
             Styled.Guidance.For(wide, null, PromptPart.Topics, ContentLanguages.English)));
 
         topics.System.ShouldContain("LENGTH: a long video told in chapters: suggest topics deep enough for 4–7 chapters");
-        new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(60, VideoFormat.Vertical), ContentLanguages.English, string.Empty, PromptMemory.Empty,
+        new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(Profile(60, VideoFormat.Vertical), ContentLanguages.English, string.Empty, PromptMemory.Empty,
             [], 10, Styled.Guidance.For(Profile(60, VideoFormat.Vertical), null, PromptPart.Topics, ContentLanguages.English))).System.ShouldNotContain("LENGTH:");
     }
 
@@ -207,7 +207,7 @@ public sealed partial class LongVideoTests
         var code = new TMConcept.Providers.Catalog.EmbeddedModelCatalog().Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
         var costs = new CostCalculator();
         var codeCost = new VideoCodeCost(costs, Styled.CodePrompt);
-        var plans = new PlanPartsCost(costs, Styled.PlanPrompt, Styled.Lengths, new TMConcept.Core.Plans.PlanDrawer());
+        var plans = new PlanPartsCost(costs, Styled.PlanPrompt, Styled.Lengths, new TMConcept.Core.Plans.PlanDrawer(), Styled.JobShape);
         var engine = new TMConcept.Tests.Desktop.VideoPageTests.FakeEngine();
         var drawn = Styled.Of(new TMConcept.Core.Styles.VideoStyle { Production = { Drawer = TMConcept.Core.Styles.SceneDrawer.App, PlanReview = true } });
         var wide = Profile(480);
@@ -232,7 +232,7 @@ public sealed partial class LongVideoTests
         var code = new TMConcept.Providers.Catalog.EmbeddedModelCatalog().Find("anthropic", "claude-sonnet-5-5").ShouldNotBeNull();
         var image = new CatalogModel { Provider = "fal", Id = "test-image", Name = "test-image", ImageUsd = 0.01m };
         var wide = Profile(900);
-        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces), new TMConcept.Core.Videos.QualityRules());
+        var line = new ImagePromptsCostLine(new CostCalculator(), Styled.Frames, Styled.ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces), new TMConcept.Core.Videos.QualityRules(), Styled.JobShape);
 
         var estimate = Only(line).Estimate([Concept(50, wide)], wide, null, code, image, null, true);
         estimate.OutputTokensMax.ShouldBe(new TMConcept.Core.Images.ImagePromptBuilder(Styled.DrawStyleCatalog, Styled.MusicPieces).OutputTokens(50));
@@ -242,7 +242,7 @@ public sealed partial class LongVideoTests
 
     private static VideoCostEstimator Only(IVideoCostLine line) =>
         new(new CostCalculator(), Styled.Resolver, new VideoCodeCost(new CostCalculator(), Styled.CodePrompt), [line], Styled.SceneFormat, Styled.PlanPrompt,
-            Styled.Tempos, Styled.Motions, Styled.Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules());
+            Styled.Tempos, Styled.Motions, Styled.Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules(), Styled.JobShape);
 
     private static Concept Concept(int scenes, Profile profile)
     {
@@ -259,7 +259,7 @@ public sealed partial class LongVideoTests
     private static void SceneLimitsHoldTheScenes(int target)
     {
         TMConcept.Core.Scenes.SceneLimits.MaxScenes.ShouldBeGreaterThan(target);
-        var words = new ConceptPromptBuilder().Words(ContentLanguages.English, ProfileLimits.SecondsMax);
+        var words = new ConceptPromptBuilder(Styled.JobShape).Words(ContentLanguages.English, ProfileLimits.SecondsMax);
         ((int)(words * NarrationRate.EnglishCharactersPerWord * (1 + NarrationRate.SceneLineShare))).ShouldBeLessThan(ConceptLimits.ContentMax,
             "a 15-minute English script with its scene lines fits a concept");
     }

@@ -5,7 +5,8 @@ using TMConcept.Core.Profiles;
 namespace TMConcept.Core.Videos;
 
 /// <inheritdoc cref="IPlanPartsCost" />
-public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Lengths.IVideoLengthCatalog lengths, Plans.IPlanDrawer drawer) : IPlanPartsCost
+public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Lengths.IVideoLengthCatalog lengths, Plans.IPlanDrawer drawer,
+    IJobShape shape) : IPlanPartsCost
 {
     /// <summary>Fewest output tokens of one part's plan answer (a few short scene plans).</summary>
     public const long OutputMin = 2_000;
@@ -25,7 +26,7 @@ public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Leng
 
         var timed = input.Input;
         var system = costs.Tokens(plans.System(plans.ContextOf(input.Style, false, timed.Width, timed.Height, input.Profile.ContentKind,
-            input.Profile.TargetSeconds)), ContentLanguages.English);
+            shape.SecondsOf(new JobShapeSource(input.Profile, input.Concept)))), ContentLanguages.English);
         var scenes = timed.Scenes.Select(s => new PlanScene(s.Number, s.DurationSeconds, s.Visual, PlanTiming.Sentences(s.Caption, null), s.Visual)).ToList();
         var total = CostEstimate.Zero;
         foreach (var part in parts)
@@ -54,6 +55,6 @@ public sealed class PlanPartsCost(ICostCalculator costs, IPlanPrompt plans, Leng
         ArgumentNullException.ThrowIfNull(input);
         return input.Code is null || input.Engine is null || !drawer.Draws(input.Engine.Dialect, input.Style)
             ? []
-            : [.. PlanParts.Of(input.Input.Scenes.Count, lengths.Of(input.Profile.TargetSeconds).PlanScenesPerCall)];
+            : [.. PlanParts.Of(input.Input.Scenes.Count, lengths.Of(shape.SecondsOf(new JobShapeSource(input.Profile, input.Concept))).PlanScenesPerCall)];
     }
 }

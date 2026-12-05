@@ -45,7 +45,7 @@ namespace TMConcept.Core.Concepts;
 /// 0.1.88 (big classes 3): was a static class reading the embedded prompt files; now one service of the app's container behind four small
 /// contracts (concepts, document topics, AI edit, topics), so each caller depends only on its own prompts.
 /// </remarks>
-public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTopicPrompts, IEditPrompts, ITopicPrompts
+public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConceptPrompts, IDocumentTopicPrompts, IEditPrompts, ITopicPrompts
 {
     private const string Separator = "=====";
 
@@ -117,7 +117,7 @@ public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTop
             ["documents"] = grounding is not null ? DocumentLines(grounding) : null,
             ["sources"] = grounding is not null ? PassageLines(grounding) : null,
         };
-        Scenes(values, profile, length);
+        Scenes(values, profile, shape.SecondsOf(new Videos.JobShapeSource(profile, null)), length);
         return Fill(template, values);
     }
 
@@ -151,14 +151,14 @@ public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTop
     };
 
     /// <summary>
-    /// The scene values of a prompt for the video's <paramref name="length"/>: the target count, the fewest accepted, seconds per scene and the
-    /// most words of one scene.
+    /// The scene values of a prompt for the video's <paramref name="length"/> and target <paramref name="seconds"/> (the job shape's): the
+    /// target count, the fewest accepted, seconds per scene and the most words of one scene.
     /// </summary>
-    private static void Scenes(Dictionary<string, string?> values, Profile profile, Lengths.IVideoLength length)
+    private static void Scenes(Dictionary<string, string?> values, Profile profile, int seconds, Lengths.IVideoLength length)
     {
         var c = CultureInfo.InvariantCulture;
-        values["scenes"] = ConceptSceneCheck.Target(profile.TargetSeconds, length).ToString(c);
-        values["min_scenes"] = ConceptSceneCheck.Minimum(profile.TargetSeconds, length).ToString(c);
+        values["scenes"] = ConceptSceneCheck.Target(seconds, length).ToString(c);
+        values["min_scenes"] = ConceptSceneCheck.Minimum(seconds, length).ToString(c);
         values["scene_seconds"] = length.SecondsPerScene.ToString("0.#", c);
         values["max_scene_seconds"] = length.MaxSceneSeconds.ToString("0", c);
         values["scene_words"] = ConceptSceneCheck.MaxSceneWords(profile.ContentLanguage, length).ToString(c);
@@ -186,7 +186,7 @@ public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTop
             ["kind"] = KindLines(input.Guide ?? PromptGuide.None),
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["format"] = words[(input.Guide ?? PromptGuide.None).Frame.Key],
-            ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
+            ["seconds"] = shape.SecondsOf(new Videos.JobShapeSource(input.Profile, null)).ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, (input.Guide ?? PromptGuide.None).Length),
             ["subject"] = string.IsNullOrWhiteSpace(input.Subject) ? null : PromptText.Data(input.Subject, ConceptLimits.ExtraPromptMax),
             ["documents"] = DocumentLines(input.Grounding),
@@ -271,7 +271,7 @@ public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTop
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["video_language"] = OutputLanguages.NameIn(video, code),
             ["format"] = words[guide.Frame.Key],
-            ["seconds"] = input.Profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
+            ["seconds"] = shape.SecondsOf(new Videos.JobShapeSource(input.Profile, null)).ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, guide.Length),
         };
         Memory(values, input.Memory);
@@ -319,6 +319,11 @@ public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTop
     private Dictionary<string, string?> Channel(Profile profile, Dictionary<string, string> words, PromptGuide guide)
     {
         var length = guide.Length;
+
+        // The guide's length and these seconds both come from the job shape with the same source (the profile, no concept: a concept is being
+        // written or edited). 0.1.90 (the concept's own shape) moves the seconds into the guide so the two can never part; until then a
+        // prompt built without a guide (tests) keeps the profile's seconds.
+        var seconds = shape.SecondsOf(new Videos.JobShapeSource(profile, null));
         var language = OutputLanguages.Of(profile.ContentLanguage);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -327,15 +332,15 @@ public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTop
             ["language"] = OutputLanguages.NameIn(language, language.PromptLanguage),
             ["part"] = language.PartWord,
             ["format"] = words[guide.Frame.Key],
-            ["seconds"] = profile.TargetSeconds.ToString(CultureInfo.InvariantCulture),
-            ["words"] = Words(profile.ContentLanguage, profile.TargetSeconds).ToString(CultureInfo.InvariantCulture),
+            ["seconds"] = seconds.ToString(CultureInfo.InvariantCulture),
+            ["words"] = Words(profile.ContentLanguage, seconds).ToString(CultureInfo.InvariantCulture),
 
             // 0.1.71 (report "concept-konu-istem-yatay" §4): what the on-screen lines fit, a tall or a wide frame. The words are the template's
             // own (@screen_<format>), one per format, so a new format is a new line in the prompt files; none = the line is left out.
             ["screen"] = words.GetValueOrDefault("screen_" + guide.Frame.Format),
             ["length"] = LengthLine(words, length),
         };
-        Scenes(values, profile, length);
+        Scenes(values, profile, seconds, length);
         return values;
     }
 

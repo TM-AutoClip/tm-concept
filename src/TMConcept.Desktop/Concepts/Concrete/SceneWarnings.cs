@@ -9,12 +9,12 @@ namespace TMConcept.Desktop.Concepts;
 /// on-screen line"), for the yellow line of a concept and the question before approving it. Empty when the concept has none. A DI service
 /// since S6 of the code layout report (it reads the script through the scene format).
 /// </summary>
-public sealed class SceneWarnings(ISceneFormat format, IAppText text) : ISceneWarnings
+public sealed class SceneWarnings(ISceneFormat format, IAppText text, Core.Videos.IJobShape shape) : ISceneWarnings
 {
     /// <inheritdoc />
     public IReadOnlyList<SceneProblem> Problems(string? content, string language, Core.Profiles.Profile? profile) => profile is null
         ? []
-        : format.Check(content, (language ?? string.Empty).Length > 0 ? language! : profile.ContentLanguage, profile.TargetSeconds);
+        : format.Check(content, (language ?? string.Empty).Length > 0 ? language! : profile.ContentLanguage, shape.SecondsOf(new Core.Videos.JobShapeSource(profile, null)));
 
     /// <inheritdoc />
     public string Text(IReadOnlyList<SceneProblem> problems)

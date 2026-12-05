@@ -10,7 +10,7 @@ namespace TMConcept.Core.Videos;
 /// sentences, channel content, kind, palette; <see cref="IImagePromptContext"/>), as the image step sends it.
 /// </summary>
 public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameShapeCatalog frames, IImagePromptContext context,
-    Images.IImagePromptBuilder imagePrompts, IQualityRules qualityRules) : IVideoCostLine
+    Images.IImagePromptBuilder imagePrompts, IQualityRules qualityRules, IJobShape shape) : IVideoCostLine
 {
     /// <inheritdoc />
     public int Order => 300;
@@ -27,7 +27,7 @@ public sealed class ImagePromptsCostLine(ICostCalculator costs, Frames.IFrameSha
         var scenes = input.Scenes;
         var visuals = scenes.Select(s => s.Visual.Length > 0 ? s.Visual : s.Narration).ToList();
         var prompt = costs.Tokens(ImagePromptBuilder.System + imagePrompts.User(input.Profile.Name, visuals, input.Style?.DrawStyle,
-            qualityRules.Reviews(input.Style), frames.Of(input.Profile.Format).ImageLine, context.For(input.Profile, scenes, input.Style, music: false)),
+            qualityRules.Reviews(input.Style), frames.Of(shape.FormatOf(new JobShapeSource(input.Profile, input.Concept))).ImageLine, context.For(input.Profile, scenes, input.Style, music: false)),
             input.Profile.ContentLanguage);
         return costs.EstimateChat(input.Code, prompt, 0, VideoCostEstimator.PromptTokensPerScene * scenes.Count / 2,
             imagePrompts.OutputTokens(scenes.Count));

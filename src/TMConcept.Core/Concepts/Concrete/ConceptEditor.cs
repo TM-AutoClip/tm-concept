@@ -23,7 +23,8 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, IChatClientFactory chats, ICostCalculator costs,
     TimeProvider clock, PromptStyles.IPromptGuidance guidance, IJsonAnswerRetry retry, IConceptOutputBudget outputBudget,
-    IConceptResponseParser responseParser, Profiles.IContentLanguageProvider languages, ILogger<ConceptEditor> logger, IEditPrompts prompts) : IConceptEditor
+    IConceptResponseParser responseParser, Profiles.IContentLanguageProvider languages, ILogger<ConceptEditor> logger, IEditPrompts prompts,
+    Videos.IJobShape shape) : IConceptEditor
 {
     /// <summary>The estimate of one edit of <paramref name="concept"/> (its content read) with <paramref name="model"/> at <paramref name="effort"/>.</summary>
     public Task<CostEstimate> EstimateAsync(Profile profile, Concept concept, string instruction, CatalogModel model, string effort,
@@ -138,7 +139,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
     /// </summary>
     private (long Low, long High) OutputRange(Profile profile, Concept concept, CatalogModel model, string effort)
     {
-        var visible = Math.Max(outputBudget.TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds),
+        var visible = Math.Max(outputBudget.TokensPerConcept(profile.ContentLanguage, shape.SecondsOf(new Videos.JobShapeSource(profile, concept))),
             costs.Tokens(concept.Title + concept.Summary + concept.Content, profile.ContentLanguage));
         var (low, high) = outputBudget.ThinkingShare(model, effort ?? string.Empty);
         var roof = outputBudget.MaxOutputTokens(model);

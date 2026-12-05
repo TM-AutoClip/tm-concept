@@ -32,6 +32,9 @@ internal static class Styled
     /// <summary>The motion intensities (S6), as DI makes them.</summary>
     public static IMotionCatalog Motions { get; } = new MotionCatalog([new CalmMotion(), new NormalMotion(), new LivelyMotion()]);
 
+    /// <summary>A job's direction and target length (0.1.89), as DI registers it.</summary>
+    public static IJobShape JobShape { get; } = new ProfileJobShape();
+
     /// <summary>The picture shapes (0.1.71), as DI registers them.</summary>
     public static TMConcept.Core.Frames.IFrameShapeCatalog Frames { get; } =
         new TMConcept.Core.Frames.FrameShapeCatalog([new TMConcept.Core.Frames.PortraitFrame(), new TMConcept.Core.Frames.LandscapeFrame()]);
@@ -116,7 +119,7 @@ internal static class Styled
         new TMConcept.Core.PromptStyles.FullPromptStyle(), new TMConcept.Core.PromptStyles.SmallModelPromptStyle());
 
     /// <summary>The one provider every prompt asks (0.1.72).</summary>
-    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths, Frames);
+    public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths, Frames, JobShape);
 
     /// <summary>The parts of the plan prompt's user text, as the app registers them (code layout 2).</summary>
     public static IReadOnlyList<TMConcept.Core.Plans.IPlanUserSection> PlanUserSections { get; } =
@@ -213,16 +216,16 @@ internal static class Styled
     {
         var costs = new TMConcept.Core.Costs.CostCalculator();
         var code = new VideoCodeCost(costs, CodePrompt);
-        var plans = new PlanPartsCost(costs, PlanPrompt, Lengths, new TMConcept.Core.Plans.PlanDrawer());
+        var plans = new PlanPartsCost(costs, PlanPrompt, Lengths, new TMConcept.Core.Plans.PlanDrawer(), JobShape);
         List<IVideoCostLine> lines = [new CodeCallCostLine(code, plans), new PlanPartsCostLine(plans), new PlanNotesCostLine(code, plans, new TMConcept.Core.Plans.PlanDrawer()),
-            new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(DrawStyleCatalog, MusicPieces), new TMConcept.Core.Videos.QualityRules()), new SceneImagesCostLine(),
+            new ImagePromptsCostLine(costs, Frames, ImageContext, new TMConcept.Core.Images.ImagePromptBuilder(DrawStyleCatalog, MusicPieces), new TMConcept.Core.Videos.QualityRules(), JobShape), new SceneImagesCostLine(),
             new NarrationCostLine()];
         if (music is not null)
         {
             lines.Add(new MusicCostLine(music));
         }
 
-        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions, Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules());
+        return new VideoCostEstimator(costs, Resolver, code, lines, SceneFormat, PlanPrompt, Tempos, Motions, Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules(), JobShape);
     }
 
     /// <summary>The music checks.</summary>

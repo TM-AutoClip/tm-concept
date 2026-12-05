@@ -41,6 +41,7 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
     private readonly IMusicSourceCatalog _sources;
     private readonly IMusicFileUsage _usage;
     private readonly Startup.ICurrentProfile _session;
+    private readonly Core.Videos.IJobShape _shape;
     private readonly IAppText _text;
     private readonly ILogger<VideoMediaViewModel> _logger;
     private bool _loaded;
@@ -60,7 +61,7 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
     /// <summary>Creates the empty form (<see cref="LoadAsync(VideoMedia)"/> fills it).</summary>
     public VideoMediaViewModel(IMusicFormFactory forms, Dialogs.IFilePicker files, IMyMusic myMusic, Music.IMusicChoiceText labels,
         IAppText text, IProfileChoiceStore<VideoMedia> store, IChoiceProblems<VideoMedia> checks, IMusicSourceCatalog sources, IMusicFileUsage usage,
-        Startup.ICurrentProfile session, ISearchPickers pickers, ILogger<VideoMediaViewModel> logger)
+        Startup.ICurrentProfile session, ISearchPickers pickers, ILogger<VideoMediaViewModel> logger, Core.Videos.IJobShape shape)
     {
         ArgumentNullException.ThrowIfNull(forms);
         ArgumentNullException.ThrowIfNull(files);
@@ -73,6 +74,7 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
         ArgumentNullException.ThrowIfNull(usage);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(pickers);
+        ArgumentNullException.ThrowIfNull(shape);
         _forms = forms;
         _files = files;
         _myMusic = myMusic;
@@ -83,6 +85,7 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
         _sources = sources;
         _usage = usage;
         _session = session;
+        _shape = shape;
         _logger = logger;
         MusicSources = [];
         Music = forms.Generate();
@@ -234,8 +237,9 @@ public sealed partial class VideoMediaViewModel : ViewModelBase, IVideoChoiceSec
     [ObservableProperty]
     public partial decimal? MusicFadeOut { get; set; } = (decimal)MusicMixDefaults.FadeOutSeconds;
 
-    // The profile's planned length (the length note of the settings panel; the video's own length decides the piece).
-    private int TargetSeconds => _session.Profile is { TargetSeconds: > 0 } profile ? profile.TargetSeconds : MusicGenerationRules.DefaultSeconds;
+    // The job's planned length (the length note of the settings panel; the video's own length decides the piece), read through the job shape
+    // (0.1.89); no profile = the music's default length.
+    private int TargetSeconds => _session.Profile is { } profile && _shape.SecondsOf(new Core.Videos.JobShapeSource(profile, null)) is > 0 and var seconds ? seconds : MusicGenerationRules.DefaultSeconds;
 
     /// <summary>Fills the form from <paramref name="media"/> (a profile's choice; nothing is saved by the filling).</summary>
     public async Task LoadAsync(VideoMedia media)

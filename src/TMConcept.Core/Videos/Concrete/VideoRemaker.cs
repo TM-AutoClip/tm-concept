@@ -25,7 +25,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrator narrator, IVideoAssembler assembler, IAppPaths paths,
     Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, IVersionFolders folders, IVideoWorkLayout layout, ILogger<VideoRemaker> logger,
-    IRunFolders runFolders, Speech.IWaveFile waves)
+    IRunFolders runFolders, Speech.IWaveFile waves, IJobShape shape)
     : IVideoRemaker
 {
     private static readonly (VideoStepKind Step, double Weight)[] RevoiceWeights =
@@ -199,7 +199,7 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
                 .ConfigureAwait(false);
             // Review of 0.1.72: a new version drawn by the app gets the profile's content kind in its plan prompt like the first one.
             var rendered = await assembler.CodeAndRenderAsync(job.Engine, job.CodeModel, options, input, work, id, steps, cancellationToken,
-                new PlanContext { ContentKind = job.Profile.ContentKind, TargetSeconds = job.Profile.TargetSeconds })
+                new PlanContext { ContentKind = job.Profile.ContentKind, TargetSeconds = shape.SecondsOf(new JobShapeSource(job.Profile, null)) })
                 .ConfigureAwait(false);
             var warnings = source.Record.Warnings.Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Where(w => w != VideoWarnings.NoThumbnail && !RenderOutcome.Codes.Contains(w) && !VideoWarnings.Motion.Contains(w)

@@ -151,8 +151,8 @@ public sealed class DrawStyleCatalogTests
         foreach (var language in new[] { ContentLanguages.Turkish, ContentLanguages.English })
         {
             profile.ContentLanguage = language;
-            var concepts = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 3));
-            var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "Başlık", "Özet.", "[ekranda: harita]\nMetin.", "kısalt"));
+            var concepts = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 3));
+            var edit = new ConceptPromptBuilder(Styled.JobShape).BuildEdit(new ConceptEditPromptInput(profile, "Başlık", "Özet.", "[ekranda: harita]\nMetin.", "kısalt"));
             foreach (var text in new[] { concepts.System + concepts.User, edit.System + edit.User })
             {
                 text.ShouldNotContain("ÇİZİM TARZI");

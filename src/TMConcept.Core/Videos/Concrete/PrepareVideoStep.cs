@@ -18,7 +18,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver resolver, IEnumerable<IImageEngine> images, IVideoAssembler assembler,
     Styles.IStyleResolver styles, Scenes.ISceneFormat format, Frames.IFrameShapeCatalog frames, ILogger<PrepareVideoStep> logger,
-    Plans.IPlanDrawer drawer, IQualityRules qualityRules) : IVideoStep
+    Plans.IPlanDrawer drawer, IQualityRules qualityRules, IJobShape shape) : IVideoStep
 {
     /// <inheritdoc />
     public int Order => 100;
@@ -107,7 +107,7 @@ public sealed class PrepareVideoStep(ISpeechService speech, IStepModelResolver r
 
         // The size and whether the plan is shown first (F10, 0.1.49) are fixed now: nothing after this changes the profile's format, the
         // engine, the template's plan review or the review answerer.
-        (run.Width, run.Height) = frames.Of(profile.Format).Size();
+        (run.Width, run.Height) = frames.Of(shape.FormatOf(new JobShapeSource(profile, job.Concept))).Size();
         run.Reviewing = PlanReviewRules.Waits(drawer.Draws(run.Engine.Dialect, options.Settings), options.Settings, job.Review);
         run.Steps.Finish(VideoStepKind.Prepare);
     }

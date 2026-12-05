@@ -63,9 +63,9 @@ public sealed class ConceptTypePromptTests
         })
         {
             var code = OutputLanguages.Of(language).PromptLanguage;
-            var free = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, string.Empty, 3,
+            var free = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, string.Empty, 3,
                 Types: Types.Guide(ConceptTypeIds.Auto, code), Interest: Interest));
-            var chosen = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, string.Empty, 3,
+            var chosen = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, string.Empty, 3,
                 Types: Types.Guide("list", code), Interest: Interest));
 
             free.System.ShouldContain(catalog, Case.Sensitive);
@@ -95,12 +95,12 @@ public sealed class ConceptTypePromptTests
             (ContentLanguages.Turkish, "\n2. «Greek fire» (bu konunun 3 konseptinden 2.: diğer konseptlerinden açıkça farklı bir açı"),
         })
         {
-            var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, string.Empty, 6,
+            var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(Profile(language), PromptMemory.Empty, string.Empty, 6,
                 Topics: brief.Topics(0, 6), Slots: brief.Slots(0, 6)));
             prompt.User.ShouldContain(line, Case.Sensitive);
         }
 
-        var single = new ConceptPromptBuilder().Build(new ConceptPromptInput(Profile(ContentLanguages.English), PromptMemory.Empty, string.Empty, 2,
+        var single = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(Profile(ContentLanguages.English), PromptMemory.Empty, string.Empty, 2,
             Topics: ["Greek fire", "Basil II"], Slots: new TopicBrief(["Greek fire", "Basil II"]).Slots(0, 2)));
         single.User.ShouldContain("\n1. «Greek fire»\n2. «Basil II»\n", Case.Sensitive, "one concept per topic: no place note");
     }
@@ -111,9 +111,9 @@ public sealed class ConceptTypePromptTests
         var memory = PastMemory.Build(
             [new Concept { Number = 1, Title = "Hagia Sophia", Status = ConceptStatus.Produced }, new Concept { Number = 2, Title = "Greek fire", ConceptType = "list" }],
             [], ContentLanguages.English);
-        var english = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10,
+        var english = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, memory, [], 10,
             Interest: Interest));
-        var turkish = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "tr", string.Empty, memory, [], 10,
+        var turkish = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "tr", string.Empty, memory, [], 10,
             Interest: Interest));
 
         english.User.ShouldContain("CHANNEL INTEREST (about 70% of the topics close to these themes, in proportion to their share; the other 30% new directions inside the scope):"
@@ -125,7 +125,7 @@ public sealed class ConceptTypePromptTests
         turkish.User.ShouldContain("KANALIN İLGİSİ (konuların yaklaşık %70'i", Case.Sensitive);
         turkish.User.ShouldContain("YENİDEN DENENEBİLİRLER (", Case.Sensitive);
 
-        var none = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, PromptMemory.Empty, [], 10,
+        var none = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(Profile(ContentLanguages.English), "en", string.Empty, PromptMemory.Empty, [], 10,
             Interest: ChannelInterest.Empty));
         none.User.ShouldBe("Suggest 10 topics now.", "no interest yet: every empty line is left out");
     }

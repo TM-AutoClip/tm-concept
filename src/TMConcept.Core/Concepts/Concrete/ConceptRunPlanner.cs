@@ -18,7 +18,7 @@ namespace TMConcept.Core.Concepts;
 /// </summary>
 public sealed class ConceptRunPlanner(IEnumerable<IConceptSource> sources, IConceptStore concepts, IRunStore runs, IEmbeddingStore embeddings,
     IPromptMemorySource memory, IInterestReader interest, ICostCalculator costs, IConceptOutputBudget outputBudget, IConceptBatchPrompt prompts,
-    IContentLanguageProvider languages) : IConceptRunPlanner
+    IContentLanguageProvider languages, Videos.IJobShape shape) : IConceptRunPlanner
 {
     /// <summary>Band around a measured per-concept output (it already contains the thinking tokens).</summary>
     public static readonly (double Low, double High) MeasuredBand = (0.85, 1.15);
@@ -141,7 +141,7 @@ public sealed class ConceptRunPlanner(IEnumerable<IConceptSource> sources, IConc
         var average = await runs.AverageConceptOutputTokensAsync(profile.Id, cancellationToken).ConfigureAwait(false);
         return average > 0
             ? (average, MeasuredBand)
-            : (outputBudget.TokensPerConcept(profile.ContentLanguage, profile.TargetSeconds), outputBudget.ThinkingShare(model, effort ?? string.Empty));
+            : (outputBudget.TokensPerConcept(profile.ContentLanguage, shape.SecondsOf(new Videos.JobShapeSource(profile, null))), outputBudget.ThinkingShare(model, effort ?? string.Empty));
     }
 
     /// <summary>Batch sizes of a count at the largest batch (20, 20, …, rest).</summary>

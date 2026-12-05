@@ -51,7 +51,7 @@ namespace TMConcept.Core.Concepts;
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, IPromptMemorySource memory, IEmbeddingStore embeddings,
     TimeProvider clock, Scenes.ISceneFormat format, ITopicHistorySource topicHistory, IConceptTypeCatalog conceptTypes, IInterestReader interest,
     IConceptResponseParser responseParser, IConceptRunPlanner planner, IConceptBatchPrompt prompts, IConceptBatchCall call, IConceptSceneRepair repair,
-    IConceptDuplicateSift sift, ILogger<ConceptGenerator> logger) : IConceptGenerator
+    IConceptDuplicateSift sift, ILogger<ConceptGenerator> logger, Videos.IJobShape shape) : IConceptGenerator
 {
     /// <inheritdoc />
     public IConceptSource SourceOf(ConceptBrief brief) => planner.SourceOf(brief);
@@ -160,7 +160,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
 
                 logger.LogInformation("Concept run {Run}: batch {Batch}/{Batches} of {Size} concepts with {Topics} topics, max_tokens {MaxTokens}, effort {Effort}, {Seconds} s {Language}",
                     run.Id, index + 1, sizes.Count, sizes[index], slice?.Count ?? 0, maxTokens, request.Model.Effort.Length > 0 ? request.Model.Effort : "automatic",
-                    profile.TargetSeconds, profile.ContentLanguage);
+                    shape.SecondsOf(new Videos.JobShapeSource(profile, null)), profile.ContentLanguage);
                 var (parsed, cut) = await call.AskAsync(client, request, run, prompt, maxTokens, label,
                     new ConceptCallPlace(index + 1, sizes.Count, sizes[index]), live, count => problems += count, cancellationToken).ConfigureAwait(false);
                 var checkedConcepts = await repair.RepairAsync(client, request, run, prompt, [.. parsed.Concepts.Take(sizes[index])],
@@ -199,7 +199,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         continue;
                     }
 
-                    if (format.Check(candidate.Parsed.Content, profile.ContentLanguage, profile.TargetSeconds).Count > 0)
+                    if (format.Check(candidate.Parsed.Content, profile.ContentLanguage, shape.SecondsOf(new Videos.JobShapeSource(profile, null))).Count > 0)
                     {
                         scenesMissing++;
                     }

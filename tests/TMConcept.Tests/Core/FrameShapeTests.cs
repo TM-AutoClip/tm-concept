@@ -120,10 +120,10 @@ public sealed partial class FrameShapeTests
     public void TheTopicAndConceptPromptsNameTheFormatOfTheGuide(string language, VideoFormat format, string words)
     {
         var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSeconds = 60, ConceptText = "Byzantium." };
-        var topics = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
+        var topics = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
             Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Topics, language)));
         (topics.System + topics.User).ShouldContain(words);
-        var concept = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
+        var concept = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
             Guide: Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language)));
         (concept.System + concept.User).ShouldContain(words);
     }
@@ -199,10 +199,10 @@ public sealed partial class FrameShapeTests
 
         // The frame comes from the guidance (1 Dec 2026, §36: PromptGuide.Frame), as in every prompt the app builds.
         var guide = Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language);
-        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
+        var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
         prompt.System.ShouldContain(line, customMessage: "the screen line is in the cached fixed part");
         prompt.System.ShouldNotContain("{screen}");
-        var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
+        var edit = new ConceptPromptBuilder(Styled.JobShape).BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
         (edit.System + edit.User).ShouldContain(line[..10]);
         (edit.System + edit.User).ShouldNotContain("{screen}");
     }

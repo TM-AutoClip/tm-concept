@@ -4,9 +4,12 @@ using TMConcept.Core.Profiles;
 
 namespace TMConcept.Core.PromptStyles;
 
-/// <summary>The content kind, the prompt mode (0.1.72), the video's length (release 4) and its frame shape (1 Dec 2026) of a prompt from DI.</summary>
+/// <summary>
+/// The content kind, the prompt mode (0.1.72), the video's length (release 4) and its frame shape (1 Dec 2026) of a prompt from DI; the
+/// length and the shape of the job's own target seconds and direction (<see cref="Videos.IJobShape"/>, 0.1.89).
+/// </summary>
 public sealed class PromptGuidance(IContentKindCatalog kinds, IPromptStyleSelector styles, Lengths.IVideoLengthCatalog lengths,
-    Frames.IFrameShapeCatalog frames) : IPromptGuidance
+    Frames.IFrameShapeCatalog frames, Videos.IJobShape shape) : IPromptGuidance
 {
     /// <inheritdoc />
     public PromptGuide For(Profile profile, CatalogModel? model, PromptPart part, string language)
@@ -14,8 +17,8 @@ public sealed class PromptGuidance(IContentKindCatalog kinds, IPromptStyleSelect
         ArgumentNullException.ThrowIfNull(profile);
         var kind = kinds.Of(profile.ContentKind);
         var style = styles.For(model);
-        return new PromptGuide(kind.LabelKey, kind.Fragment(part, language), style.Key, style.TemplateSuffix, lengths.Of(profile.TargetSeconds),
-            frames.Of(profile.Format), style.MaxConceptsPerCall);
+        return new PromptGuide(kind.LabelKey, kind.Fragment(part, language), style.Key, style.TemplateSuffix, lengths.Of(shape.SecondsOf(new Videos.JobShapeSource(profile, null))),
+            frames.Of(shape.FormatOf(new Videos.JobShapeSource(profile, null))), style.MaxConceptsPerCall);
     }
 
     /// <inheritdoc />

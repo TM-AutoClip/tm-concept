@@ -25,7 +25,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResolver styles, IVideoCodeCost codeCost, IEnumerable<IVideoCostLine> lines,
     ISceneFormat format, Plans.IPlanPrompt plans, Speech.ITempoCatalog tempos, Styles.IMotionCatalog motions, Frames.IFrameShapeCatalog shapes,
-    Plans.IPlanDrawer drawer, IQualityRules qualityRules)
+    Plans.IPlanDrawer drawer, IQualityRules qualityRules, IJobShape jobShape)
     : IVideoCostEstimator
 {
     private readonly IReadOnlyList<IVideoCostLine> _lines = lines.OrderBy(l => l.Order).ToList();
@@ -155,7 +155,7 @@ public sealed class VideoCostEstimator(ICostCalculator costs, Styles.IStyleResol
     /// <summary>The timed input of the narrated scenes (a silent scene as long as its text takes to say).</summary>
     private RenderInput Timed(Concept concept, Profile profile, IReadOnlyList<Scene> spoken, Styles.IVideoSettings? style)
     {
-        var (width, height) = shapes.Of(profile.Format).Size();
+        var (width, height) = shapes.Of(jobShape.FormatOf(new JobShapeSource(profile, concept))).Size();
         return RenderInputBuilder.Build(concept.Title, profile.ContentLanguage, spoken.Select(s => new RenderSceneSource(s.Visual, s.Narration,
             string.Empty, VideoRemaker.SilentMs(s.Script, profile.ContentLanguage), s.Transition)).ToList(), width, height, 30,
             endHoldMs: styles.EndHoldMs(style, profile.ContentLanguage));
