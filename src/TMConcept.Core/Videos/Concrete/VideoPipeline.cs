@@ -72,7 +72,12 @@ public sealed class VideoPipeline(IEnumerable<IVideoEngine> engines, IEnumerable
         var reviewerChoice = qualityRules.Reviews(options.Settings)
             ? await resolver.ChoiceAsync(PipelineSteps.QualityCheck, scope, cancellationToken).ConfigureAwait(false)
             : null;
-        var choices = new VideoStepChoices(speechChoice, imageChoice, reviewerChoice);
+        // Plan 0.1.93: the cover's text and image models of the video's direction (no default: none chosen = no cover).
+        var choices = new VideoStepChoices(speechChoice, imageChoice, reviewerChoice)
+        {
+            CoverText = await resolver.ChoiceAsync(PipelineSteps.CoverText, scope, cancellationToken).ConfigureAwait(false),
+            CoverImage = await resolver.ChoiceAsync(PipelineSteps.CoverImage, scope, cancellationToken).ConfigureAwait(false),
+        };
         logger.LogInformation("Video {Id} started: concept {Concept}, {Engine}, code model {Provider}/{Model}, voice {Voice}, images {Images}", id, job.Concept.Id,
             engine.Name, job.CodeModel.Model.Provider, job.CodeModel.Model.Id, choices.SpeechOn ? speechChoice!.Provider + "/" + speechChoice.Model : "off",
             choices.ImagesOn ? imageChoice!.Provider + "/" + imageChoice.Model : "off");

@@ -32,6 +32,12 @@ public sealed class VideoStepsTests
         steps.SelectMany(s => s.Rows(new VideoStepChoices(null, null, null))).Select(r => r.Step)
             .ShouldBe([VideoStepKind.Prepare, VideoStepKind.Timing, VideoStepKind.Code, VideoStepKind.Render, VideoStepKind.Mux, VideoStepKind.Save],
                 "a step the run does not do has no row");
+
+        // Plan 0.1.93: the cover after the saved video, only with both cover models chosen.
+        var cover = all with { CoverText = Chosen(PipelineSteps.CoverText), CoverImage = Chosen(PipelineSteps.CoverImage) };
+        steps.SelectMany(s => s.Rows(cover)).Last().ShouldBe((VideoStepKind.Cover, 4.0));
+        steps.SelectMany(s => s.Rows(all with { CoverText = Chosen(PipelineSteps.CoverText) })).ShouldNotContain(r => r.Step == VideoStepKind.Cover,
+            "a cover needs its picture model too");
     }
 
     [AvaloniaFact]
@@ -56,7 +62,7 @@ public sealed class VideoStepsTests
         var lines = h.Get<IEnumerable<IVideoCostLine>>().OrderBy(l => l.Order).ToList();
         lines.Select(l => l.Order).ShouldBeUnique();
         lines.Select(l => l.GetType()).ShouldBe([typeof(CodeCallCostLine), typeof(PlanPartsCostLine), typeof(PlanNotesCostLine), typeof(ImagePromptsCostLine), typeof(SceneImagesCostLine),
-            typeof(NarrationCostLine), typeof(MusicCostLine)]);
+            typeof(NarrationCostLine), typeof(MusicCostLine), typeof(CoverCostLine)]);
         h.Get<IVideoCostEstimator>().Estimate([], new Profile { Name = "p" }, null, null, null, null, true).ShouldBe(CostEstimate.Zero);
     }
 }

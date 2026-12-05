@@ -22,4 +22,13 @@ public interface IVideoStepChoices
 
     /// <summary>A reviewer is chosen and the template reviews: the rendered video is checked.</summary>
     bool QualityOn { get; }
+
+    /// <summary>See <see cref="VideoStepChoices.CoverText"/>.</summary>
+    StepModelChoice? CoverText { get; }
+
+    /// <summary>See <see cref="VideoStepChoices.CoverImage"/>.</summary>
+    StepModelChoice? CoverImage { get; }
+
+    /// <summary>See <see cref="VideoStepChoices.CoverOn"/>.</summary>
+    bool CoverOn { get; }
 }

@@ -21,6 +21,12 @@ public interface IVideoStore
     /// <summary>Sets the thumbnail file name of a video (a missing thumbnail was made again).</summary>
     Task SetThumbnailAsync(Guid id, string thumbnailName, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Records a video's cover (plan 0.1.93): its path relative to the library (empty for <see cref="CoverState.Failed"/>), its state, and
+    /// what the cover paid (added to the video's cost lines and total in the same write; a cover that failed after a paid call keeps it).
+    /// </summary>
+    Task SetCoverAsync(Guid id, string coverPath, CoverState state, IReadOnlyList<VideoCost> costs, CancellationToken cancellationToken);
+
     /// <summary>Deletes the record (and its cost lines) for good; files are handled by the caller.</summary>
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

@@ -18,6 +18,12 @@ public interface IStyleResolver
     VideoFont Font(IIdentitySettings? style, string language);
 
     /// <summary>
+    /// The font a cover's hook is written in for a video language (plan 0.1.93): <see cref="VideoFonts.CoverId"/>, and
+    /// <see cref="VideoFonts.CyrillicFallbackId"/> when the language is written in Cyrillic (the same rule as <see cref="Font"/>).
+    /// </summary>
+    VideoFont CoverFont(string language);
+
+    /// <summary>
     /// The settings name an installed font that is not on this computer (moved to another computer, or uninstalled): the video uses the
     /// default font and the caller logs a warning.
     /// </summary>

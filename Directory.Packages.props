@@ -1,6 +1,6 @@
 <Project>
   <!--
-    Central package versions. Licenses: Avalonia MIT, CommunityToolkit.Mvvm MIT, Microsoft.Extensions.* MIT, EF Core (with Microsoft.Data.Sqlite) MIT,
+    Central package versions. Licenses: Avalonia MIT, SkiaSharp MIT, CommunityToolkit.Mvvm MIT, Microsoft.Extensions.* MIT, EF Core (with Microsoft.Data.Sqlite) MIT,
     SQLite3 Multiple Ciphers MIT, Konscious Argon2 MIT, System.Security.Cryptography.ProtectedData MIT, NAudio MIT, ZstdSharp.Port MIT, PdfPig Apache-2.0, Microsoft.ML.OnnxRuntime MIT, xUnit v3 Apache-2.0, Shouldly BSD-3-Clause, Microsoft.CodeAnalysis MIT,
     Velopack MIT (installed edition: Setup, updates and deltas from GitHub Releases; keep the vpk tool in .config/dotnet-tools.json at the same version).
   -->
@@ -13,6 +13,8 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.5" />
     <PackageVersion Include="Avalonia.Headless" Version="12.1.5" />
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.5" />
+    <!-- The cover's text layer (plan 0.1.93) draws with the SkiaSharp the app already ships with Avalonia: same version. -->
+    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />

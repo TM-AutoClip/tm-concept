@@ -29,6 +29,8 @@ namespace TMConcept.Storage.Database;
 /// <item>Version0192Direction (plan 0.1.92, step models and video choices per direction; Version0192 was taken by the music group): the
 /// direction in the key of the step model choices and of the video page's choices; its data step (<see cref="Version0192DirectionDataStep"/>)
 /// moves every profile's choices to the direction the profile has chosen, the other direction starts empty.</item>
+/// <item>Version0193 (plan 0.1.93, the cover step): the videos' cover path (relative to the library) and cover state, both new columns with an
+/// empty default (every earlier video has no cover asked for); no data step.</item>
 /// </list>
 /// </summary>
 internal sealed class EfSchemaSteps : ISchemaSteps

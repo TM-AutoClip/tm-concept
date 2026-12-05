@@ -53,6 +53,10 @@ public abstract class FrameShapeBase : IFrameShape
     protected abstract string TurkishVideoName { get; }
 
     /// <inheritdoc />
+    /// <remarks>The full render size: a cover is as large as the video's own frame (a shape with another cover size overrides it).</remarks>
+    public virtual (int Width, int Height) CoverSize => FullSize;
+
+    /// <inheritdoc />
     public (int Width, int Height) Size(double scale = 1)
     {
         static int Even(double x) => Math.Max(2, (int)Math.Round(x / 2) * 2);

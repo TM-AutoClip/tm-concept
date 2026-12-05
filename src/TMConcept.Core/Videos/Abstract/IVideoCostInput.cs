@@ -42,4 +42,10 @@ public interface IVideoCostInput
 
     /// <summary>See <see cref="VideoCostInput.Input"/>.</summary>
     RenderInput Input { get; }
+
+    /// <summary>See <see cref="VideoCostInput.CoverText"/>.</summary>
+    CatalogModel? CoverText { get; }
+
+    /// <summary>See <see cref="VideoCostInput.CoverImage"/>.</summary>
+    CatalogModel? CoverImage { get; }
 }

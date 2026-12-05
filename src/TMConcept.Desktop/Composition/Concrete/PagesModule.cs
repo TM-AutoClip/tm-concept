@@ -140,6 +140,7 @@ public sealed class PagesModule : IServiceModule
         services.AddSingleton<Videos.IVideoStepView, Videos.QualityStepView>();
         services.AddSingleton<Videos.IVideoStepView, Videos.MuxStepView>();
         services.AddSingleton<Videos.IVideoStepView, Videos.SaveStepView>();
+        services.AddSingleton<Videos.IVideoStepView, Videos.CoverStepView>();
         services.AddTransient<ProductionProgressViewModel>();
         services.AddSingleton<Func<ProductionProgressViewModel>>(s => () => s.GetRequiredService<ProductionProgressViewModel>());
         AddPage<ConceptsViewModel, ConceptsView>(services);

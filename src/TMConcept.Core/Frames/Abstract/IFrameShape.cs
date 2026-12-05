@@ -25,6 +25,12 @@ public interface IFrameShape
     (int Width, int Height) Size(double scale = 1);
 
     /// <summary>
+    /// The size of this shape's cover (plan 0.1.93): 1080×1920 tall (Shorts), 1920×1080 wide. Read through the shape so no code picks it with
+    /// a branch on the direction.
+    /// </summary>
+    (int Width, int Height) CoverSize { get; }
+
+    /// <summary>
     /// How the channel prompt names a channel's videos of this shape ("vertical short video" / "dikey kısa video"); <paramref name="turkish"/>
     /// = the Turkish prompt.
     /// </summary>

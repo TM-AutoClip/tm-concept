@@ -37,7 +37,7 @@ public sealed partial class LibraryOrphanSource(AppPaths paths, IVideoStore vide
     public static readonly IReadOnlySet<string> OwnNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         VideoFolders.VideoFile, VideoFolders.ThumbnailFile, VideoFolders.SubtitlesFile, VideoFolders.NarrationFile, VideoFolders.ScriptFile,
-        VideoFolders.Source, VideoFolders.Audio, VideoFolders.VideoOnlyFile,
+        VideoFolders.Source, VideoFolders.Audio, VideoFolders.VideoOnlyFile, VideoFolders.CoverFile, VideoFolders.CoverInfoFile,
     };
 
     /// <inheritdoc />

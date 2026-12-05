@@ -16,6 +16,12 @@ public static class VideoFonts
     /// <summary>The font used when the picked one cannot draw Cyrillic.</summary>
     public const string CyrillicFallbackId = DefaultId;
 
+    /// <summary>
+    /// Id of the font the program writes a cover's hook in (plan 0.1.93): a tall, heavy display face that reads at thumbnail size. It draws no
+    /// Cyrillic, so a Russian cover uses <see cref="CyrillicFallbackId"/> (<see cref="IStyleResolver.CoverFont"/>).
+    /// </summary>
+    public const string CoverId = "anton";
+
     /// <summary>SPDX id of the licence of every font here.</summary>
     public const string Licence = "OFL-1.1";
 

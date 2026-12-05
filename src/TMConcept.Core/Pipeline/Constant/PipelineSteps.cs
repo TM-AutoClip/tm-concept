@@ -73,6 +73,18 @@ public static class PipelineSteps
     /// <summary>Cost label of the careful mode's character sheet (F14, 0.1.50; one more picture of the image model).</summary>
     public const string CharacterSheetCost = "character-sheet";
 
+    /// <summary>
+    /// The cover's words (plan 0.1.93): a chat model writes the hook, the picture's prompt and where each goes from the title, the topic and
+    /// the narration; also the cost label of those calls. Chosen per direction; no default model.
+    /// </summary>
+    public const string CoverText = "cover-text";
+
+    /// <summary>
+    /// The cover's picture (plan 0.1.93): an image model (a local one such as Z-Image, or an online one) draws it without letters; also the
+    /// cost label of that picture. Chosen per direction; no default model.
+    /// </summary>
+    public const string CoverImage = "cover-image";
+
     /// <summary>Every step in display order.</summary>
     public static readonly IReadOnlyList<PipelineStep> All =
     [

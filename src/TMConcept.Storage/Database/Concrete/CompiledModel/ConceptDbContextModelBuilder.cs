@@ -11,7 +11,7 @@ namespace TMConcept.Storage.Database
     public partial class ConceptDbContextModel
     {
         private ConceptDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("405a6a30-5e23-4260-a192-0419811e0452"), entityTypeCount: 24)
+            : base(skipDetectChanges: false, modelId: new Guid("04a5ec20-fcb5-462c-882c-abcb15e11664"), entityTypeCount: 24)
         {
         }
 

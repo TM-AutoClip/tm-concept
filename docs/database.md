@@ -103,6 +103,10 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    direction starts empty: no default model, nothing copied (the model bars' "Öbür yöndekileri kopyala" is the user's). Nothing is deleted
    (`DirectionChoicesTests`). Both tables were already in the profiles part of a backup. An older data step that reads one of these tables
    reads and writes only the columns it knows (`Version0192DataStep`), since it runs before the direction column exists.
+   `Version0193` (plan 0.1.93, 5 Dec 2026: the cover step) adds `videos.CoverPath` (the cover file relative to the library folder,
+   `…/vN/cover.jpg`; empty = none) and `videos.CoverState` (0 none asked for, 1 made, 2 failed: the video is coverless). No data step:
+   every earlier video has no cover asked for, which is the columns' default. The cover's files (`cover.jpg`, `cover.json`) live in the
+   version folder and go with it when the version is deleted; a new cover replaces the old file for good.
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

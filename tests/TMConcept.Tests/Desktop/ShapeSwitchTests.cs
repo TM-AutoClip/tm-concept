@@ -53,6 +53,9 @@ public sealed class ShapeSwitchTests
 
         public Task SetThumbnailAsync(Guid id, string thumbnailName, CancellationToken cancellationToken) => inner.SetThumbnailAsync(id, thumbnailName, cancellationToken);
 
+        public Task SetCoverAsync(Guid id, string coverPath, CoverState state, IReadOnlyList<VideoCost> costs, CancellationToken cancellationToken) =>
+            inner.SetCoverAsync(id, coverPath, state, costs, cancellationToken);
+
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => inner.DeleteAsync(id, cancellationToken);
     }
 

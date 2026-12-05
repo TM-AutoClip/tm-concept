@@ -726,6 +726,13 @@ namespace TMConcept.Storage.Database
                     b.Property<long>("CostExact")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("CoverPath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CoverState")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("CreatedAtUtc")
                         .HasColumnType("INTEGER");
 

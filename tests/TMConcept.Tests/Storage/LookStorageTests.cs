@@ -97,28 +97,30 @@ public sealed class LookStorageTests
         await choices.SaveAsync(new StepModelChoice { Step = "video-look", ProfileId = profile.Id, Provider = "app", Model = "look", OptionsJson = "{\"drawStyle\":3}" }, None);
         await choices.SaveAsync(new StepModelChoice { Step = "video-media", ProfileId = profile.Id, Provider = "app", Model = "media", OptionsJson = "{}" }, None);
         await choices.SaveAsync(new StepModelChoice { Step = PipelineSteps.VideoCode, ProfileId = profile.Id, Provider = "anthropic", Model = "claude-sonnet-5-5" }, None);
-        await h.QueryAsync(async db =>
-        {
-            await db.GetService<IMigrator>().MigrateAsync(steps.Single(s => SchemaUpgrader.Name(s) == "Version0158"), None);
-            return 0;
-        });
 
-        // A saved template and a made video in the old flat shape (0.1.58–0.1.62): the video's frozen copy held the look, music and the
-        // model's own style words next to the template's fields.
+        // A made video in the old flat shape (0.1.58–0.1.62): the video's frozen copy held the look, music and the model's own style words
+        // next to the template's fields. Written before stepping down like the profile (plan 0.1.93: the store writes the cover columns).
         const string oldStyle = "{\"id\":\"7d4c5b3a-0000-4000-8000-000000000001\",\"name\":\"Old\",\"subtitles\":false,\"progressBar\":true,\"paletteId\":\"ocean\","
             + "\"fontId\":\"poppins\",\"drawer\":1,\"quality\":2,\"closing\":2,\"drawStyle\":3,\"chosenStyle\":\"ink and wash\",\"motion\":0,"
             + "\"finish\":true,\"music\":{\"source\":2,\"levelDb\":-21},\"reference\":null}";
-        await h.QueryAsync(async db =>
-        {
-            db.VideoStyles.Add(new VideoStyleRow { Id = Guid.NewGuid(), Name = "Old", Json = oldStyle, CreatedAtUtc = DateTimeOffset.UtcNow, UpdatedAtUtc = DateTimeOffset.UtcNow });
-            return await db.SaveChangesAsync(None);
-        });
         var made = new VideoRecord { ProfileId = profile.Id, ConceptId = concept.Id, Title = "Mohács", Folder = "Old channel/Mohács/v1", FileName = "video.mp4",
             SettingsJson = "{\"engine\":0,\"subtitles\":false,\"style\":" + oldStyle + "}" };
         var before = new VideoRecord { ProfileId = profile.Id, ConceptId = concept.Id, Title = "Mohács", Folder = "Old channel/Mohács/v2", FileName = "video.mp4",
             SettingsJson = "{\"engine\":0,\"subtitles\":true,\"style\":null}" };
         await new VideoStore(h.Database).AddAsync(made, [], None);
         await new VideoStore(h.Database).AddAsync(before, [], None);
+        await h.QueryAsync(async db =>
+        {
+            await db.GetService<IMigrator>().MigrateAsync(steps.Single(s => SchemaUpgrader.Name(s) == "Version0158"), None);
+            return 0;
+        });
+
+        // A saved template in the old flat shape (0.1.58–0.1.62).
+        await h.QueryAsync(async db =>
+        {
+            db.VideoStyles.Add(new VideoStyleRow { Id = Guid.NewGuid(), Name = "Old", Json = oldStyle, CreatedAtUtc = DateTimeOffset.UtcNow, UpdatedAtUtc = DateTimeOffset.UtcNow });
+            return await db.SaveChangesAsync(None);
+        });
 
         h.Vault.Lock();
         await h.Vault.OpenAsync(None);
@@ -174,6 +176,8 @@ public sealed class LookStorageTests
         // Written at the newest step (the stores write every column of today's model), then stepped down to Version0132 by the steps' Down.
         await new ProfileStore(h.Database).SaveAsync(profile, None);
         await new ConceptStore(h.Database).AddAsync([concept], None);
+        var video = new VideoRecord { ProfileId = profile.Id, ConceptId = concept.Id, Title = "Mohács", Folder = "Old channel/Mohács/v1", FileName = "video.mp4" };
+        await new VideoStore(h.Database).AddAsync(video, [], None);
         await h.QueryAsync(async db =>
         {
             await db.GetService<IMigrator>().MigrateAsync(steps[steps.Select(SchemaUpgrader.Name).ToList().IndexOf("Version0132")], None);
@@ -181,8 +185,6 @@ public sealed class LookStorageTests
         });
         var item = new QueueItem { ProfileId = profile.Id, ConceptId = concept.Id };
         await new QueueStore(h.Database).AddAsync(item, None);
-        var video = new VideoRecord { ProfileId = profile.Id, ConceptId = concept.Id, Title = "Mohács", Folder = "Old channel/Mohács/v1", FileName = "video.mp4" };
-        await new VideoStore(h.Database).AddAsync(video, [], None);
         await new VideoRatingStore(h.Database).SaveAsync(
             new VideoRating { ProfileId = profile.Id, ConceptId = concept.Id, VideoGroup = "Old channel/Mohács", Vote = VideoVote.Like, Title = "Mohács", Summary = "s" }, None);
         await new ConceptWishStore(h.Database).AddAsync(new ConceptWish { ProfileId = profile.Id, Text = "Shorter sentences" }, None);

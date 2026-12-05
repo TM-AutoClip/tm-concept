@@ -80,4 +80,10 @@ public sealed class VideoRecord : IVideoRecord
 
     /// <summary>Created (UTC).</summary>
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>The cover file relative to the library folder (plan 0.1.93, <c>…/vN/cover.jpg</c>); empty when there is none.</summary>
+    public string CoverPath { get; set; } = string.Empty;
+
+    /// <summary>Whether the video has a cover, none was asked for, or it could not be made (plan 0.1.93).</summary>
+    public CoverState CoverState { get; set; }
 }

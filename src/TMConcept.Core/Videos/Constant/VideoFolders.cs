@@ -77,6 +77,12 @@ public static class VideoFolders
     /// <summary>The thumbnail (the Produced videos page makes it again when it is missing).</summary>
     public const string ThumbnailFile = "thumbnail.jpg";
 
+    /// <summary>The cover (plan 0.1.93): the model's picture with the program's words, at the shape's cover size. One per version.</summary>
+    public const string CoverFile = "cover.jpg";
+
+    /// <summary>How the cover was made (plan 0.1.93): the hook, the picture's prompt, the bands, the models, the size.</summary>
+    public const string CoverInfoFile = "cover.json";
+
     /// <summary>
     /// The marker of a version kept as video only (0.1.76, plan L4, <see cref="IVersionTrimmer"/>): its project, clips and music copy were
     /// deleted on the user's yes, so it cannot be made again or fixed. A file, not a database column (no migration).

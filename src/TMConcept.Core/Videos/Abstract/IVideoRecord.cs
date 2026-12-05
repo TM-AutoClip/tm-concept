@@ -77,4 +77,10 @@ public interface IVideoRecord
 
     /// <summary>Created (UTC).</summary>
     DateTimeOffset CreatedAtUtc { get; }
+
+    /// <summary>The cover file relative to the library folder (plan 0.1.93); empty when there is none.</summary>
+    string CoverPath { get; }
+
+    /// <summary>Whether the video has a cover (plan 0.1.93).</summary>
+    CoverState CoverState { get; }
 }

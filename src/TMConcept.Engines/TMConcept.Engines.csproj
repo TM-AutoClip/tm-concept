@@ -12,6 +12,8 @@
     <PackageReference Include="ZstdSharp.Port" />
     <!-- 0.1.84: Engines registers its own services (EnginesModule). -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <!-- Plan 0.1.93: the cover's text layer (SkiaTextLayerRenderer), the SkiaSharp Avalonia brings to the app. -->
+    <PackageReference Include="SkiaSharp" />
   </ItemGroup>
   <ItemGroup>
     <!-- Pinned npm packages and scripts of each engine (unpacked into the tools folder). -->

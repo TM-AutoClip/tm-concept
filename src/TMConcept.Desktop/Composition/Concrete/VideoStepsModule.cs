@@ -51,6 +51,13 @@ public sealed class VideoStepsModule : IServiceModule
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.CodeRenderVideoStep>();
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.QualityVideoStep>();
         services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.SaveVideoStep>();
+
+        // Plan 0.1.93: the cover after the saved video (text model → card freed → image model → the program's words).
+        services.AddSingleton<Core.Covers.ICoverPrompt, Core.Covers.CoverPrompt>();
+        services.AddSingleton<Core.Covers.ICoverWriter, Core.Covers.ModelCoverWriter>();
+        services.AddSingleton<Core.Covers.ICoverImageSource, Core.Covers.GeneratedCoverImageSource>();
+        services.AddSingleton<Core.Covers.ICoverMaker, Core.Covers.CoverMaker>();
+        services.AddSingleton<Core.Videos.IVideoStep, Core.Videos.CoverVideoStep>();
         services.AddSingleton<Core.Videos.IVideoQueueRunner, Core.Videos.VideoQueueRunner>();
         services.AddSingleton<Core.Videos.ISceneNarrator, Core.Videos.SceneNarrator>();
         services.AddSingleton<Core.Videos.IVideoRemaker, Core.Videos.VideoRemaker>();
@@ -65,6 +72,7 @@ public sealed class VideoStepsModule : IServiceModule
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.SceneImagesCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.NarrationCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.MusicCostLine>();
+        services.AddSingleton<Core.Videos.IVideoCostLine, Core.Videos.CoverCostLine>();
         services.AddSingleton<Core.Videos.IVideoCostEstimator, Core.Videos.VideoCostEstimator>();
     }
 }

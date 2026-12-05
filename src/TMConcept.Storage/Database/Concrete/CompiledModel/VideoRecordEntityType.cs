@@ -21,7 +21,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Videos.VideoRecord",
                 typeof(VideoRecord),
                 baseEntityType,
-                propertyCount: 25,
+                propertyCount: 27,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -62,6 +62,19 @@ namespace TMConcept.Storage.Database
                 fieldInfo: typeof(VideoRecord).GetField("<CostExact>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 valueConverter: new FlagConverter());
             costExact.SetSentinelFromProviderValue(0L);
+
+            var coverPath = runtimeEntityType.AddProperty(
+                "CoverPath",
+                typeof(string),
+                propertyInfo: typeof(VideoRecord).GetProperty("CoverPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(VideoRecord).GetField("<CoverPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var coverState = runtimeEntityType.AddProperty(
+                "CoverState",
+                typeof(CoverState),
+                propertyInfo: typeof(VideoRecord).GetProperty("CoverState", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(VideoRecord).GetField("<CoverState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            coverState.SetSentinelFromProviderValue(0);
 
             var createdAtUtc = runtimeEntityType.AddProperty(
                 "CreatedAtUtc",

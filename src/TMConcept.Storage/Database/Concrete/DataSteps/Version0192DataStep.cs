@@ -41,13 +41,17 @@ internal sealed class Version0192DataStep() : MigrationDataStepBase("Version0192
             }
         }
 
-        var videos = await db.Videos.AsTracking().Where(v => v.SettingsJson.Contains("\"duckDb\"")).ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Only the id and the settings are read and written (plan 0.1.93): a column a later step adds to videos (the cover, Version0193)
+        // is not there yet while this step runs.
+        var videos = await db.Videos.Where(v => v.SettingsJson.Contains("\"duckDb\"")).Select(v => new { v.Id, v.SettingsJson })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         int frozen = 0;
         foreach (var video in videos)
         {
             if (Carry(video.SettingsJson, root => root["settings"]?["media"]?["music"]) is { } json)
             {
-                video.SettingsJson = json;
+                await db.Videos.Where(v => v.Id == video.Id).ExecuteUpdateAsync(s => s.SetProperty(v => v.SettingsJson, json), cancellationToken)
+                    .ConfigureAwait(false);
                 frozen++;
             }
             else
@@ -56,7 +60,6 @@ internal sealed class Version0192DataStep() : MigrationDataStepBase("Version0192
             }
         }
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Version0192: the music choices of {Choices} profiles and the frozen music of {Videos} videos carried into the new shape",
             carried, frozen);
         if (unreadable > 0)

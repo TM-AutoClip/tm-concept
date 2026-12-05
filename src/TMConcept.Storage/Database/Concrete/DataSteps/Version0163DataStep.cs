@@ -35,14 +35,17 @@ internal sealed class Version0163DataStep() : MigrationDataStepBase("Version0163
     /// <summary>Carries every made video's frozen template copy (<c>style</c>, 0.1.19–0.1.62) into its frozen settings (<c>settings</c>).</summary>
     private static async Task<(int Carried, int Unreadable)> CarryVideoSettingsAsync(ConceptDbContext db, CancellationToken cancellationToken)
     {
-        // Tracked on purpose: the context reads without tracking by default, and the changed documents are saved below.
-        var videos = await db.Videos.AsTracking().Where(v => v.SettingsJson.Contains("\"style\"")).ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Only the id and the settings are read and written (plan 0.1.93): a column a later step adds to videos (the cover, Version0193)
+        // is not there yet while this step runs.
+        var videos = await db.Videos.Where(v => v.SettingsJson.Contains("\"style\"")).Select(v => new { v.Id, v.SettingsJson })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         int carried = 0, unreadable = 0;
         foreach (var video in videos)
         {
             if (VideoSettingsOf(video.SettingsJson) is { } json)
             {
-                video.SettingsJson = json;
+                await db.Videos.Where(v => v.Id == video.Id).ExecuteUpdateAsync(s => s.SetProperty(v => v.SettingsJson, json), cancellationToken)
+                    .ConfigureAwait(false);
                 carried++;
             }
             else
@@ -51,7 +54,6 @@ internal sealed class Version0163DataStep() : MigrationDataStepBase("Version0163
             }
         }
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return (carried, unreadable);
     }
 

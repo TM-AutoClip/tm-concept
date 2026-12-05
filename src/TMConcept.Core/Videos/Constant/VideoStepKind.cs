@@ -37,4 +37,10 @@ public enum VideoStepKind
 
     /// <summary>The version folder, the thumbnail and the record.</summary>
     Save,
+
+    /// <summary>
+    /// The cover (plan 0.1.93; only when a cover text and a cover image model are chosen): after the video is saved, the text model writes
+    /// the hook and the picture's prompt, the image model draws, the program writes the hook. A failure leaves the video coverless.
+    /// </summary>
+    Cover,
 }

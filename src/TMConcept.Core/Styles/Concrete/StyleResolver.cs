@@ -18,8 +18,11 @@ public sealed class StyleResolver(Speech.ITempoCatalog tempos, IStyleTypography 
     public VideoFont Font(IIdentitySettings? style, string language)
     {
         var font = typography.FindFont(style?.FontId) ?? typography.FindFont(VideoFonts.DefaultId)!;
-        return !font.Cyrillic && language == ContentLanguages.Russian ? typography.FindFont(VideoFonts.CyrillicFallbackId)! : font;
+        return ForLanguage(font, language);
     }
+
+    /// <inheritdoc />
+    public VideoFont CoverFont(string language) => ForLanguage(typography.FindFont(VideoFonts.CoverId)!, language);
 
     /// <inheritdoc />
     public bool FontMissing(IIdentitySettings? style) =>
@@ -64,4 +67,8 @@ public sealed class StyleResolver(Speech.ITempoCatalog tempos, IStyleTypography 
         ArgumentNullException.ThrowIfNull(options);
         return options.Settings?.ProgressBar ?? false;
     }
+
+    // A font that cannot draw the language's script gives way to the one that can (one rule for the video's words and the cover's hook).
+    private VideoFont ForLanguage(VideoFont font, string language) =>
+        !font.Cyrillic && language == ContentLanguages.Russian ? typography.FindFont(VideoFonts.CyrillicFallbackId)! : font;
 }

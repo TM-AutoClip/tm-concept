@@ -40,7 +40,9 @@ public sealed class DirectionChoicesTests
         }
 
         var known = await h.QueryAsync(db => Task.FromResult(db.Database.GetMigrations().ToList()));
-        known.Select(SchemaUpgrader.Name).Last().ShouldBe("Version0192Direction");
+        // The step under test comes after the file's last step (later steps such as Version0193 follow it; plan 0.1.93).
+        var names = known.Select(SchemaUpgrader.Name).ToList();
+        names.IndexOf("Version0192Direction").ShouldBeGreaterThan(names.IndexOf("Version0190"));
         await h.QueryAsync(async db =>
         {
             await db.GetService<IMigrator>().MigrateAsync(known.Single(s => SchemaUpgrader.Name(s) == "Version0190"), None);

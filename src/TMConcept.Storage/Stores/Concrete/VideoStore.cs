@@ -73,6 +73,34 @@ public sealed class VideoStore(ConceptDatabase database) : IVideoStore
     }
 
     /// <inheritdoc />
+    public async Task SetCoverAsync(Guid id, string coverPath, CoverState state, IReadOnlyList<VideoCost> costs, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(coverPath);
+        ArgumentNullException.ThrowIfNull(costs);
+        await database.WriteAsync(async db =>
+        {
+            // Tracked: the context reads without tracking by default, and the record's cover and total are saved below.
+            if (await db.Videos.AsTracking().FirstOrDefaultAsync(v => v.Id == id, cancellationToken).ConfigureAwait(false) is not { } video)
+            {
+                return;
+            }
+
+            video.CoverPath = coverPath;
+            video.CoverState = state;
+            foreach (var cost in costs)
+            {
+                cost.VideoId = id;
+                db.VideoCosts.Add(cost);
+                video.TotalUsd += cost.Usd;
+                video.CostExact &= cost.Exact;
+            }
+
+            // One save: the cover and what it paid in one transaction.
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await database.WriteAsync(async db =>
