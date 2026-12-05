@@ -91,6 +91,11 @@ What happens at the start (`SchemaUpgrader`, called by `Vault.OpenAsync`, `Vault
    generated source (3) becomes the one generated source (2) with its model, the ducking in dB (`duckDb`) becomes its share of the level
    (`duckPercent` = (1 − 10^(dB/20)) × 100, −12 dB → 75) and the old `instrumental` flag goes (the prompt form's default is instrumental).
    Nothing is chosen again; a document that cannot be read is left as it is.
+   `Version0190` (plan 0.1.90, 5 Dec 2026: the direction is the job's; written after `Version0192` and named after its plan version) renames
+   `profiles.TargetSeconds` to `TargetSecondsVertical` (EF Core's own rename), adds `profiles.TargetSecondsHorizontal`, `concepts.Format`
+   and `concepts.TargetSeconds`. Its data step moves every profile's old length into the field of its own direction, gives the other
+   direction that shape's standard length (`IFrameShape.SecondsStandard`: 75 s tall, 480 s wide; a number, never a model) and gives every
+   concept its profile's direction and old length, so an older concept is made as before. Nothing is deleted (`DirectionUpgradeTests`).
 4. Build and run the tests: `SchemaUpgradeTests.TheAppsStepsMatchItsMappingAndANewFileRecordsThem` fails while the mapping and the steps
    differ (EF Core would also refuse to upgrade with pending model changes), and `CompiledModelTests` fails while the compiled model is old.
 5. Add a test that upgrades a file of the previous step with real data (see `SchemaUpgradeTests` for the pattern) when the step moves data.

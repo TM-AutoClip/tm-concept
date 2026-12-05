@@ -5,15 +5,20 @@ namespace TMConcept.Tests.Architecture;
 
 /// <summary>
 /// Plan 0.1.89 (orientation prep): video, plan and concept code read a job's direction and target length only through <c>IJobShape</c>,
-/// never from the profile's <c>Format</c> / <c>TargetSeconds</c>, so 0.1.90 can move them onto the concept by registering one new class.
-/// Allowed: the job shape that still takes them from the profile, and the profile editor that shows and writes the profile's own fields.
+/// never from the profile's <c>Format</c> / <c>TargetSecondsVertical</c> / <c>TargetSecondsHorizontal</c>. Plan 0.1.90 allows: the concept's
+/// job shape (the profile's last chosen direction for a job without a concept), the two picture shapes that hold the field of their own
+/// direction (no branch on the direction anywhere else), the profile editor that shows and writes the profile's own fields, and the data step
+/// of <c>Version0190</c> that moves the old length into its direction's field.
 /// </summary>
 public sealed class JobShapeReadTests
 {
     private static readonly string[] Allowed =
     [
-        "TMConcept.Core.Videos.ProfileJobShape",
+        "TMConcept.Core.Frames.LandscapeFrame",
+        "TMConcept.Core.Frames.PortraitFrame",
+        "TMConcept.Core.Videos.ConceptJobShape",
         "TMConcept.Desktop.ViewModels.ProfileViewModel",
+        "TMConcept.Storage.Database.Version0190DataStep",
     ];
 
     [Fact]
@@ -41,8 +46,8 @@ public sealed class JobShapeReadTests
         JobShapeReadRule.Reads(types).ShouldBe(
             [
                 typeof(ProfileReadSample).FullName + ": IProfile.get_Format",
-                typeof(ProfileReadSample).FullName + ": IProfile.get_TargetSeconds",
-                typeof(ProfileReadSample).FullName + ": Profile.get_TargetSeconds",
+                typeof(ProfileReadSample).FullName + ": IProfile.get_TargetSecondsHorizontal",
+                typeof(ProfileReadSample).FullName + ": Profile.get_TargetSecondsVertical",
             ]);
     }
 }

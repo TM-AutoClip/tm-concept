@@ -24,8 +24,11 @@ public interface IChannelTemplate
     /// <summary>"vertical" or "horizontal".</summary>
     string Format { get; }
 
-    /// <summary>Target length in seconds.</summary>
-    int TargetSeconds { get; }
+    /// <summary>Target length in seconds of a vertical video (plan 0.1.90).</summary>
+    int TargetSecondsVertical { get; }
+
+    /// <summary>Target length in seconds of a horizontal video (plan 0.1.90).</summary>
+    int TargetSecondsHorizontal { get; }
 
     /// <summary>Extra prompt examples.</summary>
     LocalizedList ExtraPromptExamples { get; }

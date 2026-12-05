@@ -9,7 +9,8 @@
   },
   "contentKind": "technology",
   "format": "vertical",
-  "targetSeconds": 75,
+  "targetSecondsVertical": 75,
+  "targetSecondsHorizontal": 480,
   "extraPromptExamples": {
     "tr": ["yalnız Antik Yunan", "su ve sulama", "savaş makineleri"],
     "en": ["Only ancient Greece", "Water and irrigation", "Siege engines"]

@@ -30,6 +30,8 @@ public sealed class ConceptStore(ConceptDatabase database) : IConceptStore
                     Summary = c.Summary,
                     Content = string.Empty,
                     Language = c.Language,
+                    Format = c.Format,
+                    TargetSeconds = c.TargetSeconds,
                     RunId = c.RunId,
                     SimilarToId = c.SimilarToId,
                     Similarity = c.Similarity,

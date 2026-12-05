@@ -17,7 +17,7 @@ public sealed class ConceptBatchPrompt(IConceptPrompts prompts, ICostCalculator 
     public PromptGuide Guide(Profile profile, Models.CatalogModel model)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        return guidance.For(profile, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage));
+        return guidance.For(profile, null, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage));
     }
 
     /// <inheritdoc />

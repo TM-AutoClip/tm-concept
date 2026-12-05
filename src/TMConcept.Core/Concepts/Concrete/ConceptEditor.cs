@@ -151,7 +151,7 @@ public sealed class ConceptEditor(IRunStore runs, IConceptWishStore wishes, ICha
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(concept);
         return prompts.BuildEdit(new ConceptEditPromptInput(profile, concept.Title, concept.Summary, concept.Content, instruction ?? string.Empty,
-            guidance.For(profile, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage))));
+            guidance.For(profile, concept, model, ContentKinds.PromptPart.Concept, languages.PromptLanguage(profile.ContentLanguage))));
     }
 
     /// <summary>

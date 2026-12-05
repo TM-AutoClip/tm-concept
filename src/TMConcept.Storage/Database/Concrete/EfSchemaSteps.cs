@@ -22,6 +22,10 @@ namespace TMConcept.Storage.Database;
 /// <item>Version0189 (music 1): the music models' setting values (a new table); no data step.</item>
 /// <item>Version0192 (music 3): no change of the mapping; its data step (<see cref="Version0192DataStep"/>) carries every profile's music choice
 /// and every made video's frozen music into the shape of music 3 (one generated source, the ducking as a share of the level).</item>
+/// <item>Version0190 (plan 0.1.90, the direction is the job's; made after Version0192 of the music group, named after its plan version): the
+/// profile's one length column renamed to the vertical one, a horizontal length column, the concepts' direction and length; its data step
+/// (<see cref="Version0190DataStep"/>) keeps every profile's old length in its own direction, gives the other direction its standard length and
+/// every concept its profile's direction and length.</item>
 /// </list>
 /// </summary>
 internal sealed class EfSchemaSteps : ISchemaSteps

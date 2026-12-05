@@ -10,6 +10,15 @@ public sealed class LandscapeFrame : FrameShapeBase
     public override int SecondsMax => Profiles.ProfileLimits.SecondsMax;
 
     /// <inheritdoc />
+    public override int SecondsStandard => Profiles.ProfileLimits.HorizontalSecondsStandard;
+
+    /// <inheritdoc />
+    protected override int ReadSeconds(Profiles.IProfile profile) => profile.TargetSecondsHorizontal;
+
+    /// <inheritdoc />
+    protected override void StoreSeconds(Profiles.Profile profile, int seconds) => profile.TargetSecondsHorizontal = seconds;
+
+    /// <inheritdoc />
     public override string Key => "horizontal";
 
     /// <inheritdoc />

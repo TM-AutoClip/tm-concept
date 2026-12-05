@@ -18,6 +18,29 @@ public abstract class FrameShapeBase : IFrameShape
     public abstract int SecondsMax { get; }
 
     /// <inheritdoc />
+    public abstract int SecondsStandard { get; }
+
+    /// <inheritdoc />
+    public int SecondsOf(Profiles.IProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return ReadSeconds(profile);
+    }
+
+    /// <inheritdoc />
+    public void WriteSeconds(Profiles.Profile profile, int seconds)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        StoreSeconds(profile, seconds);
+    }
+
+    /// <summary>The profile's field of this shape (checked: the profile is there).</summary>
+    protected abstract int ReadSeconds(Profiles.IProfile profile);
+
+    /// <summary>Writes the profile's field of this shape (checked: the profile is there).</summary>
+    protected abstract void StoreSeconds(Profiles.Profile profile, int seconds);
+
+    /// <inheritdoc />
     public abstract string Key { get; }
 
     /// <summary>The full render size (scale 1).</summary>

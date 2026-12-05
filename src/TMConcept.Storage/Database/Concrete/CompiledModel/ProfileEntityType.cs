@@ -20,7 +20,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Profiles.Profile",
                 typeof(Profile),
                 baseEntityType,
-                propertyCount: 12,
+                propertyCount: 13,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -85,11 +85,18 @@ namespace TMConcept.Storage.Database
                 propertyInfo: typeof(Profile).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Profile).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-            var targetSeconds = runtimeEntityType.AddProperty(
-                "TargetSeconds",
+            var targetSecondsHorizontal = runtimeEntityType.AddProperty(
+                "TargetSecondsHorizontal",
                 typeof(int),
-                propertyInfo: typeof(Profile).GetProperty("TargetSeconds", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(Profile).GetField("<TargetSeconds>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(Profile).GetProperty("TargetSecondsHorizontal", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Profile).GetField("<TargetSecondsHorizontal>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0);
+
+            var targetSecondsVertical = runtimeEntityType.AddProperty(
+                "TargetSecondsVertical",
+                typeof(int),
+                propertyInfo: typeof(Profile).GetProperty("TargetSecondsVertical", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Profile).GetField("<TargetSecondsVertical>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
 
             var templateId = runtimeEntityType.AddProperty(

@@ -53,7 +53,7 @@ public sealed class ConceptActions(IConceptStore concepts, IConceptBoard board, 
             concept.Content = full.Content;
         }
 
-        var missing = warnings.Text(warnings.Problems(concept.Content, concept.Language, session.Profile));
+        var missing = warnings.Text(warnings.Problems(concept.Content, concept, session.Profile));
         if (missing.Length > 0)
         {
             var answer = await confirm.AskAsync(text["concepts.scenes.ask.title"], text.Format("concepts.scenes.ask", Title(concept), missing),

@@ -22,15 +22,21 @@ namespace TMConcept.Tests.Core;
 /// </summary>
 public sealed partial class LongVideoTests
 {
-    private static Profile Profile(int seconds, VideoFormat format = VideoFormat.Horizontal, string language = ContentLanguages.English) => new()
+    private static Profile Profile(int seconds, VideoFormat format = VideoFormat.Horizontal, string language = ContentLanguages.English)
     {
-        Name = "Byzantium",
-        ContentLanguage = language,
-        Format = format,
-        TargetSeconds = seconds,
-        ConceptText = "A thousand years of Byzantium.",
-        ContentKind = ContentKindIds.History,
-    };
+        var profile = new Profile
+        {
+            Name = "Byzantium",
+            ContentLanguage = language,
+            Format = format,
+            ConceptText = "A thousand years of Byzantium.",
+            ContentKind = ContentKindIds.History,
+        };
+
+        // Plan 0.1.90: the length goes to the field of the profile's direction (through its shape, as the app writes it).
+        Styled.Frames.Of(format).WriteSeconds(profile, seconds);
+        return profile;
+    }
 
     [Fact]
     public void ATallVideoStaysAShortAndAWideOneMayRunFifteenMinutes()
@@ -73,8 +79,8 @@ public sealed partial class LongVideoTests
     public void OnlyALongVideosConceptPromptTellsTheChapters()
     {
         var wide = Profile(600);
-        var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(wide, PromptMemory.Empty, string.Empty, 2,
-            Guide: Styled.Guidance.For(wide, null, PromptPart.Concept, ContentLanguages.English)));
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(wide, PromptMemory.Empty, string.Empty, 2,
+            Guide: Styled.Guidance.For(wide, null, null, PromptPart.Concept, ContentLanguages.English)));
 
         prompt.System.ShouldContain("LENGTH: a long-form YouTube video, not a short: tell it in 4–7 chapters");
         prompt.System.ShouldContain("write about 33 scenes (about one scene every 18 s; at least 26)");
@@ -82,14 +88,14 @@ public sealed partial class LongVideoTests
         Placeholder().IsMatch(prompt.System + prompt.User).ShouldBeFalse();
 
         var shortWide = Profile(150);
-        var plain = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(shortWide, PromptMemory.Empty, string.Empty, 2,
-            Guide: Styled.Guidance.For(shortWide, null, PromptPart.Concept, ContentLanguages.English)));
+        var plain = new ConceptPromptBuilder().Build(new ConceptPromptInput(shortWide, PromptMemory.Empty, string.Empty, 2,
+            Guide: Styled.Guidance.For(shortWide, null, null, PromptPart.Concept, ContentLanguages.English)));
         plain.System.ShouldNotContain("LENGTH:");
         plain.System.ShouldContain("about one scene every 13.5 s");
 
         var turkish = Profile(900, language: ContentLanguages.Turkish);
-        var small = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 1,
-            Guide: Styled.Guidance.For(turkish, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.Turkish)));
+        var small = new ConceptPromptBuilder().Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 1,
+            Guide: Styled.Guidance.For(turkish, null, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.Turkish)));
         small.System.ShouldContain("UZUNLUK: uzun YouTube videosu: 4–7 bölüm");
         Placeholder().IsMatch(small.System + small.User).ShouldBeFalse();
     }
@@ -98,12 +104,12 @@ public sealed partial class LongVideoTests
     public void ALongVideosTopicsAreDeepEnoughForChapters()
     {
         var wide = Profile(720);
-        var topics = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(wide, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
-            Styled.Guidance.For(wide, null, PromptPart.Topics, ContentLanguages.English)));
+        var topics = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(wide, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
+            Styled.Guidance.For(wide, null, null, PromptPart.Topics, ContentLanguages.English)));
 
         topics.System.ShouldContain("LENGTH: a long video told in chapters: suggest topics deep enough for 4–7 chapters");
-        new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(Profile(60, VideoFormat.Vertical), ContentLanguages.English, string.Empty, PromptMemory.Empty,
-            [], 10, Styled.Guidance.For(Profile(60, VideoFormat.Vertical), null, PromptPart.Topics, ContentLanguages.English))).System.ShouldNotContain("LENGTH:");
+        new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(Profile(60, VideoFormat.Vertical), ContentLanguages.English, string.Empty, PromptMemory.Empty,
+            [], 10, Styled.Guidance.For(Profile(60, VideoFormat.Vertical), null, null, PromptPart.Topics, ContentLanguages.English))).System.ShouldNotContain("LENGTH:");
     }
 
     [Fact]
@@ -244,12 +250,18 @@ public sealed partial class LongVideoTests
         new(new CostCalculator(), Styled.Resolver, new VideoCodeCost(new CostCalculator(), Styled.CodePrompt), [line], Styled.SceneFormat, Styled.PlanPrompt,
             Styled.Tempos, Styled.Motions, Styled.Frames, new TMConcept.Core.Plans.PlanDrawer(), new TMConcept.Core.Videos.QualityRules(), Styled.JobShape);
 
+    /// <summary>
+    /// A concept of <paramref name="profile"/> written in its direction with its length (plan 0.1.90: a job's direction and length are the
+    /// concept's, as the concept generator writes them).
+    /// </summary>
     private static Concept Concept(int scenes, Profile profile)
     {
         var talk = string.Join(" ", Enumerable.Repeat("word", 40));
+        var written = new JobShapeSource(profile, null);
         return new Concept
         {
             ProfileId = profile.Id, Title = "The long siege", Summary = "s", Language = "en",
+            Format = Styled.JobShape.FormatOf(written), TargetSeconds = Styled.JobShape.SecondsOf(written),
             Content = string.Join("\n", Enumerable.Range(1, scenes).Select(n => $"[on screen: the walls {n}]\n{talk}")),
         };
     }
@@ -259,7 +271,7 @@ public sealed partial class LongVideoTests
     private static void SceneLimitsHoldTheScenes(int target)
     {
         TMConcept.Core.Scenes.SceneLimits.MaxScenes.ShouldBeGreaterThan(target);
-        var words = new ConceptPromptBuilder(Styled.JobShape).Words(ContentLanguages.English, ProfileLimits.SecondsMax);
+        var words = new ConceptPromptBuilder().Words(ContentLanguages.English, ProfileLimits.SecondsMax);
         ((int)(words * NarrationRate.EnglishCharactersPerWord * (1 + NarrationRate.SceneLineShare))).ShouldBeLessThan(ConceptLimits.ContentMax,
             "a 15-minute English script with its scene lines fits a concept");
     }

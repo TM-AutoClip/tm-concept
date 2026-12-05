@@ -24,6 +24,18 @@ public interface IConcept
     /// <summary>Voice-over script; scene lines in square brackets.</summary>
     string Content { get; }
 
+    /// <summary>
+    /// The direction it was written in (plan 0.1.90: the direction is the job's, not the channel's); its video is made in it. Concepts made
+    /// before 0.1.90 got their profile's direction.
+    /// </summary>
+    Profiles.VideoFormat Format { get; }
+
+    /// <summary>
+    /// Its target length in seconds (plan 0.1.90), the profile's length of its direction when it was written; 0 = none of its own (its
+    /// profile's length of its direction is used).
+    /// </summary>
+    int TargetSeconds { get; }
+
     /// <summary>Content language.</summary>
     string Language { get; }
 

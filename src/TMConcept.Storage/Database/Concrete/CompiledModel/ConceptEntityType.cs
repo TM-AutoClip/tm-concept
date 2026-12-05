@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TMConcept.Core.Concepts;
+using TMConcept.Core.Profiles;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -21,7 +22,7 @@ namespace TMConcept.Storage.Database
                 "TMConcept.Core.Concepts.Concept",
                 typeof(Concept),
                 baseEntityType,
-                propertyCount: 19,
+                propertyCount: 21,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -68,6 +69,13 @@ namespace TMConcept.Storage.Database
                 typeof(string),
                 propertyInfo: typeof(Concept).GetProperty("DuplicateNote", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Concept).GetField("<DuplicateNote>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var format = runtimeEntityType.AddProperty(
+                "Format",
+                typeof(VideoFormat),
+                propertyInfo: typeof(Concept).GetProperty("Format", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Concept).GetField("<Format>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+            format.SetSentinelFromProviderValue(0);
 
             var language = runtimeEntityType.AddProperty(
                 "Language",
@@ -137,6 +145,13 @@ namespace TMConcept.Storage.Database
                 typeof(string),
                 propertyInfo: typeof(Concept).GetProperty("Summary", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Concept).GetField("<Summary>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var targetSeconds = runtimeEntityType.AddProperty(
+                "TargetSeconds",
+                typeof(int),
+                propertyInfo: typeof(Concept).GetProperty("TargetSeconds", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Concept).GetField("<TargetSeconds>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0);
 
             var title = runtimeEntityType.AddProperty(
                 "Title",

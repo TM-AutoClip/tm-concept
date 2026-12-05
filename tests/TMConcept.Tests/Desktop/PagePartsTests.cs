@@ -93,6 +93,52 @@ public sealed class PagePartsTests
     }
 
     [AvaloniaFact]
+    public void TheProfileFormChecksEachDirectionsLengthAgainstItsOwnShapeAndNamesIt()
+    {
+        // Review of 0.1.90: one check over every shape, the wrong field named by its direction; name, language, content once.
+        using var h = new DesktopHarness();
+        var text = h.Get<IAppText>();
+        var form = h.Get<IProfileFormCheck>();
+        var language = English(h);
+        var frames = h.Get<TMConcept.Core.Frames.IFrameShapeCatalog>();
+        var tall = frames.Of(VideoFormat.Vertical);
+        var wide = frames.Of(VideoFormat.Horizontal);
+        const string channel = "A channel about the walls of Constantinople and the people who built them.";
+        (TMConcept.Core.Frames.IFrameShape, decimal?)[] Lengths(decimal? vertical, decimal? horizontal) => [(tall, vertical), (wide, horizontal)];
+
+        form.Problem("Walls", language, Lengths(75, 480), channel).ShouldBeNull();
+        form.Problem("Walls", language, Lengths(600, 480), channel)
+            .ShouldBe(text.Format("profile.invalid.seconds.shape", text["profile.seconds.vertical"], ProfileLimits.SecondsMin, tall.SecondsMax));
+        form.Problem("Walls", language, Lengths(75, null), channel)
+            .ShouldBe(text.Format("profile.invalid.seconds.shape", text["profile.seconds.horizontal"], ProfileLimits.SecondsMin, wide.SecondsMax));
+        form.Problem("Walls", language, Lengths(75, 600), channel).ShouldBeNull("600 s fits a wide video, not a tall one");
+        form.Problem(" ", language, Lengths(600, null), channel).ShouldBe(text["profile.invalid.name"]);
+        form.Problem("Walls", null, Lengths(75, 480), channel).ShouldBe(text["profile.invalid.language"]);
+        form.Problem("Walls", language, Lengths(75, 480), "  ").ShouldBe(text["profile.invalid.concept"]);
+    }
+
+    [AvaloniaFact]
+    public void AnOlderConceptIsCheckedAtItsOwnLengthNotTheProfilesLastDirection()
+    {
+        // Review of 0.1.90: approving a vertical 75 s concept of a profile now set to horizontal 480 s checks the concept's 75 s.
+        using var h = new DesktopHarness();
+        var warnings = h.Get<TMConcept.Desktop.Concepts.ISceneWarnings>();
+        var profile = new Profile
+        {
+            Name = "p", ContentLanguage = ContentLanguages.English, ConceptText = "x", Format = VideoFormat.Horizontal,
+            TargetSecondsVertical = 75, TargetSecondsHorizontal = 480,
+        };
+        var content = string.Concat(Enumerable.Range(1, 8).Select(i => $"[on screen: picture {i}]\nThe walls stood for a long time.\n"));
+        var tall = new TMConcept.Core.Concepts.Concept { Title = "t", Language = ContentLanguages.English, Format = VideoFormat.Vertical, TargetSeconds = 75 };
+        var wide = new TMConcept.Core.Concepts.Concept { Title = "w", Language = ContentLanguages.English, Format = VideoFormat.Horizontal, TargetSeconds = 480 };
+
+        warnings.Problems(content, tall, profile).ShouldBeEmpty("eight scenes are enough for 75 s");
+        warnings.Problems(content, wide, profile).ShouldContain(p => p.Kind == TMConcept.Core.Concepts.SceneProblemKind.TooFew, "480 s needs more scenes");
+        warnings.Line(content, tall, profile).ShouldBeEmpty();
+        warnings.Problems(content, tall, null).ShouldBeEmpty("no profile open: no check");
+    }
+
+    [AvaloniaFact]
     public void TheChannelDraftSaysWhatItIsNotSureAboutAndCutsItsNames()
     {
         using var h = new DesktopHarness();

@@ -13,9 +13,11 @@ public interface IPromptGuidance
 {
     /// <summary>
     /// The guide of <paramref name="part"/> for <paramref name="profile"/> written by <paramref name="model"/> (null = no model: the full
-    /// prompts) in <paramref name="language"/> (the prompt's language, "tr" or "en").
+    /// prompts) in <paramref name="language"/> (the prompt's language, "tr" or "en"). <paramref name="concept"/> (plan 0.1.90 review): the job's
+    /// concept, stated by the caller (null while there is none: a concept or a topic being written); an AI edit passes the concept it edits, so
+    /// its prompt keeps the concept's own direction and length whatever the profile chose later.
     /// </summary>
-    PromptGuide For(Profile profile, CatalogModel? model, PromptPart part, string language);
+    PromptGuide For(Profile profile, Concepts.IConcept? concept, CatalogModel? model, PromptPart part, string language);
 
     /// <summary>The kind's English lines of <paramref name="part"/> for a stored kind id (the plan, image and voice prompts).</summary>
     string KindLines(string? kindId, PromptPart part);

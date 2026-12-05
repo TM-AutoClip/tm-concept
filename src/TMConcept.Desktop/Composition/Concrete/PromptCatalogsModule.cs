@@ -57,8 +57,8 @@ public sealed class PromptCatalogsModule : IServiceModule
         services.AddSingleton<Core.Frames.IFrameShapeCatalog, Core.Frames.FrameShapeCatalog>();
 
         // 0.1.89 (orientation prep): a job's direction and target length, read by video, plan and concept code only through this one
-        // contract; 0.1.90 registers the concept's shape here in its place.
-        services.AddSingleton<Core.Videos.IJobShape, Core.Videos.ProfileJobShape>();
+        // contract; 0.1.90: the concept's shape (the direction and length are the job's own).
+        services.AddSingleton<Core.Videos.IJobShape, Core.Videos.ConceptJobShape>();
 
         // Release 4: the video lengths (a short video as before, a long horizontal one in chapters); a new length is a new class here.
         services.AddSingleton<Core.Lengths.IVideoLength, Core.Lengths.ShortVideo>();

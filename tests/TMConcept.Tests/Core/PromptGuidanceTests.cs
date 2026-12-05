@@ -24,7 +24,7 @@ public sealed partial class PromptGuidanceTests
         Name = "Chronicles",
         ContentLanguage = language,
         Format = VideoFormat.Vertical,
-        TargetSeconds = 60,
+        TargetSecondsVertical = 60,
         ConceptText = text,
         ContentKind = kind,
     };
@@ -32,7 +32,7 @@ public sealed partial class PromptGuidanceTests
     private static CatalogModel Model(string provider, string id) => new() { Provider = provider, Id = id };
 
     private static PromptGuide Guide(Profile profile, CatalogModel? model, PromptPart part, string language) =>
-        Styled.Guidance.For(profile, model, part, language);
+        Styled.Guidance.For(profile, null, model, part, language);
 
     [Fact]
     public void EveryKindHasItsLinesForEveryPrompt()
@@ -100,9 +100,9 @@ public sealed partial class PromptGuidanceTests
     {
         var history = Profile(ContentLanguages.English, ContentKindIds.History);
         var science = Profile(ContentLanguages.English, ContentKindIds.Science);
-        var historyPrompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(history, PromptMemory.Empty, string.Empty, 5,
+        var historyPrompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(history, PromptMemory.Empty, string.Empty, 5,
             Guide: Guide(history, null, PromptPart.Concept, ContentLanguages.English)));
-        var sciencePrompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(science, PromptMemory.Empty, string.Empty, 5,
+        var sciencePrompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(science, PromptMemory.Empty, string.Empty, 5,
             Guide: Guide(science, null, PromptPart.Concept, ContentLanguages.English)));
 
         historyPrompt.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Accuracy: separate legend from documented fact");
@@ -120,7 +120,7 @@ public sealed partial class PromptGuidanceTests
     public void AnEmptyKindLetsTheModelTakeItFromTheChannelContent()
     {
         var profile = Profile(ContentLanguages.Turkish);
-        var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 5,
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 5,
             Guide: Guide(profile, null, PromptPart.Concept, ContentLanguages.Turkish)));
 
         prompt.System.ShouldContain("İÇERİK TÜRÜ (bu kanalın türüne uyanlar):\n- Doğruluk: kanalın türünü KANALIN İÇERİĞİ'nden çıkar");
@@ -133,19 +133,19 @@ public sealed partial class PromptGuidanceTests
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.Nature);
         var guide = Guide(profile, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.English);
-        var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4, Topics: ["Octopus camouflage"], Guide: guide));
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4, Topics: ["Octopus camouflage"], Guide: guide));
 
         prompt.Version.ShouldBe("concepts-small@4/nature/small");
         prompt.System.ShouldContain("EXAMPLE of the answer format");
         prompt.System.ShouldContain("no made-up animal behaviour");
         prompt.User.ShouldContain("CHECK before you answer: exactly 4 concepts");
         prompt.User.ShouldContain("1. «Octopus camouflage»");
-        prompt.System.Length.ShouldBeLessThan(new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4,
+        prompt.System.Length.ShouldBeLessThan(new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 4,
             Guide: Guide(profile, null, PromptPart.Concept, ContentLanguages.English))).System.Length, "the small rule list is shorter");
         Placeholder().IsMatch(prompt.System + prompt.User).ShouldBeFalse();
 
         var turkish = Profile(ContentLanguages.Turkish, ContentKindIds.Nature);
-        var small = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 4,
+        var small = new ConceptPromptBuilder().Build(new ConceptPromptInput(turkish, PromptMemory.Empty, string.Empty, 4,
             Guide: Guide(turkish, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.Turkish)));
         small.User.ShouldContain("Cevaplamadan önce DENETLE: tam 4 konsept");
         Placeholder().IsMatch(small.System + small.User).ShouldBeFalse();
@@ -156,7 +156,7 @@ public sealed partial class PromptGuidanceTests
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.History);
         var guide = Guide(profile, Model("app-ollama", "gemma3:4b"), PromptPart.Concept, ContentLanguages.English);
-        var edit = new ConceptPromptBuilder(Styled.JobShape).BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map]\nText.", "shorter", guide));
+        var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map]\nText.", "shorter", guide));
 
         edit.Version.ShouldBe("concept-edit@3/history/small");
         edit.System.ShouldContain("separate legend from documented fact");
@@ -167,9 +167,9 @@ public sealed partial class PromptGuidanceTests
     public void TheTopicPromptGetsTheKindsTopicLines()
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.Mystery);
-        var full = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(profile, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
+        var full = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, ContentLanguages.English, string.Empty, PromptMemory.Empty, [], 10,
             Guide(profile, null, PromptPart.Topics, ContentLanguages.English)));
-        var small = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(profile, ContentLanguages.Turkish, string.Empty, PromptMemory.Empty, ["Shown one"], 10,
+        var small = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, ContentLanguages.Turkish, string.Empty, PromptMemory.Empty, ["Shown one"], 10,
             Guide(profile, Model("app-ollama", "llama3.2:3b"), PromptPart.Topics, ContentLanguages.Turkish)));
 
         full.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Topics: one concrete unsolved case");
@@ -249,7 +249,7 @@ public sealed partial class PromptGuidanceTests
     {
         var template = new EmbeddedTemplateSource().All.First(t => t.Id == "history.byzantine");
         var profile = new Profile { ContentLanguage = ContentLanguages.English };
-        new TemplateApplier().Apply(template, profile);
+        new TemplateApplier(Styled.Frames).Apply(template, profile);
         profile.ContentKind.ShouldBe(ContentKindIds.History);
         new Profile().ContentKind.ShouldBe(ContentKindIds.Inferred, "a new profile has no kind chosen for the user");
     }
@@ -290,7 +290,7 @@ public sealed partial class PromptGuidanceTests
     public void TheDocumentTopicPromptGetsTheKindsTopicLines()
     {
         var profile = Profile(ContentLanguages.English, ContentKindIds.Mystery);
-        var prompt = new ConceptPromptBuilder(Styled.JobShape).BuildDocumentTopics(new TMConcept.Core.Documents.DocumentTopicPromptInput(profile, PromptMemory.Empty, string.Empty,
+        var prompt = new ConceptPromptBuilder().BuildDocumentTopics(new TMConcept.Core.Documents.DocumentTopicPromptInput(profile, PromptMemory.Empty, string.Empty,
             TMConcept.Core.Documents.DocumentGrounding.Empty, 3, ContentLanguages.English, Guide(profile, null, PromptPart.Topics, ContentLanguages.English)));
 
         prompt.System.ShouldContain("CONTENT TYPE (what fits this channel's kind):\n- Topics: one concrete unsolved case");

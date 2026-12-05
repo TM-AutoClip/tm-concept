@@ -36,6 +36,21 @@ public interface IFrameShape
     /// </summary>
     int SecondsMax { get; }
 
+    /// <summary>
+    /// The standard target length (seconds) of a video of this shape (plan 0.1.90; a number, never a model): a new profile's length of this
+    /// shape and the one an older profile gets for the shape it was not made in (data step of <c>Version0190</c>).
+    /// </summary>
+    int SecondsStandard { get; }
+
+    /// <summary>
+    /// <paramref name="profile"/>'s own target length of this shape (plan 0.1.90: a profile carries one per direction). Read through the shape
+    /// so no code picks the field with a branch on the direction; a job's length is read through <c>IJobShape</c>.
+    /// </summary>
+    int SecondsOf(Profiles.IProfile profile);
+
+    /// <summary>Writes <paramref name="seconds"/> as <paramref name="profile"/>'s target length of this shape (plan 0.1.90).</summary>
+    void WriteSeconds(Profiles.Profile profile, int seconds);
+
     /// <summary>Whether a picture of <paramref name="width"/>×<paramref name="height"/> has this shape.</summary>
     bool Fits(int width, int height);
 

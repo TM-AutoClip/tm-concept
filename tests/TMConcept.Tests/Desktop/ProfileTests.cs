@@ -41,6 +41,49 @@ public sealed class ProfileTests
     }
 
     [AvaloniaFact]
+    public async Task EachDirectionHasItsOwnLengthFieldAndTheChannelsDirectionFillsItsOwn()
+    {
+        // Plan 0.1.90: the editor shows and saves one length per direction, each inside its own limit; a profile made from a channel gets the
+        // measured length in the field of the direction found, the other field its standard length.
+        using var h = new DesktopHarness();
+        await FirstRunTests.CreateAsync(h);
+        var stored = new Profile
+        {
+            Name = "Byzantium", ContentLanguage = ContentLanguages.English, ConceptText = "Byzantine history.", Format = VideoFormat.Horizontal,
+            TargetSecondsVertical = 90, TargetSecondsHorizontal = 600,
+        };
+        await h.Get<IProfileStore>().SaveAsync(stored, CancellationToken.None);
+        await h.Get<IAppSession>().SelectProfileAsync(stored, CancellationToken.None);
+        var page = h.Get<ProfileViewModel>();
+        await page.ActivateAsync();
+        var view = new TMConcept.Desktop.Views.ProfileView { DataContext = page };
+        var window = new Avalonia.Controls.Window { Content = view, Width = 1100, Height = 900 };
+        h.Get<TMConcept.Desktop.Localization.ILanguageResources>().Attach(window.Resources.MergedDictionaries);
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var boxes = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.NumericUpDown>().ToList();
+        var tall = boxes.Single(b => b.Name == "SecondsVerticalBox");
+        var wide = boxes.Single(b => b.Name == "SecondsHorizontalBox");
+        (tall.Value, tall.Maximum, wide.Value, wide.Maximum).ShouldBe((90m, 180m, 600m, 900m), "each field with its own direction's limit");
+        page.Horizontal.ShouldBeTrue("the last chosen direction is shown too");
+
+        page.TargetSecondsVertical = 200;
+        await page.SaveAsync();
+        (await h.Get<IProfileStore>().GetAsync(stored.Id, CancellationToken.None)).ShouldNotBeNull().TargetSecondsVertical.ShouldBe(90, "200 s is over a tall video's limit");
+        page.TargetSecondsVertical = 120;
+        await page.SaveAsync();
+        var saved = (await h.Get<IProfileStore>().GetAsync(stored.Id, CancellationToken.None)).ShouldNotBeNull();
+        (saved.TargetSecondsVertical, saved.TargetSecondsHorizontal, saved.Format).ShouldBe((120, 600, VideoFormat.Horizontal));
+        window.Close();
+
+        (await page.CreateFromChannelAsync(new ChannelProfileDraft("Wide channel", ContentLanguages.English, false, 420, "A wide channel's content.", null)))
+            .ShouldBeNull("saved");
+        var made = (await h.Get<IProfileStore>().ListAsync(CancellationToken.None)).Single(p => p.Name == "Wide channel");
+        (made.Format, made.TargetSecondsHorizontal, made.TargetSecondsVertical).ShouldBe((VideoFormat.Horizontal, 420, ProfileLimits.VerticalSecondsStandard));
+    }
+
+    [AvaloniaFact]
     public async Task TheChannelContentBoxSaysItDrivesEveryConceptAndWarnsWhenItIsVeryShort()
     {
         using var h = new DesktopHarness();

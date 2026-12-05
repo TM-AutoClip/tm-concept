@@ -39,6 +39,9 @@ namespace TMConcept.Storage.Database
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Format")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -73,6 +76,9 @@ namespace TMConcept.Storage.Database
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TargetSeconds")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -429,7 +435,10 @@ namespace TMConcept.Storage.Database
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("TargetSeconds")
+                    b.Property<int>("TargetSecondsHorizontal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TargetSecondsVertical")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("TemplateId")

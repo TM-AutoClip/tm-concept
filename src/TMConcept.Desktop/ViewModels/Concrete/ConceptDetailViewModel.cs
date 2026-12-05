@@ -183,7 +183,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
 
         card.Concept.Status = full.Status;
         card.ShowContent(full.Content);
-        SceneWarning = warnings.Line(full.Content, full.Language, session.Profile);
+        SceneWarning = warnings.Line(full.Content, full, session.Profile);
         MetaLine = lines.Meta(full);
         Notify();
     }
@@ -288,7 +288,7 @@ public sealed partial class ConceptDetailViewModel(ICurrentProfile session, ICon
             return;
         }
 
-        SceneWarning = warnings.Line(content, card.Concept.Language, session.Profile);
+        SceneWarning = warnings.Line(content, card.Concept, session.Profile);
         _aiWishes.Clear();
         CloseEditor();
         Mode = DetailMode.Viewing;

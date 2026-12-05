@@ -25,7 +25,7 @@ namespace TMConcept.Core.Videos;
 /// </summary>
 public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrator narrator, IVideoAssembler assembler, IAppPaths paths,
     Styles.IStyleResolver styles, Styles.IVideoSettingsProvider settings, IVersionTrimmer trimmer, IVersionFolders folders, IVideoWorkLayout layout, ILogger<VideoRemaker> logger,
-    IRunFolders runFolders, Speech.IWaveFile waves, IJobShape shape)
+    IRunFolders runFolders, Speech.IWaveFile waves, IJobShape shape, Frames.IFrameShapeCatalog frames, Concepts.IConceptStore concepts)
     : IVideoRemaker
 {
     private static readonly (VideoStepKind Step, double Weight)[] RevoiceWeights =
@@ -176,6 +176,11 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
         var source = job.Source;
         var input = source.Input;
         Ready(job.Engine);
+
+        // The video's concept, read once (review of 0.1.90): the new version's length is the concept's own when it is made in its direction.
+        var concept = source.Record.ConceptId is { } conceptId
+            ? await concepts.GetAsync(conceptId, cancellationToken).ConfigureAwait(false)
+            : null;
         var id = Guid.NewGuid();
         var watch = Stopwatch.StartNew();
         var work = assembler.WorkFolder(id);
@@ -197,9 +202,12 @@ public sealed class VideoRemaker(IEnumerable<IVideoEngine> engines, ISceneNarrat
             music = await assembler.Music.SettleAsync(music, options.Settings, input, clips, work, align: false, cancellationToken, VideoMusicStep.Spender(steps, id),
                 steps.MusicReporter, videoId: id)
                 .ConfigureAwait(false);
-            // Review of 0.1.72: a new version drawn by the app gets the profile's content kind in its plan prompt like the first one.
+            // Review of 0.1.72: a new version drawn by the app gets the profile's content kind in its plan prompt like the first one. Plan 0.1.90:
+            // its length is the one of the direction the version is made in (its kept picture size), not of the profile's last chosen one; the
+            // concept's own length when the concept was written in that direction.
+            var made = new MadeVersionSource(job.Profile, concept, frames.Of(input.Width, input.Height).Format);
             var rendered = await assembler.CodeAndRenderAsync(job.Engine, job.CodeModel, options, input, work, id, steps, cancellationToken,
-                new PlanContext { ContentKind = job.Profile.ContentKind, TargetSeconds = shape.SecondsOf(new JobShapeSource(job.Profile, null)) })
+                new PlanContext { ContentKind = job.Profile.ContentKind, TargetSeconds = shape.SecondsOf(made) })
                 .ConfigureAwait(false);
             var warnings = source.Record.Warnings.Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Where(w => w != VideoWarnings.NoThumbnail && !RenderOutcome.Codes.Contains(w) && !VideoWarnings.Motion.Contains(w)

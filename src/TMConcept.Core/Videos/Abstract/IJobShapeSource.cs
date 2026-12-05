@@ -15,4 +15,10 @@ public interface IJobShapeSource
 
     /// <summary>The job's concept; null while there is none yet (a concept being written, a topic, a channel-wide estimate).</summary>
     IConcept? Concept { get; }
+
+    /// <summary>
+    /// The direction the job is already made in (plan 0.1.90: a new version of a made video keeps its picture's shape,
+    /// <see cref="Frames.IFrameShapeCatalog.Of(int, int)"/>); null for a job not made yet.
+    /// </summary>
+    VideoFormat? MadeFormat { get; }
 }

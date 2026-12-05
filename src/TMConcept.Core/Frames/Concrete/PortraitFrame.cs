@@ -10,6 +10,15 @@ public sealed class PortraitFrame : FrameShapeBase
     public override int SecondsMax => Profiles.ProfileLimits.ShortSecondsMax;
 
     /// <inheritdoc />
+    public override int SecondsStandard => Profiles.ProfileLimits.VerticalSecondsStandard;
+
+    /// <inheritdoc />
+    protected override int ReadSeconds(Profiles.IProfile profile) => profile.TargetSecondsVertical;
+
+    /// <inheritdoc />
+    protected override void StoreSeconds(Profiles.Profile profile, int seconds) => profile.TargetSecondsVertical = seconds;
+
+    /// <inheritdoc />
     public override string Key => "vertical";
 
     /// <inheritdoc />

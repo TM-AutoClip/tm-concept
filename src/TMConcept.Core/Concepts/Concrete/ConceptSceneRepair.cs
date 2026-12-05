@@ -16,7 +16,7 @@ namespace TMConcept.Core.Concepts;
 /// estimate like the batch.
 /// </summary>
 public sealed class ConceptSceneRepair(Scenes.ISceneFormat format, IConceptPrompts prompts, IConceptBatchPrompt batchPrompt, IConceptResponseParser responseParser,
-    IConceptRunCharge charge, ILogger<ConceptSceneRepair> logger, Videos.IJobShape shape) : IConceptSceneRepair
+    IConceptRunCharge charge, ILogger<ConceptSceneRepair> logger) : IConceptSceneRepair
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<ParsedConcept>> RepairAsync(IChatClient client, ConceptRequest request, Run run, ConceptPrompt prompt,
@@ -28,7 +28,10 @@ public sealed class ConceptSceneRepair(Scenes.ISceneFormat format, IConceptPromp
         ArgumentNullException.ThrowIfNull(prompt);
         ArgumentNullException.ThrowIfNull(concepts);
         var profile = request.Profile;
-        var seconds = shape.SecondsOf(new Videos.JobShapeSource(profile, null));
+
+        // The batch's own guide (plan 0.1.90 review): its seconds are the ones its prompt asked for, read once from the job shape.
+        var guide = batchPrompt.Guide(profile, request.Model.Model);
+        var seconds = guide.Seconds;
         IReadOnlyList<SceneProblem> Check(ParsedConcept concept) => format.Check(concept.Content, profile.ContentLanguage, seconds);
         var failing = concepts.Select((c, i) => (Index: i, Problems: Check(c))).Where(f => f.Problems.Count > 0).ToList();
         if (failing.Count == 0)
@@ -40,8 +43,7 @@ public sealed class ConceptSceneRepair(Scenes.ISceneFormat format, IConceptPromp
         logger.LogWarning("Concept run {Run}: {Count} of {Total} concepts failed the scene check ({Problems}); asking for one repair", run.Id, failing.Count,
             concepts.Count, string.Join(" | ", failing.Select(f => (f.Index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + ": "
                 + string.Join("; ", f.Problems))));
-        var user = prompts.BuildRepair(profile, [.. failing.Select(f => new ConceptRepairItem(concepts[f.Index], f.Problems))], grounding,
-            batchPrompt.Guide(profile, request.Model.Model).Length);
+        var user = prompts.BuildRepair(profile, [.. failing.Select(f => new ConceptRepairItem(concepts[f.Index], f.Problems))], grounding, guide);
         string? answer = null;
         try
         {

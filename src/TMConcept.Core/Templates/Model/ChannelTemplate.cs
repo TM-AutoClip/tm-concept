@@ -27,8 +27,11 @@ public sealed class ChannelTemplate : IChannelTemplate
     /// <summary>"vertical" or "horizontal".</summary>
     public string Format { get; set; } = "vertical";
 
-    /// <summary>Target length in seconds.</summary>
-    public int TargetSeconds { get; set; } = 75;
+    /// <summary>Target length in seconds of a vertical video (plan 0.1.90: a template fills both directions like a profile).</summary>
+    public int TargetSecondsVertical { get; set; } = Profiles.ProfileLimits.VerticalSecondsStandard;
+
+    /// <summary>Target length in seconds of a horizontal video (plan 0.1.90).</summary>
+    public int TargetSecondsHorizontal { get; set; } = Profiles.ProfileLimits.HorizontalSecondsStandard;
 
     /// <summary>Extra prompt examples.</summary>
     public LocalizedList ExtraPromptExamples { get; set; } = new();

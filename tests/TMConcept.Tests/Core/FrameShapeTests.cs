@@ -110,7 +110,7 @@ public sealed partial class FrameShapeTests
         wide.Size(0.001).ShouldBe((2, 2), "never below two pixels, always even");
         tall.VideoName(turkish: true).ShouldBe("dikey kısa video");
         wide.VideoName(turkish: false).ShouldBe("horizontal video");
-        Styled.Guidance.For(new Profile { Name = "p", Format = VideoFormat.Horizontal, TargetSeconds = 60 }, null,
+        Styled.Guidance.For(new Profile { Name = "p", Format = VideoFormat.Horizontal, TargetSecondsHorizontal = 60 }, null, null,
             TMConcept.Core.ContentKinds.PromptPart.Topics, "en").Frame.ShouldBeSameAs(wide);
     }
 
@@ -119,12 +119,12 @@ public sealed partial class FrameShapeTests
     [InlineData("en", VideoFormat.Vertical, "vertical short video")]
     public void TheTopicAndConceptPromptsNameTheFormatOfTheGuide(string language, VideoFormat format, string words)
     {
-        var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSeconds = 60, ConceptText = "Byzantium." };
-        var topics = new ConceptPromptBuilder(Styled.JobShape).BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
-            Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Topics, language)));
+        var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSecondsVertical = 60, TargetSecondsHorizontal = 60, ConceptText = "Byzantium." };
+        var topics = new ConceptPromptBuilder().BuildTopics(new TopicPromptInput(profile, language, string.Empty, PromptMemory.Empty, [], 5,
+            Styled.Guidance.For(profile, null, null, TMConcept.Core.ContentKinds.PromptPart.Topics, language)));
         (topics.System + topics.User).ShouldContain(words);
-        var concept = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
-            Guide: Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language)));
+        var concept = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2,
+            Guide: Styled.Guidance.For(profile, null, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language)));
         (concept.System + concept.User).ShouldContain(words);
     }
 
@@ -195,14 +195,14 @@ public sealed partial class FrameShapeTests
     [InlineData("en", VideoFormat.Vertical, "SCREEN: the frame is tall (9:16)")]
     public void TheConceptPromptsOnScreenLinesFollowTheFormat(string language, VideoFormat format, string line)
     {
-        var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSeconds = 60, ConceptText = "Byzantium." };
+        var profile = new Profile { Name = "p", ContentLanguage = language, Format = format, TargetSecondsVertical = 60, TargetSecondsHorizontal = 60, ConceptText = "Byzantium." };
 
         // The frame comes from the guidance (1 Dec 2026, §36: PromptGuide.Frame), as in every prompt the app builds.
-        var guide = Styled.Guidance.For(profile, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language);
-        var prompt = new ConceptPromptBuilder(Styled.JobShape).Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
+        var guide = Styled.Guidance.For(profile, null, null, TMConcept.Core.ContentKinds.PromptPart.Concept, language);
+        var prompt = new ConceptPromptBuilder().Build(new ConceptPromptInput(profile, PromptMemory.Empty, string.Empty, 2, Guide: guide));
         prompt.System.ShouldContain(line, customMessage: "the screen line is in the cached fixed part");
         prompt.System.ShouldNotContain("{screen}");
-        var edit = new ConceptPromptBuilder(Styled.JobShape).BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
+        var edit = new ConceptPromptBuilder().BuildEdit(new ConceptEditPromptInput(profile, "t", "s", "[on screen: a map] text", "shorter", guide));
         (edit.System + edit.User).ShouldContain(line[..10]);
         (edit.System + edit.User).ShouldNotContain("{screen}");
     }

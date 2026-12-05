@@ -45,7 +45,7 @@ namespace TMConcept.Core.Concepts;
 /// 0.1.88 (big classes 3): was a static class reading the embedded prompt files; now one service of the app's container behind four small
 /// contracts (concepts, document topics, AI edit, topics), so each caller depends only on its own prompts.
 /// </remarks>
-public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConceptPrompts, IDocumentTopicPrompts, IEditPrompts, ITopicPrompts
+public sealed partial class ConceptPromptBuilder : IConceptPrompts, IDocumentTopicPrompts, IEditPrompts, ITopicPrompts
 {
     private const string Separator = "=====";
 
@@ -92,11 +92,11 @@ public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConc
     /// with facts from elsewhere (the 0.1.30 review). Every title is asked back unchanged: the answers are matched to the concepts by it
     /// (<see cref="ConceptRepairMatch"/>).
     /// </summary>
-    public string BuildRepair(Profile profile, IReadOnlyList<ConceptRepairItem> items, DocumentGrounding? grounding, Lengths.IVideoLength length)
+    public string BuildRepair(Profile profile, IReadOnlyList<ConceptRepairItem> items, DocumentGrounding? grounding, IPromptGuide guide)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(length);
+        ArgumentNullException.ThrowIfNull(guide);
         var (words, template, _) = Template(OutputLanguages.Of(profile.ContentLanguage).PromptLanguage, "concept-repair", string.Empty);
         var c = CultureInfo.InvariantCulture;
         var list = new StringBuilder();
@@ -117,7 +117,7 @@ public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConc
             ["documents"] = grounding is not null ? DocumentLines(grounding) : null,
             ["sources"] = grounding is not null ? PassageLines(grounding) : null,
         };
-        Scenes(values, profile, shape.SecondsOf(new Videos.JobShapeSource(profile, null)), length);
+        Scenes(values, profile, guide.Seconds, guide.Length);
         return Fill(template, values);
     }
 
@@ -186,7 +186,7 @@ public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConc
             ["kind"] = KindLines(input.Guide ?? PromptGuide.None),
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["format"] = words[(input.Guide ?? PromptGuide.None).Frame.Key],
-            ["seconds"] = shape.SecondsOf(new Videos.JobShapeSource(input.Profile, null)).ToString(CultureInfo.InvariantCulture),
+            ["seconds"] = (input.Guide ?? PromptGuide.None).Seconds.ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, (input.Guide ?? PromptGuide.None).Length),
             ["subject"] = string.IsNullOrWhiteSpace(input.Subject) ? null : PromptText.Data(input.Subject, ConceptLimits.ExtraPromptMax),
             ["documents"] = DocumentLines(input.Grounding),
@@ -271,7 +271,7 @@ public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConc
             ["concept"] = PromptText.Data(input.Profile.ConceptText, ProfileLimits.ConceptTextMax),
             ["video_language"] = OutputLanguages.NameIn(video, code),
             ["format"] = words[guide.Frame.Key],
-            ["seconds"] = shape.SecondsOf(new Videos.JobShapeSource(input.Profile, null)).ToString(CultureInfo.InvariantCulture),
+            ["seconds"] = (input.Guide ?? PromptGuide.None).Seconds.ToString(CultureInfo.InvariantCulture),
             ["length"] = LengthLine(words, guide.Length),
         };
         Memory(values, input.Memory);
@@ -320,10 +320,9 @@ public sealed partial class ConceptPromptBuilder(Videos.IJobShape shape) : IConc
     {
         var length = guide.Length;
 
-        // The guide's length and these seconds both come from the job shape with the same source (the profile, no concept: a concept is being
-        // written or edited). 0.1.90 (the concept's own shape) moves the seconds into the guide so the two can never part; until then a
-        // prompt built without a guide (tests) keeps the profile's seconds.
-        var seconds = shape.SecondsOf(new Videos.JobShapeSource(profile, null));
+        // The seconds of the guide (plan 0.1.90 review): read from the same job shape as its length and frame (an AI edit's guide carries the
+        // edited concept's own), so the two can never part.
+        var seconds = guide.Seconds;
         var language = OutputLanguages.Of(profile.ContentLanguage);
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {

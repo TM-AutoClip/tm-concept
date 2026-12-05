@@ -21,6 +21,9 @@ public interface IPromptGuide
     /// <summary>See <see cref="PromptGuide.Frame"/>.</summary>
     Frames.IFrameShape Frame { get; }
 
+    /// <summary>See <see cref="PromptGuide.Seconds"/>.</summary>
+    int Seconds { get; }
+
     /// <summary>See <see cref="PromptGuide.MaxConceptsPerCall"/>.</summary>
     int MaxConceptsPerCall { get; }
 }

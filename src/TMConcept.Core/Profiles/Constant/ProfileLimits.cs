@@ -30,6 +30,19 @@ public static class ProfileLimits
     /// </summary>
     public const int ShortSecondsMax = 180;
 
+    /// <summary>
+    /// The standard target length of a tall video (seconds; plan 0.1.90): a new profile's vertical length and the vertical length an older
+    /// profile of the other direction gets (<see cref="Frames.IFrameShape.SecondsStandard"/> of the tall shape). A number, never a model.
+    /// </summary>
+    public const int VerticalSecondsStandard = 75;
+
+    /// <summary>
+    /// The standard target length of a wide video (seconds; plan 0.1.90): eight minutes, the shortest long video of release 4 (8-15 minutes);
+    /// a new profile's horizontal length and the horizontal length an older vertical profile gets (<see cref="Frames.IFrameShape.SecondsStandard"/>
+    /// of the wide shape). A number, never a model.
+    /// </summary>
+    public const int HorizontalSecondsStandard = 480;
+
     /// <summary>Slowest and fastest speech speed.</summary>
     public const double SpeedMin = 0.5;
 

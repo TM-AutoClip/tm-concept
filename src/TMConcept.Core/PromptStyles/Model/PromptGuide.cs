@@ -8,14 +8,17 @@ namespace TMConcept.Core.PromptStyles;
 /// mode from the guide alone. <see cref="Length"/> (release 4): the length of the profile's target (<see cref="Lengths.IVideoLengthCatalog"/>):
 /// the scene numbers of the concept prompts and their <c>@length_&lt;key&gt;</c> line (the chapters of a long video). <see cref="Frame"/>
 /// (1 Dec 2026, §36): the shape of the profile's format (<see cref="Frames.IFrameShapeCatalog"/>); the prompts take the format's word by
-/// its <see cref="Frames.IFrameShape.Key"/> instead of a ternary on the format.
+/// its <see cref="Frames.IFrameShape.Key"/> instead of a ternary on the format. <see cref="Seconds"/> (plan 0.1.90 review): the job's target
+/// length in seconds, read once from the same job shape as <see cref="Length"/> and <see cref="Frame"/>, so the prompt's seconds, its scene
+/// numbers, its frame word and the token budget built on the guide can never come from two different directions.
 /// </summary>
 public sealed record PromptGuide(string KindKey, string Kind, string StyleKey, string TemplateSuffix, Lengths.IVideoLength Length,
-    Frames.IFrameShape Frame, int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize) : IPromptGuide
+    Frames.IFrameShape Frame, int Seconds, int MaxConceptsPerCall = Concepts.ConceptLimits.BatchSize) : IPromptGuide
 {
     /// <summary>
     /// No kind lines, the full prompts and a short tall video (a prompt built without a guide; every prompt of the app is built with
     /// <see cref="IPromptGuidance.For"/>, so only tests use it).
     /// </summary>
-    public static PromptGuide None { get; } = new("auto", string.Empty, "full", string.Empty, new Lengths.ShortVideo(), new Frames.PortraitFrame());
+    public static PromptGuide None { get; } = new("auto", string.Empty, "full", string.Empty, new Lengths.ShortVideo(), new Frames.PortraitFrame(),
+        Profiles.ProfileLimits.VerticalSecondsStandard);
 }

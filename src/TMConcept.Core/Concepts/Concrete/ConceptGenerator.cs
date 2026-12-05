@@ -51,7 +51,7 @@ namespace TMConcept.Core.Concepts;
 public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, IChatClientFactory chats, IPromptMemorySource memory, IEmbeddingStore embeddings,
     TimeProvider clock, Scenes.ISceneFormat format, ITopicHistorySource topicHistory, IConceptTypeCatalog conceptTypes, IInterestReader interest,
     IConceptResponseParser responseParser, IConceptRunPlanner planner, IConceptBatchPrompt prompts, IConceptBatchCall call, IConceptSceneRepair repair,
-    IConceptDuplicateSift sift, ILogger<ConceptGenerator> logger, Videos.IJobShape shape) : IConceptGenerator
+    IConceptDuplicateSift sift, ILogger<ConceptGenerator> logger) : IConceptGenerator
 {
     /// <inheritdoc />
     public IConceptSource SourceOf(ConceptBrief brief) => planner.SourceOf(brief);
@@ -119,6 +119,11 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
         var scenesMissing = 0;
         var label = responseParser.SceneLabel(profile.ContentLanguage);
         var guide = prompts.Guide(profile, request.Model.Model);
+
+        // Plan 0.1.90: a concept is written in the direction of the job it is written for (no concept yet: the profile's last chosen one)
+        // and keeps it with its length, so its video is made in that direction whatever the profile chooses later. Read once, from the
+        // run's guide (the same job shape its prompt was built with), and used for the log, the scene check and the saved concepts.
+        var written = (guide.Frame.Format, guide.Seconds);
         var types = prompts.Types(profile, brief);
         var channel = await interest.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Concept run {Run}: content kind {Kind}, {Style} prompts, concept type {Type}, {PerTopic} per topic", run.Id, guide.KindKey,
@@ -160,7 +165,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
 
                 logger.LogInformation("Concept run {Run}: batch {Batch}/{Batches} of {Size} concepts with {Topics} topics, max_tokens {MaxTokens}, effort {Effort}, {Seconds} s {Language}",
                     run.Id, index + 1, sizes.Count, sizes[index], slice?.Count ?? 0, maxTokens, request.Model.Effort.Length > 0 ? request.Model.Effort : "automatic",
-                    shape.SecondsOf(new Videos.JobShapeSource(profile, null)), profile.ContentLanguage);
+                    written.Seconds, profile.ContentLanguage);
                 var (parsed, cut) = await call.AskAsync(client, request, run, prompt, maxTokens, label,
                     new ConceptCallPlace(index + 1, sizes.Count, sizes[index]), live, count => problems += count, cancellationToken).ConfigureAwait(false);
                 var checkedConcepts = await repair.RepairAsync(client, request, run, prompt, [.. parsed.Concepts.Take(sizes[index])],
@@ -199,7 +204,7 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         continue;
                     }
 
-                    if (format.Check(candidate.Parsed.Content, profile.ContentLanguage, shape.SecondsOf(new Videos.JobShapeSource(profile, null))).Count > 0)
+                    if (format.Check(candidate.Parsed.Content, profile.ContentLanguage, written.Seconds).Count > 0)
                     {
                         scenesMissing++;
                     }
@@ -218,6 +223,8 @@ public sealed class ConceptGenerator(IConceptStore concepts, IRunStore runs, ICh
                         Summary = candidate.Parsed.Summary,
                         Content = candidate.Parsed.Content,
                         Language = profile.ContentLanguage,
+                        Format = written.Format,
+                        TargetSeconds = written.Seconds,
                         RunId = run.Id,
                         SimilarToId = verdict.Result.Kind == DuplicateKind.Similar ? verdict.Result.OtherId : null,
                         Similarity = verdict.Result.Kind == DuplicateKind.Similar ? verdict.Result.Similarity : null,

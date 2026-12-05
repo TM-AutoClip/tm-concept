@@ -180,7 +180,7 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
 
     /// <summary>Target length (seconds).</summary>
     [ObservableProperty]
-    public partial decimal? TargetSeconds { get; set; } = 75;
+    public partial decimal? TargetSeconds { get; set; } = ProfileLimits.VerticalSecondsStandard;
 
     /// <summary>The channel content.</summary>
     [ObservableProperty]
@@ -413,7 +413,9 @@ public sealed partial class ChannelInspirationViewModel : ViewModelBase, IDispos
         Name = _draft.ProfileName(channel);
         Language = facts.Language is { } code ? Languages.FirstOrDefault(l => l.Value == code) : null;
         Vertical = facts.Format != VideoFormat.Horizontal;
-        TargetSeconds = facts.TargetSeconds ?? 75;
+
+        // Review of 0.1.90: no measured length = the found direction's standard length (a wide channel 480 s, not a Short's 75).
+        TargetSeconds = facts.TargetSeconds ?? _services.Frames.Of(Format).SecondsStandard;
         ConceptText = _draft.Numbers(inspiration);
         PhotoPath = inspiration.PhotoFile;
         UsePhoto = inspiration.PhotoFile is not null;

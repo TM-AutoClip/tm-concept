@@ -23,5 +23,8 @@ public sealed class FrameShapeCatalog : IFrameShapeCatalog
     public IFrameShape Of(Profiles.VideoFormat format) => _shapes.FirstOrDefault(s => s.Format == format) ?? _shapes[0];
 
     /// <inheritdoc />
+    public IReadOnlyList<IFrameShape> All => _shapes;
+
+    /// <inheritdoc />
     public VideoFrame Frame(int width, int height) => new(Of(width, height), width, height);
 }

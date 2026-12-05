@@ -12,13 +12,15 @@ public sealed class PromptGuidance(IContentKindCatalog kinds, IPromptStyleSelect
     Frames.IFrameShapeCatalog frames, Videos.IJobShape shape) : IPromptGuidance
 {
     /// <inheritdoc />
-    public PromptGuide For(Profile profile, CatalogModel? model, PromptPart part, string language)
+    public PromptGuide For(Profile profile, Concepts.IConcept? concept, CatalogModel? model, PromptPart part, string language)
     {
         ArgumentNullException.ThrowIfNull(profile);
         var kind = kinds.Of(profile.ContentKind);
         var style = styles.For(model);
-        return new PromptGuide(kind.LabelKey, kind.Fragment(part, language), style.Key, style.TemplateSuffix, lengths.Of(shape.SecondsOf(new Videos.JobShapeSource(profile, null))),
-            frames.Of(shape.FormatOf(new Videos.JobShapeSource(profile, null))), style.MaxConceptsPerCall);
+        var job = new Videos.JobShapeSource(profile, concept);
+        var seconds = shape.SecondsOf(job);
+        return new PromptGuide(kind.LabelKey, kind.Fragment(part, language), style.Key, style.TemplateSuffix, lengths.Of(seconds),
+            frames.Of(shape.FormatOf(job)), seconds, style.MaxConceptsPerCall);
     }
 
     /// <inheritdoc />

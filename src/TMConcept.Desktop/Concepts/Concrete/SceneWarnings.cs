@@ -12,9 +12,14 @@ namespace TMConcept.Desktop.Concepts;
 public sealed class SceneWarnings(ISceneFormat format, IAppText text, Core.Videos.IJobShape shape) : ISceneWarnings
 {
     /// <inheritdoc />
-    public IReadOnlyList<SceneProblem> Problems(string? content, string language, Core.Profiles.Profile? profile) => profile is null
-        ? []
-        : format.Check(content, (language ?? string.Empty).Length > 0 ? language! : profile.ContentLanguage, shape.SecondsOf(new Core.Videos.JobShapeSource(profile, null)));
+    public IReadOnlyList<SceneProblem> Problems(string? content, IConcept concept, Core.Profiles.Profile? profile)
+    {
+        ArgumentNullException.ThrowIfNull(concept);
+        return profile is null
+            ? []
+            : format.Check(content, concept.Language.Length > 0 ? concept.Language : profile.ContentLanguage,
+                shape.SecondsOf(new Core.Videos.JobShapeSource(profile, concept)));
+    }
 
     /// <inheritdoc />
     public string Text(IReadOnlyList<SceneProblem> problems)
@@ -29,14 +34,14 @@ public sealed class SceneWarnings(ISceneFormat format, IAppText text, Core.Video
     }
 
     /// <inheritdoc />
-    public string Line(string? content, string language, Core.Profiles.Profile? profile)
+    public string Line(string? content, IConcept concept, Core.Profiles.Profile? profile)
     {
         if (profile is null)
         {
             return string.Empty;
         }
 
-        var found = Text(Problems(content, language, profile));
+        var found = Text(Problems(content, concept, profile));
         return found.Length == 0 ? string.Empty : text.Format("concepts.scenes.warning", found);
     }
 }

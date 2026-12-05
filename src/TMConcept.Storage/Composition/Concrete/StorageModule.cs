@@ -41,7 +41,8 @@ public sealed class StorageModule : IStorageModule
 
     /// <summary>
     /// The data steps of the schema steps, one line each (0.1.83). A new schema step whose rows need values gets its own sealed class here;
-    /// two for one step name stop the app at the first database use (<see cref="EfSchemaSteps"/>).
+    /// two for one step name stop the app at the first database use (<see cref="EfSchemaSteps"/>). <see cref="Version0190DataStep"/> reads the
+    /// picture shapes (<see cref="Core.Frames.IFrameShapeCatalog"/>), registered by the app with the other prompt catalogs.
     /// </summary>
     internal static void AddDataSteps(IServiceCollection services)
     {
@@ -49,5 +50,6 @@ public sealed class StorageModule : IStorageModule
         services.AddSingleton<IMigrationDataStep, Version0163DataStep>();
         services.AddSingleton<IMigrationDataStep, Version0165DataStep>();
         services.AddSingleton<IMigrationDataStep, Version0192DataStep>();
+        services.AddSingleton<IMigrationDataStep, Version0190DataStep>();
     }
 }

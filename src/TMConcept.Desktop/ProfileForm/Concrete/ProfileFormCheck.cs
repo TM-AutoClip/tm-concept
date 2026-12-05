@@ -16,5 +16,12 @@ public sealed class ProfileFormCheck(IAppText text) : ProfileFormCheckBase
     protected override string SecondsProblem(int secondsMax) => text.Format("profile.invalid.seconds", ProfileLimits.SecondsMin, secondsMax);
 
     /// <inheritdoc />
+    protected override string ShapeSecondsProblem(Core.Frames.IFrameShape shape)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+        return text.Format("profile.invalid.seconds.shape", text["profile.seconds." + shape.Key], ProfileLimits.SecondsMin, shape.SecondsMax);
+    }
+
+    /// <inheritdoc />
     protected override string ContentProblem() => text["profile.invalid.concept"];
 }

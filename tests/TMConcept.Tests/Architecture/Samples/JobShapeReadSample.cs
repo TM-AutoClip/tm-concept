@@ -13,7 +13,7 @@ public sealed class JobShapeReadSample(IJobShape shape) : ISampleContract
     {
         get
         {
-            var profile = new Profile { TargetSeconds = 60, Format = VideoFormat.Horizontal };
+            var profile = new Profile { TargetSecondsHorizontal = 60, Format = VideoFormat.Horizontal };
             return shape.SecondsOf(new JobShapeSource(profile, null)) + profile.Name.Length;
         }
     }

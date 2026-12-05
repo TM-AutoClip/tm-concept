@@ -15,11 +15,23 @@ public sealed class Profile : IProfile
     /// <summary>Language of concepts and narration (<see cref="ContentLanguages"/>).</summary>
     public string ContentLanguage { get; set; } = ContentLanguages.English;
 
-    /// <summary>Vertical or horizontal.</summary>
+    /// <summary>
+    /// The direction last chosen (plan 0.1.90): only the direction a new concept is written in. A job's direction is its concept's own
+    /// (<see cref="Concepts.IConcept.Format"/>), read through <see cref="Videos.IJobShape"/>.
+    /// </summary>
     public VideoFormat Format { get; set; } = VideoFormat.Vertical;
 
-    /// <summary>Target video length in seconds.</summary>
-    public int TargetSeconds { get; set; } = 75;
+    /// <summary>
+    /// Target length (seconds) of a vertical video of this channel (plan 0.1.90: a profile carries both directions; at most the tall shape's
+    /// <see cref="Frames.IFrameShape.SecondsMax"/>). Read and written through the shape (<see cref="Frames.IFrameShape.SecondsOf"/>).
+    /// </summary>
+    public int TargetSecondsVertical { get; set; } = ProfileLimits.VerticalSecondsStandard;
+
+    /// <summary>
+    /// Target length (seconds) of a horizontal video of this channel (plan 0.1.90; at most the wide shape's
+    /// <see cref="Frames.IFrameShape.SecondsMax"/>). Read and written through the shape (<see cref="Frames.IFrameShape.SecondsOf"/>).
+    /// </summary>
+    public int TargetSecondsHorizontal { get; set; } = ProfileLimits.HorizontalSecondsStandard;
 
     /// <summary>The channel's concept: vision, goal, what the videos are like, tone, what to avoid.</summary>
     public string ConceptText { get; set; } = string.Empty;

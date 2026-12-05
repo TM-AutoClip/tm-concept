@@ -98,7 +98,7 @@ public sealed class LocalModelPipelineTests
         chat.Requests[1].User.ShouldContain("1 scenes, at least 4 needed (write about 6 scenes); scene 1 has an empty \"ekranda\"");
         run.ScenesMissing.ShouldBe(0);
         var concept = run.Accepted.ShouldHaveSingleItem();
-        Styled.SceneFormat.Check(concept.Content, profile.ContentLanguage, profile.TargetSeconds).ShouldBeEmpty();
+        Styled.SceneFormat.Check(concept.Content, profile.ContentLanguage, profile.TargetSecondsVertical).ShouldBeEmpty();
 
         // The video: four numbered prompts, four images, and code that never shows them → the app's own animation, no repair call.
         var record = await VideoAsync(h, profile, concept, Local());

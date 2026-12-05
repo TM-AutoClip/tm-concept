@@ -10,25 +10,36 @@ namespace TMConcept.Desktop.ProfileForm;
 public abstract class ProfileFormCheckBase : IProfileFormCheck
 {
     /// <inheritdoc />
-    public string? Problem(string name, ChoiceOption? language, decimal? targetSeconds, int secondsMax, string conceptText)
+    public string? Problem(string name, ChoiceOption? language, decimal? targetSeconds, int secondsMax, string conceptText) =>
+        NameOrLanguage(name, language)
+        ?? (Outside(targetSeconds, secondsMax) ? SecondsProblem(secondsMax) : null)
+        ?? Content(conceptText);
+
+    /// <inheritdoc />
+    public string? Problem(string name, ChoiceOption? language, IReadOnlyList<(Core.Frames.IFrameShape Shape, decimal? Seconds)> lengths, string conceptText)
+    {
+        ArgumentNullException.ThrowIfNull(lengths);
+        return NameOrLanguage(name, language)
+            ?? lengths.Where(l => Outside(l.Seconds, l.Shape.SecondsMax)).Select(l => ShapeSecondsProblem(l.Shape)).FirstOrDefault()
+            ?? Content(conceptText);
+    }
+
+    private string? NameOrLanguage(string name, ChoiceOption? language)
     {
         ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(conceptText);
         if (name.Trim().Length == 0 || name.Trim().Length > ProfileLimits.NameMax)
         {
             return NameProblem();
         }
 
-        if (language is null)
-        {
-            return LanguageProblem();
-        }
+        return language is null ? LanguageProblem() : null;
+    }
 
-        if (targetSeconds is null || targetSeconds < ProfileLimits.SecondsMin || targetSeconds > secondsMax)
-        {
-            return SecondsProblem(secondsMax);
-        }
+    private static bool Outside(decimal? seconds, int secondsMax) => seconds is null || seconds < ProfileLimits.SecondsMin || seconds > secondsMax;
 
+    private string? Content(string conceptText)
+    {
+        ArgumentNullException.ThrowIfNull(conceptText);
         return conceptText.Trim().Length == 0 || conceptText.Length > ProfileLimits.ConceptTextMax ? ContentProblem() : null;
     }
 
@@ -40,6 +51,12 @@ public abstract class ProfileFormCheckBase : IProfileFormCheck
 
     /// <summary>The target length is outside <see cref="ProfileLimits.SecondsMin"/>–<paramref name="secondsMax"/>.</summary>
     protected abstract string SecondsProblem(int secondsMax);
+
+    /// <summary>
+    /// <paramref name="shape"/>'s target length is outside <see cref="ProfileLimits.SecondsMin"/>–<see cref="Core.Frames.IFrameShape.SecondsMax"/>;
+    /// the message names the shape (plan 0.1.90 review).
+    /// </summary>
+    protected abstract string ShapeSecondsProblem(Core.Frames.IFrameShape shape);
 
     /// <summary>The channel content is empty or too long.</summary>
     protected abstract string ContentProblem();

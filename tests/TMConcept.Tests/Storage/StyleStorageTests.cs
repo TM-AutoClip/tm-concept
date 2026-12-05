@@ -183,8 +183,10 @@ public sealed class StyleStorageTests
 
         (await h.QueryAsync(async db => (await db.Database.GetAppliedMigrationsAsync(None)).ToList())).ShouldBe(steps);
         var profile = (await new ProfileStore(h.Database).GetAsync(profileId, None)).ShouldNotBeNull();
-        (profile.Name, profile.ContentLanguage, profile.Format, profile.TargetSeconds, profile.TemplateId, profile.ChannelPhoto)
-            .ShouldBe(("Old channel", ContentLanguages.Turkish, VideoFormat.Horizontal, 90, "history.ottoman", (string?)null));
+        (profile.Name, profile.ContentLanguage, profile.Format, profile.TargetSecondsHorizontal, profile.TemplateId, profile.ChannelPhoto)
+            .ShouldBe(("Old channel", ContentLanguages.Turkish, VideoFormat.Horizontal, 90, "history.ottoman", (string?)null),
+                "plan 0.1.90: the old length is in the field of the profile's direction");
+        profile.TargetSecondsVertical.ShouldBe(ProfileLimits.VerticalSecondsStandard, "the other direction gets its standard length");
         profile.ConceptCounter.ShouldBe(8, "the counter of 0.1.18 (with the concept added before the upgrade) is kept");
         profile.CreatedAtUtc.ShouldBe(at);
         (await new ConceptStore(h.Database).HistoryAsync(profileId, None)).ShouldHaveSingleItem().Title.ShouldBe("Mohács");

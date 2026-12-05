@@ -9,14 +9,18 @@ namespace TMConcept.Desktop.Concepts;
 public interface ISceneWarnings
 {
     /// <summary>
-    /// The findings of <paramref name="content"/> for <paramref name="profile"/>'s target length, in the concept's
-    /// <paramref name="language"/> (empty = the profile's); none when no profile is open.
+    /// The findings of <paramref name="content"/> (the text of <paramref name="concept"/>, perhaps edited) for the concept's own target length
+    /// (plan 0.1.90: a concept keeps the direction and length it was written in, read through <see cref="Core.Videos.IJobShape"/> with the
+    /// concept, never the profile's last chosen direction), in the concept's language (empty = the profile's); none when no profile is open.
     /// </summary>
-    IReadOnlyList<SceneProblem> Problems(string? content, string language, Core.Profiles.Profile? profile);
+    IReadOnlyList<SceneProblem> Problems(string? content, IConcept concept, Core.Profiles.Profile? profile);
 
     /// <summary>The findings joined; empty = none.</summary>
     string Text(IReadOnlyList<SceneProblem> problems);
 
-    /// <summary>The yellow line of a concept whose scenes fail the check (empty when they pass or no profile is open).</summary>
-    string Line(string? content, string language, Core.Profiles.Profile? profile);
+    /// <summary>
+    /// The yellow line of <paramref name="concept"/> whose scenes (<paramref name="content"/>) fail the check of
+    /// <see cref="Problems"/> (empty when they pass or no profile is open).
+    /// </summary>
+    string Line(string? content, IConcept concept, Core.Profiles.Profile? profile);
 }

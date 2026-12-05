@@ -70,10 +70,14 @@ internal sealed class StorageHarness : IDisposable
 
     private static EfSchemaSteps ModuleSteps() => new(AppDataSteps());
 
-    /// <summary>New instances of the app's data steps, from <see cref="StorageModule.AddDataSteps"/> itself.</summary>
+    /// <summary>
+    /// New instances of the app's data steps, from <see cref="StorageModule.AddDataSteps"/> itself, with the picture shapes the app registers
+    /// beside them (Version0190 reads them).
+    /// </summary>
     public static List<IMigrationDataStep> AppDataSteps()
     {
         var services = new ServiceCollection();
+        services.AddSingleton(Styled.Frames);
         StorageModule.AddDataSteps(services);
         using var provider = services.BuildServiceProvider();
         return provider.GetServices<IMigrationDataStep>().ToList();

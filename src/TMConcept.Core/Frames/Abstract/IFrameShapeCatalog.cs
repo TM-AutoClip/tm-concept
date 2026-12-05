@@ -9,6 +9,9 @@ public interface IFrameShapeCatalog
     /// <summary>The shape of a profile format; an unknown value reads as the first shape.</summary>
     IFrameShape Of(Profiles.VideoFormat format);
 
+    /// <summary>Every shape, ordered by format (plan 0.1.90: a profile carries a length for each).</summary>
+    IReadOnlyList<IFrameShape> All { get; }
+
     /// <summary>The frame of a <paramref name="width"/>×<paramref name="height"/> picture with its shape.</summary>
     VideoFrame Frame(int width, int height);
 }

@@ -9,7 +9,8 @@
   },
   "contentKind": "history",
   "format": "vertical",
-  "targetSeconds": 75,
+  "targetSecondsVertical": 75,
+  "targetSecondsHorizontal": 480,
   "extraPromptExamples": {
     "tr": ["Lale Devri", "esnaf ve loncalar", "yalnız 16. yüzyıl"],
     "en": ["The Tulip Era", "Guilds and craftsmen", "Only the 16th century"]

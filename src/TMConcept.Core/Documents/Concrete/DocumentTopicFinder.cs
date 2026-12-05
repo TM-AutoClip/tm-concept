@@ -142,7 +142,7 @@ public sealed class DocumentTopicFinder(IDocumentGrounder grounder, IPromptMemor
     {
         var past = await memory.ReadAsync(profile, cancellationToken).ConfigureAwait(false);
         // Review of 0.1.72: the content kind's topic lines (examples, hooks) reach the documents' topics too.
-        var guide = guidance.For(profile, model, ContentKinds.PromptPart.Topics, languages.PromptLanguage(language));
+        var guide = guidance.For(profile, null, model, ContentKinds.PromptPart.Topics, languages.PromptLanguage(language));
         var input = new DocumentTopicPromptInput(profile, past, subject ?? string.Empty, DocumentGrounding.Empty, count, language, guide);
         var bare = topicPrompts.BuildDocumentTopics(input);
         var promptTokens = costs.Tokens(bare.System + bare.User, language);

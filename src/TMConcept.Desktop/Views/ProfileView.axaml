@@ -61,8 +61,15 @@
           <TextBlock Text="{DynamicResource profile.seconds}" VerticalAlignment="Center" />
           <views:HelpTip Text="{DynamicResource profile.seconds.hint}" />
         </StackPanel>
-        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding TargetSeconds}" Minimum="{Binding SecondsMin}" Maximum="{Binding SecondsMax}" Increment="5" Width="160"
-                       HorizontalAlignment="Left" FormatString="0" />
+        <!-- Plan 0.1.90: one length for each direction; a concept takes the length of the direction it is written in. -->
+        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{DynamicResource profile.seconds.vertical}" VerticalAlignment="Center" />
+          <NumericUpDown Name="SecondsVerticalBox" Value="{Binding TargetSecondsVertical}" Minimum="{Binding SecondsMin}" Maximum="{Binding VerticalSecondsMax}"
+                         Increment="5" Width="150" FormatString="0" />
+          <TextBlock Text="{DynamicResource profile.seconds.horizontal}" VerticalAlignment="Center" Margin="12,0,0,0" />
+          <NumericUpDown Name="SecondsHorizontalBox" Value="{Binding TargetSecondsHorizontal}" Minimum="{Binding SecondsMin}" Maximum="{Binding HorizontalSecondsMax}"
+                         Increment="5" Width="150" FormatString="0" />
+        </StackPanel>
         <!-- 0.1.72: the content kind (History, Science…) tunes every prompt; "From the channel content" lets the model take it from the text. -->
         <StackPanel Grid.Row="4" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="{DynamicResource profile.kind}" VerticalAlignment="Center" />

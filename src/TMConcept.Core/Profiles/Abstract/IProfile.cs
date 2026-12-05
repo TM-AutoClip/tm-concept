@@ -12,11 +12,14 @@ public interface IProfile
     /// <summary>Language of concepts and narration (<see cref="ContentLanguages"/>).</summary>
     string ContentLanguage { get; }
 
-    /// <summary>Vertical or horizontal.</summary>
+    /// <summary>The direction last chosen (plan 0.1.90): only the direction a new concept is written in; a job's is its concept's.</summary>
     VideoFormat Format { get; }
 
-    /// <summary>Target video length in seconds.</summary>
-    int TargetSeconds { get; }
+    /// <summary>Target length (seconds) of a vertical video of this channel (plan 0.1.90).</summary>
+    int TargetSecondsVertical { get; }
+
+    /// <summary>Target length (seconds) of a horizontal video of this channel (plan 0.1.90).</summary>
+    int TargetSecondsHorizontal { get; }
 
     /// <summary>The channel's concept: vision, goal, what the videos are like, tone, what to avoid.</summary>
     string ConceptText { get; }

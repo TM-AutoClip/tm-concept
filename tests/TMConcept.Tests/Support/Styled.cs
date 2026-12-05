@@ -32,12 +32,12 @@ internal static class Styled
     /// <summary>The motion intensities (S6), as DI makes them.</summary>
     public static IMotionCatalog Motions { get; } = new MotionCatalog([new CalmMotion(), new NormalMotion(), new LivelyMotion()]);
 
-    /// <summary>A job's direction and target length (0.1.89), as DI registers it.</summary>
-    public static IJobShape JobShape { get; } = new ProfileJobShape();
-
     /// <summary>The picture shapes (0.1.71), as DI registers them.</summary>
     public static TMConcept.Core.Frames.IFrameShapeCatalog Frames { get; } =
         new TMConcept.Core.Frames.FrameShapeCatalog([new TMConcept.Core.Frames.PortraitFrame(), new TMConcept.Core.Frames.LandscapeFrame()]);
+
+    /// <summary>A job's direction and target length (0.1.90: the concept's), as DI registers it; after <see cref="Frames"/>, which it reads.</summary>
+    public static IJobShape JobShape { get; } = new ConceptJobShape(Frames);
 
     /// <summary>The video lengths (release 4), as DI registers them.</summary>
     public static TMConcept.Core.Lengths.IVideoLengthCatalog Lengths { get; } =
@@ -117,6 +117,17 @@ internal static class Styled
     public static TMConcept.Core.PromptStyles.IPromptStyleSelector PromptStyles { get; } = new TMConcept.Core.PromptStyles.PromptStyleSelector(
         [new TMConcept.Core.PromptStyles.SmallFamilyRule(), new TMConcept.Core.PromptStyles.ParameterSizeRule()],
         new TMConcept.Core.PromptStyles.FullPromptStyle(), new TMConcept.Core.PromptStyles.SmallModelPromptStyle());
+
+    /// <summary>
+    /// The guide-less prompt (<see cref="TMConcept.Core.PromptStyles.PromptGuide.None"/>: no kind lines, full prompts) with
+    /// <paramref name="profile"/>'s own job shape (its direction, length and seconds; review of 0.1.90: a prompt's seconds come from its guide).
+    /// </summary>
+    public static TMConcept.Core.PromptStyles.PromptGuide ShapeGuide(TMConcept.Core.Profiles.Profile profile)
+    {
+        var job = new TMConcept.Core.Videos.JobShapeSource(profile, null);
+        var seconds = JobShape.SecondsOf(job);
+        return TMConcept.Core.PromptStyles.PromptGuide.None with { Length = Lengths.Of(seconds), Frame = Frames.Of(JobShape.FormatOf(job)), Seconds = seconds };
+    }
 
     /// <summary>The one provider every prompt asks (0.1.72).</summary>
     public static TMConcept.Core.PromptStyles.IPromptGuidance Guidance { get; } = new TMConcept.Core.PromptStyles.PromptGuidance(ContentKinds, PromptStyles, Lengths, Frames, JobShape);

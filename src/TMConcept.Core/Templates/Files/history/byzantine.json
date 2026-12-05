@@ -9,7 +9,8 @@
   },
   "contentKind": "history",
   "format": "vertical",
-  "targetSeconds": 75,
+  "targetSecondsVertical": 75,
+  "targetSecondsHorizontal": 480,
   "extraPromptExamples": {
     "tr": ["1000–1500 yılları arası olsun", "yalnız imparatoriçeler", "Konstantinopolis'in yapıları"],
     "en": ["Focus on 1000–1500 AD", "Only empresses", "Buildings of Constantinople"]

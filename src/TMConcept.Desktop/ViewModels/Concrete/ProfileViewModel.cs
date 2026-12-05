@@ -15,7 +15,7 @@ namespace TMConcept.Desktop.ViewModels;
 
 /// <summary>
 /// Profile (channel) editor: a ready template fills the fields (the template itself never changes), channel name, content language,
-/// format, target length, the channel's concept and the channel photo (0.1.19: a round avatar for the closing end card of the templates,
+/// format (the last chosen direction), a target length for each direction (plan 0.1.90), the channel's concept and the channel photo (0.1.19: a round avatar for the closing end card of the templates,
 /// with the rights warning). The models are chosen on the pages that use them. A new profile can take a photo before it is saved: it is
 /// copied into the library only by Save, and Cancel (or starting another new profile) drops it without a trace. The photo of a saved profile
 /// is replaced or removed by Save too; its old copy is deleted then (unless another profile points at it; the copy's name carries the
@@ -89,17 +89,21 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
     [ObservableProperty]
     public partial ChoiceOption? Language { get; set; }
 
-    /// <summary>Vertical short video.</summary>
+    /// <summary>
+    /// The direction last chosen (plan 0.1.90): only the direction a new concept is written in; a concept keeps its own. Vertical short video.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Horizontal))]
-    [NotifyPropertyChangedFor(nameof(SecondsMax))]
     public partial bool Vertical { get; set; } = true;
 
     /// <summary>
-    /// The longest target length of the chosen format (release 4, the developer's decision 8 of 29 Nov 2026: a tall video three minutes, a
-    /// wide one up to 15, past three minutes a long video told in chapters).
+    /// The longest vertical target length (release 4, the developer's decision 8 of 29 Nov 2026: a tall video three minutes; plan 0.1.90: each
+    /// direction has its own field).
     /// </summary>
-    public int SecondsMax => frames.Of(Format).SecondsMax;
+    public int VerticalSecondsMax => frames.Of(VideoFormat.Vertical).SecondsMax;
+
+    /// <summary>The longest horizontal target length (release 4: up to 15 minutes, past three minutes a long video told in chapters).</summary>
+    public int HorizontalSecondsMax => frames.Of(VideoFormat.Horizontal).SecondsMax;
 
     /// <summary>The shortest target length.</summary>
     public int SecondsMin => ProfileLimits.SecondsMin;
@@ -114,9 +118,13 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         set => Vertical = !value;
     }
 
-    /// <summary>Target length (seconds).</summary>
+    /// <summary>Target length (seconds) of a vertical video (plan 0.1.90: the profile carries both directions).</summary>
     [ObservableProperty]
-    public partial decimal? TargetSeconds { get; set; } = 75;
+    public partial decimal? TargetSecondsVertical { get; set; } = ProfileLimits.VerticalSecondsStandard;
+
+    /// <summary>Target length (seconds) of a horizontal video (plan 0.1.90).</summary>
+    [ObservableProperty]
+    public partial decimal? TargetSecondsHorizontal { get; set; } = ProfileLimits.HorizontalSecondsStandard;
 
     /// <summary>The channel's content (what the channel covers; the most important input of every concept and topic prompt).</summary>
     [ObservableProperty]
@@ -220,7 +228,8 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         ConceptText = draft.ConceptText;
         ContentKind = KindOption(draft.ContentKind);
         Vertical = draft.Format == VideoFormat.Vertical;
-        TargetSeconds = draft.TargetSeconds;
+        TargetSecondsVertical = draft.TargetSecondsVertical;
+        TargetSecondsHorizontal = draft.TargetSecondsHorizontal;
         _editing.TemplateId = draft.TemplateId;
     }
 
@@ -233,7 +242,10 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
             return;
         }
 
-        var problem = form.Problem(Name, Language, TargetSeconds, SecondsMax, ConceptText);
+        // Plan 0.1.90: every direction's length is checked in one place, against its own shape's limit and named by it.
+        // The page's field of each direction (the form binds one per direction); a table, not a branch on the direction.
+        var fields = new Dictionary<VideoFormat, decimal?> { [VideoFormat.Vertical] = TargetSecondsVertical, [VideoFormat.Horizontal] = TargetSecondsHorizontal };
+        var problem = form.Problem(Name, Language, [.. frames.All.Select(s => (s, fields[s.Format]))], ConceptText);
         if (problem is not null)
         {
             Status = problem;
@@ -243,7 +255,8 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         _editing.Name = Name.Trim();
         _editing.ContentLanguage = Language!.Value;
         _editing.Format = Format;
-        _editing.TargetSeconds = (int)TargetSeconds!.Value;
+        _editing.TargetSecondsVertical = (int)TargetSecondsVertical!.Value;
+        _editing.TargetSecondsHorizontal = (int)TargetSecondsHorizontal!.Value;
         _editing.ConceptText = ConceptText.Trim();
         _editing.ContentKind = ContentKind?.Value ?? string.Empty;
 
@@ -334,7 +347,17 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         Name = draft.Name;
         Language = Languages.FirstOrDefault(l => l.Value == draft.Language) ?? Language;
         Vertical = draft.Vertical;
-        TargetSeconds = draft.TargetSeconds;
+
+        // Plan 0.1.90: the measured length goes to the field of the direction the channel was found in (through its shape: no branch on the
+        // direction); the other field keeps the new profile's standard length.
+        var lengths = new Profile
+        {
+            TargetSecondsVertical = (int)(TargetSecondsVertical ?? ProfileLimits.VerticalSecondsStandard),
+            TargetSecondsHorizontal = (int)(TargetSecondsHorizontal ?? ProfileLimits.HorizontalSecondsStandard),
+        };
+        frames.Of(Format).WriteSeconds(lengths, draft.TargetSeconds);
+        TargetSecondsVertical = lengths.TargetSecondsVertical;
+        TargetSecondsHorizontal = lengths.TargetSecondsHorizontal;
         ConceptText = draft.ConceptText;
         if (draft.PhotoFile is { } photo && File.Exists(photo))
         {
@@ -492,7 +515,8 @@ public sealed partial class ProfileViewModel(ICurrentProfile session, IProfileSt
         Name = profile.Name;
         Language = Languages.FirstOrDefault(l => l.Value == profile.ContentLanguage) ?? Languages.First(l => l.Value == ContentLanguages.English);
         Vertical = profile.Format == VideoFormat.Vertical;
-        TargetSeconds = profile.TargetSeconds;
+        TargetSecondsVertical = profile.TargetSecondsVertical;
+        TargetSecondsHorizontal = profile.TargetSecondsHorizontal;
         ConceptText = profile.ConceptText;
         ContentKind = KindOption(profile.ContentKind);
         SelectedTemplate = Templates.FirstOrDefault(t => t.Template.Id == profile.TemplateId);

@@ -81,7 +81,7 @@ public sealed class ChannelInspirationPageTests
         var made = all.Single(p => p.Id != existing.Id);
         made.Name.ShouldBe(model.Name);
         made.ContentLanguage.ShouldBe(ContentLanguages.Turkish);
-        made.TargetSeconds.ShouldBe(95);
+        Styled.Frames.Of(made.Format).SecondsOf(made).ShouldBe(95, "plan 0.1.90: the measured length is in the field of the direction found");
         h.Get<IAppSession>().Profile!.Id.ShouldBe(made.Id);
         var style = (await h.Get<IVideoStyleStore>().ListAsync(CancellationToken.None)).Single();
         style.Name.ShouldBe(text.Format("inspire.template.name", "Tarih Kutusu"));
@@ -90,6 +90,27 @@ public sealed class ChannelInspirationPageTests
 
         model.Dispose();
         inspirer.Discarded.ShouldBe(1, "closing deletes the look's temporary files");
+    }
+
+    [AvaloniaFact]
+    public async Task AWideChannelWithoutAMeasuredLengthGetsTheWideStandardLength()
+    {
+        // Review of 0.1.90: no measured length = the found direction's standard (480 s for a wide channel), never a Short's 75.
+        using var h = new DesktopHarness();
+        await FirstRunTests.CreateAsync(h);
+        var inspirer = new FakeInspirer
+        {
+            Result = () => ChannelInspirationTests.Inspiration() with { Facts = new ChannelFacts(null, VideoFormat.Horizontal, ContentLanguages.English) },
+        };
+        using var model = Model(h, inspirer, new FakeWriter(), new Lines(), ai: null);
+        await model.LoadAsync();
+        model.Address = "https://www.youtube.com/@tarihkutusu/videos";
+        await model.StartCommand.ExecuteAsync(null);
+        await model.Running;
+
+        model.Horizontal.ShouldBeTrue();
+        model.TargetSeconds.ShouldBe(Styled.Frames.Of(VideoFormat.Horizontal).SecondsStandard);
+        model.TargetSeconds.ShouldBe(ProfileLimits.HorizontalSecondsStandard);
     }
 
     [AvaloniaFact]
@@ -200,6 +221,9 @@ public sealed class ChannelInspirationPageTests
 
         public bool Ready => true;
 
+        /// <summary>What the look finds (default: the shared sample channel).</summary>
+        public Func<ChannelInspiration> Result { get; set; } = ChannelInspirationTests.Inspiration;
+
         public async Task<ChannelInspiration> InspectAsync(string address, int samples, bool photo, IProgress<ChannelProgress>? progress,
             CancellationToken cancellationToken)
         {
@@ -212,7 +236,7 @@ public sealed class ChannelInspirationPageTests
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
-            return ChannelInspirationTests.Inspiration();
+            return Result();
         }
 
         public void Discard(ChannelInspiration inspiration) => Discarded++;

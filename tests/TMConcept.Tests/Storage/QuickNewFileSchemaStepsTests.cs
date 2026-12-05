@@ -33,7 +33,10 @@ public sealed class QuickNewFileSchemaStepsTests
         (await AppliedAsync(quick)).ShouldBe(await AppliedAsync(real));
         (await SchemaAsync(quick)).ShouldBe(await SchemaAsync(real));
         (await RowCountsAsync(quick)).ShouldBe(await RowCountsAsync(real), "a data step that adds rows must leave the same rows both ways");
-        ran.ShouldBe(StorageHarness.Steps.DataSteps.OrderBy(n => n, StringComparer.Ordinal).ToList(), "every data part, in the steps' order");
+        // The steps' order is their EF Core id order, not their names' (plan 0.1.90: Version0190 was written after Version0192).
+        var order = (await AppliedAsync(real)).Select(SchemaUpgrader.Name).Where(StorageHarness.Steps.DataSteps.Contains).ToList();
+        order.Count.ShouldBe(StorageHarness.Steps.DataSteps.Count);
+        ran.ShouldBe(order, "every data part, in the steps' order");
         (await StorageHarness.QueryAsync(Connection(quick), db => db.SecureDelete.Select(s => s.Value).FirstAsync(None))).ShouldBe(ConceptSchema.SecureDeleteOn);
     }
 

@@ -9,7 +9,7 @@ namespace TMConcept.Tests.Architecture.Samples;
 /// </summary>
 public sealed class ProfileReadSample : ISampleContract
 {
-    private static Expression<Func<IProfile, bool>> Long() => p => p.TargetSeconds > 60;
+    private static Expression<Func<IProfile, bool>> Long() => p => p.TargetSecondsHorizontal > 60;
 
     /// <inheritdoc />
     public int Value => Seconds(new Profile()) + Long().Parameters.Count;
@@ -17,6 +17,6 @@ public sealed class ProfileReadSample : ISampleContract
     private static int Seconds(IProfile profile)
     {
         var tall = new Func<IProfile, bool>(p => p.Format == VideoFormat.Vertical);
-        return profile is Profile { TargetSeconds: > 0 } && tall(profile) ? 1 : 0;
+        return profile is Profile { TargetSecondsVertical: > 0 } && tall(profile) ? 1 : 0;
     }
 }

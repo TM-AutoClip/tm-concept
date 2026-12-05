@@ -6,8 +6,9 @@ namespace TMConcept.Tests.Architecture;
 
 /// <summary>
 /// Plan 0.1.89 (orientation prep): a job's direction and target length are read only through <c>IJobShape</c>. This rule finds every method
-/// body that calls the getter of <see cref="IProfile.Format"/> or <see cref="IProfile.TargetSeconds"/> (on <see cref="Profile"/> or
-/// <see cref="IProfile"/>). It reads the compiled IL, not the source text, so any variable name, a property pattern
+/// body that calls the getter of <see cref="IProfile.Format"/>, <see cref="IProfile.TargetSecondsVertical"/> or
+/// <see cref="IProfile.TargetSecondsHorizontal"/> (on <see cref="Profile"/> or <see cref="IProfile"/>; plan 0.1.90 split the one length into
+/// one per direction). It reads the compiled IL, not the source text, so any variable name, a property pattern
 /// (<c>profile is { TargetSeconds: &gt; 0 }</c>), a lambda, an expression tree (an EF query: <c>ldtoken</c> of the getter), a local function
 /// and an async method are all seen; a finding is named after the
 /// outermost hand-written type (a closure or a state machine counts as the class it was written in). Writing the fields (the setters) is
@@ -17,14 +18,15 @@ internal static class JobShapeReadRule
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    private static readonly string[] Getters = ["get_" + nameof(IProfile.Format), "get_" + nameof(IProfile.TargetSeconds)];
+    private static readonly string[] Getters =
+        ["get_" + nameof(IProfile.Format), "get_" + nameof(IProfile.TargetSecondsVertical), "get_" + nameof(IProfile.TargetSecondsHorizontal)];
 
     private static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(f => f.GetValue(null)).OfType<OpCode>().ToDictionary(o => o.Value);
 
     /// <summary>
     /// The reads in <paramref name="types"/> (nested and tool-made types included: they hold the lambdas and async bodies) as
-    /// <c>OuterType: Profile.get_TargetSeconds</c>, each once, in order.
+    /// <c>OuterType: Profile.get_TargetSecondsVertical</c>, each once, in order.
     /// </summary>
     public static IReadOnlyList<string> Reads(IEnumerable<Type> types) =>
         [.. types.SelectMany(t => t.GetMethods(Members).Cast<MethodBase>().Concat(t.GetConstructors(Members)))

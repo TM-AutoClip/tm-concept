@@ -11,4 +11,11 @@ public interface IProfileFormCheck
 {
     /// <summary>Why the form cannot be saved (the first missing or wrong value, in the interface language); null when it can.</summary>
     string? Problem(string name, ChoiceOption? language, decimal? targetSeconds, int secondsMax, string conceptText);
+
+    /// <summary>
+    /// The same rule for a form with one target length per direction (plan 0.1.90, the profile page): every shape's length is checked
+    /// against that shape's own <see cref="Core.Frames.IFrameShape.SecondsMax"/>, and a wrong one is named by its shape ("The vertical target
+    /// length must be ..."); name, language and content are checked once.
+    /// </summary>
+    string? Problem(string name, ChoiceOption? language, IReadOnlyList<(Core.Frames.IFrameShape Shape, decimal? Seconds)> lengths, string conceptText);
 }
